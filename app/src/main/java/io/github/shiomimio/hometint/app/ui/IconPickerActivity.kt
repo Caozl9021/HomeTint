@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AppBarWithSearch
@@ -134,7 +135,9 @@ class IconPickerActivity : ComposeActivity() {
                 }
                 return@Scaffold
             }
-            LazyVerticalGrid(columns = GridCells.Adaptive(CELL), contentPadding = listPadding(padding)) {
+            val gridState = rememberLazyGridState()
+            LazyVerticalGrid(columns = GridCells.Adaptive(CELL), state = gridState, contentPadding = listPadding(padding),
+                modifier = Modifier.scrollbar(gridState)) {
                 if (d.options.size > 1) {
                     item(span = { GridItemSpan(maxLineSpan) }, contentType = "chips") {
                         val selected = group ?: d.options.first().first

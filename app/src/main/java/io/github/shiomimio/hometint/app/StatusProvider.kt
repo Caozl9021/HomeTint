@@ -23,6 +23,11 @@ class StatusProvider : ContentProvider() {
                 f.outputStream().use { LogExport.write(ctx, it) }
                 putString("report", f.path + " " + f.length())
             }
+            // Republish with a new stamp: the launcher rebuilds its icons (timing shows in "log").
+            "refresh" -> Bundle().apply {
+                io.github.shiomimio.hometint.app.data.Store.refreshLauncher()
+                putString("report", "refreshing")
+            }
             else -> null
         }
     }

@@ -18,7 +18,23 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import android.app.Activity
+import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.nonInteractiveScrollbar
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.mimeTypes
+import androidx.compose.ui.draganddrop.toAndroidDragEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -252,7 +268,54 @@ fun Page(
         floatingActionButton = fab,
         snackbarHost = { snackbar?.let { SnackbarHost(it) } },
     ) { padding ->
-        LazyColumn(state = listState, contentPadding = listPadding(padding), content = content)
+        LazyColumn(state = listState, contentPadding = listPadding(padding), modifier = Modifier.scrollbar(listState), content = content)
+    }
+}
+
+/** The official non-interactive scrollbar: shown while scrolling (mouse wheel and trackpad included), then fades. */
+@Composable
+fun Modifier.scrollbar(state: ScrollableState): Modifier =
+    state.scrollIndicatorState?.let { this.nonInteractiveScrollbar(it, Orientation.Vertical) } ?: this
+
+/** Secondary click (mouse right button, trackpad two-finger tap) on this element. */
+@Composable
+fun Modifier.secondaryClick(onClick: () -> Unit): Modifier {
+    val action by rememberUpdatedState(onClick)
+    return pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                if (e.type == PointerEventType.Press && e.buttons.isSecondaryPressed) {
+                    e.changes.forEach { it.consume() }
+                    action()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Drag and drop: content (files) dragged from another app or window onto [content]; the first item whose MIME
+ * type passes [accept] is handed to [onDrop], with read access granted for it.
+ */
+@Composable
+fun DropTarget(accept: (String) -> Boolean, onDrop: (Uri) -> Unit, content: @Composable () -> Unit) {
+    val activity = LocalContext.current as Activity
+    val drop by rememberUpdatedState(onDrop)
+    val target = remember(activity) {
+        object : DragAndDropTarget {
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                val e = event.toAndroidDragEvent()
+                val clip = e.clipData ?: return false
+                val uri = (0 until clip.itemCount).firstNotNullOfOrNull { clip.getItemAt(it).uri } ?: return false
+                activity.requestDragAndDropPermissions(e)
+                drop(uri)
+                return true
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize().dragAndDropTarget(shouldStartDragAndDrop = { ev -> ev.mimeTypes().any(accept) }, target = target)) {
+        content()
     }
 }
 

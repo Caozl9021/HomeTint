@@ -22,6 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -89,6 +95,19 @@ fun ChainScreen(nav: Nav) {
                             .zIndex(if (isDragged) 1f else 0f)
                             .graphicsLayer { translationY = if (isDragged) offset else 0f }
                             .onSizeChanged { itemHeight = it.height }
+                            // Keyboard: Ctrl + Up / Down moves the focused stage (drag and the a11y actions do the same).
+                            .onPreviewKeyEvent { e ->
+                                if (e.type != KeyEventType.KeyDown || !e.isCtrlPressed) return@onPreviewKeyEvent false
+                                val to = when (e.key) {
+                                    Key.DirectionUp -> i - 1
+                                    Key.DirectionDown -> i + 1
+                                    else -> return@onPreviewKeyEvent false
+                                }
+                                if (to !in stages.indices) return@onPreviewKeyEvent true
+                                move(i, to)
+                                save()
+                                true
+                            }
                             .semantics {
                                 customActions = listOfNotNull(
                                     if (i > 0) CustomAccessibilityAction(moveUp) { move(i, i - 1); save(); true } else null,

@@ -125,6 +125,13 @@
     <string name="saved_library">我的圖示</string>
     <string name="current_icon">現時圖示</string>
     <string name="export_log">匯出日誌</string>
+    <string name="copyright">© 2026 汐見未央</string>
+    <string name="license_summary">GPL-3.0：可自由分發及修改，不提供任何擔保</string>
+    <string name="import_library">匯入為圖示庫</string>
+    <string name="apply">套用</string>
+    <string name="add">加入</string>
+    <string name="import_no_icons">此 zip 內沒有 PNG 或 WebP 圖示</string>
+    <string name="import_no_match">%d 個圖示，沒有配對的應用程式：檔案名稱須為套件名稱，例如 com.tencent.mm.png</string>
     <string name="export_log_summary">裝置資訊、設定及模組日誌</string>
     <plurals name="custom_count">
         <item quantity="other">%d 個自訂</item>

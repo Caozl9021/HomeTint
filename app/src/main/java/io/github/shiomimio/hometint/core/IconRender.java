@@ -39,19 +39,73 @@ public final class IconRender {
         if (s > 0.2f && s < 3f) fallbackGlyphScale = s;
     }
 
+    /** 0 = software replay of the recorded icon not checked yet, 1 = matches the GPU render, -1 = don't use it. */
+    private static volatile int softReplay;
+
+    /**
+     * Alpha-only render, what the launcher stores (mono == null gives the plate, otherwise the glyph). The same as
+     * {@code toAlpha8(render(...))}, but the recording is replayed on the CPU instead of a GPU render and read-back:
+     * the outline is chosen while recording, so the result is the same. Checked against the GPU path once.
+     */
+    public static Bitmap renderAlpha(Context ctx, Drawable mono, int size) {
+        if (size <= 0) return null;
+        if (softReplay < 0) return toAlpha8(render(ctx, mono, size));
+        Drawable[] layers = layers(mono);
+        Drawable d = buildFramework(ctx, layers[0], layers[1]);
+        if (d == null) return toAlpha8(render(ctx, mono, size));
+        d.setBounds(0, 0, size, size);
+        Picture picture = record(d, size);
+        try {
+            Bitmap soft = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8);
+            new Canvas(soft).drawPicture(picture);
+            if (softReplay == 1) return soft;
+            Bitmap gpu = toAlpha8(fromPicture(picture, size));
+            if (gpu == null) return soft;
+            softReplay = sameAlpha(soft, gpu) ? 1 : -1;
+            return gpu;
+        } catch (Throwable t) {
+            // e.g. a hardware bitmap inside the drawable, which a software canvas can't draw
+            return toAlpha8(fromPicture(picture, size));
+        }
+    }
+
+    /** "replay", "gpu" or "untested": how alpha renders are produced (log export). */
+    public static String replay() {
+        return softReplay > 0 ? "replay" : softReplay < 0 ? "gpu" : "untested";
+    }
+
+    /** Same alpha within rounding: fewer than 0.5 % of the pixels differ by more than 24. */
+    private static boolean sameAlpha(Bitmap a, Bitmap b) {
+        if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return false;
+        int w = a.getWidth(), h = a.getHeight();
+        int ra = a.getRowBytes(), rb = b.getRowBytes();
+        java.nio.ByteBuffer ba = java.nio.ByteBuffer.allocate(a.getByteCount());
+        java.nio.ByteBuffer bb = java.nio.ByteBuffer.allocate(b.getByteCount());
+        a.copyPixelsToBuffer(ba);
+        b.copyPixelsToBuffer(bb);
+        int off = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (Math.abs((ba.get(y * ra + x) & 0xFF) - (bb.get(y * rb + x) & 0xFF)) > 24) off++;
+            }
+        }
+        return off * 200 < w * h;
+    }
+
+    /** Foreground and background layers for the framework builder. */
+    private static Drawable[] layers(Drawable mono) {
+        if (mono == null) return new Drawable[]{new ColorDrawable(0), new ColorDrawable(0xFFFFFFFF)};
+        Drawable fg = new InsetDrawable(mono, -AdaptiveIconDrawable.getExtraInsetFraction());
+        fg.setColorFilter(new BlendModeColorFilter(0xFFFFFFFF, BlendMode.SRC_IN));
+        return new Drawable[]{fg, new ColorDrawable(0)};
+    }
+
     /** ARGB render: mono == null gives the plate, otherwise the glyph. */
     public static Bitmap render(Context ctx, Drawable mono, int size) {
         if (size <= 0) return null;
-        Drawable fg;
-        Drawable bg;
-        if (mono == null) {
-            fg = new ColorDrawable(0);
-            bg = new ColorDrawable(0xFFFFFFFF);
-        } else {
-            fg = new InsetDrawable(mono, -AdaptiveIconDrawable.getExtraInsetFraction());
-            fg.setColorFilter(new BlendModeColorFilter(0xFFFFFFFF, BlendMode.SRC_IN));
-            bg = new ColorDrawable(0);
-        }
+        Drawable[] layers = layers(mono);
+        Drawable fg = layers[0];
+        Drawable bg = layers[1];
         Drawable d = buildFramework(ctx, fg, bg);
         if (d != null) {
             d.setBounds(0, 0, size, size);
@@ -110,19 +164,30 @@ public final class IconRender {
      * a Picture, so do the same to match their outline.
      */
     private static Bitmap drawLikeLauncher(Drawable d, int size) {
+        Bitmap argb = fromPicture(record(d, size), size);
+        if (argb != null) return argb;
+        argb = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        d.draw(new Canvas(argb));
+        return argb;
+    }
+
+    private static Picture record(Drawable d, int size) {
+        Picture picture = new Picture();
+        d.draw(picture.beginRecording(size, size));
+        picture.endRecording();
+        return picture;
+    }
+
+    /** GPU render of a recording, read back into a software ARGB bitmap; null if that fails. */
+    private static Bitmap fromPicture(Picture picture, int size) {
         try {
-            Picture picture = new Picture();
-            d.draw(picture.beginRecording(size, size));
-            picture.endRecording();
             Bitmap hardware = Bitmap.createBitmap(picture);
             Bitmap argb = hardware.copy(Bitmap.Config.ARGB_8888, false);
             hardware.recycle();
-            if (argb != null) return argb;
-        } catch (Throwable ignored) {
+            return argb;
+        } catch (Throwable t) {
+            return null;
         }
-        Bitmap argb = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        d.draw(new Canvas(argb));
-        return argb;
     }
 
     private static Drawable buildFramework(Context ctx, Drawable fg, Drawable bg) {

@@ -129,6 +129,13 @@
     <string name="saved_library">Saved icons</string>
     <string name="current_icon">Current icon</string>
     <string name="export_log">Export log</string>
+    <string name="copyright">© 2026 ShiomiMio</string>
+    <string name="license_summary">GPL-3.0: free to share and change, with no warranty</string>
+    <string name="import_library">Import as icon library</string>
+    <string name="apply">Apply</string>
+    <string name="add">Add</string>
+    <string name="import_no_icons">No PNG or WebP icons in this zip</string>
+    <string name="import_no_match">%d icons, no app matched: name files after packages, e.g. com.tencent.mm.png</string>
     <string name="export_log_summary">Device info, configuration and module log</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>

@@ -34,4 +34,6 @@ tasks.register<Zip>("moduleZip") {
         filesMatching("module.prop") { expand("versionName" to versionName, "versionCode" to versionCode) }
     }
     from(releaseApk) { rename { "HomeTint.apk" } }
+    // GPL-3.0 and third-party notices travel with the binary.
+    from("LICENSE", "NOTICE")
 }

@@ -4,7 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.WorkerThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -18,6 +24,38 @@ import io.github.shiomimio.hometint.core.MonoGenerator
  * file named after the package. Unmatched icons can still be picked by hand.
  */
 object Libraries {
+    /** The zip holds no usable PNG / WebP image. */
+    class NoIconsException : IllegalArgumentException("no icons")
+
+    /**
+     * The running import, outside any screen: leaving the page, rotating or switching panes doesn't cancel it.
+     * Compose reads the state; [result] holds the last outcome until a screen has shown it.
+     */
+    object Task {
+        var running by mutableStateOf(false)
+            private set
+        var progress by mutableIntStateOf(0)
+            private set
+        var result by mutableStateOf<Result<LibraryRef>?>(null)
+
+        private val main = Handler(Looper.getMainLooper())
+
+        fun start(ctx: Context, uri: Uri, name: String) {
+            if (running) return
+            running = true
+            progress = 0
+            val app = ctx.applicationContext
+            Thread({
+                val r = runCatching { import(app, uri, name) { n -> main.post { progress = n } } }
+                r.onSuccess { ref -> Store.update { it.copy(libraries = it.libraries + ref) } }
+                main.post {
+                    running = false
+                    result = r
+                }
+            }, "HomeTintImport").start()
+        }
+    }
+
     private const val MAX_ENTRIES = 20_000
     private const val MAX_ENTRY_BYTES = 2 shl 20
     private const val MAX_TOTAL_BYTES = 256L shl 20
@@ -53,7 +91,7 @@ object Libraries {
                 }
             }
         }
-        if (icons.isEmpty()) throw IllegalArgumentException("no icons")
+        if (icons.isEmpty()) throw NoIconsException()
         val id = newId()
         Store.writeLibrary(id, icons)
         val installed = activities.keys

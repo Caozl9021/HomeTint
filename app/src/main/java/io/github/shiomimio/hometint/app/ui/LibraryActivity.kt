@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndSelectAll
 import androidx.compose.material3.AlertDialog
@@ -35,6 +36,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,22 +60,52 @@ import io.github.shiomimio.hometint.app.data.Store
 /** Icon libraries: enable, order (first match wins), browse, rename, delete; import a zip. */
 class LibraryActivity : ComposeActivity() {
     @Composable
-    override fun Content() = LibraryScreen(ActivityNav(this))
+    override fun Content() {
+        // A zip opened or shared from another app (Files): import it as a library.
+        val incoming = remember { incomingZip(intent) }
+        LibraryScreen(ActivityNav(this), incoming)
+    }
+
+    private fun incomingZip(i: Intent?): Uri? = when (i?.action) {
+        Intent.ACTION_VIEW -> i.data
+        Intent.ACTION_SEND -> androidx.core.content.IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)
+        else -> null
+    }
 }
 
+/** Open dialog; [libId] names the library being renamed or deleted. Kept across rotation and window changes. */
 private sealed interface LibDialog {
-    data class Name(val uri: Uri?, val lib: LibraryRef?, val initial: String) : LibDialog
-    data class Delete(val lib: LibraryRef) : LibDialog
-    data object Importing : LibDialog
+    data class Name(val uri: Uri?, val libId: String?, val initial: String) : LibDialog
+    data class Delete(val libId: String, val name: String) : LibDialog
 }
+
+private val libDialogSaver = listSaver<LibDialog?, Any?>(
+    save = { d ->
+        when (d) {
+            is LibDialog.Name -> listOf("name", d.uri, d.libId, d.initial)
+            is LibDialog.Delete -> listOf("delete", d.libId, d.name)
+            null -> emptyList()
+        }
+    },
+    restore = { l ->
+        when (l.firstOrNull()) {
+            "name" -> LibDialog.Name(l[1] as Uri?, l[2] as String?, l[3] as String)
+            "delete" -> LibDialog.Delete(l[1] as String, l[2] as String)
+            else -> null
+        }
+    },
+)
 
 @Composable
-fun LibraryScreen(nav: Nav) {
+fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
     val ctx = LocalContext.current
     val tick = Store.tick.intValue
     val libs = remember(tick) { Store.config.libraries }
-    var dialog by remember { mutableStateOf<LibDialog?>(null) }
-    var imported by remember { mutableIntStateOf(0) }
+    var dialog by rememberSaveable(stateSaver = libDialogSaver) {
+        mutableStateOf(incoming?.let { LibDialog.Name(it, null, displayName(ctx, it) ?: ctx.getString(R.string.libraries)) })
+    }
+    val importing = Libraries.Task.running
+    val imported = Libraries.Task.progress
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val failedText = stringResource(R.string.import_failed)
@@ -87,17 +120,22 @@ fun LibraryScreen(nav: Nav) {
     }
 
     fun import(uri: Uri, name: String) {
-        dialog = LibDialog.Importing
-        imported = 0
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { Libraries.import(ctx, uri, name) { n -> imported = n } }
-            }
-            dialog = null
-            result.onSuccess { ref ->
-                Store.update { it.copy(libraries = it.libraries + ref) }
-                snackbar.showSnackbar(ctx.getString(R.string.imported_summary, ref.count, ref.matched))
-            }.onFailure { snackbar.showSnackbar(failedText) }
+        dialog = null
+        Libraries.Task.start(ctx, uri, name)
+    }
+
+    val done = Libraries.Task.result
+    LaunchedEffect(done) {
+        if (done == null) return@LaunchedEffect
+        Libraries.Task.result = null
+        done.onSuccess { ref ->
+            // Nothing matched: say how files are matched (the requirement that wasn't met).
+            snackbar.showSnackbar(
+                if (ref.matched == 0) ctx.getString(R.string.import_no_match, ref.count)
+                else ctx.getString(R.string.imported_summary, ref.count, ref.matched),
+            )
+        }.onFailure { e ->
+            snackbar.showSnackbar(if (e is Libraries.NoIconsException) ctx.getString(R.string.import_no_icons) else failedText)
         }
     }
 
@@ -108,24 +146,43 @@ fun LibraryScreen(nav: Nav) {
         if (i < 0 || j !in l.indices) c else c.copy(libraries = l.apply { add(j, removeAt(i)) })
     }
 
+    // Drag and drop: a zip dropped on the page is imported like a picked one.
+    DropTarget(accept = { it.endsWith("zip") || it == "application/octet-stream" }, onDrop = { uri ->
+        dialog = LibDialog.Name(uri, null, displayName(ctx, uri) ?: ctx.getString(R.string.libraries))
+    }) {
     Page(
         title = stringResource(R.string.libraries),
         onBack = nav.back,
         snackbar = snackbar,
         fab = {
-            SmallExtendedFloatingActionButton(
+            // One import at a time: the button returns when the running one ends.
+            if (!importing) SmallExtendedFloatingActionButton(
                 text = { Text(stringResource(R.string.import_zip)) },
                 icon = { IconRes(R.drawable.ic_add) },
                 onClick = { pickZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
             )
         },
     ) {
+        if (importing) {
+            group(null, 1) { _, shapes ->
+                SegmentedListItem(
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    leadingContent = { LoadingIndicator(Modifier.size(24.dp)) },
+                ) {
+                    Text(if (imported == 0) stringResource(R.string.importing) else pluralStringResource(R.plurals.icon_count, imported, imported))
+                }
+            }
+        }
         group(null, libs.size, key = { libs[it].id }) { i, shapes ->
             val lib = libs[i]
             var menu by remember { mutableStateOf(false) }
             Box {
                 SegmentedListItem(
                     onClick = { menu = true },
+                    // Secondary click (mouse, trackpad) opens the same menu.
+                    modifier = Modifier.secondaryClick { menu = true },
                     shapes = shapes,
                     colors = segmentedColors(),
                     leadingContent = { IconRes(if (lib.saved) R.drawable.ic_library_add else R.drawable.ic_collections) },
@@ -146,10 +203,10 @@ fun LibraryScreen(nav: Nav) {
                             .putExtra(IconPickerActivity.EXTRA_MODE, IconPickerActivity.MODE_BROWSE)
                             .putExtra(IconPickerActivity.EXTRA_LIBRARY, lib.id))
                     })
-                    add(R.string.rename to { dialog = LibDialog.Name(null, lib, lib.name) })
+                    add(R.string.rename to { dialog = LibDialog.Name(null, lib.id, lib.name) })
                     if (i > 0) add(R.string.move_up to { reorder(lib, -1) })
                     if (i < libs.lastIndex) add(R.string.move_down to { reorder(lib, 1) })
-                    add(R.string.delete to { dialog = LibDialog.Delete(lib) })
+                    add(R.string.delete to { dialog = LibDialog.Delete(lib.id, lib.name) })
                 }
                 DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
@@ -169,48 +226,42 @@ fun LibraryScreen(nav: Nav) {
         }
     }
 
+    }
+
     when (val d = dialog) {
         is LibDialog.Name -> {
             val field = rememberTextFieldState()
-            LaunchedEffect(d) { field.setTextAndSelectAll(d.initial) }
+            var filled by rememberSaveable(d) { mutableStateOf(false) }
+            LaunchedEffect(d) {
+                if (!filled) field.setTextAndSelectAll(d.initial)
+                filled = true
+            }
             AlertDialog(
                 onDismissRequest = { dialog = null },
-                title = { Text(stringResource(if (d.lib != null) R.string.rename else R.string.library_name)) },
+                title = { Text(stringResource(if (d.libId != null) R.string.rename else R.string.library_name)) },
                 text = { OutlinedTextField(state = field, lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine) },
                 confirmButton = {
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
-                        val name = field.text.toString().trim()
-                        if (name.isEmpty()) return@TextButton
+                    val name = field.text.toString().trim()
+                    TextButton(shapes = ButtonDefaults.shapes(), enabled = name.isNotEmpty(), onClick = {
                         if (d.uri != null) import(d.uri, name) else {
-                            Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == d.lib?.id) it.copy(name = name) else it }) }
+                            Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == d.libId) it.copy(name = name) else it }) }
                             dialog = null
                         }
-                    }) { Text(stringResource(android.R.string.ok)) }
+                    }) { Text(stringResource(if (d.uri != null) R.string.import_zip else R.string.rename)) }
                 },
                 dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
             )
         }
         is LibDialog.Delete -> AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text(stringResource(R.string.delete_library, d.lib.name)) },
+            title = { Text(stringResource(R.string.delete_library, d.name)) },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
-                    Store.deleteLibrary(d.lib.id)
+                    Store.deleteLibrary(d.libId)
                     dialog = null
                 }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
-        )
-        LibDialog.Importing -> AlertDialog(
-            onDismissRequest = {},
-            confirmButton = {},
-            text = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    LoadingIndicator()
-                    Text(if (imported == 0) stringResource(R.string.importing) else pluralStringResource(R.plurals.icon_count, imported, imported),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                }
-            },
         )
         null -> Unit
     }

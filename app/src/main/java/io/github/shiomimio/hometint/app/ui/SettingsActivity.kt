@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -58,13 +59,30 @@ private val LANGUAGES = listOf(
     "zh-CN" to "简体中文", "zh-TW" to "繁體中文（台灣）", "zh-HK" to "繁體中文（香港）",
 )
 
+/** The offered language closest to a per-app locale tag ("en" -> en-US, "zh-Hant-TW" -> zh-TW); "" if none. */
+private fun nearestLanguage(tag: String): String {
+    if (tag.isEmpty()) return ""
+    val l = java.util.Locale.forLanguageTag(tag)
+    val offered = LANGUAGES.map { it.first to java.util.Locale.forLanguageTag(it.first) }
+    offered.firstOrNull { (_, o) -> o.language == l.language && o.country == l.country }?.let { return it.first }
+    if (l.language == "zh") {
+        val hant = l.script == "Hant" || l.country in setOf("TW", "HK", "MO")
+        return when {
+            !hant -> "zh-CN"
+            l.country == "HK" || l.country == "MO" -> "zh-HK"
+            else -> "zh-TW"
+        }
+    }
+    return offered.firstOrNull { (_, o) -> o.language == l.language }?.first ?: tag
+}
+
 @Composable
 fun SettingsScreen(nav: Nav) {
     val ctx = LocalContext.current
     val tick = Store.tick.intValue
     val c = remember(tick) { Store.config }
-    var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
-    var importUri by remember { mutableStateOf<Uri?>(null) }
+    var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
+    var importUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var hidden by remember { mutableStateOf(UiPrefs.iconHidden(ctx)) }
     var language by remember { mutableStateOf(UiPrefs.language(ctx)) }
     val snackbar = remember { SnackbarHostState() }
@@ -132,7 +150,7 @@ fun SettingsScreen(nav: Nav) {
         group(generalHeader, general.size) { i, shapes ->
             if (general[i] == "lang") {
                 NavItem(R.drawable.ic_language, stringResource(R.string.language),
-                    languages.firstOrNull { it.first.equals(language, true) }?.second ?: language, shapes) { dialog = SettingsDialog.LANGUAGE }
+                    languages.firstOrNull { it.first == nearestLanguage(language) }?.second ?: language, shapes) { dialog = SettingsDialog.LANGUAGE }
             } else {
                 SegmentedListItem(
                     onClick = {
@@ -198,12 +216,14 @@ fun SettingsScreen(nav: Nav) {
             title = stringResource(R.string.scheme_style),
             options = SchemeStyle.entries.map { it to Labels.style(ctx, it) },
             selected = UiPrefs.style,
+            confirm = stringResource(R.string.apply),
             onDismiss = { dialog = null },
         ) { UiPrefs.setStyle(ctx, it); dialog = null }
         SettingsDialog.LANGUAGE -> ChoiceDialog(
             title = stringResource(R.string.language),
             options = languages,
-            selected = languages.firstOrNull { it.first.equals(language, true) }?.first ?: "",
+            selected = languages.firstOrNull { it.first == nearestLanguage(language) }?.first ?: "",
+            confirm = stringResource(R.string.apply),
             onDismiss = { dialog = null },
         ) {
             dialog = null
@@ -227,7 +247,16 @@ fun SettingsScreen(nav: Nav) {
 
 /** Single choice in a dialog: a selectable segmented list with radio buttons, as in the official samples. */
 @Composable
-fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit, onSelect: (T) -> Unit) {
+fun <T> ChoiceDialog(
+    title: String,
+    options: List<Pair<T, String>>,
+    selected: T?,
+    confirm: String,
+    onDismiss: () -> Unit,
+    onSelect: (T) -> Unit,
+) {
+    // m3 dialogs: with two actions one confirms and one dismisses; the confirming one waits for a choice.
+    var choice by rememberSaveable { mutableStateOf(selected) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -238,16 +267,19 @@ fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?
             ) {
                 options.forEachIndexed { i, (value, label) ->
                     SegmentedListItem(
-                        selected = value == selected,
-                        onClick = { onSelect(value) },
+                        selected = value == choice,
+                        onClick = { choice = value },
                         shapes = ListItemDefaults.segmentedShapes(index = i, count = options.size),
                         colors = segmentedColors(),
-                        leadingContent = { RadioButton(selected = value == selected, onClick = null) },
+                        leadingContent = { RadioButton(selected = value == choice, onClick = null) },
                     ) { Text(label) }
                 }
             }
         },
-        confirmButton = {},
+        confirmButton = {
+            val c = choice
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = c != null, onClick = { if (c != null) onSelect(c) }) { Text(confirm) }
+        },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
 }

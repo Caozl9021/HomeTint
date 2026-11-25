@@ -219,14 +219,29 @@ object Store {
         main.postDelayed(publishTask, PUBLISH_DELAY_MS)
     }
 
-    fun onServiceBound() = io.execute { publish(force = false) }
+    /** Requests made before LSPosed connected to the app; carried out once it does (io thread only). */
+    private var pendingRefresh = false
+    private var pendingRearm = false
+
+    fun onServiceBound() = io.execute {
+        publish(force = pendingRefresh)
+        pendingRefresh = false
+        if (pendingRearm) rearmNow()
+    }
 
     /** Republishes with a new stamp, so the launcher rebuilds its icons even if nothing changed. */
-    fun refreshLauncher() = io.execute { publish(force = true) }
+    fun refreshLauncher() = io.execute {
+        if (Xposed.service == null) pendingRefresh = true else publish(force = true)
+    }
 
     /** Re-arms a crash guard that switched the module off in the launcher. */
-    fun rearmGuard() = io.execute {
-        val s = Xposed.service ?: return@execute
+    fun rearmGuard() = io.execute { rearmNow() }
+
+    @WorkerThread
+    private fun rearmNow() {
+        val s = Xposed.service
+        pendingRearm = s == null
+        if (s == null) return
         runCatching {
             s.getRemotePreferences(Keys.GROUP).edit().putLong(Keys.GUARD_RESET, System.currentTimeMillis()).commit()
         }.onFailure { Log.w(TAG, "re-arm failed", it) }

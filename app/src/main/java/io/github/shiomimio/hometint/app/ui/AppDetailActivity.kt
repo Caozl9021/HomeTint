@@ -13,6 +13,9 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
@@ -26,6 +29,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -92,14 +96,26 @@ private enum class SaveKind(val label: Int) {
 @Composable
 fun AppDetailScreen(component: String, nav: Nav) {
     val ctx = LocalContext.current
-    val entry = remember(component) {
-        val cn = ComponentName.unflattenFromString(component)
-        (Apps.cached() ?: Apps.load(ctx)).firstOrNull { it.component == cn }
+    val cn = remember(component) { ComponentName.unflattenFromString(component) }
+    // The app list is usually cached by the list page; when it isn't (restored process), load it off the main thread.
+    val cached = remember(component) { Apps.cached()?.let { list -> list.firstOrNull { it.component == cn } } }
+    val loaded by produceState(if (cached != null) cached to true else null to false, component) {
+        if (!value.second) {
+            // Not in the cached list: maybe installed since it was loaded, so reload it.
+            value = withContext(Dispatchers.IO) { Apps.load(ctx, refresh = Apps.cached() != null).firstOrNull { it.component == cn } } to true
+        }
     }
-    if (entry == null) {
-        LaunchedEffect(component) { nav.back?.invoke() }
-        return
+    val (entry, done) = loaded
+    when {
+        !done -> Box(Modifier.fillMaxSize().background(pageColor()))
+        entry == null -> LaunchedEffect(component) { nav.back?.invoke() }
+        else -> AppDetailContent(entry, nav)
     }
+}
+
+@Composable
+private fun AppDetailContent(entry: AppEntry, nav: Nav) {
+    val ctx = LocalContext.current
     val editor = remember(entry) { AppEditor(ctx.applicationContext, entry) }
     val tick = Store.tick.intValue
     val rule = remember(tick) { Apps.ruleFor(Store.config, entry).second }
@@ -107,7 +123,7 @@ fun AppDetailScreen(component: String, nav: Nav) {
     val info by produceState<Info?>(null, tick) { value = withContext(Dispatchers.IO) { info(ctx, entry) } }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var saving by remember { mutableStateOf(false) }
+    var saving by rememberSaveable { mutableStateOf(false) }
     val unusable = stringResource(R.string.image_unusable)
     val savedName = stringResource(R.string.saved_library)
     fun fail() = scope.launch { snackbar.showSnackbar(unusable) }
@@ -181,6 +197,8 @@ fun AppDetailScreen(component: String, nav: Nav) {
     val scaleHeader = stringResource(R.string.scale)
     val scaleLabel = stringResource(R.string.scale)
 
+    // Drag and drop: an image dropped on the page becomes this app's icon, like "From an image".
+    DropTarget(accept = { it.startsWith("image/") }, onDrop = { uri -> scope.launch { if (!editor.fromImage(uri, mono = false)) fail() } }) {
     Page(title = entry.label, onBack = nav.back, snackbar = snackbar) {
         group(null, 2) { i, shapes ->
             val size = ctx.resources.getDimensionPixelSize(R.dimen.list_icon)
@@ -254,11 +272,14 @@ fun AppDetailScreen(component: String, nav: Nav) {
         }
     }
 
+    }
+
     if (saving) {
         ChoiceDialog(
             title = stringResource(R.string.add_to_library),
             options = saveKinds.map { it to stringResource(it.label) },
             selected = null,
+            confirm = stringResource(R.string.add),
             onDismiss = { saving = false },
         ) { kind ->
             saving = false
@@ -289,7 +310,7 @@ private fun optionOf(r: AppRule?): Option = when (r?.kind) {
 private fun info(ctx: Context, e: AppEntry): Info {
     val rules = Store.previewRules()
     return Info(
-        native = Resolver.nativeMono(ctx.packageManager, e.info) != null,
+        native = Sources.hasNative(ctx, e),
         system = Resolver.systemRedrawFile(e.pkg, e.component.className) != null,
         auto = Sources.auto(ctx, e, rules),
         source = Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles).source,

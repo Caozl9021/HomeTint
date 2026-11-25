@@ -27,28 +27,56 @@ final class MonoLayer {
     private static long platesConfig;
     private static volatile int shapeDumps;
 
+    private static final java.util.concurrent.atomic.AtomicLong builds = new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong buildNanos = new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong resolveNanos = new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong renderNanos = new java.util.concurrent.atomic.AtomicLong();
+
+    /** Mono layers built since the launcher started and the time spent on them, for the log export. */
+    static String stats() {
+        long n = builds.get();
+        long ms = buildNanos.get() / 1_000_000;
+        return n + " built, " + ms + " ms" + (n > 0 ? String.format(java.util.Locale.ROOT, " (%.1f ms each)", ms / (float) n) : "")
+                + "; resolve " + resolveNanos.get() / 1_000_000 + " ms, render " + renderNanos.get() / 1_000_000 + " ms";
+    }
+
     static void attach(Context ctx, LauncherActivityInfo lai, Object bitmapInfo) {
+        long t0 = System.nanoTime();
+        if (attachInner(ctx, lai, bitmapInfo)) {
+            builds.incrementAndGet();
+            buildNanos.addAndGet(System.nanoTime() - t0);
+        }
+    }
+
+    /** True when a glyph was resolved and rendered (counted in the stats). */
+    private static boolean attachInner(Context ctx, LauncherActivityInfo lai, Object bitmapInfo) {
         try {
             appContext = ctx;
             Method lowRes = Ref.method(bitmapInfo.getClass(), "isLowRes");
-            if (lowRes != null && (Boolean) lowRes.invoke(bitmapInfo)) return;
+            if (lowRes != null && (Boolean) lowRes.invoke(bitmapInfo)) return false;
             Bitmap icon = (Bitmap) Ref.get(bitmapInfo, "icon");
-            if (icon == null) return;
+            if (icon == null) return false;
             int size = icon.getWidth();
-            if (icon.getHeight() != size) return;
+            if (icon.getHeight() != size) return false;
             Rules rules = LiveConfig.rules();
             if (rules.debug) dumpShapes(ctx, lai, icon, size);
+            long tr = System.nanoTime();
             Resolver.Result r = Resolver.resolve(ctx, lai.getComponentName(), lai.getActivityInfo(), rules, LiveConfig.FILES);
+            resolveNanos.addAndGet(System.nanoTime() - tr);
             if (rules.debug) ModuleMain.debug(lai.getComponentName().flattenToShortString() + " -> " + r.source);
-            if (r.glyph == null) return;
-            Bitmap glyph = IconRender.toAlpha8(IconRender.render(ctx, r.glyph, size));
+            if (r.glyph == null) return false;
+            long tg = System.nanoTime();
+            Bitmap glyph = IconRender.renderAlpha(ctx, r.glyph, size);
+            renderNanos.addAndGet(System.nanoTime() - tg);
             Bitmap plate = plate(size);
             if (glyph != null && plate != null && IconRender.persistable(glyph)) {
                 Method set = Ref.method(bitmapInfo.getClass(), "setMonoIcon", Bitmap.class, Bitmap.class);
                 if (set != null) set.invoke(bitmapInfo, glyph, plate);
             }
+            return true;
         } catch (Throwable t) {
             ModuleMain.log("mono layer failed for " + lai.getComponentName() + ": " + t);
+            return false;
         }
     }
 
@@ -64,7 +92,7 @@ final class MonoLayer {
             }
             Bitmap b = plates.get(size);
             if (b == null) {
-                b = IconRender.toAlpha8(IconRender.render(ctx, null, size));
+                b = IconRender.renderAlpha(ctx, null, size);
                 if (b != null) plates.put(size, b);
             }
             return b;

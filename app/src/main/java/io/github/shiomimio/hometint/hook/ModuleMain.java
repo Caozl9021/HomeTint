@@ -1,5 +1,6 @@
 package io.github.shiomimio.hometint.hook;
 
+import android.os.SystemClock;
 import android.util.Log;
 import io.github.libxposed.api.XposedModule;
 import io.github.shiomimio.hometint.BuildConfig;
@@ -25,6 +26,7 @@ public final class ModuleMain extends XposedModule {
     public void onPackageReady(PackageReadyParam param) {
         if (!Keys.LAUNCHER.equals(param.getPackageName()) || !param.isFirstPackage()) return;
         if (process != null && !process.equals(Keys.LAUNCHER)) return;
+        long t0 = SystemClock.elapsedRealtimeNanos();
         CrashGuard.init(param.getApplicationInfo());
         synchronized (this) {
             launcherCl = param.getClassLoader();
@@ -33,7 +35,11 @@ public final class ModuleMain extends XposedModule {
         // Status for the settings app, also (especially) while the crash guard keeps the icon hooks out.
         Bridge.install(this);
         install(false);
+        startupMs = (SystemClock.elapsedRealtimeNanos() - t0) / 1_000_000f;
     }
+
+    /** Time the module added to the launcher's start (crash guard, bridge, hooks), for the log export. */
+    static volatile float startupMs;
 
     boolean isInstalled() {
         return installed;

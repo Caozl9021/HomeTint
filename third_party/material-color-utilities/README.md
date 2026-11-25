@@ -15,4 +15,6 @@ Changes made (all mechanical, no behaviour changes):
 - Error Prone annotations (`@CanIgnoreReturnValue`, `@CheckReturnValue`, `@Var`) and their
   imports removed; they only drive compile-time checks.
 
+- A modification notice after the original licence header of every file (Apache License 2.0, section 4(b)).
+
 The files are regenerated, not edited by hand.

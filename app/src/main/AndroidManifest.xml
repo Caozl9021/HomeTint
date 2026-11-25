@@ -78,7 +78,16 @@
         <activity android:name=".app.ui.AppsActivity" android:exported="false" />
         <activity android:name=".app.ui.AppDetailActivity" android:exported="false" />
         <activity android:name=".app.ui.ChainActivity" android:exported="false" />
-        <activity android:name=".app.ui.LibraryActivity" android:exported="false" />
+        <!-- Opening or sharing a zip (Files app) imports it as an icon library, after the user names it. -->
+        <activity android:name=".app.ui.LibraryActivity" android:exported="true">
+            <intent-filter android:label="@string/import_library">
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+            </intent-filter>
+        </activity>
         <activity android:name=".app.ui.IconPickerActivity" android:exported="false" />
         <activity android:name=".app.ui.SettingsActivity" android:exported="false" />
         <activity android:name=".app.ui.AboutActivity" android:exported="false" />

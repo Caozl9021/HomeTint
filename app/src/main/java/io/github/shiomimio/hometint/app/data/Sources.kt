@@ -2,22 +2,36 @@ package io.github.shiomimio.hometint.app.data
 
 import android.content.Context
 import androidx.annotation.WorkerThread
+import java.util.concurrent.ConcurrentHashMap
 import io.github.shiomimio.hometint.core.Resolver
 import io.github.shiomimio.hometint.core.Rules
 
 /** Which source the resolver will pick for an app, without rendering anything (for lists and filters). */
 object Sources {
+    /** Whether an app version has its own monochrome layer / an icon at all: loading its resources is the slow part. */
+    private val native = ConcurrentHashMap<String, Boolean>()
+    private val raw = ConcurrentHashMap<String, Boolean>()
+
+    private fun key(entry: AppEntry) = entry.activityTarget + "@" + entry.info.applicationInfo.sourceDir
+
+    @WorkerThread
+    fun hasNative(ctx: Context, entry: AppEntry): Boolean =
+        native.getOrPut(key(entry)) { Resolver.nativeMono(ctx.packageManager, entry.info) != null }
+
+    @WorkerThread
+    private fun hasRaw(ctx: Context, entry: AppEntry): Boolean =
+        raw.getOrPut(key(entry)) { Resolver.rawIcon(ctx.packageManager, entry.info) != null }
+
     @WorkerThread
     fun of(ctx: Context, entry: AppEntry, rules: Rules): Resolver.Source {
-        val pm = ctx.packageManager
         val pkg = entry.pkg
         val act = entry.component.className
         rules.find(pkg, act)?.let { r ->
             when (r.kind) {
                 Rules.Kind.NONE -> return Resolver.Source.ORIGINAL
-                Rules.Kind.NATIVE -> if (Resolver.nativeMono(pm, entry.info) != null) return Resolver.Source.NATIVE
+                Rules.Kind.NATIVE -> if (hasNative(ctx, entry)) return Resolver.Source.NATIVE
                 Rules.Kind.SYSTEM -> if (Resolver.systemRedrawFile(pkg, act) != null) return Resolver.Source.SYSTEM
-                Rules.Kind.GENERATED -> if (Resolver.rawIcon(pm, entry.info) != null) return Resolver.Source.GENERATED
+                Rules.Kind.GENERATED -> if (hasRaw(ctx, entry)) return Resolver.Source.GENERATED
                 Rules.Kind.PKG -> return Resolver.Source.RULE_PKG
                 Rules.Kind.REDRAW -> if (Resolver.systemRedrawFile(r.pkg, null) != null) return Resolver.Source.RULE_REDRAW
                 Rules.Kind.FILE -> return Resolver.Source.RULE_FILE
@@ -27,9 +41,9 @@ object Sources {
         for (stage in rules.chain) {
             when (stage) {
                 Rules.Stage.LIBRARY -> if (rules.libraryFile(pkg, act) != null) return Resolver.Source.LIBRARY
-                Rules.Stage.NATIVE -> if (Resolver.nativeMono(pm, entry.info) != null) return Resolver.Source.NATIVE
+                Rules.Stage.NATIVE -> if (hasNative(ctx, entry)) return Resolver.Source.NATIVE
                 Rules.Stage.SYSTEM -> if (Resolver.systemRedrawFile(pkg, act) != null) return Resolver.Source.SYSTEM
-                else -> if (Resolver.rawIcon(pm, entry.info) != null) return Resolver.Source.GENERATED
+                else -> if (hasRaw(ctx, entry)) return Resolver.Source.GENERATED
             }
         }
         return Resolver.Source.ORIGINAL

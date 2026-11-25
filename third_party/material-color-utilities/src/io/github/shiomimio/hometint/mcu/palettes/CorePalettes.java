@@ -12,6 +12,9 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Modified by 汐見未央 (ShiomiMio), 2026, for HomeTint: package moved to io.github.shiomimio.hometint.mcu,
+ * Error Prone annotations removed. No behaviour changes.
  */
 
 package io.github.shiomimio.hometint.mcu.palettes;

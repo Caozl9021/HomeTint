@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.FilterChip
@@ -144,7 +145,8 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
         val shown = d.items.filter { matches(it, filter) }
         // Filters that would show nothing are left out.
         val filters = AppFilter.entries.filter { f -> f == AppFilter.ALL || f == filter || d.items.any { matches(it, f) } }
-        LazyColumn(contentPadding = listPadding(padding)) {
+        val listState = rememberLazyListState()
+        LazyColumn(state = listState, contentPadding = listPadding(padding), modifier = Modifier.scrollbar(listState)) {
             if (!pick) {
                 item(contentType = "chips") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -196,16 +198,18 @@ private fun matches(i: AppItem, f: AppFilter) = when (f) {
 }
 
 private fun loadApps(ctx: Context, pick: Boolean): AppsData {
+    val t0 = android.os.SystemClock.elapsedRealtime()
     val rules = Store.previewRules()
     val revision = Store.revision
     val c = Store.config
     val items = Apps.load(ctx).mapNotNull { e ->
         if (pick) {
-            if (Resolver.nativeMono(ctx.packageManager, e.info) == null) null else AppItem(e, Resolver.Source.NATIVE, false, 1f)
+            if (!Sources.hasNative(ctx, e)) null else AppItem(e, Resolver.Source.NATIVE, false, 1f)
         } else {
             val rule = Apps.ruleFor(c, e).second
             AppItem(e, Sources.of(ctx, e, rules), rule != null, rules.scale * (rule?.scale ?: 1f))
         }
     }
+    android.util.Log.i("HomeTint", "apps list: ${items.size} apps in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
     return AppsData(items, rules, revision)
 }

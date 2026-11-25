@@ -126,7 +126,9 @@ final class Bridge {
         b.append("config: stamp ").append(r.stamp).append(", chain ").append(r.chain).append(", scale ").append(r.scale)
                 .append(", generation ").append(r.genMode.id).append(", debug ").append(r.debug)
                 .append(", rules ").append(r.rules.size()).append(", library ").append(r.library.size()).append('\n');
-        b.append("renderer: ").append(IconRender.renderer()).append('\n');
+        b.append("renderer: ").append(IconRender.renderer()).append(", ").append(IconRender.replay()).append('\n');
+        b.append(String.format(java.util.Locale.ROOT, "module start-up cost: %.1f ms%n", ModuleMain.startupMs));
+        b.append("mono layers: ").append(MonoLayer.stats()).append('\n');
         if (ctx != null) b.append(CrashGuard.report(ctx));
         b.append("log:\n").append(LogBuffer.dump());
         Bundle out = new Bundle();

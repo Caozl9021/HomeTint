@@ -125,6 +125,13 @@
     <string name="saved_library">保存したアイコン</string>
     <string name="current_icon">現在のアイコン</string>
     <string name="export_log">ログをエクスポート</string>
+    <string name="copyright">© 2026 汐見未央</string>
+    <string name="license_summary">GPL-3.0：自由に再配布・改変でき、無保証です</string>
+    <string name="import_library">アイコンライブラリとしてインポート</string>
+    <string name="apply">適用</string>
+    <string name="add">追加</string>
+    <string name="import_no_icons">この zip には PNG や WebP のアイコンがありません</string>
+    <string name="import_no_match">%d 個のアイコン、一致するアプリなし：ファイル名をパッケージ名に（例：com.tencent.mm.png）</string>
     <string name="export_log_summary">デバイス情報、設定、モジュールのログ</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>

@@ -6,6 +6,15 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.VerticalDragHandle
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -134,6 +143,9 @@ fun TwoPane(first: @Composable () -> Unit, second: @Composable () -> Unit) {
         }
     }.collectAsState(null)
     val spacer = 24.dp
+    val margin = windowMargin()
+    // Dragged width of the first pane (dp); -1 = the spec's fixed width.
+    var dragged by rememberSaveable { mutableFloatStateOf(-1f) }
     val h = hinge
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val (firstWidth, gap) = if (h != null) {
@@ -145,11 +157,30 @@ fun TwoPane(first: @Composable () -> Unit, second: @Composable () -> Unit) {
     } else {
         (if (width >= 1200) 412.dp else 360.dp) to spacer
     }
+    // Resizable without a hinge: neither pane gets narrower than the 360 dp fixed-pane width.
+    val minFirst = 360.dp
+    val maxFirst = width.dp - margin * 2 - gap - 360.dp
+    val resizable = h == null && maxFirst > minFirst
+    val shownFirst = if (resizable && dragged > 0) dragged.dp.coerceIn(minFirst, maxFirst) else firstWidth
     Row(Modifier.fillMaxSize().background(pageColor())) {
         CompositionLocalProvider(LocalPanePosition provides PanePosition.FIRST) {
-            Box(Modifier.width(firstWidth).fillMaxHeight()) { first() }
+            Box(Modifier.width(shownFirst).fillMaxHeight()) { first() }
         }
-        Spacer(Modifier.width(gap))
+        if (resizable) {
+            // m3 layout: a drag handle in the spacer changes how the window is split between the panes.
+            val interaction = remember { MutableInteractionSource() }
+            val drag = rememberDraggableState { delta ->
+                val now = if (dragged > 0) dragged else shownFirst.value
+                dragged = (now + delta / density.density).coerceIn(minFirst.value, maxFirst.value)
+            }
+            Box(
+                Modifier.width(gap).fillMaxHeight()
+                    .draggable(drag, Orientation.Horizontal, interactionSource = interaction),
+                contentAlignment = Alignment.Center,
+            ) { VerticalDragHandle(interactionSource = interaction) }
+        } else {
+            Spacer(Modifier.width(gap))
+        }
         CompositionLocalProvider(LocalPanePosition provides PanePosition.SECOND) {
             Box(Modifier.weight(1f).fillMaxHeight()) { second() }
         }

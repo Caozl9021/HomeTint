@@ -2,6 +2,25 @@
 
 Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
+## 0.4.9 (unreleased)
+
+- Launcher: glyph masks are rendered by replaying the recorded ART+ drawing on the CPU instead of a GPU render and
+  read-back (checked against the GPU result once); a full icon rebuild after a settings change takes less than half
+  the time. The log export shows the module's start-up cost and the rebuild timings.
+- App: the apps list caches which apps have their own monochrome layer (first load ~0.3 s, then a few ms); the app
+  page no longer loads the app list on the main thread; refresh and re-arm requests made before LSPosed connects
+  are carried out once it does; icon-library imports run outside the page, so leaving or rotating doesn't lose them.
+- Material 3 dialogs: single-choice dialogs confirm with a named action and cancel; name dialogs confirm with
+  "Import" / "Rename" and stay disabled while empty; the import progress is a list row, not a blocking dialog;
+  import errors say what was missing (no PNG/WebP, or no file named after a package).
+- Adaptive (Google's adaptive app quality, tiers 3 to 1 where they apply to a settings app): dialogs, choices and
+  edits survive rotation, folding and resizing; two panes from 600 dp with the official drag handle to resize them;
+  official scrollbars; Ctrl+Up/Down reorders the source order; right-click opens a library's menu; zips dropped on
+  the libraries page or opened from the Files app are imported, images dropped on an app's page are used for it.
+- Licences: About shows the copyright and that the program is free to share and change with no warranty (GPL-3.0);
+  every bundled library is listed; vendored and modified Apache-2.0 files carry modification notices; the module
+  zip includes LICENSE and NOTICE.
+
 ## 0.4.8 (unreleased)
 
 - Package name `io.github.shiomimio.hometint`, following the LSPosed module repository's naming rule. It is a new
