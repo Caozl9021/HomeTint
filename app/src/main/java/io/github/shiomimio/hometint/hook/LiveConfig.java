@@ -39,7 +39,7 @@ final class LiveConfig {
         if (Keys.RESTART.equals(key)) {
             long before = restart;
             restart = readLong(Keys.RESTART);
-            if (restart > before) main.postDelayed(LiveConfig::restartLauncher, 300);
+            if (restart > before) restartSoon();
             return;
         }
         if (Keys.GUARD_RESET.equals(key)) {
@@ -88,6 +88,11 @@ final class LiveConfig {
      * the crash guard doesn't count as a crash). The icon cache stays: its entries carry the config stamp, so stale
      * ones rebuild by themselves, while deleting it would make the launcher rebuild every ART+ icon at once.
      */
+    /** After the current binder call or preference change has been answered. */
+    static void restartSoon() {
+        main.postDelayed(LiveConfig::restartLauncher, 300);
+    }
+
     private static void restartLauncher() {
         ModuleMain.log("restart requested by the settings app");
         android.os.Process.killProcess(android.os.Process.myPid());

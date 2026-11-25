@@ -1,0 +1,60 @@
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
+package io.github.shiomimio.hometint.app.ui
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** A licence's full text on its own page (m3 dialogs: most dialog content should avoid scrolling). */
+class LicenseActivity : ComposeActivity() {
+    @Composable
+    override fun Content() = LicenseScreen(LicenseText.of(intent.getStringExtra(EXTRA_ID)), ActivityNav(this))
+
+    companion object {
+        const val EXTRA_ID = "license"
+    }
+}
+
+/** The licence texts in assets/licenses; [title] is the licence's own name, not translated. */
+enum class LicenseText(val id: String, val title: String) {
+    GPL("GPL-3.0", "GNU GPLv3"),
+    APACHE("Apache-2.0", "Apache License 2.0");
+
+    val asset get() = "licenses/$id.txt"
+
+    companion object {
+        fun of(id: String?) = entries.firstOrNull { it.id == id } ?: GPL
+    }
+}
+
+@Composable
+fun LicenseScreen(license: LicenseText, nav: Nav) {
+    val ctx = LocalContext.current
+    val paragraphs by produceState(emptyList<String>(), license) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { reflow(ctx.assets.open(license.asset).bufferedReader().use { it.readText() }) }.getOrDefault(emptyList())
+        }
+    }
+    Page(title = license.title, onBack = nav.back) {
+        // One item per paragraph: lazy, and screen readers move through it a paragraph at a time.
+        items(paragraphs.size, contentType = { "paragraph" }) { i ->
+            Text(
+                paragraphs[i],
+                style = MaterialTheme.typography.bodyMedium,
+                // Aligned with list item text (space200); space100 between paragraphs.
+                modifier = Modifier.padding(horizontal = Spacing.Space200, vertical = Spacing.Space100),
+            )
+        }
+    }
+}
+
+/** The plain-text licence with its hard-wrapped lines joined, so it reads well at any width and font size. */
+private fun reflow(text: String): List<String> =
+    text.split(Regex("\\n\\s*\\n")).map { p -> p.lines().joinToString(" ") { it.trim() }.trim() }.filter { it.isNotEmpty() }

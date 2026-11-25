@@ -91,6 +91,7 @@
         <activity android:name=".app.ui.IconPickerActivity" android:exported="false" />
         <activity android:name=".app.ui.SettingsActivity" android:exported="false" />
         <activity android:name=".app.ui.AboutActivity" android:exported="false" />
+        <activity android:name=".app.ui.LicenseActivity" android:exported="false" />
 
         <!-- The hooked launcher reports rare problems here (caller is checked). -->
         <provider

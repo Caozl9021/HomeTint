@@ -50,4 +50,7 @@ object LauncherBridge {
     /** The module's state and recent log lines inside the launcher. */
     @WorkerThread
     fun log(ctx: Context): String? = call(ctx, Keys.BRIDGE_LOG, null)?.getString(Keys.B_LOG)
+
+    /** Asks the module in the launcher to restart it; false if no module there answered. */
+    fun restart(ctx: Context): Boolean = call(ctx, Keys.BRIDGE_RESTART, null) != null
 }

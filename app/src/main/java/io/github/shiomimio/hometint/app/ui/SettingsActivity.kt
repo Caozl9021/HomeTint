@@ -4,7 +4,6 @@
 package io.github.shiomimio.hometint.app.ui
 
 import androidx.compose.material3.ButtonDefaults
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +15,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,7 +45,6 @@ import io.github.shiomimio.hometint.app.NightMode
 import io.github.shiomimio.hometint.app.SchemeStyle
 import io.github.shiomimio.hometint.app.UiPrefs
 import io.github.shiomimio.hometint.app.data.Backup
-import io.github.shiomimio.hometint.app.data.Config
 import io.github.shiomimio.hometint.app.data.Store
 
 class SettingsActivity : ComposeActivity() {
@@ -52,7 +52,7 @@ class SettingsActivity : ComposeActivity() {
     override fun Content() = SettingsScreen(ActivityNav(this))
 }
 
-private enum class SettingsDialog { STYLE, LANGUAGE, RESET, IMPORT }
+private enum class SettingsDialog { STYLE, LANGUAGE }
 
 /** Languages offered in the app (system per-app language); the names are endonyms. */
 private val LANGUAGES = listOf(
@@ -83,32 +83,52 @@ fun SettingsScreen(nav: Nav) {
     val tick = Store.tick.intValue
     val c = remember(tick) { Store.config }
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
-    var importUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var hidden by remember { mutableStateOf(UiPrefs.iconHidden(ctx)) }
     var language by remember { mutableStateOf(UiPrefs.language(ctx)) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    fun say(id: Int) = scope.launch { snackbar.showSnackbar(ctx.getString(id)) }
+    val undoText = stringResource(R.string.undo)
+    fun say(id: Int) = scope.launch {
+        snackbar.currentSnackbarData?.dismiss()
+        snackbar.showSnackbar(ctx.getString(id))
+    }
     fun io(ok: Int, fail: Int, block: () -> Unit) = scope.launch {
         val r = withContext(Dispatchers.IO) { runCatching(block).isSuccess }
         say(if (r) ok else fail)
     }
 
+    /**
+     * Replaces the whole configuration at once (restore, reset) and offers Undo instead of asking first (m3 snackbar:
+     * "Undo"); [block] runs on the store thread and its snapshot is what Undo brings back.
+     */
+    fun replace(done: Int, block: () -> Store.Snapshot) = scope.launch {
+        val r = withContext(Dispatchers.IO) { runCatching { Store.io.submit(java.util.concurrent.Callable { block() }).get() } }
+        snackbar.currentSnackbarData?.dismiss()
+        r.onSuccess { before ->
+            val a = snackbar.showSnackbar(ctx.getString(done), actionLabel = undoText, duration = SnackbarDuration.Long)
+            if (a == SnackbarResult.ActionPerformed) Store.io.execute { Store.restore(before) }
+        }.onFailure { e ->
+            val cause = (e as? java.util.concurrent.ExecutionException)?.cause ?: e
+            snackbar.showSnackbar(ctx.getString(if (cause is Backup.NotABackupException) R.string.not_a_backup else R.string.restore_failed))
+        }
+    }
+
     val exportDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) io(R.string.exported, R.string.export_failed) {
+        if (uri != null) io(R.string.backed_up, R.string.backup_failed) {
             ctx.contentResolver.openOutputStream(uri)?.use { Backup.export(it) } ?: error("no stream")
         }
     }
     val exportLog = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null) io(R.string.exported, R.string.export_failed) {
+        if (uri != null) io(R.string.log_exported, R.string.export_failed) {
             ctx.contentResolver.openOutputStream(uri)?.use { LogExport.write(ctx, it) } ?: error("no stream")
         }
     }
     val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            importUri = uri
-            dialog = SettingsDialog.IMPORT
+        if (uri != null) replace(R.string.restored) {
+            val before = Store.snapshot()
+            ctx.contentResolver.openInputStream(uri)?.use { Backup.import(it) } ?: error("no stream")
+            before
         }
     }
 
@@ -176,27 +196,28 @@ fun SettingsScreen(nav: Nav) {
                 1 -> NavItem(R.drawable.ic_download, stringResource(R.string.import_backup), null, shapes) {
                     importDoc.launch(arrayOf("application/zip", "application/octet-stream"))
                 }
-                else -> NavItem(R.drawable.ic_delete, stringResource(R.string.reset_all), null, shapes) { dialog = SettingsDialog.RESET }
+                else -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.reset_all), null, shapes) { replace(R.string.reset_done) { Store.reset() } }
             }
         }
 
-        group(advancedHeader, 5) { i, shapes ->
+        group(advancedHeader, 4) { i, shapes ->
             when (i) {
                 0 -> NavItem(R.drawable.ic_restart_alt, stringResource(R.string.restart_launcher), null, shapes) {
                     scope.launch {
-                        val r = withContext(Dispatchers.IO) { LauncherControl.restart() }
-                        say(if (r == LauncherControl.Result.FAILED) R.string.restart_failed else R.string.restarting)
+                        val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
+                        if (r == LauncherControl.Result.FAILED) {
+                            snackbar.currentSnackbarData?.dismiss()
+                            snackbar.showSnackbar(ctx.getString(R.string.restart_failed), withDismissAction = true, duration = SnackbarDuration.Long)
+                        } else {
+                            say(R.string.restarting)
+                        }
                     }
                 }
                 1 -> NavItem(R.drawable.ic_refresh, stringResource(R.string.refresh_icons), null, shapes) {
                     Store.refreshLauncher()
                     say(R.string.refreshed)
                 }
-                2 -> NavItem(R.drawable.ic_health_and_safety, stringResource(R.string.rearm_guard), null, shapes) {
-                    Store.rearmGuard()
-                    say(R.string.rearmed)
-                }
-                3 -> SegmentedListItem(
+                2 -> SegmentedListItem(
                     onClick = { Store.update { it.copy(debug = !c.debug) } },
                     shapes = shapes,
                     colors = segmentedColors(),
@@ -230,17 +251,6 @@ fun SettingsScreen(nav: Nav) {
             dialog = null
             language = it
             UiPrefs.setLanguage(ctx, it)
-        }
-        SettingsDialog.RESET -> ConfirmDialog(stringResource(R.string.reset_all_confirm), stringResource(R.string.reset), { dialog = null }) {
-            dialog = null
-            Store.update { Config() }
-        }
-        SettingsDialog.IMPORT -> ConfirmDialog(stringResource(R.string.import_confirm), stringResource(R.string.import_backup), { dialog = null }) {
-            dialog = null
-            val uri = importUri ?: return@ConfirmDialog
-            io(R.string.imported, R.string.import_failed) {
-                ctx.contentResolver.openInputStream(uri)?.use { Backup.import(it) } ?: error("no stream")
-            }
         }
         null -> Unit
     }
@@ -281,16 +291,6 @@ fun <T> ChoiceDialog(
             val c = choice
             TextButton(shapes = ButtonDefaults.shapes(), enabled = c != null, onClick = { if (c != null) onSelect(c) }) { Text(confirm) }
         },
-        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-    )
-}
-
-@Composable
-fun ConfirmDialog(title: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onConfirm) { Text(confirm) } },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
 }

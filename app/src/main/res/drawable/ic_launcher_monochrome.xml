@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HomeTint mark for themed (Monet) icons: the same shape in one colour; the system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M52.42,28.55 Q54,26 55.58,28.55 L70.14,51.97 A19,19 0 1,1 37.86,51.97 Z M54,50 L65,59 L65,72 L57,72 L57,64 L51,64 L51,72 L43,72 L43,59 Z" />
+</vector>

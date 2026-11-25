@@ -32,6 +32,8 @@ object Store {
     private const val TAG = "HomeTint"
     private const val PUBLISH_DELAY_MS = 500L
     private const val GC_MIN_AGE_MS = 10 * 60_000L
+    /** How long files a removed library or a replaced configuration needs are kept, so Undo can bring them back. */
+    private const val UNDO_HOLD_MS = 5 * 60_000L
 
     private lateinit var app: Context
     private val main = Handler(Looper.getMainLooper())
@@ -107,6 +109,35 @@ object Store {
         c.copy(rules = m)
     }
 
+    /** A configuration with its libraries' icon lists, taken before a reset or a restored backup so it can be undone. */
+    class Snapshot internal constructor(internal val config: Config, internal val libraries: Map<String, List<LibIcon>>)
+
+    @Volatile
+    private var gcHoldUntil = 0L
+
+    private fun holdGarbage() {
+        gcHoldUntil = System.currentTimeMillis() + UNDO_HOLD_MS
+    }
+
+    /** The current configuration, for [restore]; keeps the files it refers to for a while. */
+    @WorkerThread
+    fun snapshot(): Snapshot {
+        holdGarbage()
+        val c = config
+        return Snapshot(c, c.libraries.associate { it.id to libraryIcons(it.id) })
+    }
+
+    @WorkerThread
+    fun restore(s: Snapshot) {
+        holdGarbage()
+        s.libraries.forEach { (id, icons) -> writeLibrary(id, icons) }
+        replaceAll(s.config)
+    }
+
+    /** Undoable reset: returns what was replaced. */
+    @WorkerThread
+    fun reset(): Snapshot = snapshot().also { replaceAll(Config()) }
+
     @WorkerThread
     internal fun replaceAll(c: Config) {
         synchronized(this) { config = c }
@@ -180,11 +211,28 @@ object Store {
         libIndex[id] = icons
     }
 
-    fun deleteLibrary(id: String) {
-        update { c -> c.copy(libraries = c.libraries.filter { it.id != id }) }
-        io.execute {
-            File(librariesDir, "$id.json").delete()
-            libIndex.remove(id)
+    /** A library taken out of the configuration and where it was, for [restoreLibrary]. */
+    class Removed internal constructor(internal val lib: LibraryRef, internal val index: Int)
+
+    /** Removes a library; its file stays until garbage collection, so the removal can be undone. */
+    fun deleteLibrary(id: String): Removed? {
+        holdGarbage()
+        var removed: Removed? = null
+        update { c ->
+            val i = c.libraries.indexOfFirst { it.id == id }
+            if (i < 0) c else {
+                removed = Removed(c.libraries[i], i)
+                c.copy(libraries = c.libraries.filterIndexed { j, _ -> j != i })
+            }
+        }
+        return removed
+    }
+
+    fun restoreLibrary(r: Removed) {
+        holdGarbage()
+        update { c ->
+            if (c.libraries.any { it.id == r.lib.id }) c
+            else c.copy(libraries = c.libraries.toMutableList().apply { add(r.index.coerceAtMost(size), r.lib) })
         }
     }
 
@@ -307,9 +355,13 @@ object Store {
         }
     }
 
-    /** Deletes local masks and sources nothing refers to (older than a few minutes, so in-flight edits survive). */
+    /**
+     * Deletes local masks, sources and library files nothing refers to: only files older than a few minutes (in-flight
+     * edits survive), and nothing while an Undo may still need them.
+     */
     @WorkerThread
     private fun collectGarbage(c: Config) {
+        if (System.currentTimeMillis() < gcHoldUntil) return
         val keepIcons = HashSet<String>()
         val keepSources = HashSet<String>()
         c.rules.values.forEach { r ->

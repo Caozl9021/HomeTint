@@ -1,8 +1,11 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 package io.github.shiomimio.hometint.app
 
+import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.WorkerThread
+import io.github.libxposed.service.HookedTarget
 import java.util.concurrent.TimeUnit
 import io.github.shiomimio.hometint.core.Keys
 
@@ -10,19 +13,24 @@ import io.github.shiomimio.hometint.core.Keys
 object LauncherControl {
     enum class Result { VIA_MODULE, VIA_ROOT, FAILED }
 
+    private const val MODULE_WAIT_MS = 3000L
+
     /**
-     * Through the module when it is loaded in the launcher (no root needed: the hook exits, the system relaunches
-     * the launcher), otherwise with root.
+     * Through the module in the launcher, no root needed (it exits, the system relaunches the launcher): asked
+     * directly over the status bridge, which also reaches a launcher still running an older HomeTint (LSPosed holds
+     * preferences back from it), else through LSPosed preferences. Root is the fallback; each route counts only once
+     * the launcher process has actually gone.
      */
     @WorkerThread
-    fun restart(): Result {
+    fun restart(ctx: Context): Result {
         val s = Xposed.service
-        val loaded = Xposed.status()?.target != null
-        if (s != null && loaded) {
-            val ok = runCatching {
+        val target = Xposed.status()?.target
+        if (target != null && LauncherBridge.restart(ctx) && restarted(target.pid)) return Result.VIA_MODULE
+        if (s != null && target != null && target.state == HookedTarget.State.UP_TO_DATE) {
+            val asked = runCatching {
                 s.getRemotePreferences(Keys.GROUP).edit().putLong(Keys.RESTART, System.currentTimeMillis()).commit()
             }.isSuccess
-            if (ok) return Result.VIA_MODULE
+            if (asked && restarted(target.pid)) return Result.VIA_MODULE
         }
         return try {
             val p = ProcessBuilder("su", "-c", "am force-stop ${Keys.LAUNCHER}").redirectErrorStream(true).start()
@@ -31,5 +39,17 @@ object LauncherControl {
             Log.w("HomeTint", "root restart failed", t)
             Result.FAILED
         }
+    }
+
+    /** Whether the launcher process [pid] went away within a few seconds. */
+    @WorkerThread
+    private fun restarted(pid: Int): Boolean {
+        val end = SystemClock.uptimeMillis() + MODULE_WAIT_MS
+        while (SystemClock.uptimeMillis() < end) {
+            Thread.sleep(200)
+            val now = Xposed.status()?.target
+            if (now == null || now.pid != pid) return true
+        }
+        return false
     }
 }

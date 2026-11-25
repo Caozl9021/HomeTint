@@ -77,6 +77,7 @@ final class Bridge {
             case Keys.BRIDGE_STATUS: return status(arg);
             case Keys.BRIDGE_ICON: return icon(arg);
             case Keys.BRIDGE_LOG: return log();
+            case Keys.BRIDGE_RESTART: return restart();
             default: return null;
         }
     }
@@ -104,6 +105,12 @@ final class Bridge {
             ModuleMain.debug("cached icon unavailable for " + component + ": " + t);
             return null;
         }
+    }
+
+    /** Answers, then exits shortly after; the system starts the launcher again. */
+    private static Bundle restart() {
+        LiveConfig.restartSoon();
+        return new Bundle();
     }
 
     /** The module's state and recent log lines, as text for the log export. */

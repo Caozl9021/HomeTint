@@ -11,6 +11,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,7 +81,7 @@ class MainActivity : ComposeActivity() {
 }
 
 private enum class Tone { GOOD, WARN, BAD }
-private enum class StatusAction(val label: Int) { REARM(R.string.rearm), SCOPE(R.string.enable), RESTART(R.string.restart_launcher) }
+private enum class StatusAction(val label: Int) { REARM(R.string.rearm), SCOPE(R.string.status_scope_action), RESTART(R.string.restart_launcher) }
 private class Status(val tone: Tone, val title: Int, val body: String?, val action: StatusAction?)
 
 /** Module status and the menu; [selected] is the page shown in the other pane (two panes), else null. */
@@ -109,8 +110,17 @@ fun MainScreen(nav: Nav, selected: Dest?) {
             }
             StatusAction.SCOPE -> Xposed.requestScope { Xposed.changed() }
             StatusAction.RESTART -> scope.launch {
-                val r = withContext(Dispatchers.IO) { LauncherControl.restart() }
-                snackbar.showSnackbar(if (r == LauncherControl.Result.FAILED) restartFailedText else restartingText)
+                val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
+                if (r == LauncherControl.Result.FAILED) {
+                    snackbar.showSnackbar(restartFailedText, withDismissAction = true, duration = SnackbarDuration.Long)
+                    return@launch
+                }
+                // The card follows the new launcher process once it has loaded the module.
+                launch { snackbar.showSnackbar(restartingText) }
+                repeat(3) {
+                    kotlinx.coroutines.delay(1500)
+                    Xposed.changed()
+                }
             }
         }
     }
@@ -166,23 +176,26 @@ private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusActio
     ) { Text(stringResource(s.title)) }
 }
 
+/**
+ * The card says what is wrong and what to do (the button does it); the framework and launcher details only show
+ * once everything works.
+ */
 private fun status(ctx: Context): Status {
     val s = Xposed.status() ?: return Status(Tone.BAD, R.string.status_inactive, ctx.getString(R.string.status_inactive_body), null)
-    val info = "${s.framework} · API ${s.api}"
     // Live answer from the module inside the launcher (null if it isn't loaded there, or predates the bridge).
     val live = LauncherBridge.query(ctx, ctx.resources.getDimensionPixelSize(R.dimen.list_icon))
     val target = s.target
     return when {
-        !s.scoped -> Status(Tone.WARN, R.string.status_no_scope, info, StatusAction.SCOPE)
-        live?.guardDisabled == true ->
-            Status(Tone.BAD, R.string.status_guard, ctx.getString(R.string.status_guard_body) + "\n" + info, StatusAction.REARM)
-        live?.error != null ->
-            Status(Tone.BAD, R.string.status_incompatible,
-                ctx.getString(R.string.status_incompatible_body, live.launcherVersion ?: "?") + "\n" + live.error + "\n" + info, null)
-        target == null && live == null -> Status(Tone.WARN, R.string.status_waiting, info, StatusAction.RESTART)
-        target?.state == HookedTarget.State.FAILED -> Status(Tone.BAD, R.string.status_failed, info, StatusAction.RESTART)
-        target?.state == HookedTarget.State.STALE || (live != null && live.version < BuildConfig.VERSION_CODE) || live == null ->
-            Status(Tone.WARN, R.string.status_stale, info, StatusAction.RESTART)
-        else -> Status(Tone.GOOD, R.string.status_active, info + (live.launcherVersion?.let { " · " + ctx.getString(R.string.launcher_version, it) } ?: ""), null)
+        !s.scoped -> Status(Tone.WARN, R.string.status_no_scope, ctx.getString(R.string.status_no_scope_body), StatusAction.SCOPE)
+        live?.guardDisabled == true -> Status(Tone.BAD, R.string.status_guard, ctx.getString(R.string.status_guard_body), StatusAction.REARM)
+        live?.error != null -> Status(Tone.BAD, R.string.status_incompatible,
+            ctx.getString(R.string.status_incompatible_body, live.launcherVersion ?: "?", live.error), null)
+        target?.state == HookedTarget.State.FAILED ->
+            Status(Tone.BAD, R.string.status_failed, ctx.getString(R.string.status_failed_body), StatusAction.RESTART)
+        target?.state == HookedTarget.State.STALE || (live != null && live.version < BuildConfig.VERSION_CODE) ->
+            Status(Tone.WARN, R.string.status_restart, ctx.getString(R.string.status_stale_body), StatusAction.RESTART)
+        live == null -> Status(Tone.WARN, R.string.status_restart, ctx.getString(R.string.status_waiting_body), StatusAction.RESTART)
+        else -> Status(Tone.GOOD, R.string.status_active,
+            "${s.framework} · API ${s.api}" + (live.launcherVersion?.let { " · " + ctx.getString(R.string.launcher_version, it) } ?: ""), null)
     }
 }

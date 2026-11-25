@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndSelectAll
 import androidx.compose.material3.AlertDialog
@@ -27,7 +28,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SmallExtendedFloatingActionButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +50,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,24 +84,21 @@ class LibraryActivity : ComposeActivity() {
     }
 }
 
-/** Open dialog; [libId] names the library being renamed or deleted. Kept across rotation and window changes. */
+/** Open dialog; [libId] names the library being renamed. Kept across rotation and window changes. */
 private sealed interface LibDialog {
     data class Name(val uri: Uri?, val libId: String?, val initial: String) : LibDialog
-    data class Delete(val libId: String, val name: String) : LibDialog
 }
 
 private val libDialogSaver = listSaver<LibDialog?, Any?>(
     save = { d ->
         when (d) {
             is LibDialog.Name -> listOf("name", d.uri, d.libId, d.initial)
-            is LibDialog.Delete -> listOf("delete", d.libId, d.name)
             null -> emptyList()
         }
     },
     restore = { l ->
         when (l.firstOrNull()) {
             "name" -> LibDialog.Name(l[1] as Uri?, l[2] as String?, l[3] as String)
-            "delete" -> LibDialog.Delete(l[1] as String, l[2] as String)
             else -> null
         }
     },
@@ -141,6 +148,17 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
         if (Libraries.Task.result == done) Libraries.Task.result = null
     }
 
+    val undoText = stringResource(R.string.undo)
+    // Removing (swipe or menu) takes effect at once; the snackbar offers Undo (m3 lists: swipe, snackbar: undo).
+    fun delete(lib: LibraryRef) {
+        val removed = Store.deleteLibrary(lib.id) ?: return
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val r = snackbar.showSnackbar(ctx.getString(R.string.library_deleted, lib.name), actionLabel = undoText, duration = SnackbarDuration.Long)
+            if (r == SnackbarResult.ActionPerformed) Store.restoreLibrary(removed)
+        }
+    }
+
     fun reorder(lib: LibraryRef, by: Int) = Store.update { c ->
         val l = c.libraries.toMutableList()
         val i = l.indexOfFirst { it.id == lib.id }
@@ -180,6 +198,16 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
         group(null, libs.size, key = { libs[it].id }) { i, shapes ->
             val lib = libs[i]
             var menu by remember { mutableStateOf(false) }
+            // Not saveable: a library brought back with Undo has the same key and must not come back dismissed.
+            val positional = SwipeToDismissBoxDefaults.positionalThreshold
+            val swipe = remember(lib.id) { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positional) }
+            SwipeToDismissBox(
+                state = swipe,
+                enableDismissFromStartToEnd = false,
+                onDismiss = { delete(lib) },
+                // Only while swiping: the row's pressed shape would show it at the corners otherwise.
+                backgroundContent = { if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) DeleteBackground(shapes.shape) },
+            ) {
             Box {
                 SegmentedListItem(
                     onClick = { menu = true },
@@ -208,7 +236,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                     add(R.string.rename to { dialog = LibDialog.Name(null, lib.id, lib.name) })
                     if (i > 0) add(R.string.move_up to { reorder(lib, -1) })
                     if (i < libs.lastIndex) add(R.string.move_down to { reorder(lib, 1) })
-                    add(R.string.delete to { dialog = LibDialog.Delete(lib.id, lib.name) })
+                    add(R.string.delete to { delete(lib) })
                 }
                 DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
@@ -225,6 +253,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                     }
                 }
             }
+            }
         }
     }
 
@@ -238,33 +267,37 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                 if (!filled) field.setTextAndSelectAll(d.initial)
                 filled = true
             }
+            val name = field.text.toString().trim()
+            fun confirm() {
+                if (name.isEmpty()) return
+                if (d.uri != null) import(d.uri, name) else {
+                    Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == d.libId) it.copy(name = name) else it }) }
+                    dialog = null
+                }
+            }
             AlertDialog(
                 onDismissRequest = { dialog = null },
                 title = { Text(stringResource(if (d.libId != null) R.string.rename else R.string.library_name)) },
-                text = { OutlinedTextField(state = field, lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine) },
+                text = {
+                    // The field is what the dialog is for: focused (keyboard up) when it opens; Done confirms.
+                    val focus = remember { FocusRequester() }
+                    OutlinedTextField(
+                        state = field,
+                        lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        onKeyboardAction = { confirm() },
+                        modifier = Modifier.focusRequester(focus),
+                    )
+                    LaunchedEffect(Unit) { focus.requestFocus() }
+                },
                 confirmButton = {
-                    val name = field.text.toString().trim()
-                    TextButton(shapes = ButtonDefaults.shapes(), enabled = name.isNotEmpty(), onClick = {
-                        if (d.uri != null) import(d.uri, name) else {
-                            Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == d.libId) it.copy(name = name) else it }) }
-                            dialog = null
-                        }
-                    }) { Text(stringResource(if (d.uri != null) R.string.import_zip else R.string.rename)) }
+                    TextButton(shapes = ButtonDefaults.shapes(), enabled = name.isNotEmpty(), onClick = { confirm() }) {
+                        Text(stringResource(if (d.uri != null) R.string.import_zip else R.string.rename))
+                    }
                 },
                 dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
             )
         }
-        is LibDialog.Delete -> AlertDialog(
-            onDismissRequest = { dialog = null },
-            title = { Text(stringResource(R.string.delete_library, d.name)) },
-            confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
-                    Store.deleteLibrary(d.libId)
-                    dialog = null
-                }) { Text(stringResource(R.string.delete)) }
-            },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
-        )
         null -> Unit
     }
 }

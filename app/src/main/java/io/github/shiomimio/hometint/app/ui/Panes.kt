@@ -61,6 +61,7 @@ sealed interface Dest {
     data object Settings : Dest { override val key = "settings" }
     data object About : Dest { override val key = "about" }
     data class AppDetail(val component: String) : Dest { override val key = "app:$component" }
+    data class License(val id: String) : Dest { override val key = "license:$id" }
 
     fun intent(ctx: Context): Intent = when (this) {
         Apps -> Intent(ctx, AppsActivity::class.java)
@@ -69,11 +70,13 @@ sealed interface Dest {
         Settings -> Intent(ctx, SettingsActivity::class.java)
         About -> Intent(ctx, AboutActivity::class.java)
         is AppDetail -> Intent(ctx, AppDetailActivity::class.java).putExtra(AppsActivity.EXTRA_COMPONENT, component)
+        is License -> Intent(ctx, LicenseActivity::class.java).putExtra(LicenseActivity.EXTRA_ID, id)
     }
 
     companion object {
         fun of(key: String): Dest? = when {
             key.startsWith("app:") -> AppDetail(key.removePrefix("app:"))
+            key.startsWith("license:") -> License(key.removePrefix("license:"))
             else -> listOf(Apps, Chain, Libraries, Settings, About).firstOrNull { it.key == key }
         }
     }
@@ -99,6 +102,7 @@ fun DestScreen(d: Dest, nav: Nav) = when (d) {
     Dest.Settings -> SettingsScreen(nav)
     Dest.About -> AboutScreen(nav)
     is Dest.AppDetail -> AppDetailScreen(d.component, nav)
+    is Dest.License -> LicenseScreen(LicenseText.of(d.id), nav)
 }
 
 /** Where a page sits: alone, or as the first or second of two panes. */

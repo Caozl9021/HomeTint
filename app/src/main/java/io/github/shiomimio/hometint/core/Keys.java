@@ -54,6 +54,11 @@ public final class Keys {
     public static final String B_ICON = "icon";
     /** Answer: B_LOG, the module's state inside the launcher and its recent log lines, as text. */
     public static final String BRIDGE_LOG = "hometint:log";
+    /**
+     * Restarts the launcher (it exits after answering). Works while LSPosed holds preferences back from a launcher
+     * still running an older HomeTint, and without root.
+     */
+    public static final String BRIDGE_RESTART = "hometint:restart";
     public static final String B_LOG = "log";
 
     public static final String DEFAULT_CHAIN = "native,system,generated";

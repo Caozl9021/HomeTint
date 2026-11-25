@@ -15,7 +15,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -49,6 +48,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AppBarWithSearchColors
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
@@ -93,7 +95,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -449,6 +454,17 @@ fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes,
     }
 }
 
+/** Behind a row swiped away to delete it: the error container in the row's shape, the delete icon at the end. */
+@Composable
+fun DeleteBackground(shape: Shape) {
+    Box(
+        Modifier.fillMaxSize().clip(shape).background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = Spacing.Space200),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+    }
+}
+
 @Composable
 fun IconRes(id: Int, modifier: Modifier = Modifier) = Icon(painterResource(id), contentDescription = null, modifier = modifier)
 
@@ -456,7 +472,7 @@ fun IconRes(id: Int, modifier: Modifier = Modifier) = Icon(painterResource(id), 
  * A row whose trailing switch mirrors a setting: the row is the single tap target, announced as a switch. (The
  * checked/selectable list item overloads are for selection lists; they'd highlight every enabled row.)
  */
-fun Modifier.switchRow(on: Boolean): Modifier = semantics {
+fun Modifier.switchRow(on: Boolean): Modifier = semantics(mergeDescendants = true) {
     role = Role.Switch
     toggleableState = androidx.compose.ui.state.ToggleableState(on)
 }
@@ -506,24 +522,50 @@ fun <T> ConnectedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (
     }
 }
 
+/**
+ * m3 button groups "move through layouts together in a single line" and don't wrap: options that don't fit (narrow
+ * window, large font) go into the group's overflow menu (official ButtonGroup overflow), the chosen one checked.
+ */
 @Composable
 private fun <T> ConnectedButtons(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth().selectableGroup(),
+    ButtonGroup(
+        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
+        // No fillMaxWidth: with a minimum width, ButtonGroup's overflow measurement (Compose M3 1.5.0-rc01) asks for
+        // maxWidth < minWidth and throws once options overflow.
+        modifier = Modifier.selectableGroup(),
+        // Connected groups change shape on selection, not width on press.
+        expandedRatio = 0f,
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        verticalArrangement = Arrangement.spacedBy(Spacing.Space25),
     ) {
         options.forEachIndexed { index, (value, label) ->
-            ToggleButton(
-                checked = value == selected,
-                onCheckedChange = { onSelect(value) },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            customItem(
+                buttonGroupContent = {
+                    ToggleButton(
+                        checked = value == selected,
+                        onCheckedChange = { onSelect(value) },
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        modifier = Modifier.semantics { role = Role.RadioButton },
+                    ) { Text(label, maxLines = 1, softWrap = false) }
                 },
-                modifier = Modifier.semantics { role = Role.RadioButton },
-            ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                menuContent = { menu ->
+                    SelectableDropdownMenuItem(
+                        selected = value == selected,
+                        onClick = {
+                            onSelect(value)
+                            menu.dismiss()
+                        },
+                        text = { Text(label) },
+                        shapes = MenuDefaults.itemShapes(),
+                        selectedLeadingIcon = {
+                            Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(MenuDefaults.LeadingIconSize))
+                        },
+                    )
+                },
+            )
         }
     }
 }

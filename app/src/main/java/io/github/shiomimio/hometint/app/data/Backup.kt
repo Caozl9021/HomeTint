@@ -50,6 +50,9 @@ object Backup {
         }
     }
 
+    /** The file has no HomeTint configuration in it. */
+    class NotABackupException : IOException("not a HomeTint backup")
+
     /** Replaces the whole configuration with the backup's. */
     @WorkerThread
     fun import(input: InputStream) {
@@ -81,7 +84,7 @@ object Backup {
                 }
             }
         }
-        val c = config ?: throw IOException("not a HomeTint backup")
+        val c = config ?: throw NotABackupException()
         libraries.forEach { (id, icons) -> Store.writeLibrary(id, icons) }
         Store.replaceAll(c.copy(libraries = c.libraries.filter { it.id in libraries }))
     }

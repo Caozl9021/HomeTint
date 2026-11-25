@@ -2,6 +2,26 @@
 
 Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
+## 0.5.0 (unreleased)
+
+- Restart launcher works right after HomeTint is updated, without root: the app asks the module inside the launcher
+  directly. LSPosed stops passing settings to a launcher still running the old version, so before this the button
+  did nothing there and only a reboot helped. A restart is counted only once the launcher process has actually gone;
+  if it can't be done, the app says to allow root or restart the phone.
+- Status card: the title says what to do ("Restart the launcher to apply", "System Launcher isn't in the scope",
+  "Paused automatically"…), the line under it says why, and the button does it; framework details only show once
+  everything works. The card follows the launcher after a restart. The separate crash-guard reset in Settings is gone
+  (the card's button does it).
+- No more "are you sure?" dialogs: deleting an icon library (swipe it away, or Delete in its menu), restoring a
+  backup and resetting to defaults happen at once with Undo in the snackbar; files they need are kept until Undo
+  can no longer be used.
+- Licences open on their own page instead of a scrolling dialog. Single-choice button groups stay on one line;
+  options that don't fit go into the group's overflow menu. The rename and name dialogs focus the field and confirm
+  with the keyboard's action key. The window background matches the pages (no flash when a page opens).
+- New icon: a tint droplet with a house cut out of it, with a monochrome layer for themed (Monet) icons.
+- Wording reviewed in all six languages (backup / restore settings, Export logs, Debug logging, Open source
+  licenses…), aligned with the author's other module; unused strings removed.
+
 ## 0.4.9 (unreleased)
 
 - Launcher: glyph masks are rendered by replaying the recorded ART+ drawing on the CPU instead of a GPU render and
