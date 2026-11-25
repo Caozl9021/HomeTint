@@ -13,6 +13,9 @@ Checklist for the first public release (1.0.0) and later ones.
 1. Repository secrets for signing: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`,
    `SIGNING_KEY_PASSWORD`. Every release must be signed with the same key, or users have to uninstall before
    updating. Never commit the keystore or `keystore.properties`.
+   The release key is `signing/hometint.p12` (alias `hometint`, `CN=ShiomiMio`, certificate SHA-256
+   `79:62:35:4C:C2:20:18:3E:08:C3:FA:4C:AA:A9:FE:EE:53:AD:0C:E8:4A:F0:F1:81:89:D9:0C:4A:95:58:1C:19`); its passwords
+   are in `keystore.properties`. Keep both backed up outside the project.
 2. Tag `v<version>` and push; the workflow builds and creates a draft release with the APK and the module zip.
 3. Optional: add `updateJson=<raw URL of an update.json>` to `module/module.prop` for root-manager update checks.
 
