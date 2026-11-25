@@ -1,3 +1,4 @@
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.shiomimio.hometint.app.ui
@@ -5,13 +6,21 @@ package io.github.shiomimio.hometint.app.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import io.github.shiomimio.hometint.R
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.VerticalDragHandle
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -142,13 +151,14 @@ fun TwoPane(first: @Composable () -> Unit, second: @Composable () -> Unit) {
             }
         }
     }.collectAsState(null)
-    val spacer = 24.dp
-    val margin = windowMargin()
-    // Dragged width of the first pane (dp); -1 = the spec's fixed width.
-    var dragged by rememberSaveable { mutableFloatStateOf(-1f) }
+    val spacer = Spacing.Space300
+    // The fixed pane can be collapsed with the drag handle (m3 layout: drag handles "fully collapse and expand
+    // fixed panes to quickly switch between a single and two-pane layout"). While dragging: its live width.
+    var collapsed by rememberSaveable { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf<Float?>(null) }
     val h = hinge
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val (firstWidth, gap) = if (h != null) {
+    val (fixedWidth, gap) = if (h != null) {
         with(density) {
             val left = if (rtl) width.dp - h.bounds.right.toDp() else h.bounds.left.toDp()
             val gapWidth = maxOf(h.bounds.width().toDp(), spacer)
@@ -157,25 +167,49 @@ fun TwoPane(first: @Composable () -> Unit, second: @Composable () -> Unit) {
     } else {
         (if (width >= 1200) 412.dp else 360.dp) to spacer
     }
-    // Resizable without a hinge: neither pane gets narrower than the 360 dp fixed-pane width.
-    val minFirst = 360.dp
-    val maxFirst = width.dp - margin * 2 - gap - 360.dp
-    val resizable = h == null && maxFirst > minFirst
-    val shownFirst = if (resizable && dragged > 0) dragged.dp.coerceIn(minFirst, maxFirst) else firstWidth
-    Row(Modifier.fillMaxSize().background(pageColor())) {
-        CompositionLocalProvider(LocalPanePosition provides PanePosition.FIRST) {
-            Box(Modifier.width(shownFirst).fillMaxHeight()) { first() }
+    // A separating hinge decides the split; otherwise the handle collapses and expands the fixed pane.
+    val handle = h == null
+    val target = when {
+        !handle -> fixedWidth
+        dragging != null -> dragging!!.dp
+        collapsed -> 0.dp
+        else -> fixedWidth
+    }
+    val animated by animateDpAsState(target, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "pane")
+    val shownFirst = if (dragging != null) target else animated
+    val collapseLabel = stringResource(R.string.pane_collapse)
+    val expandLabel = stringResource(R.string.pane_expand)
+    Row(
+        Modifier.fillMaxSize().background(pageColor())
+            // Collapsed, the handle sits at the window edge: keep it clear of a cutout or side system bar.
+            .then(if (shownFirst == 0.dp) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier),
+    ) {
+        if (shownFirst > 0.dp) {
+            CompositionLocalProvider(LocalPanePosition provides PanePosition.FIRST) {
+                Box(Modifier.width(shownFirst).fillMaxHeight()) { first() }
+            }
         }
-        if (resizable) {
-            // m3 layout: a drag handle in the spacer changes how the window is split between the panes.
+        if (handle) {
             val interaction = remember { MutableInteractionSource() }
             val drag = rememberDraggableState { delta ->
-                val now = if (dragged > 0) dragged else shownFirst.value
-                dragged = (now + delta / density.density).coerceIn(minFirst.value, maxFirst.value)
+                val now = dragging ?: shownFirst.value
+                dragging = (now + (if (rtl) -delta else delta) / density.density).coerceIn(0f, fixedWidth.value)
             }
             Box(
                 Modifier.width(gap).fillMaxHeight()
-                    .draggable(drag, Orientation.Horizontal, interactionSource = interaction),
+                    .draggable(
+                        drag, Orientation.Horizontal, interactionSource = interaction,
+                        onDragStarted = { dragging = shownFirst.value },
+                        onDragStopped = {
+                            collapsed = (dragging ?: fixedWidth.value) < fixedWidth.value / 2
+                            dragging = null
+                        },
+                    )
+                    // Tap, keyboard and TalkBack: toggle.
+                    .clickable(
+                        interactionSource = interaction, indication = null, role = Role.Button,
+                        onClickLabel = if (collapsed) expandLabel else collapseLabel,
+                    ) { collapsed = !collapsed },
                 contentAlignment = Alignment.Center,
             ) { VerticalDragHandle(interactionSource = interaction) }
         } else {

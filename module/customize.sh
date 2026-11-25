@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 # Installer (KernelSU / Magisk / APatch)
 . "$MODPATH/common.sh"
 out() { ui_print "$1"; }
@@ -7,7 +8,9 @@ ui_print "*************************"
 ui_print "  HomeTint"
 ui_print "*************************"
 
-install_apk "$MODPATH" || abort "! $APK_NAME"
+# Flashed while the system isn't running (recovery) the package manager is unavailable: service.sh installs the
+# app on the next boot instead of failing the whole module.
+install_apk "$MODPATH" || msg "- 应用将在开机后安装" "- The app will be installed at the next boot"
 reset_crash_guard
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 

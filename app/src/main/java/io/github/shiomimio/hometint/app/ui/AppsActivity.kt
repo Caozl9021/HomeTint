@@ -1,3 +1,4 @@
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.shiomimio.hometint.app.ui
@@ -129,7 +130,7 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                 val results = if (q.isEmpty() || d == null) emptyList() else d.items.filter {
                     it.entry.label.contains(q, true) || it.entry.pkg.contains(q, true)
                 }
-                LazyColumn(contentPadding = PaddingValues(horizontal = windowMargin(), vertical = 8.dp)) {
+                LazyColumn(contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100)) {
                     appGroup(results, d, pick, open)
                 }
             }
@@ -149,7 +150,7 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
         LazyColumn(state = listState, contentPadding = listPadding(padding), modifier = Modifier.scrollbar(listState)) {
             if (!pick) {
                 item(contentType = "chips") {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                         items(filters) { f ->
                             FilterChip(shapes = FilterChipDefaults.shapes(), selected = f == filter, onClick = { filter = f }, label = { Text(stringResource(f.label)) })
                         }
@@ -177,7 +178,7 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
             colors = segmentedColors(),
             leadingContent = {
                 val size = ctx.resources.getDimensionPixelSize(R.dimen.list_icon)
-                PreviewImage("app:${item.entry.activityTarget}:${d.revision}:$pick", 56.dp, { Previews.drawerIcon(ctx, item.entry, size) }) {
+                PreviewImage("app:${item.entry.activityTarget}:${d.revision}:$pick", Spacing.Space700, { Previews.drawerIcon(ctx, item.entry, size) }) {
                     if (pick) Previews.themed(ctx, Resolver.nativeMono(ctx.packageManager, item.entry.info), size)
                     else Previews.forApp(ctx, item.entry, d.rules, size).bitmap
                 }

@@ -1,3 +1,4 @@
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.shiomimio.hometint.app.ui
@@ -207,7 +208,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
                     shapes = shapes,
                     colors = segmentedColors(),
                     leadingContent = {
-                        PreviewImage("detail:${entry.activityTarget}:${Store.revision}", 56.dp, { Previews.drawerIcon(ctx, entry, size) }) {
+                        PreviewImage("detail:${entry.activityTarget}:${Store.revision}", Spacing.Space700, { Previews.drawerIcon(ctx, entry, size) }) {
                             Previews.forApp(ctx, entry, Store.previewRules(), size).bitmap
                         }
                     },
@@ -217,7 +218,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
                 SegmentedListItem(
                     shapes = shapes,
                     colors = segmentedColors(),
-                    leadingContent = { PreviewImage("drawer:${entry.activityTarget}", 56.dp) { Previews.drawerIcon(ctx, entry, size) } },
+                    leadingContent = { PreviewImage("drawer:${entry.activityTarget}", Spacing.Space700) { Previews.drawerIcon(ctx, entry, size) } },
                     supportingContent = { Text(stringResource(R.string.source_art)) },
                 ) { Text(stringResource(R.string.preview_drawer)) }
             }

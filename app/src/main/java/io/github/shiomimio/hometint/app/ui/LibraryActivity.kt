@@ -1,3 +1,4 @@
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.shiomimio.hometint.app.ui
@@ -127,7 +128,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
     val done = Libraries.Task.result
     LaunchedEffect(done) {
         if (done == null) return@LaunchedEffect
-        Libraries.Task.result = null
+        // Cleared only after it is shown: clearing first changes the key and cancels this effect mid-message.
         done.onSuccess { ref ->
             // Nothing matched: say how files are matched (the requirement that wasn't met).
             snackbar.showSnackbar(
@@ -137,6 +138,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
         }.onFailure { e ->
             snackbar.showSnackbar(if (e is Libraries.NoIconsException) ctx.getString(R.string.import_no_icons) else failedText)
         }
+        if (Libraries.Task.result == done) Libraries.Task.result = null
     }
 
     fun reorder(lib: LibraryRef, by: Int) = Store.update { c ->
@@ -169,7 +171,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                     shapes = shapes,
                     colors = segmentedColors(),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    leadingContent = { LoadingIndicator(Modifier.size(24.dp)) },
+                    leadingContent = { LoadingIndicator(Modifier.size(Spacing.Space300)) },
                 ) {
                     Text(if (imported == 0) stringResource(R.string.importing) else pluralStringResource(R.plurals.icon_count, imported, imported))
                 }

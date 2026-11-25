@@ -17,9 +17,13 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   edits survive rotation, folding and resizing; two panes from 600 dp with the official drag handle to resize them;
   official scrollbars; Ctrl+Up/Down reorders the source order; right-click opens a library's menu; zips dropped on
   the libraries page or opened from the Files app are imported, images dropped on an app's page are used for it.
+- Layout values use Material's spacing tokens (space25–space700) instead of hard-coded numbers; the pane drag
+  handle collapses and expands the menu pane as the m3 layout guidance describes (drag past halfway, or tap).
+- The module installs its app at the next boot when flashed while the system isn't running, instead of failing.
 - Licences: About shows the copyright and that the program is free to share and change with no warranty (GPL-3.0);
   every bundled library is listed; vendored and modified Apache-2.0 files carry modification notices; the module
-  zip includes LICENSE and NOTICE.
+  zip includes LICENSE and NOTICE; every own source file and script carries a copyright line; NOTICE lists the
+  Gradle wrapper kept in the repository.
 
 ## 0.4.8 (unreleased)
 

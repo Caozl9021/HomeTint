@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 # Boot: keep the app installed; a changed APK needs a launcher restart (the launcher loaded the old one).
 MODDIR=${0%/*}
 . "$MODDIR/common.sh"

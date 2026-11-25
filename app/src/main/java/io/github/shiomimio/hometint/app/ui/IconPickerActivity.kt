@@ -1,3 +1,4 @@
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.shiomimio.hometint.app.ui
@@ -123,7 +124,7 @@ class IconPickerActivity : ComposeActivity() {
                     val cells = if (q.isEmpty()) emptyList() else data?.cells.orEmpty().filter { it.label.contains(q, true) }
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(CELL),
-                        contentPadding = PaddingValues(horizontal = windowMargin(), vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100),
                     ) { cells(cells, suggestedHeaders = false) }
                 }
             },
@@ -141,7 +142,7 @@ class IconPickerActivity : ComposeActivity() {
                 if (d.options.size > 1) {
                     item(span = { GridItemSpan(maxLineSpan) }, contentType = "chips") {
                         val selected = group ?: d.options.first().first
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                             items(d.options) { (key, label) ->
                                 FilterChip(shapes = FilterChipDefaults.shapes(), selected = key == selected, onClick = { group = key }, label = { Text(label) })
                             }
@@ -178,10 +179,10 @@ class IconPickerActivity : ComposeActivity() {
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
                 .then(if (c.result != null) Modifier.clickable(role = Role.Button) { pick(c) } else Modifier)
-                .padding(vertical = 8.dp),
+                .padding(vertical = Spacing.Space100),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PreviewImage(c.key + ":" + Store.revision, 56.dp, task = c.load)
+            PreviewImage(c.key + ":" + Store.revision, Spacing.Space700, task = c.load)
             Text(
                 c.label,
                 style = MaterialTheme.typography.labelSmall,
@@ -189,7 +190,7 @@ class IconPickerActivity : ComposeActivity() {
                 maxLines = 1,
                 overflow = TextOverflow.MiddleEllipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
+                modifier = Modifier.padding(top = Spacing.Space50, start = Spacing.Space50, end = Spacing.Space50),
             )
         }
     }
@@ -260,7 +261,8 @@ class IconPickerActivity : ComposeActivity() {
     }
 
     companion object {
-        private val CELL = 80.dp
+        /** Minimum grid cell: the 56 dp icon (space700) with space150 on each side. */
+        private val CELL = Spacing.Space700 + Spacing.Space150 * 2
         const val EXTRA_MODE = "mode"
         const val EXTRA_TARGET = "target"
         const val EXTRA_LIBRARY = "library"

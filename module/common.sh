@@ -1,3 +1,4 @@
+# Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 # Shared helpers; sourced by customize.sh / service.sh / action.sh.
 MODID=hometint
 APK_PKG=io.github.shiomimio.hometint

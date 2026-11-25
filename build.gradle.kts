@@ -1,3 +1,4 @@
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 buildscript {
     dependencies {
         // AGP 9 compiles Kotlin itself; this pins the Kotlin version it uses.

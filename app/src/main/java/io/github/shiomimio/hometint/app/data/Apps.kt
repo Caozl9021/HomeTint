@@ -1,3 +1,4 @@
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 package io.github.shiomimio.hometint.app.data
 
 import android.content.ComponentName

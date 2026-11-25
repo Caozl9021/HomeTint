@@ -128,6 +128,8 @@
     <string name="copyright">© 2026 汐見未央</string>
     <string name="license_summary">GPL-3.0：自由に再配布・改変でき、無保証です</string>
     <string name="import_library">アイコンライブラリとしてインポート</string>
+    <string name="pane_collapse">メニューを隠す</string>
+    <string name="pane_expand">メニューを表示</string>
     <string name="apply">適用</string>
     <string name="add">追加</string>
     <string name="import_no_icons">この zip には PNG や WebP のアイコンがありません</string>

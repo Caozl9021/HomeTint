@@ -1,3 +1,4 @@
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.shiomimio.hometint.app.ui
@@ -171,9 +172,24 @@ fun HomeTintTheme(dark: Boolean, content: @Composable () -> Unit) {
     MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), content = content)
 }
 
-/** Window margins: 16 dp compact, 24 dp from medium (600 dp) up. */
+/**
+ * Material 3 spacing system tokens (m3.material.io/styles/spacing/tokens; space100 = 8 dp). Material says to use them
+ * for custom layouts instead of hard-coded values; Compose Material 3 has no public API for them yet.
+ */
+object Spacing {
+    val Space25 = 2.dp
+    val Space50 = 4.dp
+    val Space100 = 8.dp
+    val Space150 = 12.dp
+    val Space200 = 16.dp
+    val Space250 = 20.dp
+    val Space300 = 24.dp
+    val Space700 = 56.dp
+}
+
+/** Window margins (m3 breakpoints): 16 dp compact, 24 dp from medium (600 dp) up. */
 @Composable
-fun windowMargin(): Dp = if (LocalConfiguration.current.screenWidthDp >= 600) 24.dp else 16.dp
+fun windowMargin(): Dp = if (LocalConfiguration.current.screenWidthDp >= 600) Spacing.Space300 else Spacing.Space200
 
 /**
  * Page background: Surface container, so the Surface list items (the list token default) read as filled groups.
@@ -394,7 +410,8 @@ fun LazyListScope.group(
     }
 }
 
-private val GROUP_GAP = 16.dp
+/** Between list groups: space200 (the segmented gap separates items inside a group). */
+private val GROUP_GAP = Spacing.Space200
 
 @Composable
 fun GroupHeader(text: String) {
@@ -402,7 +419,8 @@ fun GroupHeader(text: String) {
         text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = GROUP_GAP + 4.dp, bottom = 8.dp).semantics { heading() },
+        // Aligned with the item text (list item leading padding, space200); space250 above, space100 below.
+        modifier = Modifier.padding(start = Spacing.Space200, top = Spacing.Space250, bottom = Spacing.Space100).semantics { heading() },
     )
 }
 
@@ -493,7 +511,7 @@ private fun <T> ConnectedButtons(options: List<Pair<T, String>>, selected: T, on
     FlowRow(
         Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Space25),
     ) {
         options.forEachIndexed { index, (value, label) ->
             ToggleButton(
