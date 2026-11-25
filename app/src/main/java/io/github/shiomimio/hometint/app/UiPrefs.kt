@@ -1,0 +1,92 @@
+package io.github.shiomimio.hometint.app
+
+import android.app.LocaleManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.LocaleList
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import io.github.shiomimio.hometint.mcu.dynamiccolor.Variant
+
+enum class ColorMode(val key: String) { SYSTEM("system"), SPEC_2021("2021"), SPEC_2025("2025"), SPEC_2026("2026") }
+
+/** Scheme style for generated colours; AUTO follows the system's theme style. */
+enum class SchemeStyle(val key: String, val variant: Variant?) {
+    AUTO("auto", null),
+    TONAL_SPOT("tonal_spot", Variant.TONAL_SPOT),
+    NEUTRAL("neutral", Variant.NEUTRAL),
+    VIBRANT("vibrant", Variant.VIBRANT),
+    EXPRESSIVE("expressive", Variant.EXPRESSIVE),
+    FIDELITY("fidelity", Variant.FIDELITY),
+    CONTENT("content", Variant.CONTENT),
+    RAINBOW("rainbow", Variant.RAINBOW),
+    FRUIT_SALAD("fruit_salad", Variant.FRUIT_SALAD),
+    MONOCHROME("monochrome", Variant.MONOCHROME),
+}
+
+enum class NightMode { SYSTEM, LIGHT, DARK }
+
+/** Settings of this app itself (not part of the module configuration or backups); observable by Compose. */
+object UiPrefs {
+    var night by mutableStateOf(NightMode.SYSTEM)
+        private set
+    var colorMode by mutableStateOf(ColorMode.SYSTEM)
+        private set
+    var style by mutableStateOf(SchemeStyle.AUTO)
+        private set
+    /** Bumped when the system colours may have changed (wallpaper), to regenerate schemes. */
+    var seedGeneration by mutableIntStateOf(0)
+
+    private fun p(ctx: Context) = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
+
+    fun load(ctx: Context) {
+        val p = p(ctx)
+        night = NightMode.entries.getOrNull(p.getInt("night_mode", 0)) ?: NightMode.SYSTEM
+        colorMode = ColorMode.entries.firstOrNull { it.key == p.getString("color_mode", null) } ?: ColorMode.SYSTEM
+        style = SchemeStyle.entries.firstOrNull { it.key == p.getString("scheme_style", null) } ?: SchemeStyle.AUTO
+    }
+
+    fun setNight(ctx: Context, m: NightMode) {
+        night = m
+        p(ctx).edit { putInt("night_mode", m.ordinal) }
+    }
+
+    fun setColorMode(ctx: Context, m: ColorMode) {
+        colorMode = m
+        p(ctx).edit { putString("color_mode", m.key) }
+    }
+
+    fun setStyle(ctx: Context, s: SchemeStyle) {
+        style = s
+        p(ctx).edit { putString("scheme_style", s.key) }
+    }
+
+    /** Per-app language through the system (Android 13+); the option is hidden below that. */
+    val languageSupported get() = Build.VERSION.SDK_INT >= 33
+
+    fun language(ctx: Context): String =
+        if (languageSupported) ctx.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags() else ""
+
+    fun setLanguage(ctx: Context, tags: String) {
+        if (languageSupported) ctx.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tags)
+    }
+
+    private fun launcherEntry(ctx: Context) = ComponentName(ctx, "io.github.shiomimio.hometint.app.ui.LauncherEntry")
+
+    fun iconHidden(ctx: Context): Boolean =
+        ctx.packageManager.getComponentEnabledSetting(launcherEntry(ctx)) ==
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+
+    fun setIconHidden(ctx: Context, hidden: Boolean) {
+        ctx.packageManager.setComponentEnabledSetting(
+            launcherEntry(ctx),
+            if (hidden) PackageManager.COMPONENT_ENABLED_STATE_DISABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+            PackageManager.DONT_KILL_APP,
+        )
+    }
+}

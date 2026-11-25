@@ -1,0 +1,6 @@
+id=hometint
+name=HomeTint
+version=v${versionName}
+versionCode=${versionCode}
+author=汐見未央
+description=Monet icons on the home screen, folders and dock only; ART+ everywhere else. Settings: HomeTint app / LSPosed.

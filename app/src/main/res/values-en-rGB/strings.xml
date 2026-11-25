@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="color_mode">Colour</string>
+    <string name="license">Licence</string>
+    <string name="open_source">Open-source licences</string>
+    <plurals name="custom_count">
+        <item quantity="one">%d customised</item>
+        <item quantity="other">%d customised</item>
+    </plurals>
+</resources>

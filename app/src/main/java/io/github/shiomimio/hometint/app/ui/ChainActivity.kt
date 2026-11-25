@@ -1,0 +1,143 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package io.github.shiomimio.hometint.app.ui
+
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import io.github.shiomimio.hometint.R
+import io.github.shiomimio.hometint.app.data.Config
+import io.github.shiomimio.hometint.app.data.StageEntry
+import io.github.shiomimio.hometint.app.data.Store
+import io.github.shiomimio.hometint.core.GenMode
+import io.github.shiomimio.hometint.core.Keys
+import io.github.shiomimio.hometint.core.Rules
+
+/** Default source order for apps without a rule, global glyph size and generation method. */
+class ChainActivity : ComposeActivity() {
+    @Composable
+    override fun Content() = ChainScreen(ActivityNav(this))
+}
+
+@Composable
+fun ChainScreen(nav: Nav) {
+    val ctx = LocalContext.current
+    val tick = Store.tick.intValue
+    val c = remember(tick) { Store.config }
+    val stages = remember(tick) { mutableStateListOf<StageEntry>().apply { addAll(c.chain) } }
+    var dragging by remember { mutableIntStateOf(-1) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    var itemHeight by remember { mutableIntStateOf(0) }
+    val gapPx = with(LocalDensity.current) { ListItemDefaults.SegmentedGap.toPx() }
+    val moveUp = stringResource(R.string.move_up)
+    val moveDown = stringResource(R.string.move_down)
+
+    fun save() = Store.update { it.copy(chain = stages.toList()) }
+    fun move(from: Int, to: Int) {
+        if (to !in stages.indices || from == to) return
+        stages.add(to, stages.removeAt(from))
+    }
+
+    val globalScaleHeader = stringResource(R.string.section_global_scale)
+    val scaleLabel = stringResource(R.string.scale)
+    Page(title = stringResource(R.string.chain), onBack = nav.back) {
+        item(contentType = "header") { GroupHeader(stringResource(R.string.section_order)) }
+        item(contentType = "order") {
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                stages.forEachIndexed { i, s ->
+                    val stage = s.stage
+                    val isDragged = i == dragging
+                    key(stage) {
+                    SegmentedListItem(
+                        onClick = {
+                            stages[i] = s.copy(enabled = !s.enabled)
+                            save()
+                        },
+                        shapes = ListItemDefaults.segmentedShapes(index = i, count = stages.size),
+                        colors = segmentedColors(),
+                        modifier = Modifier
+                            .switchRow(s.enabled)
+                            .zIndex(if (isDragged) 1f else 0f)
+                            .graphicsLayer { translationY = if (isDragged) offset else 0f }
+                            .onSizeChanged { itemHeight = it.height }
+                            .semantics {
+                                customActions = listOfNotNull(
+                                    if (i > 0) CustomAccessibilityAction(moveUp) { move(i, i - 1); save(); true } else null,
+                                    if (i < stages.lastIndex) CustomAccessibilityAction(moveDown) { move(i, i + 1); save(); true } else null,
+                                )
+                            },
+                        leadingContent = {
+                            IconRes(
+                                R.drawable.ic_drag_indicator,
+                                Modifier.pointerInput(stage) {
+                                    detectDragGestures(
+                                        onDragStart = { dragging = stages.indexOfFirst { it.stage == stage }; offset = 0f },
+                                        onDragEnd = { dragging = -1; offset = 0f; save() },
+                                        onDragCancel = { dragging = -1; offset = 0f; save() },
+                                    ) { change, delta ->
+                                        change.consume()
+                                        offset += delta.y
+                                        val step = itemHeight + gapPx
+                                        if (dragging >= 0 && step > 0) {
+                                            if (offset > step / 2 && dragging < stages.lastIndex) {
+                                                move(dragging, dragging + 1); dragging++; offset -= step
+                                            } else if (offset < -step / 2 && dragging > 0) {
+                                                move(dragging, dragging - 1); dragging--; offset += step
+                                            }
+                                        }
+                                    }
+                                },
+                            )
+                        },
+                        trailingContent = { SettingSwitch(s.enabled) },
+                    ) { Text(Labels.stage(ctx, s.stage)) }
+                    }
+                }
+            }
+        }
+
+        group(globalScaleHeader, 1) { _, shapes ->
+            ScaleItem(c.scale, scaleLabel, shapes) { s -> Store.update { it.copy(scale = Rules.clampScale(s)) } }
+        }
+
+        item(contentType = "header") { GroupHeader(stringResource(R.string.section_gen_mode)) }
+        item(contentType = "choice") {
+            ConnectedChoice(GenMode.entries.map { it to Labels.genMode(ctx, it) }, c.genMode) { m -> Store.update { it.copy(genMode = m) } }
+        }
+
+        group(null, 1) { _, shapes ->
+            NavItem(R.drawable.ic_restart_alt, stringResource(R.string.reset_chain), null, shapes) {
+                Store.update { it.copy(chain = Config.DEFAULT_CHAIN, scale = 1f, genMode = GenMode.AUTO) }
+            }
+        }
+    }
+}

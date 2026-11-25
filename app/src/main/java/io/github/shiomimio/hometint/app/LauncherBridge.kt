@@ -1,0 +1,52 @@
+package io.github.shiomimio.hometint.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Bundle
+import androidx.annotation.WorkerThread
+import io.github.shiomimio.hometint.core.Keys
+
+/**
+ * Asks the module inside the launcher how it is doing (and for its ART+ plate, drawer icons and log), through the
+ * launcher's own exported settings provider. Null when the launcher doesn't answer: the module isn't loaded there
+ * (or is an older version).
+ */
+object LauncherBridge {
+    data class State(
+        val version: Long,
+        val installed: Boolean,
+        val guardDisabled: Boolean,
+        val error: String?,
+        val launcherVersion: String?,
+    )
+
+    private val uri: Uri = Uri.parse("content://" + Keys.BRIDGE_AUTHORITY)
+
+    private fun call(ctx: Context, method: String, arg: String?): Bundle? =
+        runCatching { ctx.contentResolver.call(uri, method, arg, null) }.getOrNull()
+
+    @WorkerThread
+    fun query(ctx: Context, plateSize: Int = 192): State? {
+        val b = call(ctx, Keys.BRIDGE_STATUS, plateSize.toString()) ?: return null
+        if (!b.containsKey(Keys.B_VERSION)) return null
+        b.getByteArray(Keys.B_PLATE)?.let { LauncherShape.store(ctx, it, b.getFloat(Keys.B_GLYPH_SCALE, 1f)) }
+        return State(
+            version = b.getLong(Keys.B_VERSION),
+            installed = b.getBoolean(Keys.B_INSTALLED),
+            guardDisabled = b.getBoolean(Keys.B_GUARD_DISABLED),
+            error = b.getString(Keys.B_ERROR),
+            launcherVersion = b.getString(Keys.B_LAUNCHER_VERSION),
+        )
+    }
+
+    /** The drawer icon as the launcher shows it, from its icon cache; [target] is "package/full.ActivityClass". */
+    @WorkerThread
+    fun drawerIcon(ctx: Context, target: String): Bitmap? =
+        call(ctx, Keys.BRIDGE_ICON, target)?.getByteArray(Keys.B_ICON)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+
+    /** The module's state and recent log lines inside the launcher. */
+    @WorkerThread
+    fun log(ctx: Context): String? = call(ctx, Keys.BRIDGE_LOG, null)?.getString(Keys.B_LOG)
+}

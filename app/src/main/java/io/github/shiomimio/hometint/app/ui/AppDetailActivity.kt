@@ -1,0 +1,430 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package io.github.shiomimio.hometint.app.ui
+
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import io.github.shiomimio.hometint.R
+import io.github.shiomimio.hometint.app.data.AppEntry
+import io.github.shiomimio.hometint.app.data.AppRule
+import io.github.shiomimio.hometint.app.data.Apps
+import io.github.shiomimio.hometint.app.data.Glyphs
+import io.github.shiomimio.hometint.app.data.IconPacks
+import io.github.shiomimio.hometint.app.data.Libraries
+import io.github.shiomimio.hometint.app.data.Origin
+import io.github.shiomimio.hometint.app.data.Previews
+import io.github.shiomimio.hometint.app.data.Sources
+import io.github.shiomimio.hometint.app.data.Store
+import io.github.shiomimio.hometint.core.GenMode
+import io.github.shiomimio.hometint.core.Keys
+import io.github.shiomimio.hometint.core.MonoGenerator
+import io.github.shiomimio.hometint.core.Resolver
+import io.github.shiomimio.hometint.core.Rules
+
+/** One app: where its home-screen glyph comes from, how it is generated, and its size. */
+class AppDetailActivity : ComposeActivity() {
+    @Composable
+    override fun Content() {
+        val component = intent.getStringExtra(AppsActivity.EXTRA_COMPONENT)
+        if (component == null) {
+            LaunchedEffect(Unit) { finish() }
+            return
+        }
+        AppDetailScreen(component, ActivityNav(this))
+    }
+}
+
+private enum class Option(val label: Int) {
+    AUTO(R.string.opt_auto), NATIVE(R.string.stage_native), SYSTEM(R.string.stage_system),
+    GENERATED(R.string.stage_generated), LIBRARY(R.string.stage_library), PACK(R.string.opt_pack),
+    IMAGE(R.string.opt_image), MONO(R.string.opt_mono), BORROW_APP(R.string.source_borrow_app),
+    BORROW_REDRAW(R.string.source_borrow_redraw), NONE(R.string.source_art),
+}
+
+private class Info(
+    val native: Boolean,
+    val system: Boolean,
+    val auto: Resolver.Source,
+    val source: Resolver.Source,
+    val packs: Boolean,
+    val redraws: Boolean,
+)
+
+/** What "Add to icon library" can save for an app. */
+private enum class SaveKind(val label: Int) {
+    NATIVE(R.string.stage_native), SYSTEM(R.string.stage_system), GENERATED(R.string.stage_generated), CURRENT(R.string.current_icon),
+}
+
+@Composable
+fun AppDetailScreen(component: String, nav: Nav) {
+    val ctx = LocalContext.current
+    val entry = remember(component) {
+        val cn = ComponentName.unflattenFromString(component)
+        (Apps.cached() ?: Apps.load(ctx)).firstOrNull { it.component == cn }
+    }
+    if (entry == null) {
+        LaunchedEffect(component) { nav.back?.invoke() }
+        return
+    }
+    val editor = remember(entry) { AppEditor(ctx.applicationContext, entry) }
+    val tick = Store.tick.intValue
+    val rule = remember(tick) { Apps.ruleFor(Store.config, entry).second }
+    val selected = optionOf(rule)
+    val info by produceState<Info?>(null, tick) { value = withContext(Dispatchers.IO) { info(ctx, entry) } }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    val unusable = stringResource(R.string.image_unusable)
+    val savedName = stringResource(R.string.saved_library)
+    fun fail() = scope.launch { snackbar.showSnackbar(unusable) }
+
+    val pickIcon = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val d = res.data
+        if (res.resultCode != Activity.RESULT_OK || d == null) return@rememberLauncherForActivityResult
+        d.getStringExtra(IconPickerActivity.EXTRA_FILE)?.let { file ->
+            editor.setRule(AppRule(Rules.Kind.FILE, file, null, rule?.scale ?: 1f, Origin(Origin.KIND_LIBRARY,
+                library = d.getStringExtra(IconPickerActivity.EXTRA_LIBRARY), name = d.getStringExtra(IconPickerActivity.EXTRA_NAME))))
+        }
+        val pack = d.getStringExtra(IconPickerActivity.EXTRA_PACK)
+        val drawable = d.getStringExtra(IconPickerActivity.EXTRA_DRAWABLE)
+        if (pack != null && drawable != null) scope.launch { if (!editor.fromPack(pack, drawable)) fail() }
+        d.getStringExtra(IconPickerActivity.EXTRA_PKG)?.let { scope.launch { editor.borrow(AppRule(Rules.Kind.REDRAW, it, scale = rule?.scale ?: 1f), savedName) } }
+    }
+    val pickApp = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val cn = res.data?.getStringExtra(AppsActivity.EXTRA_COMPONENT)?.let(ComponentName::unflattenFromString)
+        if (res.resultCode == Activity.RESULT_OK && cn != null) {
+            scope.launch { editor.borrow(AppRule(Rules.Kind.PKG, cn.packageName + "/" + cn.className, scale = rule?.scale ?: 1f), savedName) }
+        }
+    }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch { if (!editor.fromImage(uri, mono = false)) fail() }
+    }
+    val pickMono = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch { if (!editor.fromImage(uri, mono = true)) fail() }
+    }
+
+    fun picker(mode: String) = Intent(ctx, IconPickerActivity::class.java)
+        .putExtra(IconPickerActivity.EXTRA_MODE, mode)
+        .putExtra(IconPickerActivity.EXTRA_TARGET, entry.component.flattenToString())
+
+    fun choose(o: Option) {
+        val s = rule?.scale ?: 1f
+        when (o) {
+            Option.AUTO -> editor.setRule(AppRule(Rules.Kind.AUTO, scale = s))
+            Option.NATIVE -> editor.setRule(AppRule(Rules.Kind.NATIVE, scale = s))
+            Option.SYSTEM -> editor.setRule(AppRule(Rules.Kind.SYSTEM, scale = s))
+            Option.NONE -> editor.setRule(AppRule(Rules.Kind.NONE, scale = s))
+            Option.GENERATED -> editor.setRule(AppRule(Rules.Kind.GENERATED, mode = if (rule?.kind == Rules.Kind.GENERATED) rule.mode else null, scale = s))
+            Option.LIBRARY -> pickIcon.launch(picker(IconPickerActivity.MODE_LIBRARY))
+            Option.PACK -> pickIcon.launch(picker(IconPickerActivity.MODE_PACK))
+            Option.BORROW_REDRAW -> pickIcon.launch(picker(IconPickerActivity.MODE_REDRAW))
+            Option.IMAGE -> pickImage.launch(arrayOf("image/*"))
+            Option.MONO -> pickMono.launch(arrayOf("image/*"))
+            Option.BORROW_APP -> pickApp.launch(Intent(ctx, AppsActivity::class.java).putExtra(AppsActivity.EXTRA_PICK, true))
+        }
+    }
+
+    // Options that can't do anything for this app are hidden rather than shown disabled.
+    val options = Option.entries.filter {
+        when (it) {
+            Option.NATIVE -> info?.native == true || selected == it
+            Option.SYSTEM -> info?.system == true || selected == it
+            Option.LIBRARY -> Store.config.libraries.any { l -> l.enabled && l.count > 0 } || selected == it
+            Option.PACK -> info?.packs == true || selected == it
+            Option.BORROW_REDRAW -> info?.redraws == true || selected == it
+            else -> true
+        }
+    }
+    val saveKinds = SaveKind.entries.filter {
+        when (it) {
+            SaveKind.NATIVE -> info?.native == true
+            SaveKind.SYSTEM -> info?.system == true
+            SaveKind.GENERATED -> true
+            SaveKind.CURRENT -> rule?.kind == Rules.Kind.FILE && rule.origin?.kind != Origin.KIND_LIBRARY
+        }
+    }
+    val sourceHeader = stringResource(R.string.section_source)
+    val scaleHeader = stringResource(R.string.scale)
+    val scaleLabel = stringResource(R.string.scale)
+
+    Page(title = entry.label, onBack = nav.back, snackbar = snackbar) {
+        group(null, 2) { i, shapes ->
+            val size = ctx.resources.getDimensionPixelSize(R.dimen.list_icon)
+            if (i == 0) {
+                SegmentedListItem(
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = {
+                        PreviewImage("detail:${entry.activityTarget}:${Store.revision}", 56.dp, { Previews.drawerIcon(ctx, entry, size) }) {
+                            Previews.forApp(ctx, entry, Store.previewRules(), size).bitmap
+                        }
+                    },
+                    supportingContent = { Text(info?.let { Labels.source(ctx, it.source) } ?: "") },
+                ) { Text(stringResource(R.string.preview_home)) }
+            } else {
+                SegmentedListItem(
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = { PreviewImage("drawer:${entry.activityTarget}", 56.dp) { Previews.drawerIcon(ctx, entry, size) } },
+                    supportingContent = { Text(stringResource(R.string.source_art)) },
+                ) { Text(stringResource(R.string.preview_drawer)) }
+            }
+        }
+
+        group(sourceHeader, options.size, key = { options[it] }) { i, shapes ->
+            val o = options[i]
+            val isSel = o == selected
+            val summary = when {
+                o == Option.AUTO -> info?.let { Labels.source(ctx, it.auto) }
+                !isSel -> null
+                o == Option.BORROW_APP || o == Option.BORROW_REDRAW -> appLabel(ctx, rule?.arg)
+                o == Option.LIBRARY || o == Option.PACK || o == Option.IMAGE || o == Option.MONO -> rule?.origin?.name
+                else -> null
+            }
+            SegmentedListItem(
+                selected = isSel,
+                onClick = { choose(o) },
+                shapes = shapes,
+                colors = segmentedColors(),
+                leadingContent = { RadioButton(selected = isSel, onClick = null) },
+                supportingContent = summary?.let { { Text(it) } },
+            ) { Text(stringResource(o.label)) }
+        }
+
+        val modeEditable = selected == Option.GENERATED || selected == Option.IMAGE || selected == Option.PACK
+        if (modeEditable) {
+            item(contentType = "header") { GroupHeader(stringResource(R.string.section_mode)) }
+            item(contentType = "choice") {
+                val global = selected == Option.GENERATED
+                val opts = (if (global) listOf<Pair<GenMode?, String>>(null to stringResource(R.string.mode_default)) else emptyList()) +
+                    GenMode.entries.map { it to Labels.genMode(ctx, it) }
+                val current = if (global) rule?.mode else rule?.mode ?: Store.config.genMode
+                ConnectedChoice(opts, current) { m -> scope.launch { editor.onMode(m) } }
+            }
+        }
+
+        group(scaleHeader, 1) { _, shapes ->
+            ScaleItem(rule?.scale ?: 1f, scaleLabel, shapes) { editor.setScale(it) }
+        }
+
+        val actions = buildList {
+            add("save")
+            if (rule != null) add("reset")
+        }
+        group(null, actions.size) { i, shapes ->
+            if (actions[i] == "save") {
+                NavItem(R.drawable.ic_library_add, stringResource(R.string.add_to_library), null, shapes) { saving = true }
+            } else {
+                NavItem(R.drawable.ic_restart_alt, stringResource(R.string.reset_app), null, shapes) { editor.setRule(null) }
+            }
+        }
+    }
+
+    if (saving) {
+        ChoiceDialog(
+            title = stringResource(R.string.add_to_library),
+            options = saveKinds.map { it to stringResource(it.label) },
+            selected = null,
+            onDismiss = { saving = false },
+        ) { kind ->
+            saving = false
+            scope.launch {
+                val lib = editor.save(kind, rule, ctx.getString(kind.label), savedName)
+                snackbar.showSnackbar(if (lib != null) ctx.getString(R.string.added_to_library, lib) else unusable)
+            }
+        }
+    }
+}
+
+private fun optionOf(r: AppRule?): Option = when (r?.kind) {
+    null, Rules.Kind.AUTO -> Option.AUTO
+    Rules.Kind.NATIVE -> Option.NATIVE
+    Rules.Kind.SYSTEM -> Option.SYSTEM
+    Rules.Kind.GENERATED -> Option.GENERATED
+    Rules.Kind.NONE -> Option.NONE
+    Rules.Kind.PKG -> Option.BORROW_APP
+    Rules.Kind.REDRAW -> Option.BORROW_REDRAW
+    Rules.Kind.FILE -> when (r.origin?.kind) {
+        Origin.KIND_LIBRARY -> Option.LIBRARY
+        Origin.KIND_IMAGE -> Option.IMAGE
+        Origin.KIND_PACK -> Option.PACK
+        else -> Option.MONO
+    }
+}
+
+private fun info(ctx: Context, e: AppEntry): Info {
+    val rules = Store.previewRules()
+    return Info(
+        native = Resolver.nativeMono(ctx.packageManager, e.info) != null,
+        system = Resolver.systemRedrawFile(e.pkg, e.component.className) != null,
+        auto = Sources.auto(ctx, e, rules),
+        source = Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles).source,
+        packs = IconPacks.list(ctx).isNotEmpty(),
+        redraws = Resolver.REDRAW_DIRS.any { dir -> java.io.File(dir).list()?.isNotEmpty() == true },
+    )
+}
+
+private fun appLabel(ctx: Context, arg: String?): String? {
+    val pkg = arg?.substringBefore('/') ?: return null
+    return runCatching { ctx.packageManager.getApplicationInfo(pkg, 0).loadLabel(ctx.packageManager).toString() }.getOrDefault(pkg)
+}
+
+/** Edits one app's rule; image work runs off the main thread. */
+private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
+    private val target = Apps.targetOf(entry)
+
+    fun rule(): AppRule? = Apps.ruleFor(Store.config, entry).second
+
+    fun setRule(r: AppRule?) {
+        // An activity rule replaces a package rule for this entry; resetting drops both.
+        if (target != entry.pkg && r == null && Store.config.rules[entry.pkg] != null) Store.setRule(entry.pkg, null)
+        Store.setRule(target, r)
+    }
+
+    fun setScale(v: Float) {
+        val s = Rules.clampScale(v)
+        val r = rule()
+        setRule(r?.copy(scale = s) ?: AppRule(Rules.Kind.AUTO, scale = s))
+    }
+
+    /**
+     * A rule that borrows another app's layer or redraw; the borrowed glyph is also saved into the saved library,
+     * matched to this app, so the icon survives the source going away.
+     */
+    suspend fun borrow(r: AppRule, libraryName: String) {
+        setRule(r)
+        val arg = r.arg ?: return
+        withContext(Dispatchers.IO) {
+            val mask = if (r.kind == Rules.Kind.PKG) Glyphs.borrowedApp(ctx, arg) else Glyphs.borrowedRedraw(arg)
+            val source = r.copy(scale = 1f).line()
+            if (mask != null) runCatching { Libraries.save(ctx, libraryName, entry.label + " ← " + sourceLabel(arg), target, mask, source) }
+        }
+    }
+
+    /** Saves a glyph of this app into the saved library; returns the library's name, or null if there is none. */
+    suspend fun save(kind: SaveKind, rule: AppRule?, kindLabel: String, libraryName: String): String? = withContext(Dispatchers.IO) {
+        val mode = (if (rule?.kind == Rules.Kind.GENERATED) rule.mode else null) ?: Store.config.genMode
+        val mask = when (kind) {
+            SaveKind.NATIVE -> Glyphs.mask(ctx, entry, Glyphs.Kind.NATIVE, mode)
+            SaveKind.SYSTEM -> Glyphs.mask(ctx, entry, Glyphs.Kind.SYSTEM, mode)
+            SaveKind.GENERATED -> Glyphs.mask(ctx, entry, Glyphs.Kind.GENERATED, mode)
+            SaveKind.CURRENT -> rule?.arg?.let { id -> Store.mask(id)?.let(Store::png) }
+        } ?: return@withContext null
+        runCatching { Libraries.save(ctx, libraryName, entry.label + " · " + kindLabel, target, mask).name }.getOrNull()
+    }
+
+    private fun sourceLabel(arg: String): String {
+        val pkg = arg.substringBefore('/')
+        return runCatching { ctx.packageManager.getApplicationInfo(pkg, 0).loadLabel(ctx.packageManager).toString() }.getOrDefault(pkg)
+    }
+
+    suspend fun onMode(mode: GenMode?) {
+        val r = rule() ?: return
+        when (r.kind) {
+            Rules.Kind.GENERATED -> if (r.mode != mode) setRule(r.copy(mode = mode))
+            Rules.Kind.FILE -> {
+                if (mode == null || mode == r.mode) return
+                val id = withContext(Dispatchers.IO) {
+                    Store.source(r.origin?.src)?.let { MonoGenerator.fromBitmap(it, mode) }?.let { Store.saveMask(it) }
+                } ?: return
+                setRule(r.copy(arg = id, mode = mode))
+            }
+            else -> Unit
+        }
+    }
+
+    private fun displayName(uri: Uri): String? = runCatching {
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull()
+
+    /** Imports an image as a monochrome mask, or generates a mask from it. False if the image can't be used. */
+    suspend fun fromImage(uri: Uri, mono: Boolean): Boolean {
+        val r = rule()
+        val s = r?.scale ?: 1f
+        val mode = (if (r?.kind == Rules.Kind.FILE && r.origin?.kind != Origin.KIND_LIBRARY) r.mode else null) ?: Store.config.genMode
+        val newRule = withContext(Dispatchers.IO) {
+            val name = displayName(uri)
+            val bmp = runCatching {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
+                    d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    val max = maxOf(info.size.width, info.size.height)
+                    if (max > 1024) d.setTargetSampleSize((max + 1023) / 1024)
+                }
+            }.getOrNull() ?: return@withContext null
+            if (mono) {
+                MonoGenerator.fromImportedMono(bmp)?.let { AppRule(Rules.Kind.FILE, Store.saveMask(it), null, s, Origin(Origin.KIND_MONO, name = name)) }
+            } else {
+                MonoGenerator.fromBitmap(bmp, mode)?.let {
+                    AppRule(Rules.Kind.FILE, Store.saveMask(it), mode, s, Origin(Origin.KIND_IMAGE, src = Store.saveSource(scaled(bmp)), name = name))
+                }
+            }
+        } ?: return false
+        setRule(newRule)
+        return true
+    }
+
+    /** Generates a mask from an icon-pack drawable. */
+    suspend fun fromPack(pack: String, drawable: String): Boolean {
+        val r = rule()
+        val s = r?.scale ?: 1f
+        val mode = (if (r?.origin?.kind == Origin.KIND_PACK) r.mode else null) ?: Store.config.genMode
+        val newRule = withContext(Dispatchers.IO) {
+            val d = IconPacks.drawable(ctx, pack, drawable) ?: return@withContext null
+            val b = Bitmap.createBitmap(SOURCE_SIZE, SOURCE_SIZE, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, SOURCE_SIZE, SOURCE_SIZE)
+            d.draw(Canvas(b))
+            MonoGenerator.fromBitmap(b, mode)?.let {
+                AppRule(Rules.Kind.FILE, Store.saveMask(it), mode, s, Origin(Origin.KIND_PACK, src = Store.saveSource(b), pack = pack, name = drawable))
+            }
+        } ?: return false
+        setRule(newRule)
+        return true
+    }
+
+    private fun scaled(b: Bitmap): Bitmap {
+        val max = maxOf(b.width, b.height)
+        if (max <= SOURCE_SIZE * 2) return b
+        val f = SOURCE_SIZE * 2f / max
+        return Bitmap.createScaledBitmap(b, (b.width * f).toInt().coerceAtLeast(1), (b.height * f).toInt().coerceAtLeast(1), true)
+    }
+
+    companion object {
+        private const val SOURCE_SIZE = 256
+    }
+}

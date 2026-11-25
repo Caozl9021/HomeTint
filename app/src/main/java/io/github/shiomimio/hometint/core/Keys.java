@@ -1,0 +1,71 @@
+package io.github.shiomimio.hometint.core;
+
+/**
+ * Contract between the settings app and the launcher hook. The app writes these into the LSPosed remote
+ * preferences group {@link #GROUP} (and icon masks as remote files {@code i<hex>}); the launcher only reads them.
+ */
+public final class Keys {
+    private Keys() {}
+
+    public static final String LAUNCHER = "com.android.launcher";
+    public static final String GROUP = "hometint";
+
+    /** long; changes on every applied edit. Part of the launcher icon-cache state, so a change rebuilds icons. */
+    public static final String STAMP = "stamp";
+    /** Stage order, comma separated names of {@link Rules.Stage}; disabled stages are left out. */
+    public static final String CHAIN = "chain";
+    /** Per-app rules, one "target = source [scale]" per line (see {@link Rules}). */
+    public static final String RULES = "rules";
+    /** Icon-library matches for the LIBRARY stage, one "target=fileId" per line. */
+    public static final String LIBRARY = "library";
+    /** float; global glyph scale, multiplied with per-app scales. */
+    public static final String SCALE = "scale";
+    /** {@link GenMode} name used by the GENERATED stage. */
+    public static final String GEN_MODE = "gen_mode";
+    public static final String DEBUG = "debug";
+    /** long; a value newer than the launcher's crash-guard state re-arms a module the guard switched off. */
+    public static final String GUARD_RESET = "guard_reset";
+    /** long; a new value makes the launcher restart (the system relaunches it). Its icon cache is left alone. */
+    public static final String RESTART = "restart";
+
+    /** The settings app's own provider (adb self-test only). */
+    public static final String STATUS_AUTHORITY = "io.github.shiomimio.hometint.status";
+
+    /**
+     * Settings app → launcher queries. The app calls the launcher's exported settings provider; the hook answers
+     * methods starting with {@link #BRIDGE_PREFIX} for the settings app only. (The other direction can't work on
+     * ColorOS: the launcher may not start the app's process.)
+     */
+    public static final String BRIDGE_AUTHORITY = "com.android.launcher.settings";
+    public static final String BRIDGE_PREFIX = "hometint:";
+    /** arg: icon size in px for the plate. Answer: the B_* fields. */
+    public static final String BRIDGE_STATUS = "hometint:status";
+    public static final String B_VERSION = "version";
+    public static final String B_INSTALLED = "installed";
+    public static final String B_GUARD_DISABLED = "guard_disabled";
+    public static final String B_ERROR = "error";
+    public static final String B_LAUNCHER_VERSION = "launcher_version";
+    /** The launcher's ART+ plate (white PNG) and glyph scale, so previews match (the app can't render ART+). */
+    public static final String B_PLATE = "plate";
+    public static final String B_GLYPH_SCALE = "glyph_scale";
+    /** arg: "package/full.ActivityClass". Answer: B_ICON, the drawer icon (PNG) from the launcher's own icon cache. */
+    public static final String BRIDGE_ICON = "hometint:icon";
+    public static final String B_ICON = "icon";
+    /** Answer: B_LOG, the module's state inside the launcher and its recent log lines, as text. */
+    public static final String BRIDGE_LOG = "hometint:log";
+    public static final String B_LOG = "log";
+
+    public static final String DEFAULT_CHAIN = "native,system,generated";
+    public static final float MIN_SCALE = 0.3f;
+    public static final float MAX_SCALE = 1.5f;
+
+    /** Remote file names: "i" + lowercase hex; libxposed forbids separators and dots. */
+    public static boolean isFileId(String s) {
+        if (s == null || s.length() < 2 || s.length() > 64 || s.charAt(0) != 'i') return false;
+        for (int i = 1; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!(c >= '0' && c <= '9' || c >= 'a' && c <= 'f')) return false;
+        }
+        return true;
+    }
+}

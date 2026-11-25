@@ -1,0 +1,72 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Release signing from repository secrets (Settings → Secrets and variables → Actions):
+      # SIGNING_KEYSTORE_BASE64 (base64 of the .p12/.jks), SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS,
+      # SIGNING_KEY_PASSWORD. Without them (forks, pull requests) the build uses the debug key.
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "HOMETINT_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          HOMETINT_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          HOMETINT_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          HOMETINT_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon moduleZip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HomeTint
+          path: |
+            dist/*.apk
+            dist/*.zip
+            app/build/outputs/mapping/release/mapping.txt
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HomeTint
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            dist/*.apk
+            dist/*.zip

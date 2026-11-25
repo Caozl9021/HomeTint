@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- No permissions at all, so hiding the launcher entry leaves no synthetic "app info" icon behind. -->
+    <uses-permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- Icon packs -->
+        <intent>
+            <action android:name="org.adw.launcher.THEMES" />
+        </intent>
+        <intent>
+            <action android:name="org.adw.ActivityStarter.THEMES" />
+        </intent>
+        <intent>
+            <action android:name="com.novalauncher.THEME" />
+        </intent>
+        <intent>
+            <action android:name="com.gau.go.launcherex.theme" />
+        </intent>
+        <intent>
+            <action android:name="com.dlto.atom.launcher.THEME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="com.anddoes.launcher.THEME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="com.teslacoilsw.launcher.THEME" />
+        </intent>
+        <package android:name="com.android.launcher" />
+    </queries>
+
+    <application
+        android:name=".app.HomeTintApp"
+        android:allowBackup="false"
+        android:description="@string/xposed_description"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.HomeTint"
+        tools:targetApi="37">
+
+        <activity
+            android:name=".app.ui.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
+
+        <!-- Launcher entry; the "hide launcher icon" setting disables this alias. -->
+        <activity-alias
+            android:name=".app.ui.LauncherEntry"
+            android:exported="true"
+            android:targetActivity=".app.ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity android:name=".app.ui.AppsActivity" android:exported="false" />
+        <activity android:name=".app.ui.AppDetailActivity" android:exported="false" />
+        <activity android:name=".app.ui.ChainActivity" android:exported="false" />
+        <activity android:name=".app.ui.LibraryActivity" android:exported="false" />
+        <activity android:name=".app.ui.IconPickerActivity" android:exported="false" />
+        <activity android:name=".app.ui.SettingsActivity" android:exported="false" />
+        <activity android:name=".app.ui.AboutActivity" android:exported="false" />
+
+        <!-- The hooked launcher reports rare problems here (caller is checked). -->
+        <provider
+            android:name=".app.StatusProvider"
+            android:authorities="io.github.shiomimio.hometint.status"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+    </application>
+</manifest>

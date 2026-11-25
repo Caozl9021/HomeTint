@@ -1,0 +1,135 @@
+package io.github.shiomimio.hometint.app.data
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
+import android.os.Process
+import android.util.LruCache
+import androidx.annotation.WorkerThread
+import java.text.Collator
+import io.github.shiomimio.hometint.app.LauncherBridge
+import io.github.shiomimio.hometint.app.LauncherShape
+import io.github.shiomimio.hometint.core.IconRender
+import io.github.shiomimio.hometint.core.Resolver
+import io.github.shiomimio.hometint.core.Rules
+
+data class AppEntry(val component: ComponentName, val label: String, val info: ActivityInfo, val lai: LauncherActivityInfo) {
+    val pkg: String get() = component.packageName
+    val activityTarget: String get() = component.packageName + "/" + component.className
+}
+
+object Apps {
+    @Volatile
+    private var cache: List<AppEntry>? = null
+
+    @WorkerThread
+    fun load(ctx: Context, refresh: Boolean = false): List<AppEntry> {
+        cache?.let { if (!refresh) return it }
+        val la = ctx.getSystemService(LauncherApps::class.java)
+        val collator = Collator.getInstance()
+        val list = la.getActivityList(null, Process.myUserHandle())
+            .map { AppEntry(it.componentName, it.label.toString(), it.activityInfo, it) }
+            .sortedWith { a, b -> collator.compare(a.label, b.label) }
+        cache = list
+        return list
+    }
+
+    fun cached(): List<AppEntry>? = cache
+
+    /** Rule key for an app: the package, or package/activity when the package has several launcher entries. */
+    fun targetOf(entry: AppEntry): String {
+        val all = cache ?: return entry.pkg
+        return if (all.count { it.pkg == entry.pkg } > 1) entry.activityTarget else entry.pkg
+    }
+
+    fun ruleFor(c: Config, entry: AppEntry): Pair<String, AppRule?> {
+        val key = targetOf(entry)
+        return key to (c.rules[entry.activityTarget] ?: c.rules[entry.pkg])
+    }
+}
+
+/** Home-screen previews rendered exactly like the hook does (framework shape, same resolver). */
+object Previews {
+    private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
+    }
+    private val plates = HashMap<String, Bitmap>()
+
+    class Result(val bitmap: Bitmap?, val source: Resolver.Source)
+
+    private fun dark(ctx: Context) =
+        ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    /** Background / foreground of themed icons, as the launcher picks them from the system palette. */
+    fun colors(ctx: Context): Pair<Int, Int> = if (dark(ctx)) {
+        ctx.getColor(android.R.color.system_neutral1_800) to ctx.getColor(android.R.color.system_accent1_100)
+    } else {
+        ctx.getColor(android.R.color.system_accent1_100) to ctx.getColor(android.R.color.system_neutral2_700)
+    }
+
+    @WorkerThread
+    fun plate(ctx: Context, size: Int): Bitmap? {
+        val reported = LauncherShape.plate(ctx)
+        val key = "$size/${reported?.generationId}"
+        synchronized(plates) { plates[key]?.let { return it } }
+        val argb = if (reported != null) Bitmap.createScaledBitmap(reported, size, size, true) else IconRender.render(ctx, null, size)
+        val p = IconRender.toAlpha8(argb) ?: return null
+        synchronized(plates) { plates[key] = p }
+        return p
+    }
+
+    /** A glyph drawn on the themed plate. */
+    @WorkerThread
+    fun themed(ctx: Context, glyph: Drawable?, size: Int): Bitmap? {
+        if (glyph == null) return null
+        LauncherShape.plate(ctx) // loads the reported glyph scale before the first render
+        val mask = IconRender.toAlpha8(IconRender.render(ctx, glyph, size)) ?: return null
+        val plate = plate(ctx, size) ?: return null
+        val (bg, fg) = colors(ctx)
+        return IconRender.compose(plate, mask, bg, fg)
+    }
+
+    @WorkerThread
+    fun forApp(ctx: Context, entry: AppEntry, rules: Rules, size: Int): Result {
+        val r = Resolver.resolve(ctx, entry.component, entry.info, rules, Store.localFiles)
+        return Result(themed(ctx, r.glyph, size), r.source)
+    }
+
+    /**
+     * The drawer icon as the launcher shows it (ART+, redraws), taken from its icon cache through the module. Without
+     * the module the framework's icon, which in this process is the app's original icon (no ART+).
+     */
+    @WorkerThread
+    fun drawerIcon(ctx: Context, entry: AppEntry, size: Int): Bitmap? {
+        LauncherBridge.drawerIcon(ctx, entry.activityTarget)?.let {
+            return if (it.width == size && it.height == size) it else Bitmap.createScaledBitmap(it, size, size, true)
+        }
+        val d = runCatching { entry.lai.getIcon(ctx.resources.displayMetrics.densityDpi) }.getOrNull() ?: return null
+        return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { b ->
+            d.setBounds(0, 0, size, size)
+            d.draw(Canvas(b))
+        }
+    }
+
+    fun cached(key: String): Bitmap? = cache.get(key)
+
+    /** Cached render for [key], computing it with [task] on the calling (background) thread if needed. */
+    @WorkerThread
+    fun load(key: String, task: () -> Bitmap?): Bitmap? {
+        cache.get(key)?.let { return it }
+        val b = runCatching(task).getOrNull() ?: return null
+        cache.put(key, b)
+        return b
+    }
+
+    fun clear() {
+        cache.evictAll()
+        synchronized(plates) { plates.clear() }
+    }
+}

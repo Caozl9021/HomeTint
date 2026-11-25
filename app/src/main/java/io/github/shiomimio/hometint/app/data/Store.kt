@@ -1,0 +1,316 @@
+package io.github.shiomimio.hometint.app.data
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import androidx.annotation.WorkerThread
+import androidx.core.content.edit
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import io.github.shiomimio.hometint.app.Xposed
+import io.github.shiomimio.hometint.core.Keys
+import io.github.shiomimio.hometint.core.Resolver
+import io.github.shiomimio.hometint.core.Rules
+import org.json.JSONObject
+
+/**
+ * The module configuration: kept in this app's files, published to the launcher through LSPosed (remote
+ * preferences for the rules, remote files for the icon masks). Every edit is saved and published, debounced.
+ */
+object Store {
+    private const val TAG = "HomeTint"
+    private const val PUBLISH_DELAY_MS = 500L
+    private const val GC_MIN_AGE_MS = 10 * 60_000L
+
+    private lateinit var app: Context
+    private val main = Handler(Looper.getMainLooper())
+    private val listeners = CopyOnWriteArraySet<() -> Unit>()
+    private val libIndex = ConcurrentHashMap<String, List<LibIcon>>()
+
+    /** Single thread for all file and LSPosed work, so saves, publishes and imports never interleave. */
+    val io: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "HomeTintStore") }
+
+    @Volatile
+    var config = Config()
+        private set
+
+    /** Bumped on every change; previews key their caches on it. */
+    @Volatile
+    var revision = 0L
+        private set
+
+    val iconsDir get() = File(app.filesDir, "icons").apply { mkdirs() }
+    val sourcesDir get() = File(app.filesDir, "sources").apply { mkdirs() }
+    val librariesDir get() = File(app.filesDir, "libraries").apply { mkdirs() }
+    private val configFile get() = File(app.filesDir, "config.json")
+    private val pendingImport get() = File(app.filesDir, "pending_import.zip")
+    private fun state() = app.getSharedPreferences("publish", Context.MODE_PRIVATE)
+
+    fun init(ctx: Context) {
+        app = ctx.applicationContext
+        config = runCatching { Config.fromJson(JSONObject(configFile.readText())) }.getOrElse { Config() }
+        // A backup placed here by root (KSU action / install script) is imported on start.
+        if (pendingImport.isFile) {
+            io.execute {
+                runCatching { pendingImport.inputStream().use { Backup.import(it) } }
+                    .onFailure { Log.w(TAG, "pending import failed", it) }
+                pendingImport.delete()
+            }
+        }
+    }
+
+    fun observe(l: () -> Unit) {
+        listeners += l
+    }
+
+    fun unobserve(l: () -> Unit) {
+        listeners -= l
+    }
+
+    /** Compose observes this: read it in a composable to recompose on every configuration change. */
+    val tick = androidx.compose.runtime.mutableIntStateOf(0)
+
+    private fun changed() {
+        revision++
+        main.post {
+            tick.intValue++
+            listeners.forEach { it() }
+        }
+    }
+
+    fun update(f: (Config) -> Config) {
+        val c: Config
+        synchronized(this) {
+            c = f(config)
+            if (c == config) return
+            config = c
+        }
+        io.execute { save(c) }
+        changed()
+        schedulePublish()
+    }
+
+    fun setRule(target: String, rule: AppRule?) = update { c ->
+        val m = LinkedHashMap(c.rules)
+        if (rule == null || rule.isNoop) m.remove(target) else m[target] = rule
+        c.copy(rules = m)
+    }
+
+    @WorkerThread
+    internal fun replaceAll(c: Config) {
+        synchronized(this) { config = c }
+        libIndex.clear()
+        save(c)
+        changed()
+        main.post { schedulePublish() }
+    }
+
+    @WorkerThread
+    private fun save(c: Config) {
+        val tmp = File(configFile.path + ".tmp")
+        tmp.writeText(c.toJson().toString(1))
+        tmp.renameTo(configFile)
+    }
+
+    // ---- icon files ----------------------------------------------------------------------------------------------
+
+    private fun hash(prefix: Char, bytes: ByteArray): String {
+        val d = MessageDigest.getInstance("SHA-1").digest(bytes)
+        return prefix + d.joinToString("") { "%02x".format(it) }
+    }
+
+    fun png(b: Bitmap): ByteArray = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+
+    /** Stores a mask (white glyph on transparent, 108 dp canvas) and returns its id. */
+    @WorkerThread
+    fun saveMask(bytes: ByteArray): String {
+        val id = hash('i', bytes)
+        val f = File(iconsDir, "$id.png")
+        if (!f.isFile) writeAtomic(f, bytes)
+        return id
+    }
+
+    @WorkerThread
+    fun saveMask(b: Bitmap) = saveMask(png(b))
+
+    /** Stores an original image (for regenerating a mask with another mode) and returns its id. */
+    @WorkerThread
+    fun saveSource(b: Bitmap): String {
+        val bytes = png(b)
+        val id = hash('s', bytes)
+        val f = File(sourcesDir, "$id.png")
+        if (!f.isFile) writeAtomic(f, bytes)
+        return id
+    }
+
+    fun mask(id: String?): Bitmap? =
+        if (Keys.isFileId(id)) BitmapFactory.decodeFile(File(iconsDir, "$id.png").path) else null
+
+    fun source(id: String?): Bitmap? =
+        if (id != null && id.matches(Regex("s[0-9a-f]{40}"))) BitmapFactory.decodeFile(File(sourcesDir, "$id.png").path) else null
+
+    private fun writeAtomic(f: File, bytes: ByteArray) {
+        val tmp = File(f.path + ".tmp")
+        tmp.writeBytes(bytes)
+        tmp.renameTo(f)
+    }
+
+    val localFiles = Resolver.Files { id -> mask(id) }
+
+    // ---- libraries ------------------------------------------------------------------------------------------------
+
+    fun libraryIcons(id: String): List<LibIcon> = libIndex.getOrPut(id) {
+        runCatching { Config.libIconsFromJson(JSONObject(File(librariesDir, "$id.json").readText())) }.getOrElse { emptyList() }
+    }
+
+    @WorkerThread
+    fun writeLibrary(id: String, icons: List<LibIcon>) {
+        writeAtomic(File(librariesDir, "$id.json"), Config.libIconsToJson(icons).toString().toByteArray())
+        libIndex[id] = icons
+    }
+
+    fun deleteLibrary(id: String) {
+        update { c -> c.copy(libraries = c.libraries.filter { it.id != id }) }
+        io.execute {
+            File(librariesDir, "$id.json").delete()
+            libIndex.remove(id)
+        }
+    }
+
+    /** target -> mask id from the enabled libraries (first library wins); [installed] limits it to those apps. */
+    fun libraryMap(c: Config, installed: Set<String>?): LinkedHashMap<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (lib in c.libraries) {
+            if (!lib.enabled) continue
+            for (icon in libraryIcons(lib.id)) {
+                val t = icon.target ?: continue
+                if (installed != null && t.substringBefore('/') !in installed) continue
+                // A borrowed icon's copy stands in only for the rule it was saved with.
+                if (icon.source != null && c.rules[t]?.line()?.substringBefore(' ') != icon.source) continue
+                out.putIfAbsent(t, icon.file)
+            }
+        }
+        return out
+    }
+
+    /** The configuration as the hook sees it, for previews (libraries unfiltered). */
+    fun previewRules(c: Config = config): Rules = Rules.parse(
+        c.rulesText(),
+        libraryMap(c, null).entries.joinToString("\n") { "${it.key}=${it.value}" },
+        c.chainText(), c.scale, c.genMode.id, false, revision,
+    )
+
+    // ---- publishing -----------------------------------------------------------------------------------------------
+
+    private val publishTask = Runnable { io.execute { publish(force = false) } }
+
+    fun schedulePublish() {
+        main.removeCallbacks(publishTask)
+        main.postDelayed(publishTask, PUBLISH_DELAY_MS)
+    }
+
+    fun onServiceBound() = io.execute { publish(force = false) }
+
+    /** Republishes with a new stamp, so the launcher rebuilds its icons even if nothing changed. */
+    fun refreshLauncher() = io.execute { publish(force = true) }
+
+    /** Re-arms a crash guard that switched the module off in the launcher. */
+    fun rearmGuard() = io.execute {
+        val s = Xposed.service ?: return@execute
+        runCatching {
+            s.getRemotePreferences(Keys.GROUP).edit().putLong(Keys.GUARD_RESET, System.currentTimeMillis()).commit()
+        }.onFailure { Log.w(TAG, "re-arm failed", it) }
+    }
+
+    private fun installedPackages(): Set<String> =
+        app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .mapTo(HashSet()) { it.activityInfo.packageName }
+
+    @WorkerThread
+    @Synchronized
+    fun publish(force: Boolean): Boolean {
+        val s = Xposed.service ?: return false
+        val c = config
+        return try {
+            val library = libraryMap(c, installedPackages())
+            val files = LinkedHashSet<String>()
+            c.rules.values.forEach { if (it.kind == Rules.Kind.FILE) it.arg?.let(files::add) }
+            files += library.values
+            val rulesText = c.rulesText()
+            val libraryText = library.entries.joinToString("\n") { "${it.key}=${it.value}" }
+            val chain = c.chainText()
+            val digest = listOf(rulesText, libraryText, chain, c.scale, c.genMode.id, c.debug, files.sorted()).toString()
+            val prefs = s.getRemotePreferences(Keys.GROUP)
+            val st = state()
+            val published = st.getString("digest", null) == digest && prefs.getLong(Keys.STAMP, 0) == st.getLong("stamp", -1)
+            if (published && !force) return true
+
+            val remote = s.listRemoteFiles().toHashSet()
+            for (id in files) {
+                if (id in remote) continue
+                val f = File(iconsDir, "$id.png")
+                if (!f.isFile) continue
+                s.openRemoteFile(id).use { pfd ->
+                    FileOutputStream(pfd.fileDescriptor).use { out ->
+                        out.channel.truncate(0)
+                        out.write(f.readBytes())
+                    }
+                }
+            }
+            val stamp = System.currentTimeMillis()
+            prefs.edit()
+                .putString(Keys.RULES, rulesText)
+                .putString(Keys.LIBRARY, libraryText)
+                .putString(Keys.CHAIN, chain)
+                .putFloat(Keys.SCALE, c.scale)
+                .putString(Keys.GEN_MODE, c.genMode.id)
+                .putBoolean(Keys.DEBUG, c.debug)
+                .putLong(Keys.STAMP, stamp)
+                .commit()
+            st.edit {
+                putString("digest", digest)
+                putLong("stamp", stamp)
+            }
+            // Masks the launcher no longer needs.
+            for (id in remote) if (Keys.isFileId(id) && id !in files) s.deleteRemoteFile(id)
+            collectGarbage(c)
+            true
+        } catch (t: Throwable) {
+            Log.w(TAG, "publish failed", t)
+            false
+        }
+    }
+
+    /** Deletes local masks and sources nothing refers to (older than a few minutes, so in-flight edits survive). */
+    @WorkerThread
+    private fun collectGarbage(c: Config) {
+        val keepIcons = HashSet<String>()
+        val keepSources = HashSet<String>()
+        c.rules.values.forEach { r ->
+            if (r.kind == Rules.Kind.FILE) r.arg?.let(keepIcons::add)
+            r.origin?.src?.let(keepSources::add)
+        }
+        c.libraries.forEach { lib -> libraryIcons(lib.id).forEach { keepIcons += it.file } }
+        val now = System.currentTimeMillis()
+        iconsDir.listFiles()?.forEach { f ->
+            if (f.name.removeSuffix(".png") !in keepIcons && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
+        }
+        sourcesDir.listFiles()?.forEach { f ->
+            if (f.name.removeSuffix(".png") !in keepSources && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
+        }
+        val libIds = c.libraries.mapTo(HashSet()) { it.id }
+        librariesDir.listFiles()?.forEach { f ->
+            if (f.name.removeSuffix(".json") !in libIds && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
+        }
+    }
+}

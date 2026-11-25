@@ -1,0 +1,93 @@
+package io.github.shiomimio.hometint.hook;
+
+import android.util.Log;
+import io.github.libxposed.api.XposedModule;
+import io.github.shiomimio.hometint.BuildConfig;
+import io.github.shiomimio.hometint.core.Keys;
+
+/** libxposed API 102 entry; scope: the system launcher's main process. */
+public final class ModuleMain extends XposedModule {
+    static final String TAG = "HomeTint";
+    static volatile ModuleMain self;
+    private volatile String process;
+    private ClassLoader launcherCl;
+    private volatile boolean installed;
+    private volatile boolean guardDisabled;
+    private volatile String installError;
+
+    @Override
+    public void onModuleLoaded(ModuleLoadedParam param) {
+        self = this;
+        process = param.getProcessName();
+    }
+
+    @Override
+    public void onPackageReady(PackageReadyParam param) {
+        if (!Keys.LAUNCHER.equals(param.getPackageName()) || !param.isFirstPackage()) return;
+        if (process != null && !process.equals(Keys.LAUNCHER)) return;
+        CrashGuard.init(param.getApplicationInfo());
+        synchronized (this) {
+            launcherCl = param.getClassLoader();
+        }
+        LiveConfig.init(this);
+        // Status for the settings app, also (especially) while the crash guard keeps the icon hooks out.
+        Bridge.install(this);
+        install(false);
+    }
+
+    boolean isInstalled() {
+        return installed;
+    }
+
+    boolean isGuardDisabled() {
+        return guardDisabled;
+    }
+
+    String installError() {
+        return installError;
+    }
+
+    /**
+     * Installs the hooks unless the crash guard says no. Runs at launcher start and again (live) when the settings
+     * app re-arms a guard that switched the module off; a live install then rebuilds the icons in place.
+     */
+    synchronized void install(boolean live) {
+        if (installed || launcherCl == null) return;
+        if (!CrashGuard.enter(LiveConfig.guardReset())) {
+            guardDisabled = true;
+            if (!live) log("disabled: the launcher crashed repeatedly with the module; re-arm it in the settings app");
+            return;
+        }
+        guardDisabled = false;
+        try {
+            Hooks.install(this, launcherCl);
+            installed = true;
+            installError = null;
+            log("hooks installed" + (live ? " (re-armed)" : "") + ", v" + BuildConfig.VERSION_NAME + " (API "
+                    + getApiVersion() + ", " + getFrameworkName() + " " + getFrameworkVersion() + ")");
+            if (live) LiveConfig.refreshSoon();
+        } catch (Throwable t) {
+            installError = String.valueOf(t.getMessage());
+            log(Log.ERROR, "install failed: " + t, t);
+        }
+    }
+
+    static void log(String msg) {
+        log(Log.INFO, msg, (Throwable) null);
+    }
+
+    static void log(int priority, String msg, Throwable t) {
+        LogBuffer.add(priority, msg, t);
+        ModuleMain m = self;
+        if (m == null) {
+            Log.println(priority, TAG, msg);
+            return;
+        }
+        if (t == null) m.log(priority, TAG, msg);
+        else m.log(priority, TAG, msg, t);
+    }
+
+    static void debug(String msg) {
+        if (LiveConfig.rules().debug) log(Log.DEBUG, msg, (Throwable) null);
+    }
+}

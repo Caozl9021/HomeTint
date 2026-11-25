@@ -1,0 +1,71 @@
+# HomeTint
+
+English · [简体中文](README.md)
+
+Themed (Monet) icons on the **home screen, home-screen folders and the dock only**. The app drawer, search, recents
+and the rest of the system keep the ART+ icons.
+
+For the ColorOS / OxygenOS system launcher (`com.android.launcher`). LSPosed module (libxposed API 102).
+
+## Features
+
+- **Home screen only**: dock and desktop folders (including folder previews) are themed, the drawer is not; app
+  open/close animations use the themed icon too.
+- **Default source order**: the app's own monochrome layer (roundIcon included) → icon library → system redraw
+  `monochrome.png` → generated. No original icon appears on the home screen unless you pick "Original" for an app.
+- **Per app**: automatic / app's own / system redraw / generated (four methods) / icon library / generated from an
+  icon-pack icon / generated from an image / monochrome image / another app's layer / another package's redraw /
+  original, each with its own size (30–150 %).
+- **Icon libraries**: import a zip of monochrome icons; matched by name (`<package>/monochrome.png`,
+  `<package>/<Activity>_monochrome.png`, `<package>.png`), the rest can be picked by hand. No third-party icons are
+  bundled. An app's page can add its own, redraw, generated or current icon to the "Saved icons" library; icons
+  borrowed from another app or redraw are saved there automatically and keep working if the source goes away.
+- **Live**: settings reach the launcher through LSPosed remote preferences and the icons refresh in place, without a
+  restart; the settings app needs no root.
+- **Crash guard**: the module turns itself off if the launcher keeps crashing; one tap in the app turns it back on.
+- **Settings UI**: official Jetpack Compose Material 3 Expressive components, Monet colours with a choice of system / Material 2021 /
+  2025 / 2026 colour specs, palette styles, light/dark, hideable launcher icon (open it from
+  LSPosed); two panes in landscape and on tablets and foldables (split at a hinge); TalkBack and other
+  accessibility services supported.
+- **Languages**: English (US / UK), 日本語, 简体中文, 繁體中文 (Taiwan / Hong Kong).
+- **Log export**: Settings › Advanced writes device and launcher versions, LSPosed state, the module's state and log
+  inside the launcher, the last launcher crash and the configuration to a text file for bug reports.
+- **Backup**: configuration and custom icons in one zip.
+
+## Install
+
+Download: [GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases), or the LSPosed module repository
+(`io.github.shiomimio.hometint`).
+
+1. Install LSPosed (API 102 or newer).
+2. Either flash `HomeTint-v*.zip` in KernelSU / Magisk / APatch (installs the app; its Action button restarts the launcher),
+   or install `HomeTint-v*.apk` directly.
+3. LSPosed → Modules → enable HomeTint with the System Launcher in scope.
+4. Keep the system icon style on ART+, then restart the launcher or reboot.
+
+## Build
+
+JDK 17+ and the Android SDK (compileSdk 37).
+
+```bash
+./gradlew moduleZip
+```
+
+Outputs go to `dist/`: `HomeTint-v<version>.apk` and `HomeTint-v<version>.zip`.
+
+Release signing: `keystore.properties` in the project root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
+or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `HOMETINT_KEY_ALIAS`,
+`HOMETINT_KEY_PASSWORD`. Without either, the debug key is used.
+
+## How it works
+
+- `hook/`: hooks in the launcher process. They attach a monochrome layer and an ART+-shaped plate to the icons the
+  launcher caches, and let the launcher draw its own themed icon only on the home screen, in folders and the dock.
+- `core/`: source resolution and rendering shared by the launcher and the settings app, so previews match.
+- `app/`: the settings app. The configuration lives in the app and is published to the launcher through LSPosed
+  remote preferences and remote files.
+- `module/`: root-manager module (installs the app, restarts the launcher).
+
+## Licence
+
+© 2026 ShiomiMio (汐見未央). [GPL-3.0](LICENSE). Third-party components: [NOTICE](NOTICE).

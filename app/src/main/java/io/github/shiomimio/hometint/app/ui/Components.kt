@@ -1,0 +1,461 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package io.github.shiomimio.hometint.app.ui
+
+import androidx.compose.material3.ButtonDefaults
+import android.graphics.Bitmap
+import android.graphics.Color as AColor
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AppBarWithSearchColors
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.SearchBarColors
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.ExpandedDockedSearchBarWithGap
+import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import io.github.shiomimio.hometint.R
+import io.github.shiomimio.hometint.app.NightMode
+import io.github.shiomimio.hometint.app.Theming
+import io.github.shiomimio.hometint.app.UiPrefs
+import io.github.shiomimio.hometint.app.data.Previews
+import io.github.shiomimio.hometint.core.Keys
+
+/** Every screen: edge-to-edge, Material 3 Expressive theme. */
+abstract class ComposeActivity : ComponentActivity() {
+    /** Bumped on every resume, so screens can re-read state that changed elsewhere. */
+    val resumes = androidx.compose.runtime.mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        resumes.intValue++
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val dark = isDark()
+            DisposableEffect(dark) {
+                val style = SystemBarStyle.auto(AColor.TRANSPARENT, AColor.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose {}
+            }
+            HomeTintTheme(dark) {
+                CompositionLocalProvider(LocalResumeCount provides resumes.intValue) { Content() }
+            }
+        }
+    }
+
+    @Composable
+    abstract fun Content()
+}
+
+/** Number of times the activity has resumed: pages read it to refresh state that may have changed elsewhere. */
+val LocalResumeCount = compositionLocalOf { 0 }
+
+@Composable
+fun isDark(): Boolean = when (UiPrefs.night) {
+    NightMode.SYSTEM -> isSystemInDarkTheme()
+    NightMode.LIGHT -> false
+    NightMode.DARK -> true
+}
+
+@Composable
+fun HomeTintTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val ctx = LocalContext.current
+    val mode = UiPrefs.colorMode
+    val style = UiPrefs.style
+    val generation = UiPrefs.seedGeneration
+    val scheme = remember(dark, mode, style, generation) { Theming.scheme(ctx, dark, mode, style) }
+    MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), content = content)
+}
+
+/** Window margins: 16 dp compact, 24 dp from medium (600 dp) up. */
+@Composable
+fun windowMargin(): Dp = if (LocalConfiguration.current.screenWidthDp >= 600) 24.dp else 16.dp
+
+/**
+ * Page background: Surface container, so the Surface list items (the list token default) read as filled groups.
+ * The app bar keeps this colour on scroll (the app bar guideline's transparent configuration).
+ */
+@Composable
+fun pageColor(): Color = MaterialTheme.colorScheme.surfaceContainer
+
+/**
+ * Back: in an app bar that doesn't fill on scroll, icon buttons get a container fill (app bar guidelines). Icon
+ * button spec defaults: small size, round (full corners, 8 dp when pressed via IconButtonDefaults.shapes()), default
+ * width, 48 dp target; the app bar's 4 dp leading padding places it. Tonal style, tooltip.
+ */
+@Composable
+fun BackButton(onBack: () -> Unit) {
+    val label = stringResource(R.string.navigate_up)
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState(),
+    ) {
+        FilledTonalIconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = label)
+        }
+    }
+}
+
+/**
+ * Expressive icon button (shape morph on press, IconButtonDefaults.shapes()) with the tooltip the official samples
+ * pair with every icon button.
+ */
+@Composable
+fun TooltipIconButton(icon: Int, label: String, onClick: () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState(),
+    ) {
+        IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(icon), contentDescription = label)
+        }
+    }
+}
+
+/** Switch with the check / close handle icons the switch guidelines recommend to show on and off. */
+@Composable
+fun SettingSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)? = null) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        thumbContent = {
+            Icon(
+                painterResource(if (checked) R.drawable.ic_check else R.drawable.ic_close),
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+            )
+        },
+    )
+}
+
+/**
+ * A screen with a flexible top app bar (large on the first screen, medium elsewhere) over a lazy column with the
+ * window margins.
+ */
+@Composable
+fun Page(
+    title: String,
+    onBack: (() -> Unit)?,
+    large: Boolean = false,
+    snackbar: SnackbarHostState? = null,
+    listState: LazyListState = rememberLazyListState(),
+    fab: @Composable () -> Unit = {},
+    content: LazyListScope.() -> Unit,
+) {
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val page = pageColor()
+    val barColors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page)
+    val barInsets = paneInsets(TopAppBarDefaults.windowInsets)
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        containerColor = page,
+        contentWindowInsets = paneInsets(ScaffoldDefaults.contentWindowInsets),
+        topBar = {
+            val titleText = @Composable { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            val nav = @Composable { if (onBack != null) BackButton(onBack) }
+            if (large) {
+                LargeFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, colors = barColors, scrollBehavior = scroll)
+            } else {
+                MediumFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, colors = barColors, scrollBehavior = scroll)
+            }
+        },
+        floatingActionButton = fab,
+        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+    ) { padding ->
+        LazyColumn(state = listState, contentPadding = listPadding(padding), content = content)
+    }
+}
+
+/** Content padding of a page's list: the scaffold padding plus the window or pane margins. */
+@Composable
+fun listPadding(padding: PaddingValues): PaddingValues {
+    val dir = LocalLayoutDirection.current
+    val (start, end) = contentMargins()
+    return PaddingValues(
+        start = padding.calculateStartPadding(dir) + start,
+        end = padding.calculateEndPadding(dir) + end,
+        top = padding.calculateTopPadding(),
+        bottom = padding.calculateBottomPadding() + windowMargin(),
+    )
+}
+
+/**
+ * The expanded search view: full screen on compact windows, docked under the bar (with a gap) from medium up, as
+ * the search bar docs recommend.
+ */
+@Composable
+fun ExpandedSearch(state: SearchBarState, inputField: @Composable () -> Unit, colors: SearchBarColors, content: @Composable () -> Unit) {
+    if (LocalConfiguration.current.screenWidthDp >= 600) {
+        ExpandedDockedSearchBarWithGap(state = state, inputField = inputField, colors = colors) { content() }
+    } else {
+        ExpandedFullScreenContainedSearchBar(state = state, inputField = inputField, colors = colors) { content() }
+    }
+}
+
+/**
+ * Status bar protection (edge-to-edge guidance) for pages whose app bar scrolls away entirely: the page colour behind
+ * the status bar, so content doesn't scroll under the status icons. Place it after the page's Scaffold in a Box.
+ */
+@Composable
+fun StatusBarProtection() {
+    Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(pageColor()))
+}
+
+/** Segmented item colours: the component defaults (list token: segmented container = Surface). */
+@Composable
+fun segmentedColors(): ListItemColors = ListItemDefaults.segmentedColors()
+
+/**
+ * Search app bar colours on the Surface container page: the search bar uses Surface bright, as the app bar
+ * guidelines say for a darker background; the expanded view keeps the contained defaults.
+ */
+@Composable
+fun searchBarColors(state: SearchBarState): Pair<AppBarWithSearchColors, SearchBarColors> {
+    val page = pageColor()
+    val contained = SearchBarDefaults.containedColors(state = state)
+    val collapsed = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright)
+    val bar = SearchBarDefaults.appBarWithSearchColors(
+        searchBarColors = if (state.currentValue == SearchBarValue.Expanded) contained else collapsed,
+        appBarContainerColor = page,
+        scrolledAppBarContainerColor = page,
+    )
+    return bar to contained
+}
+
+/**
+ * A list group: optional header, then [count] segmented items separated by the segmented gap. [item] receives the
+ * item's index and its position-based shapes.
+ */
+fun LazyListScope.group(
+    header: String?,
+    count: Int,
+    key: (Int) -> Any = { it },
+    row: @Composable (index: Int, shapes: ListItemShapes) -> Unit,
+) {
+    if (count == 0) return
+    if (header != null) item(contentType = "header") { GroupHeader(header) } else item(contentType = "gap") { Spacer(Modifier.size(GROUP_GAP)) }
+    items(count, key = { "g:$header:${key(it)}" }) { i ->
+        Box(Modifier.padding(bottom = if (i < count - 1) ListItemDefaults.SegmentedGap else 0.dp)) {
+            row(i, ListItemDefaults.segmentedShapes(index = i, count = count))
+        }
+    }
+}
+
+private val GROUP_GAP = 16.dp
+
+@Composable
+fun GroupHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = GROUP_GAP + 4.dp, bottom = 8.dp).semantics { heading() },
+    )
+}
+
+/** A list item that opens another page; [selected] marks the page shown in the other pane (two-pane layout). */
+@Composable
+fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes, selected: Boolean? = null, onClick: () -> Unit) {
+    val leading: (@Composable () -> Unit)? = icon?.let { { IconRes(it) } }
+    val supporting: (@Composable () -> Unit)? = summary?.takeIf { it.isNotEmpty() }?.let { { Text(it) } }
+    if (selected != null) {
+        SegmentedListItem(
+            selected = selected,
+            onClick = onClick,
+            shapes = shapes,
+            colors = segmentedColors(),
+            leadingContent = leading,
+            supportingContent = supporting,
+        ) { Text(title) }
+    } else {
+        SegmentedListItem(
+            onClick = onClick,
+            shapes = shapes,
+            colors = segmentedColors(),
+            leadingContent = leading,
+            supportingContent = supporting,
+        ) { Text(title) }
+    }
+}
+
+@Composable
+fun IconRes(id: Int, modifier: Modifier = Modifier) = Icon(painterResource(id), contentDescription = null, modifier = modifier)
+
+/**
+ * A row whose trailing switch mirrors a setting: the row is the single tap target, announced as a switch. (The
+ * checked/selectable list item overloads are for selection lists; they'd highlight every enabled row.)
+ */
+fun Modifier.switchRow(on: Boolean): Modifier = semantics {
+    role = Role.Switch
+    toggleableState = androidx.compose.ui.state.ToggleableState(on)
+}
+
+/**
+ * Glyph size: the value as the item's headline with the slider under it (the value-above-slider layout of the
+ * official slider sample, in a list item), a reset button once it differs from 100 %. [onChange] gets the new
+ * scale when a drag or tap ends.
+ */
+@Composable
+fun ScaleItem(scale: Float, label: String, shapes: ListItemShapes, onChange: (Float) -> Unit) {
+    var value by remember(scale) { mutableFloatStateOf(scale * 100f) }
+    SegmentedListItem(
+        shapes = shapes,
+        colors = segmentedColors(),
+        leadingContent = { IconRes(R.drawable.ic_zoom_in) },
+        trailingContent = if (scale != 1f) ({ TooltipIconButton(R.drawable.ic_restart_alt, stringResource(R.string.reset)) { onChange(1f) } }) else null,
+        supportingContent = {
+            Slider(
+                value = value,
+                onValueChange = { value = Math.round(it).toFloat() },
+                onValueChangeFinished = { onChange(value / 100f) },
+                valueRange = Keys.MIN_SCALE * 100f..Keys.MAX_SCALE * 100f,
+                modifier = Modifier.semantics {
+                    contentDescription = label
+                    stateDescription = Labels.percent(value / 100f)
+                },
+            )
+        },
+    ) {
+        // The slider announces the value itself.
+        Text(Labels.percent(value / 100f), modifier = Modifier.clearAndSetSemantics {})
+    }
+}
+
+/**
+ * Single choice as a connected button group (ToggleButtons with connected shapes, as in the official sample), held
+ * in a list item: unselected toggle buttons use Surface container, the page colour, so they sit on a Surface item.
+ */
+@Composable
+fun <T> ConnectedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        colors = segmentedColors(),
+    ) {
+        ConnectedButtons(options, selected, onSelect)
+    }
+}
+
+@Composable
+private fun <T> ConnectedButtons(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEachIndexed { index, (value, label) ->
+            ToggleButton(
+                checked = value == selected,
+                onCheckedChange = { onSelect(value) },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                modifier = Modifier.semantics { role = Role.RadioButton },
+            ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+/**
+ * A preview bitmap rendered off the main thread and cached by [key]. Decorative by default: the row it sits in
+ * names it.
+ */
+@Composable
+fun PreviewImage(key: String, size: Dp, fallback: (() -> Bitmap?)? = null, description: String? = null, task: () -> Bitmap?) {
+    val image by produceState<ImageBitmap?>(Previews.cached(key)?.asImageBitmap(), key) {
+        value = withContext(Dispatchers.IO) { (Previews.load(key, task) ?: fallback?.invoke())?.asImageBitmap() }
+    }
+    val img = image
+    if (img != null) Image(img, contentDescription = description, modifier = Modifier.size(size)) else Spacer(Modifier.size(size))
+}

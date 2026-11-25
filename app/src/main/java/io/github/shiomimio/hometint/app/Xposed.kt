@@ -1,0 +1,92 @@
+package io.github.shiomimio.hometint.app
+
+import android.os.Handler
+import android.os.Looper
+import io.github.libxposed.service.HookedTarget
+import io.github.libxposed.service.XposedService
+import io.github.libxposed.service.XposedServiceHelper
+import java.util.concurrent.CopyOnWriteArraySet
+import io.github.shiomimio.hometint.app.data.Store
+import io.github.shiomimio.hometint.core.Keys
+
+/** Connection to the LSPosed service (present only while the module is enabled in LSPosed). */
+object Xposed {
+    @Volatile
+    var service: XposedService? = null
+        private set
+
+    private val listeners = CopyOnWriteArraySet<() -> Unit>()
+    private val main = Handler(Looper.getMainLooper())
+
+    fun init() {
+        XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
+            override fun onServiceBind(s: XposedService) {
+                service = s
+                Store.onServiceBound()
+                changed()
+            }
+
+            override fun onServiceDied(s: XposedService) {
+                if (service === s) service = null
+                changed()
+            }
+        })
+    }
+
+    fun observe(l: () -> Unit) {
+        listeners += l
+    }
+
+    fun unobserve(l: () -> Unit) {
+        listeners -= l
+    }
+
+    /** Compose observes this: bumped whenever the service, scope or launcher reports change. */
+    val tick = androidx.compose.runtime.mutableIntStateOf(0)
+
+    fun changed() {
+        main.post {
+            tick.intValue++
+            listeners.forEach { it() }
+        }
+    }
+
+    data class Status(
+        val framework: String,
+        val api: Int,
+        val scoped: Boolean,
+        val target: HookedTarget?,
+    )
+
+    /** Snapshot of the service state; binder calls, so call off the main thread. */
+    fun status(): Status? {
+        val s = service ?: return null
+        return try {
+            Status(
+                framework = "${s.frameworkName} ${s.frameworkVersion}",
+                api = s.apiVersion,
+                scoped = s.scope.contains(Keys.LAUNCHER),
+                target = s.runningTargets.firstOrNull { it.processName == Keys.LAUNCHER },
+            )
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    fun requestScope(done: (Boolean) -> Unit) {
+        val s = service ?: return done(false)
+        try {
+            s.requestScope(listOf(Keys.LAUNCHER), object : XposedService.OnScopeEventListener {
+                override fun onScopeRequestApproved(approved: List<String>) {
+                    main.post { done(true); changed() }
+                }
+
+                override fun onScopeRequestFailed(message: String) {
+                    main.post { done(false) }
+                }
+            })
+        } catch (t: Throwable) {
+            done(false)
+        }
+    }
+}

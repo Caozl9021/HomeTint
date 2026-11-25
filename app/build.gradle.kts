@@ -1,0 +1,100 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val versionNameProp = providers.gradleProperty("hometint.versionName").get()
+val versionCodeProp = providers.gradleProperty("hometint.versionCode").get().toInt()
+val repoUrl = providers.gradleProperty("hometint.repoUrl").orElse("").get()
+
+// Release signing: keystore.properties (local, untracked) or environment variables (CI).
+val signingProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.isFile) f.inputStream().use { load(it) }
+}
+fun signingValue(key: String, env: String): String? = signingProps.getProperty(key) ?: System.getenv(env)
+
+android {
+    namespace = "io.github.shiomimio.hometint"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "io.github.shiomimio.hometint"
+        minSdk = 31
+        targetSdk = 37
+        versionCode = versionCodeProp
+        versionName = versionNameProp
+        buildConfigField("String", "REPO_URL", "\"$repoUrl\"")
+    }
+
+    androidResources {
+        localeFilters += listOf("en", "en-rGB", "ja", "zh-rCN", "zh-rTW", "zh-rHK")
+    }
+
+    signingConfigs {
+        create("release") {
+            val store = signingValue("storeFile", "HOMETINT_STORE_FILE")
+            if (store != null) {
+                storeFile = rootProject.file(store)
+                storePassword = signingValue("storePassword", "HOMETINT_STORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "HOMETINT_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "HOMETINT_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            val release = signingConfigs.getByName("release")
+            signingConfig = if (release.storeFile != null) release else signingConfigs.getByName("debug")
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            // Vendored material-color-utilities (Apache-2.0), repackaged; see third_party/.
+            java.srcDir(rootProject.file("third_party/material-color-utilities/src"))
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+
+    packaging {
+        resources {
+            excludes += setOf("META-INF/*.version", "META-INF/**/LICENSE*", "kotlin/**", "DebugProbesKt.bin")
+        }
+    }
+
+    lint {
+        // ColorResourcesOverride is MDC's own (restricted) entry for applying a generated colour scheme.
+        disable += setOf("RestrictedApi")
+    }
+}
+
+dependencies {
+    compileOnly("io.github.libxposed:api:102.0.0")
+    implementation("io.github.libxposed:service:102.0.0")
+    implementation("androidx.core:core-ktx:1.16.0")
+    // Settings UI: Compose Material 3 Expressive. The BOM pins Compose core; material3 1.5 carries the
+    // Expressive components (SegmentedListItem, AppBarWithSearch, flexible app bars, ButtonGroup).
+    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation("androidx.compose.material3:material3:1.5.0-rc01")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    // Fold / hinge position, so two panes split at a separating hinge.
+    implementation("androidx.window:window:1.5.0")
+}

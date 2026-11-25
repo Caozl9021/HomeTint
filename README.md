@@ -1,0 +1,54 @@
+# HomeTint
+
+[English](README.en.md) · 简体中文
+
+仅在**主屏幕、主屏幕文件夹和底栏**显示莫奈（主题）图标；应用抽屉、搜索、最近任务和系统其他位置保持 ART+ 原图标。
+
+适用于 ColorOS / OxygenOS 系统桌面（`com.android.launcher`），LSPosed 模块（libxposed API 102）。
+
+## 功能
+
+- **只改主屏幕**：底栏、桌面文件夹（包括文件夹预览）一起主题化，抽屉保持原样；打开/关闭应用的动画也使用主题图标。
+- **默认来源顺序**：应用自带单色图层（含 roundIcon）→ 图标库 → 系统重绘 `monochrome.png` → 算法生成。主屏幕上不会出现原图标，除非你为某个应用选择「原图标」。
+- **逐应用设置**：自动 / 应用自带 / 系统重绘 / 算法生成（四种方式）/ 图标库 / 图标包图标生成 / 图片生成 / 导入单色图标 / 借用其他应用的图层 / 借用其他包名的系统重绘 / 原图标，并可单独缩放（30%–150%）。
+- **图标库**：导入含单色图标的 zip，按名称自动匹配（`<包名>/monochrome.png`、`<包名>/<Activity>_monochrome.png`、`<包名>.png`），未匹配的图标可手动选择。本项目不附带任何第三方图标。应用页可把应用自带、系统重绘、算法生成或当前图标加入「我的图标」库；借用其他应用或重绘时，被借用的图标会自动存入，来源消失后仍然可用。
+- **即时生效**：设置通过 LSPosed 远程配置下发，桌面原地刷新图标，无需重启，设置应用本身不需要 root。
+- **崩溃保护**：桌面连续崩溃时模块自动停用，在设置应用里一键重新启用。
+- **设置界面**：Jetpack Compose Material 3 Expressive 官方组件，莫奈取色，取色模式可选系统 / Material 2021 / 2025 / 2026，支持配色风格、深浅色、隐藏桌面图标（从 LSPosed 打开）；横屏、平板和折叠屏上分为两栏（遇到铰链时沿铰链分栏）；适配 TalkBack 等无障碍功能。
+- **语言**：English（US / UK）、日本語、简体中文、繁體中文（台灣 / 香港）。
+- **导出日志**：设置 › 高级，导出设备与桌面版本、LSPosed 状态、模块在桌面内的状态与日志、最近一次桌面崩溃和配置，便于反馈问题。
+- **备份与恢复**：配置连同自定义图标导出为一个 zip。
+
+## 安装
+
+下载：[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)，或 LSPosed 模块仓库（`io.github.shiomimio.hometint`）。
+
+1. 安装 LSPosed（API 102 或更新）。
+2. 二选一：
+   - 在 KernelSU / Magisk / APatch 中刷入 `HomeTint-v*.zip`（自动安装应用，「执行」按钮重启桌面）；
+   - 或直接安装 `HomeTint-v*.apk`。
+3. LSPosed → 模块 → 启用 HomeTint，作用域勾选「系统桌面」。
+4. 系统图标风格保持 ART+，然后重启桌面或重启手机。
+
+## 构建
+
+需要 JDK 17+ 与 Android SDK（compileSdk 37）。
+
+```bash
+./gradlew moduleZip
+```
+
+产物在 `dist/`：`HomeTint-v<版本>.apk` 与 `HomeTint-v<版本>.zip`。
+
+发布签名：在项目根目录放 `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`），或设置环境变量 `HOMETINT_STORE_FILE`、`HOMETINT_STORE_PASSWORD`、`HOMETINT_KEY_ALIAS`、`HOMETINT_KEY_PASSWORD`。都没有时使用调试签名。
+
+## 工作原理
+
+- `hook/`：桌面进程内的钩子。只为桌面缓存的图标附加单色图层和 ART+ 形状的底板，并且只在主屏幕、文件夹和底栏使用桌面自带的主题图标绘制。
+- `core/`：桌面和设置应用共用的来源解析与渲染，预览与实际效果一致。
+- `app/`：设置应用。配置保存在应用内，通过 LSPosed 的远程偏好和远程文件发布给桌面。
+- `module/`：root 管理器模块（安装应用、重启桌面）。
+
+## 许可
+
+© 2026 汐見未央（ShiomiMio）。[GPL-3.0](LICENSE)。第三方组件见 [NOTICE](NOTICE)。

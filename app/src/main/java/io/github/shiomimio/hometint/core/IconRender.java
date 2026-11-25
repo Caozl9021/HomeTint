@@ -1,0 +1,225 @@
+package io.github.shiomimio.hometint.core;
+
+import android.content.Context;
+import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.BlendMode;
+import android.graphics.BlendModeColorFilter;
+import android.graphics.Canvas;
+import android.graphics.Picture;
+import android.graphics.drawable.AdaptiveIconDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
+import java.lang.reflect.Method;
+
+/**
+ * Renders the two masks a themed icon is drawn from: the plate (tinted with the background colour) and the glyph
+ * (tinted with the foreground colour). On ColorOS both go through the framework's ART+ builder
+ * (OplusUXIconLoaderImpl.buildAdaptiveIconDrawable), so shape and size match the ART+ icons; elsewhere through a
+ * plain AdaptiveIconDrawable.
+ */
+public final class IconRender {
+    private IconRender() {}
+
+    private static volatile Object loader;
+    private static volatile Method build;
+    private static volatile boolean unavailable;
+    private static volatile boolean validated;
+    /** Set once the framework's icon config has been parsed; it stays parsed for the life of the process. */
+    private static volatile boolean configParsed;
+
+    /**
+     * Glyph size relative to a plain adaptive-icon layout, for renders without the framework builder (the settings
+     * app, which may not call it). The launcher measures the real value and reports it to the app.
+     */
+    private static volatile float fallbackGlyphScale = 1f;
+
+    public static void setFallbackGlyphScale(float s) {
+        if (s > 0.2f && s < 3f) fallbackGlyphScale = s;
+    }
+
+    /** ARGB render: mono == null gives the plate, otherwise the glyph. */
+    public static Bitmap render(Context ctx, Drawable mono, int size) {
+        if (size <= 0) return null;
+        Drawable fg;
+        Drawable bg;
+        if (mono == null) {
+            fg = new ColorDrawable(0);
+            bg = new ColorDrawable(0xFFFFFFFF);
+        } else {
+            fg = new InsetDrawable(mono, -AdaptiveIconDrawable.getExtraInsetFraction());
+            fg.setColorFilter(new BlendModeColorFilter(0xFFFFFFFF, BlendMode.SRC_IN));
+            bg = new ColorDrawable(0);
+        }
+        Drawable d = buildFramework(ctx, fg, bg);
+        if (d != null) {
+            d.setBounds(0, 0, size, size);
+            return drawLikeLauncher(d, size);
+        }
+        if (mono == null) {
+            // System icon mask (AdaptiveIconDrawable paints its layer black first, fine for a solid plate).
+            Drawable plate = new AdaptiveIconDrawable(bg, fg);
+            plate.setBounds(0, 0, size, size);
+            return drawLikeLauncher(plate, size);
+        }
+        // Glyph straight onto the canvas: through AdaptiveIconDrawable it would sit on an opaque black layer.
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        int s = Math.round(size * fallbackGlyphScale);
+        int o = (size - s) / 2;
+        fg.setBounds(o, o, o + s, o + s);
+        fg.draw(new Canvas(out));
+        return out;
+    }
+
+    /**
+     * How large the framework draws a glyph compared with a plain adaptive layout (1 = same), measured with a
+     * centred square covering a quarter of the 108 dp canvas. Launcher side; 0 if it can't be measured.
+     */
+    public static float measureGlyphScale(Context ctx, int size) {
+        Bitmap b = render(ctx, new InsetDrawable(new ColorDrawable(0xFFFFFFFF), 0.375f), size);
+        if (b == null) return 0f;
+        int min = size, max = -1;
+        int y = size / 2;
+        for (int x = 0; x < size; x++) {
+            if ((b.getPixel(x, y) >>> 24) > 128) {
+                if (x < min) min = x;
+                max = x;
+            }
+        }
+        if (max < min) return 0f;
+        float expected = size * 0.25f * (1 + 2 * AdaptiveIconDrawable.getExtraInsetFraction());
+        return (max - min + 1) / expected;
+    }
+
+    /** ALPHA_8 copy with rowBytes == width, which the launcher's icon cache relies on. */
+    public static Bitmap toAlpha8(Bitmap argb) {
+        if (argb == null) return null;
+        Bitmap alpha = Bitmap.createBitmap(argb.getWidth(), argb.getHeight(), Bitmap.Config.ALPHA_8);
+        new Canvas(alpha).drawBitmap(argb, 0, 0, null);
+        return alpha;
+    }
+
+    public static boolean persistable(Bitmap mono) {
+        return !mono.isRecycled() && mono.getConfig() == Bitmap.Config.ALPHA_8 && mono.getRowBytes() == mono.getWidth();
+    }
+
+    /**
+     * The framework picks the icon outline by canvas: hardware and Picture recordings get the G2 mask, a plain
+     * software canvas another one (since ColorOS 17.0.1 a rounded square). The launcher renders ART+ icons through
+     * a Picture, so do the same to match their outline.
+     */
+    private static Bitmap drawLikeLauncher(Drawable d, int size) {
+        try {
+            Picture picture = new Picture();
+            d.draw(picture.beginRecording(size, size));
+            picture.endRecording();
+            Bitmap hardware = Bitmap.createBitmap(picture);
+            Bitmap argb = hardware.copy(Bitmap.Config.ARGB_8888, false);
+            hardware.recycle();
+            if (argb != null) return argb;
+        } catch (Throwable ignored) {
+        }
+        Bitmap argb = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        d.draw(new Canvas(argb));
+        return argb;
+    }
+
+    private static Drawable buildFramework(Context ctx, Drawable fg, Drawable bg) {
+        if (unavailable) return null;
+        try {
+            Object l = loader;
+            if (l == null) {
+                Class<?> c = Class.forName("android.app.OplusUXIconLoaderImpl");
+                l = c.getMethod("getLoader").invoke(null);
+                build = c.getMethod("buildAdaptiveIconDrawable", Resources.class, Drawable.class, Drawable.class,
+                        Drawable.class, boolean.class, boolean.class);
+                loader = l;
+            }
+            if (!frameworkReady(ctx, l)) return null;
+            if (!validated) {
+                // Outside the launcher (the settings app) the builder may hand back a drawable that draws nothing.
+                validated = true;
+                Drawable probe = (Drawable) build.invoke(l, ctx.getResources(), new ColorDrawable(0),
+                        new ColorDrawable(0xFFFFFFFF), null, true, true);
+                probe.setBounds(0, 0, 96, 96);
+                if (coverage(drawLikeLauncher(probe, 96)) < 0.3f) {
+                    unavailable = true;
+                    return null;
+                }
+            }
+            return (Drawable) build.invoke(l, ctx.getResources(), fg, bg, null, true, true);
+        } catch (Throwable t) {
+            unavailable = true;
+            return null;
+        }
+    }
+
+    /** "framework" (ART+ builder), "adaptive" (plain AdaptiveIconDrawable) or "untested". */
+    public static String renderer() {
+        return unavailable ? "adaptive" : validated ? "framework" : "untested";
+    }
+
+    /** Share of clearly visible pixels (alpha &gt; 128), sampled on a grid. */
+    public static float coverage(Bitmap b) {
+        if (b == null) return 0f;
+        Bitmap s = b.getConfig() == Bitmap.Config.HARDWARE ? b.copy(Bitmap.Config.ARGB_8888, false) : b;
+        int w = s.getWidth(), h = s.getHeight();
+        int step = Math.max(1, Math.min(w, h) / 48);
+        int on = 0, all = 0;
+        for (int y = step / 2; y < h; y += step) {
+            for (int x = step / 2; x < w; x += step) {
+                all++;
+                if ((s.getPixel(x, y) >>> 24) > 128) on++;
+            }
+        }
+        return all == 0 ? 0f : on / (float) all;
+    }
+
+    /**
+     * buildAdaptiveIconDrawable copies the shape path from the framework's icon config with a native call that
+     * crashes (SIGSEGV) if the config was never parsed, which happens when the launcher starts purely from its
+     * icon cache. Parse it first by loading one icon through PackageManager; skip if still not ready.
+     */
+    private static boolean frameworkReady(Context ctx, Object loader) {
+        if (configParsed) return true;
+        if (configReady(loader)) return configParsed = true;
+        try {
+            ctx.getPackageManager().getApplicationIcon(ctx.getPackageName());
+        } catch (Throwable ignored) {
+        }
+        return configParsed = configReady(loader);
+    }
+
+    private static boolean configReady(Object loader) {
+        try {
+            Object cfg = loader.getClass().getMethod("getIconConfig").invoke(loader);
+            if (cfg == null) return false;
+            Class<?> c = cfg.getClass();
+            return !(Boolean) c.getMethod("isEmpty").invoke(cfg) && c.getMethod("getShapePath").invoke(cfg) != null
+                    && (Integer) c.getMethod("getIconSize").invoke(cfg) > 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Plate + glyph tinted with the given colours, as the launcher draws a themed icon. */
+    public static Bitmap compose(Bitmap plate, Bitmap glyph, int bg, int fg) {
+        int w = plate.getWidth();
+        int h = plate.getHeight();
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG
+                | android.graphics.Paint.ANTI_ALIAS_FLAG);
+        android.graphics.Rect dst = new android.graphics.Rect(0, 0, w, h);
+        p.setColorFilter(new BlendModeColorFilter(bg, BlendMode.SRC_IN));
+        c.drawBitmap(plate, null, dst, p);
+        if (glyph != null) {
+            // OplusThemedIconDrawable draws the glyph with SRC_ATOP, i.e. only inside the plate.
+            p.setColorFilter(new BlendModeColorFilter(fg, BlendMode.SRC_IN));
+            p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
+            c.drawBitmap(glyph, null, dst, p);
+        }
+        return out;
+    }
+}

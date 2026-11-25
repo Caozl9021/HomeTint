@@ -1,0 +1,196 @@
+package io.github.shiomimio.hometint.core;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+
+/**
+ * Derives a monochrome glyph from a coloured icon. The result is a white glyph with alpha on the 108 dp adaptive
+ * canvas, scaled and centred like a native monochrome layer, so it can be used wherever one is expected.
+ */
+public final class MonoGenerator {
+    private MonoGenerator() {}
+
+    /** Analysis resolution of the visible (72 dp) icon area. */
+    private static final int SIZE = 192;
+    /** Output canvas = 108 dp adaptive canvas; the visible 72 dp is its centre. */
+    public static final int CANVAS = SIZE * 3 / 2;
+    /** Glyph size relative to the canvas, like native layers. */
+    private static final float GLYPH_MAX = 0.40f;
+
+    public static Bitmap fromDrawable(Drawable icon, GenMode mode) {
+        if (icon == null) return null;
+        Bitmap argb = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+        icon.setBounds(0, 0, SIZE, SIZE);
+        icon.draw(new Canvas(argb));
+        Bitmap out = fromPixels(argb, mode);
+        argb.recycle();
+        return out;
+    }
+
+    /** Any bitmap of an icon (visible area, any size). */
+    public static Bitmap fromBitmap(Bitmap icon, GenMode mode) {
+        if (icon == null) return null;
+        Bitmap argb = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+        Bitmap src = icon.getConfig() == Bitmap.Config.HARDWARE ? icon.copy(Bitmap.Config.ARGB_8888, false) : icon;
+        new Canvas(argb).drawBitmap(src, null, new Rect(0, 0, SIZE, SIZE), new Paint(Paint.FILTER_BITMAP_FLAG));
+        Bitmap out = fromPixels(argb, mode);
+        argb.recycle();
+        return out;
+    }
+
+    private static Bitmap fromPixels(Bitmap argb, GenMode mode) {
+        int[] px = new int[SIZE * SIZE];
+        argb.getPixels(px, 0, SIZE, 0, 0, SIZE, SIZE);
+        float[] value = new float[SIZE * SIZE];
+        switch (mode) {
+            case SILHOUETTE: silhouette(px, value); break;
+            case LUMA: luma(px, value, false); break;
+            case LUMA_INVERSE: luma(px, value, true); break;
+            default: auto(px, value); break;
+        }
+        int[] mask = new int[SIZE * SIZE];
+        int minX = SIZE, minY = SIZE, maxX = -1, maxY = -1;
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) {
+                int a = Math.round(value[y * SIZE + x] * 255);
+                if (a <= 0) continue;
+                mask[y * SIZE + x] = (a << 24) | 0xFFFFFF;
+                if (a > 64) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        if (maxX < minX) return null;
+        Bitmap src = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+        src.setPixels(mask, 0, SIZE, 0, 0, SIZE, SIZE);
+        int w = maxX - minX + 1;
+        int h = maxY - minY + 1;
+        float scale = GLYPH_MAX * CANVAS / Math.max(w, h);
+        int dw = Math.round(w * scale);
+        int dh = Math.round(h * scale);
+        int left = (CANVAS - dw) / 2;
+        int top = (CANVAS - dh) / 2;
+        Bitmap glyph = Bitmap.createBitmap(CANVAS, CANVAS, Bitmap.Config.ARGB_8888);
+        new Canvas(glyph).drawBitmap(src, new Rect(minX, minY, maxX + 1, maxY + 1),
+                new Rect(left, top, left + dw, top + dh), new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
+        src.recycle();
+        return glyph;
+    }
+
+    private static void auto(int[] px, float[] out) {
+        int plate = plateColor(px);
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            int alpha = c >>> 24;
+            if (alpha < 8) continue;
+            out[i] = plate == 0 ? alpha / 255f : smoothstep(0.08f, 0.24f, distance(c, plate)) * (alpha / 255f);
+        }
+    }
+
+    private static void silhouette(int[] px, float[] out) {
+        for (int i = 0; i < px.length; i++) out[i] = (px[i] >>> 24) / 255f;
+    }
+
+    /** Luminance stretched over the icon's own range, so low-contrast icons still separate. */
+    private static void luma(int[] px, float[] out, boolean light) {
+        float lo = 1f, hi = 0f;
+        float[] l = new float[px.length];
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            if ((c >>> 24) < 128) continue;
+            l[i] = (0.2126f * ((c >> 16) & 0xFF) + 0.7152f * ((c >> 8) & 0xFF) + 0.0722f * (c & 0xFF)) / 255f;
+            lo = Math.min(lo, l[i]);
+            hi = Math.max(hi, l[i]);
+        }
+        float range = Math.max(hi - lo, 1e-3f);
+        for (int i = 0; i < px.length; i++) {
+            int alpha = px[i] >>> 24;
+            if (alpha < 8) continue;
+            float n = (l[i] - lo) / range;
+            out[i] = smoothstep(0.35f, 0.65f, light ? n : 1f - n) * (alpha / 255f);
+        }
+    }
+
+    /**
+     * Median colour of the opaque band just inside the icon edge, i.e. the plate; 0 when the icon has no plate
+     * there (logo on a transparent background).
+     */
+    private static int plateColor(int[] px) {
+        int[] hr = new int[256], hg = new int[256], hb = new int[256];
+        int n = 0;
+        int inner = SIZE * 12 / 100;
+        int outer = SIZE * 20 / 100;
+        for (int y = inner; y < SIZE - inner; y++) {
+            for (int x = inner; x < SIZE - inner; x++) {
+                boolean band = x < outer || y < outer || x >= SIZE - outer || y >= SIZE - outer;
+                if (!band) continue;
+                int c = px[y * SIZE + x];
+                if ((c >>> 24) < 230) continue;
+                hr[(c >> 16) & 0xFF]++;
+                hg[(c >> 8) & 0xFF]++;
+                hb[c & 0xFF]++;
+                n++;
+            }
+        }
+        int bandSize = (SIZE - 2 * inner) * (SIZE - 2 * inner) - (SIZE - 2 * outer) * (SIZE - 2 * outer);
+        if (n < bandSize / 2) return 0;
+        return 0xFF000000 | median(hr, n) << 16 | median(hg, n) << 8 | median(hb, n);
+    }
+
+    private static int median(int[] hist, int n) {
+        int acc = 0;
+        for (int i = 0; i < 256; i++) {
+            acc += hist[i];
+            if (acc * 2 >= n) return i;
+        }
+        return 255;
+    }
+
+    /** Perceptually weighted RGB distance in [0, 1]. */
+    private static float distance(int a, int b) {
+        float dr = ((a >> 16) & 0xFF) - ((b >> 16) & 0xFF);
+        float dg = ((a >> 8) & 0xFF) - ((b >> 8) & 0xFF);
+        float db = (a & 0xFF) - (b & 0xFF);
+        return (float) Math.sqrt(0.30f * dr * dr + 0.59f * dg * dg + 0.11f * db * db) / 255f;
+    }
+
+    private static float smoothstep(float e0, float e1, float x) {
+        float t = Math.max(0f, Math.min(1f, (x - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+    }
+
+    /**
+     * A user-supplied monochrome icon: kept as is when it has transparency (the usual white-on-transparent
+     * monochrome.png layout on the 108 dp canvas), otherwise treated as a coloured icon.
+     */
+    public static Bitmap fromImportedMono(Bitmap img) {
+        if (img == null) return null;
+        Bitmap src = img.getConfig() == Bitmap.Config.HARDWARE ? img.copy(Bitmap.Config.ARGB_8888, false) : img;
+        if (!hasTransparency(src)) return fromBitmap(src, GenMode.AUTO);
+        int size = Math.max(src.getWidth(), src.getHeight());
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        // white glyph, alpha kept
+        p.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFFFFFFFF, android.graphics.PorterDuff.Mode.SRC_IN));
+        new Canvas(out).drawBitmap(src, (size - src.getWidth()) / 2f, (size - src.getHeight()) / 2f, p);
+        return out;
+    }
+
+    public static boolean hasTransparency(Bitmap b) {
+        if (!b.hasAlpha()) return false;
+        int w = b.getWidth(), h = b.getHeight();
+        int step = Math.max(1, Math.min(w, h) / 32);
+        for (int y = 0; y < h; y += step) {
+            for (int x = 0; x < w; x += step) {
+                if ((b.getPixel(x, y) >>> 24) < 250) return true;
+            }
+        }
+        return false;
+    }
+}

@@ -1,0 +1,23 @@
+# Gradle / Android
+.gradle/
+build/
+/app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+.kotlin/
+
+# Outputs
+/dist/
+
+# Local only: personal configuration backups, archived pre-HomeTint sources
+/personal/
+
+# Signing material never goes into the repository
+keystore.properties
+signing/
+*.jks
+*.p12
+*.keystore
