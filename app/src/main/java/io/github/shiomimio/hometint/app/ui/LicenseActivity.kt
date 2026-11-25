@@ -57,4 +57,6 @@ fun LicenseScreen(license: LicenseText, nav: Nav) {
 
 /** The plain-text licence with its hard-wrapped lines joined, so it reads well at any width and font size. */
 private fun reflow(text: String): List<String> =
-    text.split(Regex("\\n\\s*\\n")).map { p -> p.lines().joinToString(" ") { it.trim() }.trim() }.filter { it.isNotEmpty() }
+    text.split(Regex("\\n\\s*\\n"))
+        .map { p -> p.lines().joinToString(" ") { it.trim() }.replace(Regex(" {2,}"), " ").trim() }
+        .filter { it.isNotEmpty() }
