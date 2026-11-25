@@ -204,7 +204,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
     // Drag and drop: an image dropped on the page becomes this app's icon, like "From an image".
     DropTarget(accept = { it.startsWith("image/") }, onDrop = { uri -> scope.launch { if (!editor.fromImage(uri, mono = false)) fail() } }) {
     Page(title = entry.label, onBack = nav.back, snackbar = snackbar) {
-        group(null, 2) { i, shapes ->
+        group(null, 2, id = "preview") { i, shapes ->
             val size = ctx.resources.getDimensionPixelSize(R.dimen.list_icon)
             if (i == 0) {
                 SegmentedListItem(
@@ -267,7 +267,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
             add("save")
             if (rule != null) add("reset")
         }
-        group(null, actions.size) { i, shapes ->
+        group(null, actions.size, id = "actions") { i, shapes ->
             if (actions[i] == "save") {
                 NavItem(R.drawable.ic_library_add, stringResource(R.string.add_to_library), null, shapes) { saving = true }
             } else {

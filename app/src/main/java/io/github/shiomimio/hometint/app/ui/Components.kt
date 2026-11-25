@@ -398,17 +398,19 @@ fun searchBarColors(state: SearchBarState): Pair<AppBarWithSearchColors, SearchB
 
 /**
  * A list group: optional header, then [count] segmented items separated by the segmented gap. [item] receives the
- * item's index and its position-based shapes.
+ * item's index and its position-based shapes. Item keys are "[id]:key": groups without a header on the same page
+ * need their own [id] (LazyColumn throws on a repeated key).
  */
 fun LazyListScope.group(
     header: String?,
     count: Int,
     key: (Int) -> Any = { it },
+    id: String = header ?: "",
     row: @Composable (index: Int, shapes: ListItemShapes) -> Unit,
 ) {
     if (count == 0) return
     if (header != null) item(contentType = "header") { GroupHeader(header) } else item(contentType = "gap") { Spacer(Modifier.size(GROUP_GAP)) }
-    items(count, key = { "g:$header:${key(it)}" }) { i ->
+    items(count, key = { "g:$id:${key(it)}" }) { i ->
         Box(Modifier.padding(bottom = if (i < count - 1) ListItemDefaults.SegmentedGap else 0.dp)) {
             row(i, ListItemDefaults.segmentedShapes(index = i, count = count))
         }

@@ -184,7 +184,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
         },
     ) {
         if (importing) {
-            group(null, 1) { _, shapes ->
+            group(null, 1, id = "importing") { _, shapes ->
                 SegmentedListItem(
                     shapes = shapes,
                     colors = segmentedColors(),
@@ -195,7 +195,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                 }
             }
         }
-        group(null, libs.size, key = { libs[it].id }) { i, shapes ->
+        group(null, libs.size, key = { libs[it].id }, id = "libraries") { i, shapes ->
             val lib = libs[i]
             var menu by remember { mutableStateOf(false) }
             // Not saveable: a library brought back with Undo has the same key and must not come back dismissed.
