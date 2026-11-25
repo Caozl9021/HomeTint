@@ -97,6 +97,8 @@
     <string name="restore_failed">无法恢复设置</string>
     <string name="not_a_backup">不是 HomeTint 备份文件</string>
     <string name="reset_done">已恢复默认设置</string>
+    <string name="chain_reset_done">已恢复默认顺序</string>
+    <string name="app_reset_done">已恢复“%s”的默认图标</string>
     <string name="undo">撤销</string>
     <string name="export_failed">导出失败</string>
     <string name="imported">已导入</string>

@@ -101,6 +101,8 @@
     <string name="restore_failed">Couldn\'t restore settings</string>
     <string name="not_a_backup">Not a HomeTint backup</string>
     <string name="reset_done">Reset to defaults</string>
+    <string name="chain_reset_done">Source order reset</string>
+    <string name="app_reset_done">%s reset</string>
     <string name="undo">Undo</string>
     <string name="export_failed">Couldn\'t export</string>
     <string name="imported">Imported</string>

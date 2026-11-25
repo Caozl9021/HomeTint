@@ -115,21 +115,22 @@ object Store {
     @Volatile
     private var gcHoldUntil = 0L
 
-    private fun holdGarbage() {
+    /** Keeps files the configuration no longer refers to for a while, so an Undo can bring them back. */
+    fun keepFilesForUndo() {
         gcHoldUntil = System.currentTimeMillis() + UNDO_HOLD_MS
     }
 
     /** The current configuration, for [restore]; keeps the files it refers to for a while. */
     @WorkerThread
     fun snapshot(): Snapshot {
-        holdGarbage()
+        keepFilesForUndo()
         val c = config
         return Snapshot(c, c.libraries.associate { it.id to libraryIcons(it.id) })
     }
 
     @WorkerThread
     fun restore(s: Snapshot) {
-        holdGarbage()
+        keepFilesForUndo()
         s.libraries.forEach { (id, icons) -> writeLibrary(id, icons) }
         replaceAll(s.config)
     }
@@ -216,7 +217,7 @@ object Store {
 
     /** Removes a library; its file stays until garbage collection, so the removal can be undone. */
     fun deleteLibrary(id: String): Removed? {
-        holdGarbage()
+        keepFilesForUndo()
         var removed: Removed? = null
         update { c ->
             val i = c.libraries.indexOfFirst { it.id == id }
@@ -229,7 +230,7 @@ object Store {
     }
 
     fun restoreLibrary(r: Removed) {
-        holdGarbage()
+        keepFilesForUndo()
         update { c ->
             if (c.libraries.any { it.id == r.lib.id }) c
             else c.copy(libraries = c.libraries.toMutableList().apply { add(r.index.coerceAtMost(size), r.lib) })

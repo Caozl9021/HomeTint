@@ -97,6 +97,8 @@
     <string name="restore_failed">無法還原設定</string>
     <string name="not_a_backup">這不是 HomeTint 備份檔案</string>
     <string name="reset_done">已還原預設設定</string>
+    <string name="chain_reset_done">已還原預設順序</string>
+    <string name="app_reset_done">已還原「%s」的預設圖示</string>
     <string name="undo">復原</string>
     <string name="export_failed">匯出失敗</string>
     <string name="imported">已匯入</string>

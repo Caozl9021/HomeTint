@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -126,6 +128,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
     val scope = rememberCoroutineScope()
     var saving by rememberSaveable { mutableStateOf(false) }
     val unusable = stringResource(R.string.image_unusable)
+    val undoText = stringResource(R.string.undo)
     val savedName = stringResource(R.string.saved_library)
     fun fail() = scope.launch { snackbar.showSnackbar(unusable) }
 
@@ -268,7 +271,16 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
             if (actions[i] == "save") {
                 NavItem(R.drawable.ic_library_add, stringResource(R.string.add_to_library), null, shapes) { saving = true }
             } else {
-                NavItem(R.drawable.ic_restart_alt, stringResource(R.string.reset_app), null, shapes) { editor.setRule(null) }
+                // At once, with Undo (m3 snackbar), instead of asking first.
+                NavItem(R.drawable.ic_restart_alt, stringResource(R.string.reset_app), null, shapes) {
+                    val before = editor.reset()
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val r = snackbar.showSnackbar(ctx.getString(R.string.app_reset_done, entry.label), actionLabel = undoText,
+                            duration = SnackbarDuration.Long)
+                        if (r == SnackbarResult.ActionPerformed) editor.restore(before)
+                    }
+                }
             }
         }
     }
@@ -335,6 +347,22 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
         // An activity rule replaces a package rule for this entry; resetting drops both.
         if (target != entry.pkg && r == null && Store.config.rules[entry.pkg] != null) Store.setRule(entry.pkg, null)
         Store.setRule(target, r)
+    }
+
+    /** Drops this app's rules (package and activity); returns what they were, for [restore]. */
+    fun reset(): Map<String, AppRule?> {
+        val c = Store.config
+        val before = mapOf(entry.pkg to c.rules[entry.pkg], target to c.rules[target])
+        Store.keepFilesForUndo()
+        setRule(null)
+        return before
+    }
+
+    fun restore(before: Map<String, AppRule?>) {
+        Store.keepFilesForUndo()
+        Store.update { c ->
+            c.copy(rules = LinkedHashMap(c.rules).apply { before.forEach { (k, v) -> if (v == null) remove(k) else put(k, v) } })
+        }
     }
 
     fun setScale(v: Float) {

@@ -20,6 +20,11 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,6 +72,10 @@ fun ChainScreen(nav: Nav) {
     val gapPx = with(LocalDensity.current) { ListItemDefaults.SegmentedGap.toPx() }
     val moveUp = stringResource(R.string.move_up)
     val moveDown = stringResource(R.string.move_down)
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val undoText = stringResource(R.string.undo)
+    val resetText = stringResource(R.string.chain_reset_done)
 
     fun save() = Store.update { it.copy(chain = stages.toList()) }
     fun move(from: Int, to: Int) {
@@ -76,7 +85,7 @@ fun ChainScreen(nav: Nav) {
 
     val globalScaleHeader = stringResource(R.string.section_global_scale)
     val scaleLabel = stringResource(R.string.scale)
-    Page(title = stringResource(R.string.chain), onBack = nav.back) {
+    Page(title = stringResource(R.string.chain), onBack = nav.back, snackbar = snackbar) {
         item(contentType = "header") { GroupHeader(stringResource(R.string.section_order)) }
         item(contentType = "order") {
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -156,7 +165,16 @@ fun ChainScreen(nav: Nav) {
 
         group(null, 1) { _, shapes ->
             NavItem(R.drawable.ic_restart_alt, stringResource(R.string.reset_chain), null, shapes) {
+                // At once, with Undo (m3 snackbar), instead of asking first.
+                val before = Store.config
                 Store.update { it.copy(chain = Config.DEFAULT_CHAIN, scale = 1f, genMode = GenMode.AUTO) }
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val r = snackbar.showSnackbar(resetText, actionLabel = undoText, duration = SnackbarDuration.Long)
+                    if (r == SnackbarResult.ActionPerformed) {
+                        Store.update { it.copy(chain = before.chain, scale = before.scale, genMode = before.genMode) }
+                    }
+                }
             }
         }
     }

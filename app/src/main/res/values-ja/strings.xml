@@ -97,6 +97,8 @@
     <string name="restore_failed">設定を復元できませんでした</string>
     <string name="not_a_backup">HomeTint のバックアップファイルではありません</string>
     <string name="reset_done">デフォルトに戻しました</string>
+    <string name="chain_reset_done">取得元の順序をリセットしました</string>
+    <string name="app_reset_done">「%s」をリセットしました</string>
     <string name="undo">元に戻す</string>
     <string name="export_failed">エクスポートできませんでした</string>
     <string name="imported">インポートしました</string>
