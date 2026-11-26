@@ -4,6 +4,11 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 ## 0.5.0 (unreleased)
 
+- HomeTint is a plain LSPosed module now, like NavTint: install the APK. The KernelSU / Magisk / APatch zip is gone;
+  all it did was install the app, restart the launcher from its Action button and uninstall the app with it, which the
+  app and LSPosed do themselves, and it no longer runs a script at every boot. Coming from the zip: removing it in the
+  root manager also uninstalls the app, so back up the settings first (Settings › Back up) and restore them after
+  installing the APK.
 - Restart launcher works right after HomeTint is updated, without root: the app asks the module inside the launcher
   directly. LSPosed stops passing settings to a launcher still running the old version, so before this the button
   did nothing there and only a reboot helped. A restart is counted only once the launcher process has actually gone;

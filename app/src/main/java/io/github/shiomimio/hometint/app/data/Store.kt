@@ -57,20 +57,11 @@ object Store {
     val sourcesDir get() = File(app.filesDir, "sources").apply { mkdirs() }
     val librariesDir get() = File(app.filesDir, "libraries").apply { mkdirs() }
     private val configFile get() = File(app.filesDir, "config.json")
-    private val pendingImport get() = File(app.filesDir, "pending_import.zip")
     private fun state() = app.getSharedPreferences("publish", Context.MODE_PRIVATE)
 
     fun init(ctx: Context) {
         app = ctx.applicationContext
         config = runCatching { Config.fromJson(JSONObject(configFile.readText())) }.getOrElse { Config() }
-        // A backup placed here by root (KSU action / install script) is imported on start.
-        if (pendingImport.isFile) {
-            io.execute {
-                runCatching { pendingImport.inputStream().use { Backup.import(it) } }
-                    .onFailure { Log.w(TAG, "pending import failed", it) }
-                pendingImport.delete()
-            }
-        }
     }
 
     fun observe(l: () -> Unit) {

@@ -24,21 +24,21 @@
 下载：[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)，或 LSPosed 模块仓库（`io.github.shiomimio.hometint`）。
 
 1. 安装 LSPosed（API 102 或更新）。
-2. 二选一：
-   - 在 KernelSU / Magisk / APatch 中刷入 `HomeTint-v*.zip`（自动安装应用，「执行」按钮重启桌面）；
-   - 或直接安装 `HomeTint-v*.apk`。
+2. 安装 `HomeTint-v*.apk`。
 3. LSPosed → 模块 → 启用 HomeTint，作用域勾选「系统桌面」。
-4. 系统图标风格保持 ART+，然后重启桌面或重启手机。
+4. 系统图标风格保持 ART+，然后在 HomeTint 首页点「重启桌面」，或重启手机。
+
+卸载：卸载应用后重启桌面或重启手机，图标随即恢复原样。
 
 ## 构建
 
 需要 JDK 17+ 与 Android SDK（compileSdk 37）。
 
 ```bash
-./gradlew moduleZip
+./gradlew distApk
 ```
 
-产物在 `dist/`：`HomeTint-v<版本>.apk` 与 `HomeTint-v<版本>.zip`。
+产物在 `dist/`：`HomeTint-v<版本>.apk`。
 
 发布签名：在项目根目录放 `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`），或设置环境变量 `HOMETINT_STORE_FILE`、`HOMETINT_STORE_PASSWORD`、`HOMETINT_KEY_ALIAS`、`HOMETINT_KEY_PASSWORD`。都没有时使用调试签名。
 
@@ -47,7 +47,6 @@
 - `hook/`：桌面进程内的钩子。只为桌面缓存的图标附加单色图层和 ART+ 形状的底板，并且只在主屏幕、文件夹和底栏使用桌面自带的主题图标绘制。
 - `core/`：桌面和设置应用共用的来源解析与渲染，预览与实际效果一致。
 - `app/`：设置应用。配置保存在应用内，通过 LSPosed 的远程偏好和远程文件发布给桌面。
-- `module/`：root 管理器模块（安装应用、重启桌面）。
 
 ## 许可
 

@@ -29,7 +29,7 @@ import io.github.shiomimio.hometint.core.Keys;
  * The module disables itself after MAX_STREAK crashes with no successful start in between (a start succeeds when the
  * launcher has bound its workspace, or has stayed up for ALIVE_MS: with a third-party home app the system launcher
  * only hosts recents and never binds), or MAX_RECENT crashes within RECENT_MS. It stays off until the settings app
- * re-arms it (remote preference guard_reset), a new module version is installed, or the KSU action deletes the file.
+ * re-arms it (remote preference guard_reset) or a new module version is installed.
  */
 final class CrashGuard {
     private CrashGuard() {}
@@ -47,7 +47,7 @@ final class CrashGuard {
     private static boolean aliveTimerStarted;
     private static boolean markerHooked;
 
-    /** Contents of crash_guard (key=value lines; the KSU scripts only look for "disabled=1"). */
+    /** Contents of crash_guard (key=value lines). */
     private static final class State {
         boolean disabled;
         int streak;

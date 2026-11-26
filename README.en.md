@@ -40,20 +40,21 @@ Download: [GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases), or 
 (`io.github.shiomimio.hometint`).
 
 1. Install LSPosed (API 102 or newer).
-2. Either flash `HomeTint-v*.zip` in KernelSU / Magisk / APatch (installs the app; its Action button restarts the launcher),
-   or install `HomeTint-v*.apk` directly.
+2. Install `HomeTint-v*.apk`.
 3. LSPosed → Modules → enable HomeTint with the System Launcher in scope.
-4. Keep the system icon style on ART+, then restart the launcher or reboot.
+4. Keep the system icon style on ART+, then tap "Restart launcher" on HomeTint's start page, or reboot.
+
+Uninstall: uninstall the app, then restart the launcher or reboot; the icons go back to how they were.
 
 ## Build
 
 JDK 17+ and the Android SDK (compileSdk 37).
 
 ```bash
-./gradlew moduleZip
+./gradlew distApk
 ```
 
-Outputs go to `dist/`: `HomeTint-v<version>.apk` and `HomeTint-v<version>.zip`.
+The APK goes to `dist/`: `HomeTint-v<version>.apk`.
 
 Release signing: `keystore.properties` in the project root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
 or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `HOMETINT_KEY_ALIAS`,
@@ -66,7 +67,6 @@ or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `
 - `core/`: source resolution and rendering shared by the launcher and the settings app, so previews match.
 - `app/`: the settings app. The configuration lives in the app and is published to the launcher through LSPosed
   remote preferences and remote files.
-- `module/`: root-manager module (installs the app, restarts the launcher).
 
 ## Licence
 

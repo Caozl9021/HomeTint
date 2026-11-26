@@ -16,26 +16,10 @@ val versionName = providers.gradleProperty("hometint.versionName").get()
 val versionCode = providers.gradleProperty("hometint.versionCode").get()
 val releaseApk = project(":app").layout.buildDirectory.file("outputs/apk/release/app-release.apk")
 
-// dist/HomeTint-v<version>.apk: the LSPosed module app on its own.
+// dist/HomeTint-v<version>.apk: the release (HomeTint is a plain LSPosed module: the app is all of it).
 val distApk = tasks.register<Copy>("distApk") {
     group = "distribution"
     dependsOn(":app:assembleRelease")
     from(releaseApk) { rename { "HomeTint-v$versionName.apk" } }
     into(layout.projectDirectory.dir("dist"))
-}
-
-// dist/HomeTint-v<version>.zip: KernelSU / Magisk / APatch module that installs the app.
-tasks.register<Zip>("moduleZip") {
-    group = "distribution"
-    description = "Builds the root-manager module zip (and the plain APK) into dist/"
-    dependsOn(":app:assembleRelease", distApk)
-    archiveFileName.set("HomeTint-v$versionName.zip")
-    destinationDirectory.set(layout.projectDirectory.dir("dist"))
-    from("module") {
-        filteringCharset = "UTF-8"
-        filesMatching("module.prop") { expand("versionName" to versionName, "versionCode" to versionCode) }
-    }
-    from(releaseApk) { rename { "HomeTint.apk" } }
-    // GPL-3.0 and third-party notices travel with the binary.
-    from("LICENSE", "NOTICE")
 }

@@ -44,14 +44,13 @@ jobs:
           HOMETINT_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon moduleZip
+          ./gradlew --no-daemon distApk
 
       - uses: actions/upload-artifact@v4
         with:
           name: HomeTint
           path: |
             dist/*.apk
-            dist/*.zip
             app/build/outputs/mapping/release/mapping.txt
 
   release:
@@ -69,4 +68,3 @@ jobs:
           draft: true
           files: |
             dist/*.apk
-            dist/*.zip
