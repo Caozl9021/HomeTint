@@ -176,8 +176,7 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
     group(null, list.size, key = { list[it].entry.activityTarget }) { i, shapes ->
         val item = list[i]
         val ctx = LocalContext.current
-        val selected = !pick && LocalPane.current == Embedding.Pane.LIST &&
-            Dest.AppDetail(item.entry.component.flattenToString()).key in Embedding.open
+        val selected = !pick && openBeside(Dest.AppDetail(item.entry.component.flattenToString())) == true
         val parts = mutableListOf(Labels.source(ctx, item.source))
         if (item.scale != 1f && item.source != Resolver.Source.ORIGINAL) parts += Labels.percent(item.scale)
         if (item.custom) parts += stringResource(R.string.filter_custom)

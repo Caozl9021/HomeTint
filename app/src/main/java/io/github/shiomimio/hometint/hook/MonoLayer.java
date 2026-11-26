@@ -42,6 +42,19 @@ final class MonoLayer {
                 + "; resolve " + resolveNanos.get() / 1_000_000 + " ms, render " + renderNanos.get() / 1_000_000 + " ms";
     }
 
+    /** BitmapInfos rendered with a passing fallback (see Hooks.guardCacheWrite); weak, so dropped infos go. */
+    private static final java.util.Set<Object> degradedInfos =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
+
+    private static void markDegraded(Object bitmapInfo) {
+        degradedInfos.add(bitmapInfo);
+    }
+
+    /** True once for an info that was rendered with a passing fallback. */
+    static boolean takeDegraded(Object bitmapInfo) {
+        return degradedInfos.remove(bitmapInfo);
+    }
+
     static void attach(Context ctx, LauncherActivityInfo lai, Object bitmapInfo) {
         long t0 = System.nanoTime();
         if (attachInner(ctx, lai, bitmapInfo)) {
@@ -63,6 +76,8 @@ final class MonoLayer {
             Rules rules = LiveConfig.rules();
             if (rules.debug) dumpShapes(ctx, lai, icon, size);
             long tr = System.nanoTime();
+            LiveConfig.beginIcon();
+            IconRender.clearDegraded();
             Resolver.Result r = Resolver.resolve(ctx, lai.getComponentName(), lai.getActivityInfo(), rules, LiveConfig.FILES);
             resolveNanos.addAndGet(System.nanoTime() - tr);
             if (rules.debug) ModuleMain.debug(lai.getComponentName().flattenToShortString() + " -> " + r.source);
@@ -70,7 +85,10 @@ final class MonoLayer {
             long tg = System.nanoTime();
             Bitmap glyph = IconRender.renderAlpha(ctx, r.glyph, size);
             renderNanos.addAndGet(System.nanoTime() - tg);
+            boolean bad = LiveConfig.iconFileFailed() || IconRender.degraded();
             Bitmap plate = plate(size);
+            // Rendered with a fallback that may pass: the launcher's cache entry for it is marked stale when written.
+            if (bad || IconRender.degraded()) markDegraded(bitmapInfo);
             if (glyph != null && plate != null && IconRender.persistable(glyph)) {
                 Method set = Ref.method(bitmapInfo.getClass(), "setMonoIcon", Bitmap.class, Bitmap.class);
                 if (set != null) set.invoke(bitmapInfo, glyph, plate);
@@ -98,8 +116,10 @@ final class MonoLayer {
                 }
                 Bitmap b = plates.get(size);
                 if (b == null) {
+                    IconRender.clearDegraded();
                     b = IconRender.renderAlpha(ctx, null, size);
-                    if (b != null) plates.put(size, b);
+                    // A plate drawn before the framework was ready is the plain shape: used now, not kept.
+                    if (b != null && !IconRender.degraded()) plates.put(size, b);
                 }
                 return b;
             }

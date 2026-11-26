@@ -210,7 +210,7 @@ abstract class ComposeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val page = dest
-        openKey = page?.key?.also { Embedding.open.add(it) }
+        openKey = page?.key?.let { Embedding.openKey(taskId, it) }?.also { Embedding.open.add(it) }
         setContent {
             val dark = isDark()
             DisposableEffect(dark) {
@@ -218,11 +218,13 @@ abstract class ComposeActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
-            val pane by rememberPane(this)
+            val paneState by rememberPane(this)
             HomeTintTheme(dark) {
                 CompositionLocalProvider(
                     LocalResumeCount provides resumes.intValue,
-                    LocalPane provides pane,
+                    LocalPane provides paneState.pane,
+                    LocalPaneAtHinge provides paneState.atHinge,
+                    LocalTaskId provides taskId,
                     LocalListOpened provides (page != null),
                     LocalSnackbars provides snackbars,
                 ) { Content() }

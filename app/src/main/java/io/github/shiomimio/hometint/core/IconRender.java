@@ -44,6 +44,24 @@ public final class IconRender {
     /** 0 = software replay of the recorded icon not checked yet, 1 = matches the GPU render, -1 = don't use it. */
     private static volatile int softReplay;
 
+    /** The framework builder is called by one thread at a time (the launcher's loader and its status bridge). */
+    private static final Object BUILD_LOCK = new Object();
+
+    /**
+     * Set on this thread when a render fell back for a reason that passes: the framework's icon config not parsed
+     * yet. Callers that keep results check it ({@link #clearDegraded} first). (A drawable the builder refuses falls
+     * back the same way every time, so it doesn't count.)
+     */
+    private static final ThreadLocal<boolean[]> degraded = ThreadLocal.withInitial(() -> new boolean[1]);
+
+    public static void clearDegraded() {
+        degraded.get()[0] = false;
+    }
+
+    public static boolean degraded() {
+        return degraded.get()[0];
+    }
+
     /**
      * Alpha-only render, what the launcher stores (mono == null gives the plate, otherwise the glyph). The same as
      * {@code toAlpha8(render(...))}, but the recording is replayed on the CPU instead of a GPU render and read-back:
@@ -194,31 +212,43 @@ public final class IconRender {
 
     private static Drawable buildFramework(Context ctx, Drawable fg, Drawable bg) {
         if (unavailable) return null;
-        try {
-            Object l = loader;
-            if (l == null) {
-                Class<?> c = Class.forName("android.app.OplusUXIconLoaderImpl");
-                l = c.getMethod("getLoader").invoke(null);
-                build = c.getMethod("buildAdaptiveIconDrawable", Resources.class, Drawable.class, Drawable.class,
-                        Drawable.class, boolean.class, boolean.class);
-                loader = l;
-            }
-            if (!frameworkReady(ctx, l)) return null;
-            if (!validated) {
-                // Outside the launcher (the settings app) the builder may hand back a drawable that draws nothing.
-                validated = true;
-                Drawable probe = (Drawable) build.invoke(l, ctx.getResources(), new ColorDrawable(0),
-                        new ColorDrawable(0xFFFFFFFF), null, true, true);
-                probe.setBounds(0, 0, 96, 96);
-                if (coverage(drawLikeLauncher(probe, 96)) < 0.3f) {
-                    unavailable = true;
+        synchronized (BUILD_LOCK) {
+            Object l;
+            try {
+                l = loader;
+                if (l == null) {
+                    Class<?> c = Class.forName("android.app.OplusUXIconLoaderImpl");
+                    l = c.getMethod("getLoader").invoke(null);
+                    build = c.getMethod("buildAdaptiveIconDrawable", Resources.class, Drawable.class, Drawable.class,
+                            Drawable.class, boolean.class, boolean.class);
+                    loader = l;
+                }
+                if (!frameworkReady(ctx, l)) {
+                    degraded.get()[0] = true;
                     return null;
                 }
+                if (!validated) {
+                    // Outside the launcher (the settings app) the builder may hand back a drawable that draws nothing.
+                    validated = true;
+                    Drawable probe = (Drawable) build.invoke(l, ctx.getResources(), new ColorDrawable(0),
+                            new ColorDrawable(0xFFFFFFFF), null, true, true);
+                    probe.setBounds(0, 0, 96, 96);
+                    if (coverage(drawLikeLauncher(probe, 96)) < 0.3f) {
+                        unavailable = true;
+                        return null;
+                    }
+                }
+            } catch (Throwable t) {
+                // The builder is missing or doesn't work here: plain adaptive icons from now on.
+                unavailable = true;
+                return null;
             }
-            return (Drawable) build.invoke(l, ctx.getResources(), fg, bg, null, true, true);
-        } catch (Throwable t) {
-            unavailable = true;
-            return null;
+            try {
+                return (Drawable) build.invoke(l, ctx.getResources(), fg, bg, null, true, true);
+            } catch (Throwable t) {
+                // This drawable only: it falls back, the builder stays in use for the others.
+                return null;
+            }
         }
     }
 

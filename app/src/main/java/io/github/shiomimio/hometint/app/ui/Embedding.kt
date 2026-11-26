@@ -147,8 +147,15 @@ internal object Embedding {
     /** Where an activity stands in a split. */
     enum class Pane { ALONE, LIST, DETAIL }
 
-    /** The pages open now ([Dest.key]), for a list beside them to show its row for the open one as selected. */
+    /**
+     * The pages open now, as "<task id>|<Dest.key>", for a list beside them to show its row for the open one as
+     * selected. Per task: a page of this app open in another task (a library opened from Files) isn't beside it.
+     */
     val open = mutableStateListOf<String>()
+
+    fun openKey(task: Int, key: String) = "$task|$key"
+
+    fun isOpen(task: Int, key: String) = openKey(task, key) in open
 
     /** The pane [a] is in, followed as splits come and go (unfolding, a page opened beside the list). */
     fun paneOf(a: Activity, infos: List<SplitInfo>): Pane {
@@ -160,6 +167,12 @@ internal object Embedding {
             if (s.secondaryActivityStack.contains(a)) return Pane.DETAIL
         }
         return Pane.ALONE
+    }
+
+    /** [a] is in a split that meets at a fold (no divider space of ours between the panes then). */
+    fun atHinge(a: Activity, infos: List<SplitInfo>): Boolean = infos.any {
+        it.splitAttributes.splitType == SplitAttributes.SplitType.SPLIT_TYPE_HINGE &&
+            (it.primaryActivityStack.contains(a) || it.secondaryActivityStack.contains(a))
     }
 
     /**
@@ -185,18 +198,21 @@ internal object Embedding {
     }
 }
 
+/** Where a page stands: its pane, and whether the panes meet at a fold. */
+internal data class PaneState(val pane: Embedding.Pane, val atHinge: Boolean = false)
+
 /** The pane [activity] is in (see [Embedding]). */
 @Composable
-internal fun rememberPane(activity: Activity): State<Embedding.Pane> {
+internal fun rememberPane(activity: Activity): State<PaneState> {
     // Kept across recreation: the apps list may stand in the list pane when the window turns (same as NavTint).
     var last by rememberSaveable { mutableStateOf<Embedding.Pane?>(null) }
-    return produceState(Embedding.initialPane(activity, last), activity) {
+    return produceState(PaneState(Embedding.initialPane(activity, last)), activity) {
         runCatching {
             SplitController.getInstance(activity).splitInfoList(activity).collect {
                 // A page being replaced (clearTop) leaves the split before its exit animation ends: it keeps its pane.
                 if (activity.isFinishing) return@collect
-                value = Embedding.paneOf(activity, it)
-                last = value
+                value = PaneState(Embedding.paneOf(activity, it), Embedding.atHinge(activity, it))
+                last = value.pane
             }
         }
     }

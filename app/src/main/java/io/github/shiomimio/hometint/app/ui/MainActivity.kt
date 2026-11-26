@@ -114,7 +114,8 @@ fun MainScreen(nav: Nav) {
     val rulesSummary = if (c.rules.isEmpty()) null else pluralStringResource(R.plurals.custom_count, c.rules.size, c.rules.size)
     val libSummary = if (c.libraries.isEmpty()) null else pluralStringResource(R.plurals.library_count, c.libraries.size, c.libraries.size)
     val listing = LocalPane.current == Embedding.Pane.LIST
-    fun sel(d: Dest): Boolean? = if (listing) d.key in Embedding.open else null
+    val task = LocalTaskId.current
+    fun sel(d: Dest): Boolean? = if (listing) Embedding.isOpen(task, d.key) else null
 
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
         // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump.

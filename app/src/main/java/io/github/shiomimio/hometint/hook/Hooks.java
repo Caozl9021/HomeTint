@@ -128,7 +128,8 @@ final class Hooks {
         });
 
         plan.add(contentValues, Hooks::guardCacheWrite);
-        plan.add(Ref.declared(cCache, "updateSystemState"), chain -> {
+        // The config stamp in the cache's system state: entries made with another config don't match and rebuild.
+        boolean stamped = optional(plan, Ref.declared(cCache, "updateSystemState"), chain -> {
             Object r = chain.proceed();
             Object self = chain.getThisObject();
             Object s = Ref.get(self, "mSystemState");
@@ -136,7 +137,15 @@ final class Hooks {
                 Ref.set(self, "mSystemState", s + STATE_TAG + BuildConfig.VERSION_CODE + "-" + LiveConfig.rules().stamp);
             }
             return r;
-        });
+        }, "BaseIconCache.updateSystemState");
+        // (Fallback: the getter entries are compared with.)
+        if (!stamped && !optional(plan, Ref.declared(cCache, "getIconSystemState", String.class), chain -> {
+            Object s = chain.proceed();
+            return s instanceof String && !((String) s).contains(STATE_TAG)
+                    ? s + STATE_TAG + BuildConfig.VERSION_CODE + "-" + LiveConfig.rules().stamp : s;
+        }, "BaseIconCache.getIconSystemState")) {
+            ModuleMain.log("no config stamp in the icon cache: changes reach cached icons only on a live refresh");
+        }
 
         XposedInterface.Hooker iconView = contextHook(chain -> isHomeIcon(chain.getThisObject(), chain.getArg(0)));
         Class<?> cBtv = require(Ref.find("com.android.launcher3.BubbleTextView", cl), "BubbleTextView");
@@ -216,6 +225,7 @@ final class Hooks {
      */
     private static Object guardCacheWrite(XposedInterface.Chain chain) throws Throwable {
         Object info = chain.getArg(0);
+        boolean stale = info != null && MonoLayer.takeDegraded(info);
         if (info != null) {
             Object mono = Ref.get(info, "mMono");
             if (mono instanceof Bitmap && ((Bitmap) mono).getConfig() == Bitmap.Config.ALPHA_8
@@ -224,7 +234,18 @@ final class Hooks {
                 ModuleMain.log("dropped a mono layer the icon cache cannot store");
             }
         }
-        return chain.proceed();
+        Object values = chain.proceed();
+        // Rendered with a fallback that may pass (an upload not readable yet, the framework not ready): stored with a
+        // state that won't match, so this one icon is built again on the next start instead of being kept as is.
+        if (stale && values instanceof android.content.ContentValues) {
+            try {
+                android.content.ContentValues cv = (android.content.ContentValues) values;
+                String state = cv.getAsString("system_state");
+                if (state != null) cv.put("system_state", state + "-retry");
+            } catch (Throwable ignored) {
+            }
+        }
+        return values;
     }
 
     private interface HomeTest {

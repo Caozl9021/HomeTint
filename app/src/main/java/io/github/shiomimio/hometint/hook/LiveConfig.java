@@ -34,8 +34,27 @@ final class LiveConfig {
     private static ModuleMain module;
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final Runnable refresh = LiveConfig::refreshLauncher;
-    /** Decoded uploads by file id; dropped on every config change (ids are content hashes, so this is cheap). */
-    private static final ConcurrentHashMap<String, Object> files = new ConcurrentHashMap<>();
+    /**
+     * Decoded uploads by file id, up to 4 MB (a mask is used once per icon build; one evicted is read again); dropped
+     * on every config change (ids are content hashes, so this is cheap).
+     */
+    private static final android.util.LruCache<String, Object> files = new android.util.LruCache<String, Object>(4 << 20) {
+        @Override
+        protected int sizeOf(String key, Object value) {
+            return value instanceof Bitmap ? ((Bitmap) value).getAllocationByteCount() : 1;
+        }
+    };
+
+    /** A remote file couldn't be read for the icon being built on this thread (see MonoLayer.attach). */
+    private static final ThreadLocal<boolean[]> fileFailed = ThreadLocal.withInitial(() -> new boolean[1]);
+
+    static void beginIcon() {
+        fileFailed.get()[0] = false;
+    }
+
+    static boolean iconFileFailed() {
+        return fileFailed.get()[0];
+    }
     private static final Object MISSING = new Object();
 
     private static volatile long guardReset;
@@ -108,15 +127,19 @@ final class LiveConfig {
     static final Resolver.Files FILES = id -> {
         Object v = files.get(id);
         if (v == null) {
-            v = MISSING;
             ModuleMain m = module;
-            if (m != null) {
-                try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(m.openRemoteFile(id))) {
-                    Bitmap b = decodeMask(readLimited(in));
-                    if (b != null) v = b;
-                } catch (Throwable t) {
-                    ModuleMain.log("icon file " + id + " unavailable: " + t);
-                }
+            if (m == null) return null;
+            try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(m.openRemoteFile(id))) {
+                Bitmap b = decodeMask(readLimited(in));
+                v = b != null ? b : MISSING;
+            } catch (java.io.FileNotFoundException e) {
+                v = MISSING;
+                ModuleMain.log("icon file " + id + " missing");
+            } catch (Throwable t) {
+                // e.g. the framework not answering yet: not remembered, and the icon is rebuilt on the next start.
+                fileFailed.get()[0] = true;
+                ModuleMain.log("icon file " + id + " unavailable: " + t);
+                return null;
             }
             files.put(id, v);
         }
@@ -193,7 +216,7 @@ final class LiveConfig {
             ModuleMain.log("config unreadable, using defaults: " + t);
             rules = Rules.DEFAULT;
         }
-        files.clear();
+        files.evictAll();
         Resolver.clearCache();
     }
 

@@ -31,6 +31,9 @@ final class ThemedComposite {
     /** Keyed by the mono mask, which is shared by all drawables of one cached icon. */
     private static final WeakHashMap<Bitmap, Entry> cache = new WeakHashMap<>();
     private static volatile boolean announced;
+    /** Composites built on the UI thread and the time they took, logged once ~20 s after the first. */
+    private static final java.util.concurrent.atomic.AtomicLong composeNanos = new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicInteger composed = new java.util.concurrent.atomic.AtomicInteger();
     private static volatile boolean plateDumped;
 
     static void apply(Object themedDrawable) {
@@ -46,7 +49,10 @@ final class ThemedComposite {
             if (e != null && e.bg == bg && e.fg == fg && e.plate == plate) {
                 composite = e.bitmap;
             } else {
+                long t0 = System.nanoTime();
                 composite = IconRender.compose(software(plate), software(mono), bg, fg);
+                composeNanos.addAndGet(System.nanoTime() - t0);
+                composed.incrementAndGet();
                 cache.put(mono, new Entry(bg, fg, plate, composite));
             }
         }
@@ -54,6 +60,8 @@ final class ThemedComposite {
         if (!announced) {
             announced = true;
             ModuleMain.log("themed bitmaps active for animations");
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> ModuleMain.log(
+                    "themed bitmaps: " + composed.get() + " built in " + composeNanos.get() / 1_000_000 + " ms"), 20_000);
         }
     }
 

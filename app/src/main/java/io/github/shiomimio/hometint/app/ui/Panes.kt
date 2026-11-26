@@ -48,6 +48,17 @@ class ActivityNav(private val activity: Activity) : Nav {
 /** The pane the page's activity is in. */
 internal val LocalPane = staticCompositionLocalOf { Embedding.Pane.ALONE }
 
+/** The page's panes meet at a fold. */
+internal val LocalPaneAtHinge = staticCompositionLocalOf { false }
+
+/** The page's task (see [Embedding.open]). */
+internal val LocalTaskId = staticCompositionLocalOf { -1 }
+
+/** Beside this list (in its task), [d] is the open page: its row shows as selected. Null when not a list pane. */
+@Composable
+fun openBeside(d: Dest): Boolean? =
+    if (LocalPane.current == Embedding.Pane.LIST) Embedding.isOpen(LocalTaskId.current, d.key) else null
+
 /** The page is one a list opens (a [Dest] page), not one stacked over it (licence text, a picker). */
 internal val LocalListOpened = staticCompositionLocalOf { false }
 
@@ -63,7 +74,8 @@ fun showsBack(): Boolean = !(LocalPane.current == Embedding.Pane.DETAIL && Local
 fun contentMargins(): Pair<Dp, Dp> {
     val m = windowMargin()
     val outer = Embedding.MARGIN_DP.dp
-    val inner = if (Embedding.divider) 0.dp else (Embedding.SPACER_DP / 2f).dp
+    // (At a fold the panes meet at the hinge, with no divider space of ours: keep the half space.)
+    val inner = if (Embedding.divider && !LocalPaneAtHinge.current) 0.dp else (Embedding.SPACER_DP / 2f).dp
     return when (LocalPane.current) {
         Embedding.Pane.ALONE -> m to m
         Embedding.Pane.LIST -> outer to inner

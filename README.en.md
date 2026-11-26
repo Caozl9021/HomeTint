@@ -70,4 +70,4 @@ or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `
 
 ## Licence
 
-© 2026 ShiomiMio (汐見未央). [GPL-3.0-or-later](LICENSE). Third-party components: [NOTICE](NOTICE).
+© 2026 汐見未央 (ShiomiMio). [GPL-3.0-or-later](LICENSE). Third-party components: [NOTICE](NOTICE).
