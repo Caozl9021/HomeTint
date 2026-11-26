@@ -101,8 +101,11 @@ fun SettingsScreen(nav: Nav) {
     val tick = Store.tick.intValue
     val c = remember(tick) { Store.config }
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
-    var hidden by remember { mutableStateOf(UiPrefs.iconHidden(ctx)) }
-    var language by remember { mutableStateOf(UiPrefs.language(ctx)) }
+    // Read again when the page comes back or the language changes (the system's App languages page can change it).
+    val resumed = LocalResumeCount.current
+    val locale = localeKey()
+    var hidden by remember(resumed) { mutableStateOf(UiPrefs.iconHidden(ctx)) }
+    var language by remember(resumed, locale) { mutableStateOf(UiPrefs.language(ctx)) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -230,7 +233,7 @@ fun SettingsScreen(nav: Nav) {
                     exportDoc.launch("hometint-backup-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date()) + ".zip")
                 }
                 1 -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes) {
-                    importDoc.launch(arrayOf("application/zip", "application/octet-stream"))
+                    importDoc.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                 }
                 else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes) { replace({ ctx.getString(R.string.reset_done) }) { Store.reset() } }
             }

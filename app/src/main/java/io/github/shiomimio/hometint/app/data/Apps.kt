@@ -30,9 +30,16 @@ object Apps {
     @Volatile
     private var cache: List<AppEntry>? = null
 
+    /** Package-change sequence the cached list was made at. */
+    @Volatile
+    private var sequence = -1
+
     @WorkerThread
     fun load(ctx: Context, refresh: Boolean = false): List<AppEntry> {
-        cache?.let { if (!refresh) return it }
+        // Apps installed or removed since: getChangedPackages is cheap and null when nothing changed.
+        val changed = runCatching { ctx.packageManager.getChangedPackages(maxOf(sequence, 0)) }.getOrNull()
+        if (changed != null) sequence = changed.sequenceNumber
+        cache?.let { if (!refresh && changed == null) return it }
         val la = ctx.getSystemService(LauncherApps::class.java)
         val collator = Collator.getInstance()
         val list = la.getActivityList(null, Process.myUserHandle())
@@ -133,5 +140,16 @@ object Previews {
     fun clear() {
         cache.evictAll()
         synchronized(plates) { plates.clear() }
+    }
+
+    @Volatile
+    private var lastColors: Pair<Int, Int>? = null
+
+    /** Drops renders made with other themed colours (dark mode or the wallpaper changed); called as a page opens. */
+    fun sync(ctx: Context) {
+        val now = runCatching { colors(ctx) }.getOrNull() ?: return
+        val before = lastColors
+        lastColors = now
+        if (before != null && before != now) cache.evictAll()
     }
 }

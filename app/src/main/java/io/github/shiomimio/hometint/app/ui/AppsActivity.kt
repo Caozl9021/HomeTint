@@ -91,7 +91,11 @@ private class AppsData(val items: List<AppItem>, val rules: Rules, val revision:
 fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val tick = Store.tick.intValue
-    val data by produceState<AppsData?>(null, tick, localeKey()) { value = withContext(Dispatchers.IO) { loadApps(ctx, pick) } }
+    // Again on every return to the page: apps may have been installed or removed meanwhile (cheap when not).
+    val resumed = LocalResumeCount.current
+    val data by produceState<AppsData?>(null, tick, localeKey(), resumed) {
+        value = withContext(Dispatchers.IO) { runCatching { loadApps(ctx, pick) }.getOrNull() }
+    }
     var filter by rememberSaveable { mutableStateOf(AppFilter.ALL) }
     val text = rememberTextFieldState()
     val searchState = rememberContainedSearchBarState()

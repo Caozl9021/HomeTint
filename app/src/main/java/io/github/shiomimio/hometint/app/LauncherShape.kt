@@ -25,6 +25,11 @@ object LauncherShape {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("shape", Context.MODE_PRIVATE)
 
     fun store(ctx: Context, png: ByteArray, glyphScale: Float) {
+        // (Called from status refreshes: an I/O error here must not end the app.)
+        runCatching { storeLocked(ctx, png, glyphScale) }
+    }
+
+    private fun storeLocked(ctx: Context, png: ByteArray, glyphScale: Float) {
         val f = File(ctx.filesDir, FILE)
         // Unchanged since the last query: keep the caches.
         if (f.isFile && f.length() == png.size.toLong() && f.readBytes().contentEquals(png) &&

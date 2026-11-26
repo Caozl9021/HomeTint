@@ -2,6 +2,15 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.app.data
 
+import io.github.shiomimio.hometint.core.Resolver
+import io.github.shiomimio.hometint.BuildConfig
+import android.graphics.drawable.InsetDrawable
+import org.json.JSONObject
+import java.util.zip.ZipOutputStream
+import java.util.zip.ZipEntry
+import java.io.BufferedOutputStream
+import java.io.OutputStream
+import java.io.File
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -39,23 +48,36 @@ object Libraries {
             private set
         var progress by mutableIntStateOf(0)
             private set
+        /** The running (or last) job makes a library from apps' icons rather than importing one. */
+        var creating by mutableStateOf(false)
+            private set
         var result by mutableStateOf<Result<LibraryRef>?>(null)
 
         private val main = Handler(Looper.getMainLooper())
 
         fun start(ctx: Context, uri: Uri, name: String) {
+            val app = ctx.applicationContext
+            run(false) { p -> import(app, uri, name, p) }
+        }
+
+        fun create(ctx: Context, name: String, apps: List<AppEntry>) {
+            val app = ctx.applicationContext
+            run(true) { p -> Libraries.create(app, name, apps, p) }
+        }
+
+        private fun run(create: Boolean, job: ((Int) -> Unit) -> LibraryRef) {
             if (running) return
             running = true
+            creating = create
             progress = 0
-            val app = ctx.applicationContext
             Thread({
-                val r = runCatching { import(app, uri, name) { n -> main.post { progress = n } } }
+                val r = runCatching { job { n -> main.post { progress = n } } }
                 r.onSuccess { ref -> Store.update { it.copy(libraries = it.libraries + ref) } }
                 main.post {
                     running = false
                     result = r
                 }
-            }, "HomeTintImport").start()
+            }, "HomeTintLibrary").start()
         }
     }
 
@@ -101,6 +123,115 @@ object Libraries {
         return LibraryRef(id, name, true, icons.size, icons.count { it.target?.substringBefore('/') in installed })
     }
 
+    /**
+     * A library of these apps' glyphs as HomeTint shows them now, each matched to its app: to share (it starts
+     * switched off, so the home screen doesn't change). Own masks are copied as they are; other glyphs are drawn
+     * without the app's size setting, which stays a per-app setting as with every library.
+     */
+    @WorkerThread
+    fun create(ctx: Context, name: String, apps: List<AppEntry>, progress: (Int) -> Unit): LibraryRef {
+        val c = Store.config
+        val rules = Store.previewRules(c)
+        val icons = ArrayList<LibIcon>()
+        for (e in apps) {
+            val mask = runCatching { currentMask(ctx, e, Apps.ruleFor(c, e).second, rules) }.getOrNull() ?: continue
+            icons += LibIcon(e.label, Store.saveMask(mask), Apps.targetOf(e))
+            if (icons.size % 10 == 0) progress(icons.size)
+        }
+        if (icons.isEmpty()) throw NoIconsException()
+        val id = newId()
+        Store.writeLibrary(id, icons)
+        return LibraryRef(id, name, false, icons.size, icons.size)
+    }
+
+    private fun currentMask(ctx: Context, e: AppEntry, rule: AppRule?, rules: io.github.shiomimio.hometint.core.Rules): ByteArray? {
+        if (rule?.kind == io.github.shiomimio.hometint.core.Rules.Kind.FILE) {
+            rule.arg?.let { id -> File(Store.iconsDir, "$id.png").takeIf { it.isFile }?.let { return it.readBytes() } }
+        }
+        val r = Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles)
+        val glyph = r.glyph?.let { if (r.scale != 1f && it is InsetDrawable) it.drawable else it } ?: return null
+        return Glyphs.render(glyph)
+    }
+
+    /** Name of the entry that carries a shared library's name (import reads it; it isn't an icon). */
+    private const val INFO = "hometint-library.json"
+    private val UNSAFE = Regex("[\\\\/:*?\"<>|\\x00-\\x1f]")
+
+    /** File name for a library's zip. */
+    fun fileName(name: String): String = name.replace(UNSAFE, "_").trim().ifEmpty { "HomeTint" } + ".zip"
+
+    /**
+     * Writes library [id] as a zip in the layout import reads: "<package>/monochrome.png" or
+     * "<package>/<Activity>_monochrome.png" for icons matched to an app, "icons/<name>.png" for the rest, so a shared
+     * library matches the apps on another phone by itself. Its name travels in [INFO]. Returns the icons written.
+     */
+    @WorkerThread
+    fun writeZip(id: String, name: String, out: OutputStream): Int {
+        val used = HashSet<String>()
+        var n = 0
+        ZipOutputStream(BufferedOutputStream(out)).use { z ->
+            z.putNextEntry(ZipEntry(INFO))
+            z.write(JSONObject().put("format", 1).put("name", name).put("app", "HomeTint")
+                .put("version", BuildConfig.VERSION_NAME).toString(2).toByteArray())
+            z.closeEntry()
+            for (icon in Store.libraryIcons(id)) {
+                val f = File(Store.iconsDir, "${icon.file}.png")
+                if (!f.isFile) continue
+                val path = zipPath(icon, used)
+                used += path
+                z.putNextEntry(ZipEntry(path))
+                f.inputStream().use { it.copyTo(z) }
+                z.closeEntry()
+                n++
+            }
+        }
+        return n
+    }
+
+    private fun zipPath(icon: LibIcon, used: Set<String>): String {
+        val t = icon.target
+        if (t != null) {
+            val pkg = t.substringBefore('/')
+            val act = t.substringAfter('/', "").let { if (it.startsWith(".")) pkg + it else it }
+            val p = if (act.isEmpty()) "$pkg/monochrome.png" else "$pkg/${act}_monochrome.png"
+            if (PACKAGE.matches(pkg) && p !in used) return p
+        }
+        val base = icon.name.replace(UNSAFE, "_").trim().ifEmpty { "icon" }.take(80)
+        var p = "icons/$base.png"
+        var i = 2
+        while (p in used) p = "icons/$base (${i++}).png"
+        return p
+    }
+
+    /** The name a zip shared from HomeTint carries; null for other zips. Reads only its first entries. */
+    @WorkerThread
+    fun sharedName(ctx: Context, uri: Uri): String? = runCatching {
+        ctx.contentResolver.openInputStream(uri)?.use { input ->
+            ZipInputStream(BufferedInputStream(input)).use { z ->
+                repeat(3) {
+                    val e = z.nextEntry ?: return@use null
+                    if (e.name == INFO) {
+                        val bytes = readLimited(z, 64 shl 10) ?: return@use null
+                        return@use JSONObject(String(bytes)).optString("name").trim().take(80).ifEmpty { null }
+                    }
+                }
+                null
+            }
+        }
+    }.getOrNull()
+
+    /** Library [id] as a zip in the cache (one at a time) and the address other apps may read it from. */
+    @WorkerThread
+    fun shareFile(ctx: Context, id: String, name: String): Uri {
+        val dir = File(ctx.cacheDir, "shared").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val f = File(dir, fileName(name))
+        f.outputStream().use { writeZip(id, name, it) }
+        return androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+    }
+
     fun newId(): String = "L" + ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
     /**
@@ -108,6 +239,7 @@ object Libraries {
      * library match; an older icon matched to the same target stays in the library, unmatched.
      */
     @WorkerThread
+    @Synchronized
     fun save(ctx: Context, defaultName: String, iconName: String, target: String?, mask: ByteArray, source: String? = null): LibraryRef {
         val file = Store.saveMask(mask)
         val existing = Store.config.libraries.firstOrNull { it.saved }
@@ -151,7 +283,14 @@ object Libraries {
 
     /** Keeps transparent icons as they are; opaque images become a generated mask. Null if not an image. */
     private fun normalize(bytes: ByteArray): ByteArray? {
-        val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        // Size first: a small file can declare a huge image (16k x 16k would need a gigabyte).
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val big = maxOf(bounds.outWidth, bounds.outHeight)
+        if (big <= 0) return null
+        val o = BitmapFactory.Options().apply { inSampleSize = 1 }
+        while (big / (o.inSampleSize * 2) >= Keys.MASK_MAX) o.inSampleSize *= 2
+        val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o) ?: return null
         if (b.width < 16 || b.height < 16) return null
         // Kept byte for byte only when small enough; larger ones are scaled down (the launcher decodes every mask in use).
         if (b.width == b.height && b.width <= Keys.MASK_MAX && MonoGenerator.hasTransparency(b)) return bytes

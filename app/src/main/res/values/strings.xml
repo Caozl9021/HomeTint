@@ -126,6 +126,17 @@
     <string name="refreshed">Refreshing</string>
     <string name="debug_log">Debug logging</string>
     <string name="debug_log_summary">Log where each icon comes from</string>
+    <string name="new_library">New icon library</string>
+    <string name="create">Create</string>
+    <string name="select_all">Select all</string>
+    <string name="section_other">Other apps</string>
+    <string name="creating">Making icons…</string>
+    <string name="library_created">Created %1$s</string>
+    <string name="share">Share</string>
+    <string name="export">Export</string>
+    <string name="library_actions">Add an icon library</string>
+    <string name="default_library_name">My icon library</string>
+    <string name="no_glyph_apps">No app has a themed icon yet</string>
     <string name="import_zip">Import</string>
     <string name="library_name">Name</string>
     <string name="importing">Importing…</string>
@@ -167,6 +178,10 @@
     <plurals name="restored_count">
         <item quantity="one">Restored %d setting</item>
         <item quantity="other">Restored %d settings</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
     </plurals>
     <plurals name="app_count">
         <item quantity="one">%d app</item>

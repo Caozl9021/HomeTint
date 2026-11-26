@@ -4,6 +4,12 @@
 
 package io.github.shiomimio.hometint.app.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
+import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.FloatingActionButtonMenu
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ButtonDefaults
 import android.content.Context
 import android.content.Intent
@@ -75,11 +81,43 @@ import io.github.shiomimio.hometint.app.data.Store
 class LibraryActivity : ComposeActivity() {
     override val dest get() = Dest.Libraries
 
+    /**
+     * A zip opened or shared from another app (Files), with when it arrived: each one is asked about once, also one
+     * that arrives while this page is open, and the same file shared again.
+     */
+    private val incoming = androidx.compose.runtime.mutableStateOf<Incoming?>(null)
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        // After rotating: the zip and arrival kept, so it isn't asked about again.
+        val savedUri = savedInstanceState?.let { androidx.core.os.BundleCompat.getParcelable(it, KEY_URI, Uri::class.java) }
+        incoming.value = if (savedUri != null) Incoming(savedUri, savedInstanceState.getLong(KEY_AT))
+        else incomingZip(intent)?.let { Incoming(it, android.os.SystemClock.elapsedRealtimeNanos()) }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: android.os.Bundle) {
+        super.onSaveInstanceState(outState)
+        incoming.value?.let {
+            outState.putParcelable(KEY_URI, it.uri)
+            outState.putLong(KEY_AT, it.at)
+        }
+    }
+
+    // (Shared while this page is open: the system hands the zip to it instead of opening another page.)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        incomingZip(intent)?.let { incoming.value = Incoming(it, android.os.SystemClock.elapsedRealtimeNanos()) }
+    }
+
     @Composable
     override fun Content() {
-        // A zip opened or shared from another app (Files): import it as a library.
-        val incoming = remember { incomingZip(intent) }
-        LibraryScreen(ActivityNav(this), incoming)
+        LibraryScreen(ActivityNav(this), incoming.value)
+    }
+
+    private companion object {
+        const val KEY_URI = "incoming_uri"
+        const val KEY_AT = "incoming_at"
     }
 
     private fun incomingZip(i: Intent?): Uri? = when (i?.action) {
@@ -88,6 +126,9 @@ class LibraryActivity : ComposeActivity() {
         else -> null
     }
 }
+
+/** A zip handed to the page and when it arrived. */
+data class Incoming(val uri: Uri, val at: Long)
 
 /** Open dialog; [libId] names the library being renamed. Kept across rotation and window changes. */
 private sealed interface LibDialog {
@@ -110,20 +151,61 @@ private val libDialogSaver = listSaver<LibDialog?, Any?>(
 )
 
 @Composable
-fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
+fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     val ctx = LocalContext.current
     val tick = Store.tick.intValue
     val libs = remember(tick) { Store.config.libraries }
-    var dialog by rememberSaveable(stateSaver = libDialogSaver) {
-        mutableStateOf(incoming?.let { LibDialog.Name(it, null, displayName(ctx, it) ?: ctx.getString(R.string.libraries)) })
-    }
+    var dialog by rememberSaveable(stateSaver = libDialogSaver) { mutableStateOf<LibDialog?>(null) }
     val importing = Libraries.Task.running
     val imported = Libraries.Task.progress
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val failedText = stringResource(R.string.import_failed)
+    // The name a shared library carries, else the file's name (both read off the main thread).
+    fun askName(uri: Uri) = scope.launch {
+        val name = withContext(Dispatchers.IO) { Libraries.sharedName(ctx, uri) ?: displayName(ctx, uri) }
+        dialog = LibDialog.Name(uri, null, name ?: ctx.getString(R.string.libraries))
+    }
     val pickZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) dialog = LibDialog.Name(uri, null, displayName(ctx, uri) ?: ctx.getString(R.string.libraries))
+        if (uri != null) askName(uri)
+    }
+    // A zip opened or shared from another app: asked about once (not again after rotating).
+    var asked by rememberSaveable { mutableStateOf(0L) }
+    LaunchedEffect(incoming) {
+        if (incoming != null && asked != incoming.at) {
+            asked = incoming.at
+            askName(incoming.uri)
+        }
+    }
+    val shareText = stringResource(R.string.share)
+    val exportFailed = stringResource(R.string.export_failed)
+    /** Shares a library as a zip through the system share sheet. */
+    fun share(lib: LibraryRef) = scope.launch {
+        val uri = withContext(Dispatchers.IO) { runCatching { Libraries.shareFile(ctx, lib.id, lib.name) }.getOrNull() }
+        if (uri == null) {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(exportFailed, withDismissAction = true, duration = SnackbarDuration.Long)
+            return@launch
+        }
+        val send = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = android.content.ClipData.newRawUri(lib.name, uri)
+        runCatching { ctx.startActivity(Intent.createChooser(send, lib.name)) }
+    }
+    // Export: the library being saved while the file picker is open (by id, kept across rotation).
+    var exporting by rememberSaveable { mutableStateOf<String?>(null) }
+    val exportZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val lib = Store.config.libraries.firstOrNull { it.id == exporting }
+        exporting = null
+        if (uri == null || lib == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openOutputStream(uri)?.use { Libraries.writeZip(lib.id, lib.name, it) } ?: error("no stream") }.isSuccess
+            }
+            snackbar.currentSnackbarData?.dismiss()
+            if (ok) snackbar.showSnackbar(ctx.getString(R.string.log_exported))
+            else snackbar.showSnackbar(exportFailed, withDismissAction = true, duration = SnackbarDuration.Long)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -142,6 +224,13 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
         if (done == null) return@LaunchedEffect
         // Cleared only after it is shown: clearing first changes the key and cancels this effect mid-message.
         done.onSuccess { ref ->
+            if (Libraries.Task.creating) {
+                // Made to be shared: offer it at once.
+                val r = snackbar.showSnackbar(ctx.getString(R.string.library_created, ref.name), actionLabel = shareText,
+                    duration = SnackbarDuration.Long)
+                if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { share(it) }
+                return@onSuccess
+            }
             // Nothing matched: say how files are matched (the requirement that wasn't met).
             snackbar.showSnackbar(
                 if (ref.matched == 0) ctx.getString(R.string.import_no_match, ref.count)
@@ -172,21 +261,52 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
     }
 
     // Drag and drop: a zip dropped on the page is imported like a picked one.
-    DropTarget(accept = { it.endsWith("zip") || it == "application/octet-stream" }, onDrop = { uri ->
-        dialog = LibDialog.Name(uri, null, displayName(ctx, uri) ?: ctx.getString(R.string.libraries))
-    }) {
+    DropTarget(accept = { it.endsWith("zip") || it == "application/octet-stream" }, onDrop = { uri -> askName(uri) }) {
     Page(
         title = stringResource(R.string.libraries),
         onBack = nav.back,
         snackbar = snackbar,
         fab = {
-            // One import at a time: the button returns when the running one ends.
-            if (!importing) SmallExtendedFloatingActionButton(
-                text = { Text(stringResource(R.string.import_zip)) },
-                // The expanded FAB hides its text from accessibility (clearAndSetSemantics), so the icon names it.
-                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.import_zip)) },
-                onClick = { pickZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
-            )
+            // Two ways to add a library: the Expressive FAB menu (official sample). One job at a time: the button
+            // returns when the running import or creation ends.
+            if (!importing) {
+                var fabMenu by rememberSaveable { mutableStateOf(false) }
+                BackHandler(fabMenu) { fabMenu = false }
+                val toggleLabel = stringResource(R.string.library_actions)
+                FloatingActionButtonMenu(
+                    expanded = fabMenu,
+                    button = {
+                        ToggleFloatingActionButton(
+                            checked = fabMenu,
+                            onCheckedChange = { fabMenu = it },
+                            modifier = Modifier.semantics { contentDescription = toggleLabel },
+                        ) {
+                            Icon(
+                                painterResource(if (checkedProgress > 0.5f) R.drawable.ic_close else R.drawable.ic_add),
+                                contentDescription = null,
+                                modifier = Modifier.animateIcon({ checkedProgress }),
+                            )
+                        }
+                    },
+                ) {
+                    FloatingActionButtonMenuItem(
+                        onClick = {
+                            fabMenu = false
+                            ctx.startActivity(Intent(ctx, CreateLibraryActivity::class.java))
+                        },
+                        icon = { Icon(painterResource(R.drawable.ic_library_add), contentDescription = null) },
+                        text = { Text(stringResource(R.string.new_library)) },
+                    )
+                    FloatingActionButtonMenuItem(
+                        onClick = {
+                            fabMenu = false
+                            pickZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                        },
+                        icon = { Icon(painterResource(R.drawable.ic_file_open), contentDescription = null) },
+                        text = { Text(stringResource(R.string.import_zip)) },
+                    )
+                }
+            }
         },
     ) {
         if (importing) {
@@ -198,7 +318,11 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     leadingContent = { LoadingIndicator(Modifier.size(Spacing.Space300)) },
                 ) {
-                    Text(if (imported == 0) stringResource(R.string.importing) else pluralStringResource(R.plurals.icon_count, imported, imported))
+                    Text(when {
+                        imported > 0 -> pluralStringResource(R.plurals.icon_count, imported, imported)
+                        Libraries.Task.creating -> stringResource(R.string.creating)
+                        else -> stringResource(R.string.importing)
+                    })
                 }
             }
         }
@@ -245,6 +369,11 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                             .putExtra(IconPickerActivity.EXTRA_LIBRARY, lib.id))
                     })
                     add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(null, lib.id, lib.name) })
+                    add(Triple(R.string.share, R.drawable.ic_share) { share(lib) })
+                    add(Triple(R.string.export, R.drawable.ic_download) {
+                        exporting = lib.id
+                        exportZip.launch(Libraries.fileName(lib.name))
+                    })
                     if (i > 0) add(Triple(R.string.move_up, R.drawable.ic_arrow_upward) { reorder(lib, -1) })
                     if (i < libs.lastIndex) add(Triple(R.string.move_down, R.drawable.ic_arrow_downward) { reorder(lib, 1) })
                     add(Triple(R.string.delete, R.drawable.ic_delete) { delete(lib) })

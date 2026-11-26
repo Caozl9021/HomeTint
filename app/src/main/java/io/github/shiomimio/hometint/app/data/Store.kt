@@ -20,6 +20,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import io.github.shiomimio.hometint.app.Xposed
+import io.github.shiomimio.hometint.core.IconRender
 import io.github.shiomimio.hometint.core.Keys
 import io.github.shiomimio.hometint.core.Resolver
 import io.github.shiomimio.hometint.core.Rules
@@ -76,7 +77,7 @@ object Store {
     val tick = androidx.compose.runtime.mutableIntStateOf(0)
 
     private fun changed() {
-        revision++
+        synchronized(this) { revision++ }
         main.post {
             tick.intValue++
             listeners.forEach { it() }
@@ -90,7 +91,8 @@ object Store {
             if (c == config) return
             config = c
         }
-        io.execute { save(c) }
+        // The latest one, whatever thread changed it last (saves of older configs could otherwise land after it).
+        io.execute { save(config) }
         changed()
         schedulePublish()
     }
@@ -190,7 +192,19 @@ object Store {
         tmp.renameTo(f)
     }
 
-    val localFiles = Resolver.Files { id -> mask(id) }
+    /** Masks for previews, alpha-only (a quarter of ARGB), up to 8 MB; ids are content hashes, so never stale. */
+    private val previewMasks = object : android.util.LruCache<String, Bitmap>(8 shl 20) {
+        override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
+    }
+
+    val localFiles = Resolver.Files { id ->
+        previewMasks.get(id) ?: mask(id)?.let { argb ->
+            val a = IconRender.toAlpha8(argb) ?: argb
+            if (a !== argb) argb.recycle()
+            previewMasks.put(id, a)
+            a
+        }
+    }
 
     // ---- libraries ------------------------------------------------------------------------------------------------
 
@@ -293,9 +307,13 @@ object Store {
         app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .mapTo(HashSet()) { it.activityInfo.packageName }
 
+    /** Publishing has its own lock: update() takes the Store's on the main thread, and a publish may upload for long. */
+    private val publishLock = Any()
+
     @WorkerThread
-    @Synchronized
-    fun publish(force: Boolean): Boolean {
+    fun publish(force: Boolean): Boolean = synchronized(publishLock) { publishLocked(force) }
+
+    private fun publishLocked(force: Boolean): Boolean {
         val s = Xposed.service ?: return false
         val c = config
         return try {

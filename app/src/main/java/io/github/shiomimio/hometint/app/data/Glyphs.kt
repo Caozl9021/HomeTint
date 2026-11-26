@@ -36,7 +36,8 @@ object Glyphs {
     @WorkerThread
     fun borrowedRedraw(pkg: String): ByteArray? = Resolver.systemRedrawFile(pkg, null)?.let(::file)
 
-    private fun render(d: Drawable): ByteArray {
+    /** [d] as a white mask on the 108 dp canvas (PNG). */
+    fun render(d: Drawable): ByteArray {
         val size = MonoGenerator.CANVAS
         val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         d.mutate().colorFilter = PorterDuffColorFilter(0xFFFFFFFF.toInt(), PorterDuff.Mode.SRC_IN)

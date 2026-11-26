@@ -122,6 +122,17 @@
     <string name="refreshed">正在重新整理</string>
     <string name="debug_log">偵錯記錄</string>
     <string name="debug_log_summary">記錄每個圖示的來源</string>
+    <string name="new_library">新增圖示庫</string>
+    <string name="create">建立</string>
+    <string name="select_all">全選</string>
+    <string name="section_other">其他應用程式</string>
+    <string name="creating">正在產生圖示…</string>
+    <string name="library_created">已建立「%1$s」</string>
+    <string name="share">分享</string>
+    <string name="export">匯出</string>
+    <string name="library_actions">新增圖示庫</string>
+    <string name="default_library_name">我的圖示庫</string>
+    <string name="no_glyph_apps">還沒有應用程式使用主題圖示</string>
     <string name="import_zip">匯入</string>
     <string name="library_name">名稱</string>
     <string name="importing">正在匯入…</string>
@@ -159,6 +170,9 @@
     </plurals>
     <plurals name="restored_count">
         <item quantity="other">已還原 %d 項設定</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="other">已選取 %d 個</item>
     </plurals>
     <plurals name="app_count">
         <item quantity="other">%d 個應用程式</item>

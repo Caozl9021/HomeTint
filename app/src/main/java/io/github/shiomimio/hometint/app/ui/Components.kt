@@ -198,7 +198,9 @@ abstract class ComposeActivity : ComponentActivity() {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.keyCode == android.view.KeyEvent.KEYCODE_Z &&
             event.isCtrlPressed && !event.isShiftPressed && !event.isAltPressed
         ) {
-            val data = snackbars.lastOrNull { it.currentSnackbarData?.visuals?.actionLabel != null }?.currentSnackbarData
+            // (Only an Undo: other actions, such as Share, aren't what Ctrl+Z means.)
+            val undo = getString(R.string.undo)
+            val data = snackbars.lastOrNull { it.currentSnackbarData?.visuals?.actionLabel == undo }?.currentSnackbarData
             if (data != null) {
                 data.performAction()
                 return true
@@ -210,6 +212,7 @@ abstract class ComposeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val page = dest
+        io.github.shiomimio.hometint.app.data.Previews.sync(this)
         openKey = page?.key?.let { Embedding.openKey(taskId, it) }?.also { Embedding.open.add(it) }
         setContent {
             val dark = isDark()
@@ -373,6 +376,8 @@ fun Page(
     snackbar: SnackbarHostState? = null,
     listState: LazyListState = rememberLazyListState(),
     fab: @Composable () -> Unit = {},
+    /** Space under the list for a floating button, so the last row can scroll clear of it. */
+    fabSpace: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -397,7 +402,15 @@ fun Page(
         floatingActionButton = fab,
         snackbarHost = { snackbar?.let { SnackbarHost(it) } },
     ) { padding ->
-        LazyColumn(state = listState, contentPadding = listPadding(padding), modifier = Modifier.scrollbar(listState), content = content)
+        // (A small FAB is 56 dp with a 16 dp margin.)
+        val pad = listPadding(padding).let { p ->
+            if (!fabSpace) p else {
+                val dir = LocalLayoutDirection.current
+                PaddingValues(p.calculateStartPadding(dir), p.calculateTopPadding(), p.calculateEndPadding(dir),
+                    p.calculateBottomPadding() + Spacing.Space700 + Spacing.Space200)
+            }
+        }
+        LazyColumn(state = listState, contentPadding = pad, modifier = Modifier.scrollbar(listState), content = content)
     }
 }
 

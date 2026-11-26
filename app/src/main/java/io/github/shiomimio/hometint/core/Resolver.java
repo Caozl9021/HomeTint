@@ -107,7 +107,7 @@ public final class Resolver {
                     src = Source.RULE_REDRAW;
                     break;
                 case FILE:
-                    d = cached(rule.sourceKey(), res, () -> bitmap(res, files.load(rule.file)));
+                    d = bitmap(res, files.load(rule.file));
                     src = Source.RULE_FILE;
                     break;
                 default:
@@ -118,7 +118,7 @@ public final class Resolver {
                 // The borrowed icon is gone (app removed, redraw set changed): use the copy the settings app saved
                 // into an icon library when the rule was made.
                 String id = rules.libraryFile(pkg, act);
-                d = id == null ? null : cached("file:" + id, res, () -> bitmap(res, files.load(id)));
+                d = id == null ? null : bitmap(res, files.load(id));
                 if (d != null) return new Result(scaled(d, scale), Source.LIBRARY, rule, scale);
             }
         }
@@ -127,7 +127,7 @@ public final class Resolver {
             switch (stage) {
                 case LIBRARY: {
                     String id = rules.libraryFile(pkg, act);
-                    d = id == null ? null : cached("file:" + id, res, () -> bitmap(res, files.load(id)));
+                    d = id == null ? null : bitmap(res, files.load(id));
                     break;
                 }
                 case NATIVE:
@@ -172,6 +172,10 @@ public final class Resolver {
         Drawable load() throws Exception;
     }
 
+    /**
+     * Loaded drawables by key, for icon packs, redraws and other apps' layers. Masks from files aren't kept here:
+     * the {@link Files} loader caches them, bounded, on each side (a library can hold hundreds).
+     */
     private static Drawable cached(String key, Resources res, Loader loader) {
         Object v = cache.get(key);
         if (v == null) {

@@ -122,6 +122,17 @@
     <string name="refreshed">更新しています</string>
     <string name="debug_log">デバッグログ</string>
     <string name="debug_log_summary">各アイコンの取得元を記録する</string>
+    <string name="new_library">アイコンライブラリを作成</string>
+    <string name="create">作成</string>
+    <string name="select_all">すべて選択</string>
+    <string name="section_other">その他のアプリ</string>
+    <string name="creating">アイコンを作成中…</string>
+    <string name="library_created">「%1$s」を作成しました</string>
+    <string name="share">共有</string>
+    <string name="export">エクスポート</string>
+    <string name="library_actions">アイコンライブラリを追加</string>
+    <string name="default_library_name">マイアイコンライブラリ</string>
+    <string name="no_glyph_apps">テーマアイコンを使っているアプリはまだありません</string>
     <string name="import_zip">インポート</string>
     <string name="library_name">名前</string>
     <string name="importing">インポート中…</string>
@@ -159,6 +170,9 @@
     </plurals>
     <plurals name="restored_count">
         <item quantity="other">%d 件の設定を復元しました</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="other">%d 件選択中</item>
     </plurals>
     <plurals name="app_count">
         <item quantity="other">%d 個のアプリ</item>

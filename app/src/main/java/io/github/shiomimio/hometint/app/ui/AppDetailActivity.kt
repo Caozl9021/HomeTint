@@ -238,7 +238,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
             val summary = when {
                 o == Option.AUTO -> info?.let { Labels.source(ctx, it.auto) }
                 !isSel -> null
-                o == Option.BORROW_APP || o == Option.BORROW_REDRAW -> appLabel(ctx, rule?.arg)
+                o == Option.BORROW_APP || o == Option.BORROW_REDRAW -> remember(rule?.arg) { appLabel(ctx, rule?.arg) }
                 o == Option.LIBRARY || o == Option.PACK || o == Option.IMAGE || o == Option.MONO -> rule?.origin?.name
                 else -> null
             }
