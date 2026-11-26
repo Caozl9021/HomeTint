@@ -2,6 +2,7 @@
 package io.github.shiomimio.hometint.app.ui
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,13 +45,16 @@ fun LicenseScreen(license: LicenseText, nav: Nav) {
     }
     Page(title = license.title, onBack = nav.back) {
         // One item per paragraph: lazy, and screen readers move through it a paragraph at a time.
+        // Selectable, so a clause can be copied (selection stays within a paragraph: each is its own lazy item).
         items(paragraphs.size, contentType = { "paragraph" }) { i ->
-            Text(
-                paragraphs[i],
-                style = MaterialTheme.typography.bodyMedium,
-                // Aligned with list item text (space200); space100 between paragraphs.
-                modifier = Modifier.padding(horizontal = Spacing.Space200, vertical = Spacing.Space100),
-            )
+            SelectionContainer {
+                Text(
+                    paragraphs[i],
+                    style = MaterialTheme.typography.bodyMedium,
+                    // Aligned with list item text (space200); space100 between paragraphs.
+                    modifier = Modifier.padding(horizontal = Spacing.Space200, vertical = Spacing.Space100),
+                )
+            }
         }
     }
 }

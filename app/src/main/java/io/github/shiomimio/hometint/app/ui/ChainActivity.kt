@@ -159,9 +159,10 @@ fun ChainScreen(nav: Nav) {
             ScaleItem(c.scale, scaleLabel, shapes) { s -> Store.update { it.copy(scale = Rules.clampScale(s)) } }
         }
 
-        item(contentType = "header") { GroupHeader(stringResource(R.string.section_gen_mode)) }
-        item(contentType = "choice") {
-            ConnectedChoice(GenMode.entries.map { it to Labels.genMode(ctx, it) }, c.genMode) { m -> Store.update { it.copy(genMode = m) } }
+        group(null, 1, id = "gen_mode") { _, shapes ->
+            ChoiceRow(stringResource(R.string.section_gen_mode), shapes, GenMode.entries.map { it to Labels.genMode(ctx, it) }, c.genMode) { m ->
+                Store.update { it.copy(genMode = m) }
+            }
         }
 
         group(null, 1) { _, shapes ->

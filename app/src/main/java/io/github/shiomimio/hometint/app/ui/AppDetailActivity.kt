@@ -252,13 +252,12 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
 
         val modeEditable = selected == Option.GENERATED || selected == Option.IMAGE || selected == Option.PACK
         if (modeEditable) {
-            item(contentType = "header") { GroupHeader(stringResource(R.string.section_mode)) }
-            item(contentType = "choice") {
+            group(null, 1, id = "mode") { _, shapes ->
                 val global = selected == Option.GENERATED
                 val opts = (if (global) listOf<Pair<GenMode?, String>>(null to stringResource(R.string.mode_default)) else emptyList()) +
                     GenMode.entries.map { it to Labels.genMode(ctx, it) }
                 val current = if (global) rule?.mode else rule?.mode ?: Store.config.genMode
-                ConnectedChoice(opts, current) { m -> scope.launch { editor.onMode(m) } }
+                ChoiceRow(stringResource(R.string.section_mode), shapes, opts, current) { m -> scope.launch { editor.onMode(m) } }
             }
         }
 

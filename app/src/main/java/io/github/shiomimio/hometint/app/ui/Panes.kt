@@ -111,8 +111,8 @@ enum class PanePosition { SINGLE, FIRST, SECOND }
 val LocalPanePosition = staticCompositionLocalOf { PanePosition.SINGLE }
 
 /**
- * Two panes from the medium breakpoint (600 dp) up: m3 allows two panes on medium for low-density content with clear
- * actions, such as a settings list, and recommends them from expanded. Phones in landscape are medium.
+ * Two panes from the expanded breakpoint (840 dp) up, and on a medium-width window that is short (a phone in landscape),
+ * which m3 counts as expanded. The same rule as NavTint's.
  */
 @Composable
 fun isTwoPane(): Boolean {

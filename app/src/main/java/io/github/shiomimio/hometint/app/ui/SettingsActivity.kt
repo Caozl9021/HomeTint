@@ -55,6 +55,9 @@ class SettingsActivity : ComposeActivity() {
 private enum class SettingsDialog { STYLE, LANGUAGE }
 
 /** Languages offered in the app (system per-app language); the names are endonyms. */
+/** Colour spec choices, newest first (the order NavTint uses). */
+private val SPEC_ORDER = listOf(ColorMode.SYSTEM, ColorMode.SPEC_2026, ColorMode.SPEC_2025, ColorMode.SPEC_2021)
+
 private val LANGUAGES = listOf(
     "en-US" to "English (US)", "en-GB" to "English (UK)", "ja" to "日本語",
     "zh-CN" to "简体中文", "zh-TW" to "繁體中文（台灣）", "zh-HK" to "繁體中文（香港）",
@@ -133,34 +136,37 @@ fun SettingsScreen(nav: Nav) {
     }
 
     val languages = listOf("" to stringResource(R.string.follow_system)) + LANGUAGES
+    val appearanceHeader = stringResource(R.string.section_appearance)
     val generalHeader = stringResource(R.string.section_general)
     val backupHeader = stringResource(R.string.section_backup)
     val advancedHeader = stringResource(R.string.section_advanced)
 
     Page(title = stringResource(R.string.settings), onBack = nav.back, snackbar = snackbar) {
-        item(contentType = "header") { GroupHeader(stringResource(R.string.theme)) }
-        item(contentType = "choice") {
-            ConnectedChoice(
-                listOf(
-                    NightMode.SYSTEM to stringResource(R.string.follow_system),
-                    NightMode.LIGHT to stringResource(R.string.theme_light),
-                    NightMode.DARK to stringResource(R.string.theme_dark),
-                ),
-                UiPrefs.night,
-            ) { UiPrefs.setNight(ctx, it) }
-        }
-        item(contentType = "header") { GroupHeader(stringResource(R.string.color_mode)) }
-        item(contentType = "choice") {
-            // Short labels so the four options fit one row; the header says what they are.
-            ConnectedChoice(
-                ColorMode.entries.map { it to if (it == ColorMode.SYSTEM) Labels.colorMode(ctx, it) else it.key },
-                UiPrefs.colorMode,
-            ) { UiPrefs.setColorMode(ctx, it) }
-        }
         // The palette style only applies to generated colours; hidden while the system colours are used.
-        if (UiPrefs.colorMode != ColorMode.SYSTEM) {
-            group(null, 1) { _, shapes ->
-                NavItem(R.drawable.ic_palette, stringResource(R.string.scheme_style), Labels.style(ctx, UiPrefs.style), shapes) { dialog = SettingsDialog.STYLE }
+        val appearance = buildList {
+            add("theme")
+            add("spec")
+            if (UiPrefs.colorMode != ColorMode.SYSTEM) add("style")
+        }
+        group(appearanceHeader, appearance.size, key = { appearance[it] }, id = "appearance") { i, shapes ->
+            when (appearance[i]) {
+                "theme" -> ChoiceRow(
+                    stringResource(R.string.theme), shapes,
+                    listOf(
+                        NightMode.SYSTEM to stringResource(R.string.follow_system),
+                        NightMode.LIGHT to stringResource(R.string.theme_light),
+                        NightMode.DARK to stringResource(R.string.theme_dark),
+                    ),
+                    UiPrefs.night,
+                ) { UiPrefs.setNight(ctx, it) }
+                // Newest spec first, as in NavTint; the numbers are the Material colour spec versions.
+                "spec" -> ChoiceRow(
+                    stringResource(R.string.color_mode), shapes,
+                    SPEC_ORDER.map { it to if (it == ColorMode.SYSTEM) stringResource(R.string.follow_system) else it.key },
+                    UiPrefs.colorMode,
+                    supporting = stringResource(R.string.color_mode_summary),
+                ) { UiPrefs.setColorMode(ctx, it) }
+                else -> NavItem(null, stringResource(R.string.scheme_style), Labels.style(ctx, UiPrefs.style), shapes) { dialog = SettingsDialog.STYLE }
             }
         }
 

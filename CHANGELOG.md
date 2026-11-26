@@ -43,10 +43,16 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   end; searches with no results say so; the status card shows "Checking…" until it knows, and uses NavTint's wording;
   icons: back up = backup, restore = settings_backup_restore, reset = reset_settings, restart = restart_alt only,
   export logs = download, licences = gavel.
-- New icon in NavTint's style: flat, three tones of the wallpaper's accent colour, a droplet with the house cut out and a
-  dot inside, one-shape monochrome layer for themed icons.
+- New icon in NavTint's style: flat, three tones of the wallpaper's accent colour, a home-screen grid of four icons with
+  the first one in the accent (the icon being tinted); the themed icon draws that one as an outline.
+- Single choices (theme, colour spec, generation) are list rows with the title in the row and the buttons under it, as in
+  NavTint: button widths follow the labels, extra-small buttons when they don't fit, then an overflow menu whose button
+  shows the selected colours while the current choice is in it, at the buttons' height with large fonts; TalkBack reads
+  each button as "Title: Option". Settings groups theme, colour spec and palette style under Appearance; "Color" is now
+  "Color spec" (Follow system, 2026, 2025, 2021).
+- Licence text can be selected and copied.
 - Wording reviewed in all six languages (backup / restore settings, Export logs, Debug logging, Open source
-  licenses…), aligned with the author's other module; unused strings removed.
+  licenses, Follow system…), aligned with the author's other module; unused strings removed.
 
 ## 0.4.9 (unreleased)
 

@@ -69,12 +69,16 @@
     <string name="section_order">順序</string>
     <string name="section_global_scale">縮放</string>
     <string name="section_gen_mode">產生方式</string>
+    <string name="section_appearance">外觀</string>
     <string name="reset_chain">還原預設</string>
     <string name="theme">主題</string>
     <string name="theme_light">淺色</string>
     <string name="theme_dark">深色</string>
     <string name="follow_system">跟隨系統</string>
-    <string name="color_mode">取色</string>
+    <string name="color_mode">配色規範</string>
+    <string name="color_mode_summary">Material 色彩規範版本</string>
+    <string name="labelled_choice">%1$s：%2$s</string>
+    <string name="more_choices">更多選項</string>
     <string name="color_system">系統</string>
     <string name="scheme_style">配色風格</string>
     <string name="style_auto">跟隨系統</string>
