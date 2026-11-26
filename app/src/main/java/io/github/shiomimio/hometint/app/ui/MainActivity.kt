@@ -91,7 +91,7 @@ fun MainScreen(nav: Nav, selected: Dest?) {
     val tick = Store.tick.intValue
     val xTick = Xposed.tick.intValue
     val resumed = LocalResumeCount.current
-    val status by produceState<Status?>(null, tick, xTick, resumed) {
+    val status by produceState<Status?>(null, tick, xTick, resumed, localeKey()) {
         value = withContext(Dispatchers.IO) { status(ctx) }
     }
     val snackbar = remember { SnackbarHostState() }

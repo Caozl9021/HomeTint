@@ -123,7 +123,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
     val tick = Store.tick.intValue
     val rule = remember(tick) { Apps.ruleFor(Store.config, entry).second }
     val selected = optionOf(rule)
-    val info by produceState<Info?>(null, tick) { value = withContext(Dispatchers.IO) { info(ctx, entry) } }
+    val info by produceState<Info?>(null, tick, localeKey()) { value = withContext(Dispatchers.IO) { info(ctx, entry) } }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var saving by rememberSaveable { mutableStateOf(false) }

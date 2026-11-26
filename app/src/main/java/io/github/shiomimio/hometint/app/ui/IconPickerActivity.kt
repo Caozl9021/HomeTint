@@ -83,7 +83,7 @@ class IconPickerActivity : ComposeActivity() {
     override fun Content() {
         val ctx = LocalContext.current
         var group by rememberSaveable { mutableStateOf<String?>(null) }
-        val data by produceState<Groups?>(null, group) { value = withContext(Dispatchers.IO) { load(ctx, group) } }
+        val data by produceState<Groups?>(null, group, localeKey()) { value = withContext(Dispatchers.IO) { load(ctx, group) } }
         val title = stringResource(
             when (mode) {
                 MODE_PACK -> R.string.opt_pack

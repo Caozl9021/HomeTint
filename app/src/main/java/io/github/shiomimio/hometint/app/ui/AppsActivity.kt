@@ -88,7 +88,7 @@ private class AppsData(val items: List<AppItem>, val rules: Rules, val revision:
 fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val tick = Store.tick.intValue
-    val data by produceState<AppsData?>(null, tick) { value = withContext(Dispatchers.IO) { loadApps(ctx, pick) } }
+    val data by produceState<AppsData?>(null, tick, localeKey()) { value = withContext(Dispatchers.IO) { loadApps(ctx, pick) } }
     var filter by rememberSaveable { mutableStateOf(AppFilter.ALL) }
     val text = rememberTextFieldState()
     val searchState = rememberContainedSearchBarState()

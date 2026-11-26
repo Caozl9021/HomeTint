@@ -192,6 +192,13 @@ object Spacing {
     val Space700 = 56.dp
 }
 
+/**
+ * The app's language: a key for results built with strings outside composition, so they follow a per-app language
+ * change (the activities handle it themselves, configChanges="locale|layoutDirection", instead of being recreated).
+ */
+@Composable
+fun localeKey(): Any = LocalConfiguration.current.locales
+
 /** Window margins (m3 breakpoints): 16 dp compact, 24 dp from medium (600 dp) up. */
 @Composable
 fun windowMargin(): Dp = if (LocalConfiguration.current.screenWidthDp >= 600) Spacing.Space300 else Spacing.Space200
