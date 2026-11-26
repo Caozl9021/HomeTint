@@ -24,6 +24,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   at most 432 px: a library of large PNGs used for many apps could have held hundreds of MB inside the launcher.
   Plates and field access in hooks can no longer throw into the launcher's own code; an app's icon is loaded once
   per icon (its own monochrome layer, then generation); generation allocates half as much.
+- App: generating, regenerating, borrowing and saving icons on an app's page, and list previews, no longer end
+  the app when the work fails (a broken drawable, storage full): the page says the image can't be used, or nothing
+  changes. Icon-pack lists close the files they read.
 - TalkBack: the libraries page's Import button and each library's switch are named (the expanded FAB hides its
   text from accessibility services, and the switch said only "on"/"off"); an automated pass over every page finds no
   other unnamed control.

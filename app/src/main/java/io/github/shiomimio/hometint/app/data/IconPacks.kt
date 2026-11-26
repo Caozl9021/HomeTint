@@ -49,13 +49,17 @@ object IconPacks {
     @SuppressLint("DiscouragedApi")
     private fun parse(res: Resources, pkg: String, item: (String, String) -> Unit) {
         val xmlId = res.getIdentifier("appfilter", "xml", pkg)
-        val parser: XmlPullParser = if (xmlId != 0) {
-            res.getXml(xmlId)
+        // Closed after reading (the resource parser and the asset stream hold native resources).
+        if (xmlId != 0) {
+            res.getXml(xmlId).use { read(it, item) }
         } else {
-            XmlPullParserFactory.newInstance().newPullParser().apply {
-                setInput(res.assets.open("appfilter.xml"), null)
+            res.assets.open("appfilter.xml").use { input ->
+                read(XmlPullParserFactory.newInstance().newPullParser().apply { setInput(input, null) }, item)
             }
         }
+    }
+
+    private fun read(parser: XmlPullParser, item: (String, String) -> Unit) {
         var ev = parser.eventType
         while (ev != XmlPullParser.END_DOCUMENT) {
             if (ev == XmlPullParser.START_TAG && parser.name == "item") {

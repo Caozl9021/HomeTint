@@ -611,7 +611,8 @@ private fun <T> ConnectedButtons(options: List<Pair<T, String>>, selected: T, on
 @Composable
 fun PreviewImage(key: String, size: Dp, fallback: (() -> Bitmap?)? = null, description: String? = null, task: () -> Bitmap?) {
     val image by produceState<ImageBitmap?>(Previews.cached(key)?.asImageBitmap(), key) {
-        value = withContext(Dispatchers.IO) { (Previews.load(key, task) ?: fallback?.invoke())?.asImageBitmap() }
+        // The fallback runs outside Previews.load's error handling: an exception here would end the app.
+        value = withContext(Dispatchers.IO) { (Previews.load(key, task) ?: runCatching { fallback?.invoke() }.getOrNull())?.asImageBitmap() }
     }
     val img = image
     if (img != null) Image(img, contentDescription = description, modifier = Modifier.size(size)) else Spacer(Modifier.size(size))

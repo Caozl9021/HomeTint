@@ -381,23 +381,29 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
     suspend fun borrow(r: AppRule, libraryName: String) {
         setRule(r)
         val arg = r.arg ?: return
+        // Background work in these suspend functions catches everything: an exception would escape the page's
+        // coroutine scope and end the app (drawing another app's drawable, writing with the disk full...).
         withContext(Dispatchers.IO) {
-            val mask = if (r.kind == Rules.Kind.PKG) Glyphs.borrowedApp(ctx, arg) else Glyphs.borrowedRedraw(arg)
-            val source = r.copy(scale = 1f).line()
-            if (mask != null) runCatching { Libraries.save(ctx, libraryName, entry.label + " ← " + sourceLabel(arg), target, mask, source) }
+            runCatching {
+                val mask = if (r.kind == Rules.Kind.PKG) Glyphs.borrowedApp(ctx, arg) else Glyphs.borrowedRedraw(arg)
+                val source = r.copy(scale = 1f).line()
+                if (mask != null) Libraries.save(ctx, libraryName, entry.label + " ← " + sourceLabel(arg), target, mask, source)
+            }
         }
     }
 
     /** Saves a glyph of this app into the saved library; returns the library's name, or null if there is none. */
     suspend fun save(kind: SaveKind, rule: AppRule?, kindLabel: String, libraryName: String): String? = withContext(Dispatchers.IO) {
-        val mode = (if (rule?.kind == Rules.Kind.GENERATED) rule.mode else null) ?: Store.config.genMode
-        val mask = when (kind) {
-            SaveKind.NATIVE -> Glyphs.mask(ctx, entry, Glyphs.Kind.NATIVE, mode)
-            SaveKind.SYSTEM -> Glyphs.mask(ctx, entry, Glyphs.Kind.SYSTEM, mode)
-            SaveKind.GENERATED -> Glyphs.mask(ctx, entry, Glyphs.Kind.GENERATED, mode)
-            SaveKind.CURRENT -> rule?.arg?.let { id -> Store.mask(id)?.let(Store::png) }
-        } ?: return@withContext null
-        runCatching { Libraries.save(ctx, libraryName, entry.label + " · " + kindLabel, target, mask).name }.getOrNull()
+        runCatching {
+            val mode = (if (rule?.kind == Rules.Kind.GENERATED) rule.mode else null) ?: Store.config.genMode
+            val mask = when (kind) {
+                SaveKind.NATIVE -> Glyphs.mask(ctx, entry, Glyphs.Kind.NATIVE, mode)
+                SaveKind.SYSTEM -> Glyphs.mask(ctx, entry, Glyphs.Kind.SYSTEM, mode)
+                SaveKind.GENERATED -> Glyphs.mask(ctx, entry, Glyphs.Kind.GENERATED, mode)
+                SaveKind.CURRENT -> rule?.arg?.let { id -> Store.mask(id)?.let(Store::png) }
+            } ?: return@runCatching null
+            Libraries.save(ctx, libraryName, entry.label + " · " + kindLabel, target, mask).name
+        }.getOrNull()
     }
 
     private fun sourceLabel(arg: String): String {
@@ -412,7 +418,7 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
             Rules.Kind.FILE -> {
                 if (mode == null || mode == r.mode) return
                 val id = withContext(Dispatchers.IO) {
-                    Store.source(r.origin?.src)?.let { MonoGenerator.fromBitmap(it, mode) }?.let { Store.saveMask(it) }
+                    runCatching { Store.source(r.origin?.src)?.let { MonoGenerator.fromBitmap(it, mode) }?.let { Store.saveMask(it) } }.getOrNull()
                 } ?: return
                 setRule(r.copy(arg = id, mode = mode))
             }
@@ -432,21 +438,21 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
         val s = r?.scale ?: 1f
         val mode = (if (r?.kind == Rules.Kind.FILE && r.origin?.kind != Origin.KIND_LIBRARY) r.mode else null) ?: Store.config.genMode
         val newRule = withContext(Dispatchers.IO) {
-            val name = displayName(uri)
-            val bmp = runCatching {
-                ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
+            runCatching {
+                val name = displayName(uri)
+                val bmp = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
                     d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                     val max = maxOf(info.size.width, info.size.height)
                     if (max > 1024) d.setTargetSampleSize((max + 1023) / 1024)
                 }
-            }.getOrNull() ?: return@withContext null
-            if (mono) {
-                MonoGenerator.fromImportedMono(bmp)?.let { AppRule(Rules.Kind.FILE, Store.saveMask(it), null, s, Origin(Origin.KIND_MONO, name = name)) }
-            } else {
-                MonoGenerator.fromBitmap(bmp, mode)?.let {
-                    AppRule(Rules.Kind.FILE, Store.saveMask(it), mode, s, Origin(Origin.KIND_IMAGE, src = Store.saveSource(scaled(bmp)), name = name))
+                if (mono) {
+                    MonoGenerator.fromImportedMono(bmp)?.let { AppRule(Rules.Kind.FILE, Store.saveMask(it), null, s, Origin(Origin.KIND_MONO, name = name)) }
+                } else {
+                    MonoGenerator.fromBitmap(bmp, mode)?.let {
+                        AppRule(Rules.Kind.FILE, Store.saveMask(it), mode, s, Origin(Origin.KIND_IMAGE, src = Store.saveSource(scaled(bmp)), name = name))
+                    }
                 }
-            }
+            }.getOrNull()
         } ?: return false
         setRule(newRule)
         return true
@@ -458,13 +464,15 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
         val s = r?.scale ?: 1f
         val mode = (if (r?.origin?.kind == Origin.KIND_PACK) r.mode else null) ?: Store.config.genMode
         val newRule = withContext(Dispatchers.IO) {
-            val d = IconPacks.drawable(ctx, pack, drawable) ?: return@withContext null
-            val b = Bitmap.createBitmap(SOURCE_SIZE, SOURCE_SIZE, Bitmap.Config.ARGB_8888)
-            d.setBounds(0, 0, SOURCE_SIZE, SOURCE_SIZE)
-            d.draw(Canvas(b))
-            MonoGenerator.fromBitmap(b, mode)?.let {
-                AppRule(Rules.Kind.FILE, Store.saveMask(it), mode, s, Origin(Origin.KIND_PACK, src = Store.saveSource(b), pack = pack, name = drawable))
-            }
+            runCatching {
+                val d = IconPacks.drawable(ctx, pack, drawable) ?: return@runCatching null
+                val b = Bitmap.createBitmap(SOURCE_SIZE, SOURCE_SIZE, Bitmap.Config.ARGB_8888)
+                d.setBounds(0, 0, SOURCE_SIZE, SOURCE_SIZE)
+                d.draw(Canvas(b))
+                MonoGenerator.fromBitmap(b, mode)?.let {
+                    AppRule(Rules.Kind.FILE, Store.saveMask(it), mode, s, Origin(Origin.KIND_PACK, src = Store.saveSource(b), pack = pack, name = drawable))
+                }
+            }.getOrNull()
         } ?: return false
         setRule(newRule)
         return true
