@@ -258,7 +258,11 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
                 val opts = (if (global) listOf<Pair<GenMode?, String>>(null to stringResource(R.string.mode_default)) else emptyList()) +
                     GenMode.entries.map { it to Labels.genMode(ctx, it) }
                 val current = if (global) rule?.mode else rule?.mode ?: Store.config.genMode
-                ChoiceRow(stringResource(R.string.section_mode), shapes, opts, current) { m -> scope.launch { editor.onMode(m) } }
+                // "Default" says which generation it uses now (the global one from Source order).
+                val supporting = if (global && current == null) {
+                    stringResource(R.string.labelled_choice, stringResource(R.string.mode_default), Labels.genMode(ctx, Store.config.genMode))
+                } else null
+                ChoiceRow(stringResource(R.string.section_mode), shapes, opts, current, supporting) { m -> scope.launch { editor.onMode(m) } }
             }
         }
 

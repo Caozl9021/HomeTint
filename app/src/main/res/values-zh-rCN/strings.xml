@@ -78,6 +78,9 @@
     <string name="color_mode">配色规范</string>
     <string name="color_mode_summary">Material 颜色规范版本</string>
     <string name="labelled_choice">%1$s：%2$s</string>
+    <string name="system_theme_dark">系统当前为深色</string>
+    <string name="system_theme_light">系统当前为浅色</string>
+    <string name="system_uses">系统当前为 %s</string>
     <string name="more_choices">更多选项</string>
     <string name="color_system">系统</string>
     <string name="scheme_style">配色风格</string>

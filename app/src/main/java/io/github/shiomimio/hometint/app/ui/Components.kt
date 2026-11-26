@@ -49,6 +49,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AppBarWithSearchColors
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.MutableSharedFlow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -60,8 +62,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ButtonGroupMenuState
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -150,6 +151,20 @@ import io.github.shiomimio.hometint.app.data.Previews
 import io.github.shiomimio.hometint.core.Keys
 
 /** Every screen: edge-to-edge, Material 3 Expressive theme. */
+/**
+ * Ctrl+F, caught by every activity: the search page on screen opens its search (keyboard and mouse use, adaptive app
+ * quality). Only consumed while a search page listens.
+ */
+object SearchShortcut {
+    val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+}
+
+/** Opens [state] on Ctrl+F. */
+@Composable
+fun SearchShortcutEffect(state: SearchBarState) {
+    LaunchedEffect(state) { SearchShortcut.requests.collect { state.animateToExpanded() } }
+}
+
 abstract class ComposeActivity : ComponentActivity() {
     /** Bumped on every resume, so screens can re-read state that changed elsewhere. */
     val resumes = androidx.compose.runtime.mutableIntStateOf(0)
@@ -157,6 +172,16 @@ abstract class ComposeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumes.intValue++
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.keyCode == android.view.KeyEvent.KEYCODE_F &&
+            event.isCtrlPressed && SearchShortcut.requests.subscriptionCount.value > 0
+        ) {
+            SearchShortcut.requests.tryEmit(Unit)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -226,16 +251,16 @@ fun localeKey(): Any = LocalConfiguration.current.locales
 fun windowMargin(): Dp = if (LocalConfiguration.current.screenWidthDp >= 600) Spacing.Space300 else Spacing.Space200
 
 /**
- * Page background: the default Surface. List items are Surface container (the official SegmentedListItems sample) and
- * the app bar uses its stock colours, filling with a contrasting colour on scroll (m3 App bars › Scrolling).
+ * Page background: Surface container, with lighter list items (Surface bright) on it, and the app bar keeping this
+ * colour on scroll (the app bar guideline's transparent configuration). The owner's choice over the stock filling bar
+ * on a Surface page, which "looks like plain M3, not Expressive".
  */
 @Composable
-fun pageColor(): Color = MaterialTheme.colorScheme.surface
+fun pageColor(): Color = MaterialTheme.colorScheme.surfaceContainer
 
 /**
- * Back: the app bar's leading navigation button, a standard icon button (m3 App bars: filled or tonal is for the one
- * primary action; the bar fills on scroll, so no container is needed). Tooltip below the button, as for every element
- * in an app bar (m3 Tooltips › Placement).
+ * Back: in an app bar that doesn't fill on scroll, icon buttons get a container fill (app bar guidelines); tonal, round
+ * (IconButtonDefaults.shapes()). Tooltip below the button, as for every element in an app bar (m3 Tooltips › Placement).
  */
 @Composable
 fun BackButton(onBack: () -> Unit) {
@@ -245,7 +270,7 @@ fun BackButton(onBack: () -> Unit) {
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {
-        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+        FilledTonalIconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = label)
         }
     }
@@ -302,6 +327,7 @@ fun Page(
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val page = pageColor()
+    val barColors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page)
     val barInsets = paneInsets(TopAppBarDefaults.windowInsets)
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -311,9 +337,9 @@ fun Page(
             val titleText = @Composable { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             val nav = @Composable { if (onBack != null) BackButton(onBack) }
             if (large) {
-                LargeFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, scrollBehavior = scroll)
+                LargeFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, colors = barColors, scrollBehavior = scroll)
             } else {
-                MediumFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, scrollBehavior = scroll)
+                MediumFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, colors = barColors, scrollBehavior = scroll)
             }
         },
         floatingActionButton = fab,
@@ -423,14 +449,26 @@ fun listItemAlignment(): Alignment.Vertical {
 /** m3 lists: three-line item height (ListTokens.ItemThreeLineContainerHeight), padding included. */
 private val THREE_LINE_ITEM = 88.dp
 
-/** Segmented item colours: the component defaults (list token: segmented container = Surface). */
+/** Segmented item colours: Surface bright on the Surface container page (lighter than the page in light and dark). */
 @Composable
-fun segmentedColors(): ListItemColors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+fun segmentedColors(): ListItemColors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
 
-/** Search app bar colours: the stock ones on the default Surface page (the bar fills on scroll like the others). */
+/**
+ * Search app bar colours on the Surface container page: the collapsed search bar uses Surface bright like the list
+ * items, and the bar keeps the page colour on scroll like the other app bars.
+ */
 @Composable
-fun searchBarColors(state: SearchBarState): Pair<AppBarWithSearchColors, SearchBarColors> =
-    SearchBarDefaults.appBarWithSearchColors() to SearchBarDefaults.containedColors(state = state)
+fun searchBarColors(state: SearchBarState): Pair<AppBarWithSearchColors, SearchBarColors> {
+    val page = pageColor()
+    val contained = SearchBarDefaults.containedColors(state = state)
+    val collapsed = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright)
+    val bar = SearchBarDefaults.appBarWithSearchColors(
+        searchBarColors = if (state.currentValue == SearchBarValue.Expanded) contained else collapsed,
+        appBarContainerColor = page,
+        scrolledAppBarContainerColor = page,
+    )
+    return bar to contained
+}
 
 /**
  * A list group: optional header, then [count] segmented items separated by the segmented gap. [item] receives the
@@ -604,9 +642,8 @@ fun <T> ChoiceRow(
 
 /**
  * One single choice as a connected button group (toggle buttons with the connected shapes, the replacement of
- * segmented buttons), widths following the labels. Tonal toggle buttons: the default ones are unselected in the surface
- * container, the colour of the list item they sit in; m3 Button groups lets a connected group use any one colour style
- * ("Avoid mixing color styles in connected button groups"). Small buttons, extra-small when the labels don't fit
+ * segmented buttons), widths following the labels. Standard toggle buttons (selected = primary), unselected in Surface
+ * container on the Surface bright list item. Small buttons, extra-small when the labels don't fit
  * ("consider using smaller buttons" in compact windows); when even those don't fit, the trailing options collapse into
  * an overflow menu at the trailing end (m3 Button groups > Adaptive design: groups stay on one line, never wrap).
  * Each button reads "Title: Option". Ported from NavTint's ChoiceGroup so both apps behave the same.
@@ -631,7 +668,7 @@ private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selec
         @Composable
         fun RowScope.Choice(i: Int, size: ToggleButtonSize, pad: Float, trailing: Boolean) {
             val (value, label) = options[i]
-            FilledTonalToggleButton(
+            ToggleButton(
                 checked = value == selected,
                 onCheckedChange = { onSelect(value) },
                 modifier = Modifier.weight(labels[i] + pad).semantics {
@@ -677,7 +714,7 @@ private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selec
                     // In the checked colours while the current choice is one of the collapsed ones, so it is never out
                     // of sight.
                     val shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    val tc = FilledTonalToggleButtonDefaults.colors()
+                    val tc = ToggleButtonDefaults.colors()
                     val moreLabel = stringResource(R.string.more_choices)
                     ButtonGroupDefaults.OverflowIndicator(
                         menuState = menu,

@@ -103,6 +103,7 @@ class IconPickerActivity : ComposeActivity() {
         )
         val text = rememberTextFieldState()
         val searchState = rememberContainedSearchBarState()
+        SearchShortcutEffect(searchState)
         val scope = rememberCoroutineScope()
         val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
         val (colors, expandedColors) = searchBarColors(searchState)

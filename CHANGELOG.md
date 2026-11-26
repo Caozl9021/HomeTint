@@ -37,8 +37,7 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - List items keep their icon centred until they reach the three-line height (88 dp), as the m3 lists spec says,
   instead of jumping to the top at 80 dp with larger text.
 - Design language shared with NavTint (same author), each point checked against the official M3 pages first:
-  default Surface pages with Surface-container list items and stock app bars that fill on scroll; a standard Back
-  button with its tooltip below (app bar); selected filter chips show a check mark; two panes from 840 dp or in short
+  the Back button's tooltip below it (app bar); selected filter chips show a check mark; two panes from 840 dp or in short
   landscape windows (one pane on medium widths, as recommended); swiping a library reveals a "Delete" button at the
   end; searches with no results say so; the status card shows "Checking…" until it knows, and uses NavTint's wording;
   icons: back up = backup, restore = settings_backup_restore, reset = reset_settings, restart = restart_alt only,
@@ -50,6 +49,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   shows the selected colours while the current choice is in it, at the buttons' height with large fonts; TalkBack reads
   each button as "Title: Option". Settings groups theme, colour spec and palette style under Appearance; "Color" is now
   "Color spec" (Follow system, 2026, 2025, 2021).
+- "Follow system" and "Default" say what they mean now: "System uses light theme", "System uses 2025" (the colour
+  spec measured from the system's own colours, as NavTint does), "Default: Auto" on an app page. Ctrl+F opens the
+  search on the apps list and the icon picker.
 - Licence text can be selected and copied. The Apache License page first names each bundled component with its version,
   holder and what was changed (Material Symbols, Material Color Utilities), since the files' own notices don't survive
   compiling; About lists the same components. kotlinx.serialization (pulled in by AndroidX) was missing and is listed.

@@ -93,6 +93,7 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
     var filter by rememberSaveable { mutableStateOf(AppFilter.ALL) }
     val text = rememberTextFieldState()
     val searchState = rememberContainedSearchBarState()
+    SearchShortcutEffect(searchState)
     val scope = rememberCoroutineScope()
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val (colors, expandedColors) = searchBarColors(searchState)

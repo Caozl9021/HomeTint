@@ -4,6 +4,10 @@
 
 package io.github.shiomimio.hometint.app.ui
 
+import io.github.shiomimio.hometint.app.Theming
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ButtonDefaults
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -138,6 +142,12 @@ fun SettingsScreen(nav: Nav) {
 
     val languages = listOf("" to stringResource(R.string.follow_system)) + LANGUAGES
     val appearanceHeader = stringResource(R.string.section_appearance)
+    // What "follow system" means now (NavTint's rule: an automatic choice says what it resolves to).
+    val systemDark = isSystemInDarkTheme()
+    val config = LocalConfiguration.current
+    val systemSpec by produceState<ColorMode?>(null, config.uiMode, config.colorMode) {
+        value = withContext(Dispatchers.Default) { runCatching { Theming.systemSpec(ctx) }.getOrNull() }
+    }
     val generalHeader = stringResource(R.string.section_general)
     val backupHeader = stringResource(R.string.section_backup)
     val advancedHeader = stringResource(R.string.section_advanced)
@@ -159,13 +169,17 @@ fun SettingsScreen(nav: Nav) {
                         NightMode.DARK to stringResource(R.string.theme_dark),
                     ),
                     UiPrefs.night,
+                    supporting = if (UiPrefs.night == NightMode.SYSTEM) {
+                        stringResource(if (systemDark) R.string.system_theme_dark else R.string.system_theme_light)
+                    } else null,
                 ) { UiPrefs.setNight(ctx, it) }
                 // Newest spec first, as in NavTint; the numbers are the Material colour spec versions.
                 "spec" -> ChoiceRow(
                     stringResource(R.string.color_mode), shapes,
                     SPEC_ORDER.map { it to if (it == ColorMode.SYSTEM) stringResource(R.string.follow_system) else it.key },
                     UiPrefs.colorMode,
-                    supporting = stringResource(R.string.color_mode_summary),
+                    supporting = systemSpec?.takeIf { UiPrefs.colorMode == ColorMode.SYSTEM }
+                        ?.let { stringResource(R.string.system_uses, it.key) } ?: stringResource(R.string.color_mode_summary),
                 ) { UiPrefs.setColorMode(ctx, it) }
                 else -> NavItem(null, stringResource(R.string.scheme_style), Labels.style(ctx, UiPrefs.style), shapes) { dialog = SettingsDialog.STYLE }
             }

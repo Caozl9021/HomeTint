@@ -82,6 +82,9 @@
     <string name="color_mode">Color spec</string>
     <string name="color_mode_summary">Material color spec version</string>
     <string name="labelled_choice">%1$s: %2$s</string>
+    <string name="system_theme_dark">System uses dark theme</string>
+    <string name="system_theme_light">System uses light theme</string>
+    <string name="system_uses">System uses %s</string>
     <string name="more_choices">More choices</string>
     <string name="color_system">System</string>
     <string name="scheme_style">Palette style</string>

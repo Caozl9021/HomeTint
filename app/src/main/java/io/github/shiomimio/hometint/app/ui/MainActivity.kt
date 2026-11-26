@@ -157,7 +157,7 @@ fun MainScreen(nav: Nav, selected: Dest?) {
 private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusAction) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val (bg, fg) = when (s.tone) {
-        Tone.CHECKING -> scheme.surfaceContainer to scheme.onSurface
+        Tone.CHECKING -> scheme.surfaceBright to scheme.onSurface
         Tone.GOOD -> scheme.primaryContainer to scheme.onPrimaryContainer
         Tone.WARN -> scheme.tertiaryContainer to scheme.onTertiaryContainer
         Tone.BAD -> scheme.errorContainer to scheme.onErrorContainer

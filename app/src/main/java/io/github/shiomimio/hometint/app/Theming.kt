@@ -156,6 +156,76 @@ object Theming {
         else -> Variant.TONAL_SPOT
     }
 
+    @Volatile private var measured: Pair<String, ColorMode?>? = null
+
+    /**
+     * The colour spec the system's dynamic colours were made with, measured, never assumed from the Android version
+     * (ROMs change the generator): the system's seed and style run through each spec and are compared with the role
+     * colours and tonal palettes the system publishes; the closest wins. Null when the system colours can't be read.
+     * The same method as NavTint's.
+     */
+    fun systemSpec(ctx: Context): ColorMode? {
+        val key = "${overlay(ctx)}|${seed(ctx)}|${contrast(ctx)}"
+        measured?.let { (k, v) -> if (k == key) return v }
+        val v = runCatching { measure(ctx) }.getOrNull()
+        measured = key to v
+        return v
+    }
+
+    private fun measure(ctx: Context): ColorMode? {
+        val res = ctx.resources
+        fun published(name: String): Int? {
+            val id = res.getIdentifier(name, "color", "android")
+            return if (id == 0) null else runCatching { ctx.getColor(id) }.getOrNull()
+        }
+        val c = MaterialDynamicColors()
+        val roles = listOf(
+            "primary" to c.primary(), "on_primary" to c.onPrimary(), "primary_container" to c.primaryContainer(),
+            "on_primary_container" to c.onPrimaryContainer(), "secondary" to c.secondary(),
+            "secondary_container" to c.secondaryContainer(), "on_secondary_container" to c.onSecondaryContainer(),
+            "tertiary" to c.tertiary(), "tertiary_container" to c.tertiaryContainer(), "surface" to c.surface(),
+            "on_surface" to c.onSurface(), "surface_variant" to c.surfaceVariant(), "on_surface_variant" to c.onSurfaceVariant(),
+            "surface_container" to c.surfaceContainer(), "surface_container_high" to c.surfaceContainerHigh(),
+            "surface_container_low" to c.surfaceContainerLow(), "outline" to c.outline(), "outline_variant" to c.outlineVariant(),
+        )
+        // Tonal palette shade -> tone, as Android names system_accent1_100 etc.
+        val shades = listOf(0 to 100, 10 to 99, 50 to 95, 100 to 90, 200 to 80, 300 to 70, 400 to 60, 500 to 50, 600 to 40,
+            700 to 30, 800 to 20, 900 to 10, 1000 to 0)
+        val seed = Hct.fromInt(seed(ctx))
+        val variant = systemVariant(ctx)
+        val k = contrast(ctx)
+        var best: ColorMode? = null
+        var bestDist = Long.MAX_VALUE
+        var samples = 0
+        // On an exact tie the earlier one is kept (2025 is what current Android uses).
+        for ((mode, spec) in listOf(ColorMode.SPEC_2025 to ColorSpec.SpecVersion.SPEC_2025,
+            ColorMode.SPEC_2026 to ColorSpec.SpecVersion.SPEC_2026, ColorMode.SPEC_2021 to ColorSpec.SpecVersion.SPEC_2021)) {
+            val light = dynamicScheme(variant, seed, false, k, spec)
+            val dark = dynamicScheme(variant, seed, true, k, spec)
+            var dist = 0L
+            samples = 0
+            fun add(actual: Int?, expected: Int) {
+                if (actual == null) return
+                dist += Math.abs(((actual shr 16) and 0xFF) - ((expected shr 16) and 0xFF)) +
+                    Math.abs(((actual shr 8) and 0xFF) - ((expected shr 8) and 0xFF)) + Math.abs((actual and 0xFF) - (expected and 0xFF))
+                samples++
+            }
+            for ((name, role) in roles) {
+                add(published("system_${name}_light"), role.getArgb(light))
+                add(published("system_${name}_dark"), role.getArgb(dark))
+            }
+            for ((name, palette) in listOf("accent1" to light.primaryPalette, "accent2" to light.secondaryPalette,
+                "accent3" to light.tertiaryPalette, "neutral1" to light.neutralPalette, "neutral2" to light.neutralVariantPalette)) {
+                for ((shade, tone) in shades) add(published("system_${name}_$shade"), palette.tone(tone))
+            }
+            if (dist < bestDist) {
+                bestDist = dist
+                best = mode
+            }
+        }
+        return if (samples == 0) null else best
+    }
+
     private fun contrast(ctx: Context): Double =
         if (Build.VERSION.SDK_INT >= 34) (ctx.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).contrast.toDouble() else 0.0
 }
