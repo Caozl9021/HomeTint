@@ -20,6 +20,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Licences open on their own page instead of a scrolling dialog. Single-choice button groups stay on one line;
   options that don't fit go into the group's overflow menu. The rename and name dialogs focus the field and confirm
   with the keyboard's action key. The window background matches the pages (no flash when a page opens).
+- Changing the app language takes effect in place, without the pages being recreated (no flash).
+- List items keep their icon centred until they reach the three-line height (88 dp), as the m3 lists spec says,
+  instead of jumping to the top at 80 dp with larger text.
 - New icon: a tint droplet with a house cut out of it, with a monochrome layer for themed (Monet) icons.
 - Wording reviewed in all six languages (backup / restore settings, Export logs, Debug logging, Open source
   licenses…), aligned with the author's other module; unused strings removed.
