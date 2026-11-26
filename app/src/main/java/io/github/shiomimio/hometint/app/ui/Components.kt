@@ -104,6 +104,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -382,6 +383,24 @@ fun StatusBarProtection() {
     Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(pageColor()))
 }
 
+/**
+ * Vertical alignment of a list item's leading and trailing content, per the m3 lists spec: centred, and top-aligned
+ * once the item is as tall as a three-line item (88 dp, padding included). The component's default switches halfway
+ * between two and three lines (80 dp), so a two-line item with larger text could already jump to the top.
+ */
+@Composable
+fun listItemAlignment(): Alignment.Vertical {
+    val density = LocalDensity.current
+    val padding = ListItemDefaults.ContentPadding
+    return remember(density, padding) {
+        val threshold = with(density) { (THREE_LINE_ITEM - padding.calculateTopPadding() - padding.calculateBottomPadding()).roundToPx() }
+        Alignment.Vertical { size, space -> if (space < threshold) (space - size) / 2 else 0 }
+    }
+}
+
+/** m3 lists: three-line item height (ListTokens.ItemThreeLineContainerHeight), padding included. */
+private val THREE_LINE_ITEM = 88.dp
+
 /** Segmented item colours: the component defaults (list token: segmented container = Surface). */
 @Composable
 fun segmentedColors(): ListItemColors = ListItemDefaults.segmentedColors()
@@ -445,6 +464,7 @@ fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes,
     val supporting: (@Composable () -> Unit)? = summary?.takeIf { it.isNotEmpty() }?.let { { Text(it) } }
     if (selected != null) {
         SegmentedListItem(
+            verticalAlignment = listItemAlignment(),
             selected = selected,
             onClick = onClick,
             shapes = shapes,
@@ -454,6 +474,7 @@ fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes,
         ) { Text(title) }
     } else {
         SegmentedListItem(
+            verticalAlignment = listItemAlignment(),
             onClick = onClick,
             shapes = shapes,
             colors = segmentedColors(),
@@ -495,6 +516,7 @@ fun Modifier.switchRow(on: Boolean): Modifier = semantics(mergeDescendants = tru
 fun ScaleItem(scale: Float, label: String, shapes: ListItemShapes, onChange: (Float) -> Unit) {
     var value by remember(scale) { mutableFloatStateOf(scale * 100f) }
     SegmentedListItem(
+        verticalAlignment = listItemAlignment(),
         shapes = shapes,
         colors = segmentedColors(),
         leadingContent = { IconRes(R.drawable.ic_zoom_in) },
@@ -524,6 +546,7 @@ fun ScaleItem(scale: Float, label: String, shapes: ListItemShapes, onChange: (Fl
 @Composable
 fun <T> ConnectedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     SegmentedListItem(
+        verticalAlignment = listItemAlignment(),
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         colors = segmentedColors(),
     ) {

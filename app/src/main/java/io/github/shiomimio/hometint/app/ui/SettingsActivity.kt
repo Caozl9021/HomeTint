@@ -174,6 +174,7 @@ fun SettingsScreen(nav: Nav) {
                     languages.firstOrNull { it.first == nearestLanguage(language) }?.second ?: language, shapes) { dialog = SettingsDialog.LANGUAGE }
             } else {
                 SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
                     onClick = {
                         UiPrefs.setIconHidden(ctx, !hidden)
                         hidden = !hidden
@@ -218,6 +219,7 @@ fun SettingsScreen(nav: Nav) {
                     say(R.string.refreshed)
                 }
                 2 -> SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
                     onClick = { Store.update { it.copy(debug = !c.debug) } },
                     shapes = shapes,
                     colors = segmentedColors(),
@@ -278,6 +280,7 @@ fun <T> ChoiceDialog(
             ) {
                 options.forEachIndexed { i, (value, label) ->
                     SegmentedListItem(
+                        verticalAlignment = listItemAlignment(),
                         selected = value == choice,
                         onClick = { choice = value },
                         shapes = ListItemDefaults.segmentedShapes(index = i, count = options.size),

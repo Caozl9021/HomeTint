@@ -36,6 +36,7 @@ fun AboutScreen(nav: Nav) {
         group(null, app.size) { i, shapes ->
             when (app[i]) {
                 "version" -> SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
                     shapes = shapes,
                     colors = segmentedColors(),
                     leadingContent = { IconRes(R.drawable.ic_info) },

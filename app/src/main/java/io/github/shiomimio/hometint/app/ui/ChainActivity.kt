@@ -94,6 +94,7 @@ fun ChainScreen(nav: Nav) {
                     val isDragged = i == dragging
                     key(stage) {
                     SegmentedListItem(
+                        verticalAlignment = listItemAlignment(),
                         onClick = {
                             stages[i] = s.copy(enabled = !s.enabled)
                             save()

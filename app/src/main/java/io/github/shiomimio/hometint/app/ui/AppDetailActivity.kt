@@ -208,6 +208,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
             val size = ctx.resources.getDimensionPixelSize(R.dimen.list_icon)
             if (i == 0) {
                 SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
                     shapes = shapes,
                     colors = segmentedColors(),
                     leadingContent = {
@@ -219,6 +220,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
                 ) { Text(stringResource(R.string.preview_home)) }
             } else {
                 SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
                     shapes = shapes,
                     colors = segmentedColors(),
                     leadingContent = { PreviewImage("drawer:${entry.activityTarget}", Spacing.Space700) { Previews.drawerIcon(ctx, entry, size) } },
@@ -238,6 +240,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
                 else -> null
             }
             SegmentedListItem(
+                verticalAlignment = listItemAlignment(),
                 selected = isSel,
                 onClick = { choose(o) },
                 shapes = shapes,

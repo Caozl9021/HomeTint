@@ -173,6 +173,7 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
         if (item.scale != 1f && item.source != Resolver.Source.ORIGINAL) parts += Labels.percent(item.scale)
         if (item.custom) parts += stringResource(R.string.filter_custom)
         SegmentedListItem(
+            verticalAlignment = listItemAlignment(),
             onClick = { open(item) },
             shapes = shapes,
             colors = segmentedColors(),

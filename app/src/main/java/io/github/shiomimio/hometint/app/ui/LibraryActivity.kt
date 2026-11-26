@@ -186,6 +186,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
         if (importing) {
             group(null, 1, id = "importing") { _, shapes ->
                 SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
                     shapes = shapes,
                     colors = segmentedColors(),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -210,6 +211,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
             ) {
             Box {
                 SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
                     onClick = { menu = true },
                     // Secondary click (mouse, trackpad) opens the same menu.
                     modifier = Modifier.secondaryClick { menu = true },

@@ -160,6 +160,7 @@ private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusActio
         Tone.BAD -> scheme.errorContainer to scheme.onErrorContainer
     }
     SegmentedListItem(
+        verticalAlignment = listItemAlignment(),
         shapes = shapes,
         colors = ListItemDefaults.segmentedColors(
             containerColor = bg,
