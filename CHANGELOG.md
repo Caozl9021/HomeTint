@@ -53,6 +53,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Licence text can be selected and copied. The Apache License page first names each bundled component with its version,
   holder and what was changed (Material Symbols, Material Color Utilities), since the files' own notices don't survive
   compiling; About lists the same components. kotlinx.serialization (pulled in by AndroidX) was missing and is listed.
+- Licence stated as GPL-3.0-or-later ("version 3 or any later version") in every source file (SPDX header), About,
+  README and NOTICE; before, it only said "GPL v3".
 - Wording reviewed in all six languages (backup / restore settings, Export logs, Debug logging, Open source
   licenses, Follow system…), aligned with the author's other module; unused strings removed.
 

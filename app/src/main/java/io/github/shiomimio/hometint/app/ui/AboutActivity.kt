@@ -1,4 +1,5 @@
-// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.shiomimio.hometint.app.ui
@@ -40,7 +41,7 @@ fun AboutScreen(nav: Nav) {
                 "source" -> NavItem(R.drawable.ic_code, stringResource(R.string.source_code), BuildConfig.REPO_URL, shapes) {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.REPO_URL))) }
                 }
-                // GPL-3.0 "appropriate legal notices": copyright (above), no warranty, may be shared, how to read it.
+                // GPL "appropriate legal notices" (GPL-3.0-or-later): copyright (above), no warranty, may be shared, how to read it.
                 else -> NavItem(R.drawable.ic_gavel, stringResource(R.string.license), stringResource(R.string.license_summary), shapes) {
                     nav.open(Dest.License(LicenseText.GPL.id))
                 }

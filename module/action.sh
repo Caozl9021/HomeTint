@@ -1,5 +1,6 @@
 #!/system/bin/sh
-# Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 # Action button: re-arm the crash guard, rebuild the launcher icon cache, report whether the module loaded.
 MODDIR=${0%/*}
 . "$MODDIR/common.sh"

@@ -133,7 +133,7 @@
     <string name="current_icon">当前图标</string>
     <string name="export_log">导出日志</string>
     <string name="copyright">© 2026 汐見未央</string>
-    <string name="license_summary">GPL-3.0：可自由分发与修改，不提供任何担保</string>
+    <string name="license_summary">GPL-3.0 或更高版本：可自由分发与修改，不提供任何担保</string>
     <string name="import_library">导入为图标库</string>
     <string name="pane_collapse">收起菜单</string>
     <string name="pane_expand">展开菜单</string>

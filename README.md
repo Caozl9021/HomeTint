@@ -51,4 +51,4 @@
 
 ## 许可
 
-© 2026 汐見未央（ShiomiMio）。[GPL-3.0](LICENSE)。第三方组件见 [NOTICE](NOTICE)。
+© 2026 汐見未央（ShiomiMio）。[GPL-3.0-or-later](LICENSE)。第三方组件见 [NOTICE](NOTICE)。

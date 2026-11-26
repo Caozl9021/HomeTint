@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  HomeTint mark (original artwork, GPL-3.0 with the project), drawn in NavTint's icon language so the two read as one
+  HomeTint mark (original artwork, GPL-3.0-or-later with the project), drawn in NavTint's icon language so the two read as one
   family: a picture of what the module changes, flat fills, three tones of the wallpaper's accent palette (colors.xml).
   A home-screen grid of four icon plates; the start one is in the accent tone, the icon being tinted, as NavTint's
   active pill. 108 dp canvas, mark 40 dp (plates 17 dp, corner 6, gap 6), sized to the visual weight of NavTint's mark.

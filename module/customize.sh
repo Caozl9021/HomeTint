@@ -1,5 +1,6 @@
 #!/system/bin/sh
-# Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint, licensed under the GNU GPL v3 (see LICENSE).
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 # Installer (KernelSU / Magisk / APatch)
 . "$MODPATH/common.sh"
 out() { ui_print "$1"; }
