@@ -249,10 +249,12 @@ fun TooltipIconButton(icon: Int, label: String, onClick: () -> Unit) {
 
 /** Switch with the check / close handle icons the switch guidelines recommend to show on and off. */
 @Composable
-fun SettingSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)? = null) {
+fun SettingSwitch(checked: Boolean, label: String? = null, onCheckedChange: ((Boolean) -> Unit)? = null) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        // A switch that is its own control (not the whole row) says what it switches.
+        modifier = if (label != null) Modifier.semantics { contentDescription = label } else Modifier,
         thumbContent = {
             Icon(
                 painterResource(if (checked) R.drawable.ic_check else R.drawable.ic_close),

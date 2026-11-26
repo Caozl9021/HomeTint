@@ -24,6 +24,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
@@ -178,7 +180,8 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
             // One import at a time: the button returns when the running one ends.
             if (!importing) SmallExtendedFloatingActionButton(
                 text = { Text(stringResource(R.string.import_zip)) },
-                icon = { IconRes(R.drawable.ic_add) },
+                // The expanded FAB hides its text from accessibility (clearAndSetSemantics), so the icon names it.
+                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.import_zip)) },
                 onClick = { pickZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
             )
         },
@@ -223,7 +226,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                             pluralStringResource(R.plurals.app_count, lib.matched, lib.matched))
                     },
                     trailingContent = {
-                        SettingSwitch(lib.enabled) { on ->
+                        SettingSwitch(lib.enabled, label = lib.name) { on ->
                             Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == lib.id) it.copy(enabled = on) else it }) }
                         }
                     },

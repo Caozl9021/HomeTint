@@ -20,6 +20,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   libraries or icon packs that use one image for several apps.
 - Icon picker: library icons that match an installed app are labelled with the app's name; search finds the app
   name and the file name.
+- TalkBack: the libraries page's Import button and each library's switch are named (the expanded FAB hides its
+  text from accessibility services, and the switch said only "on"/"off"); an automated pass over every page finds no
+  other unnamed control.
 - Licences open on their own page instead of a scrolling dialog. Single-choice button groups stay on one line;
   options that don't fit go into the group's overflow menu. The rename and name dialogs focus the field and confirm
   with the keyboard's action key. The window background matches the pages (no flash when a page opens).
