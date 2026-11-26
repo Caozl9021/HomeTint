@@ -81,22 +81,30 @@ final class MonoLayer {
         }
     }
 
-    /** ART+-shaped plate for the given icon size; cached per size until the system icon config changes. */
+    /**
+     * ART+-shaped plate for the given icon size; cached per size until the system icon config changes. Never throws
+     * (null instead): the setMonoIcon hook calls it inside the launcher's own icon-cache code.
+     */
     static Bitmap plate(int size) {
-        Context ctx = context();
-        if (ctx == null) return null;
-        long config = iconConfig(ctx.getResources());
-        synchronized (plates) {
-            if (config != platesConfig) {
-                plates.clear();
-                platesConfig = config;
+        try {
+            Context ctx = context();
+            if (ctx == null) return null;
+            long config = iconConfig(ctx.getResources());
+            synchronized (plates) {
+                if (config != platesConfig) {
+                    plates.clear();
+                    platesConfig = config;
+                }
+                Bitmap b = plates.get(size);
+                if (b == null) {
+                    b = IconRender.renderAlpha(ctx, null, size);
+                    if (b != null) plates.put(size, b);
+                }
+                return b;
             }
-            Bitmap b = plates.get(size);
-            if (b == null) {
-                b = IconRender.renderAlpha(ctx, null, size);
-                if (b != null) plates.put(size, b);
-            }
-            return b;
+        } catch (Throwable t) {
+            ModuleMain.log("plate unavailable: " + t);
+            return null;
         }
     }
 

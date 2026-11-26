@@ -63,6 +63,11 @@ public final class Keys {
 
     public static final String DEFAULT_CHAIN = "native,system,generated";
     public static final float MIN_SCALE = 0.3f;
+    /**
+     * Largest side of a stored mask, in pixels. The launcher draws masks at its icon size on the 108 dp canvas
+     * (about 250 px on a 560 dpi phone), so this leaves headroom while keeping a decoded mask small.
+     */
+    public static final int MASK_MAX = 432;
     public static final float MAX_SCALE = 1.5f;
 
     /** Remote file names: "i" + lowercase hex; libxposed forbids separators and dots. */

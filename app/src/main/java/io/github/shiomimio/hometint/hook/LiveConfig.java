@@ -4,6 +4,12 @@ package io.github.shiomimio.hometint.hook;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import java.io.InputStream;
+import java.io.IOException;
+import java.io.ByteArrayOutputStream;
+import android.graphics.Rect;
+import android.graphics.Paint;
+import android.graphics.Canvas;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
@@ -104,8 +110,8 @@ final class LiveConfig {
             v = MISSING;
             ModuleMain m = module;
             if (m != null) {
-                try (ParcelFileDescriptor pfd = m.openRemoteFile(id)) {
-                    Bitmap b = BitmapFactory.decodeFileDescriptor(pfd.getFileDescriptor());
+                try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(m.openRemoteFile(id))) {
+                    Bitmap b = decodeMask(readLimited(in));
                     if (b != null) v = b;
                 } catch (Throwable t) {
                     ModuleMain.log("icon file " + id + " unavailable: " + t);
@@ -115,6 +121,43 @@ final class LiveConfig {
         }
         return v == MISSING ? null : (Bitmap) v;
     };
+
+    private static final int MAX_FILE_BYTES = 8 << 20;
+
+    private static byte[] readLimited(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16 * 1024];
+        for (int n; (n = in.read(buf)) >= 0; ) {
+            if (out.size() + n > MAX_FILE_BYTES) throw new IOException("mask file too large");
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
+    }
+
+    /**
+     * A mask as the glyph needs it: only its alpha counts (it is drawn white, SRC_IN), at most Keys.MASK_MAX pixels.
+     * Decoded masks stay cached for every icon that uses them, so a full-size image (older uploads, any size) would
+     * otherwise cost width*height*4 bytes each inside the launcher; this keeps one byte per pixel at a bounded size.
+     */
+    static Bitmap decodeMask(byte[] bytes) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+        int big = Math.max(bounds.outWidth, bounds.outHeight);
+        if (big <= 0) return null;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inSampleSize = 1;
+        while (big / (o.inSampleSize * 2) >= Keys.MASK_MAX) o.inSampleSize *= 2;
+        Bitmap b = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
+        if (b == null) return null;
+        int w = b.getWidth(), h = b.getHeight();
+        float k = Math.min(1f, Keys.MASK_MAX / (float) Math.max(w, h));
+        int tw = Math.max(1, Math.round(w * k)), th = Math.max(1, Math.round(h * k));
+        Bitmap alpha = Bitmap.createBitmap(tw, th, Bitmap.Config.ALPHA_8);
+        new Canvas(alpha).drawBitmap(b, null, new Rect(0, 0, tw, th), new Paint(Paint.FILTER_BITMAP_FLAG));
+        b.recycle();
+        return alpha;
+    }
 
     static void init(ModuleMain m) {
         module = m;

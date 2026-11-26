@@ -41,11 +41,13 @@ final class Ref {
         return v == NONE ? null : (Field) v;
     }
 
+    // The accessors below return the default instead of throwing on a missing field, a field of another type or a
+    // null object: hook code calls them inside the launcher's own methods.
     static Object get(Object obj, String name) {
         try {
             Field f = field(obj.getClass(), name);
             return f == null ? null : f.get(obj);
-        } catch (IllegalAccessException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
     }
@@ -54,7 +56,7 @@ final class Ref {
         try {
             Field f = field(obj.getClass(), name);
             return f == null ? def : f.getInt(obj);
-        } catch (IllegalAccessException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             return def;
         }
     }
@@ -63,7 +65,7 @@ final class Ref {
         try {
             Field f = field(obj.getClass(), name);
             return f == null ? def : f.getLong(obj);
-        } catch (IllegalAccessException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             return def;
         }
     }
@@ -74,7 +76,7 @@ final class Ref {
             if (f == null) return false;
             f.set(obj, value);
             return true;
-        } catch (IllegalAccessException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             return false;
         }
     }

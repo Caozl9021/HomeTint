@@ -82,7 +82,9 @@ public final class Resolver {
                 case NONE:
                     return new Result(null, Source.ORIGINAL, rule, scale);
                 case NATIVE:
-                    d = nativeMono(pm, info);
+                    raw = rawIcon(pm, info);
+                    rawLoaded = true;
+                    d = nativeMono(pm, info, raw);
                     src = Source.NATIVE;
                     break;
                 case SYSTEM:
@@ -128,7 +130,12 @@ public final class Resolver {
                     break;
                 }
                 case NATIVE:
-                    d = nativeMono(pm, info);
+                    // The same icon feeds the generated stage if the app has no monochrome layer: load it once.
+                    if (!rawLoaded) {
+                        raw = rawIcon(pm, info);
+                        rawLoaded = true;
+                    }
+                    d = nativeMono(pm, info, raw);
                     break;
                 case SYSTEM:
                     d = systemRedraw(res, pkg, act);
@@ -181,8 +188,13 @@ public final class Resolver {
 
     /** The app's own monochrome layer: from its icon, else from its roundIcon (e.g. Claude only has it there). */
     public static Drawable nativeMono(PackageManager pm, ActivityInfo info) {
+        return nativeMono(pm, info, rawIcon(pm, info));
+    }
+
+    /** As above, with the app's icon already loaded ([raw], may be null). */
+    private static Drawable nativeMono(PackageManager pm, ActivityInfo info, Drawable raw) {
         try {
-            Drawable m = mono(rawIcon(pm, info));
+            Drawable m = mono(raw);
             if (m == null) m = mono(roundIcon(pm, info));
             return m == null ? null : m.mutate();
         } catch (Throwable t) {

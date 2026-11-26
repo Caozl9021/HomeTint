@@ -52,12 +52,17 @@ public final class MonoGenerator {
             case LUMA_INVERSE: luma(px, value, true); break;
             default: auto(px, value); break;
         }
-        int[] mask = new int[SIZE * SIZE];
+        // px isn't needed once value[] is known: it becomes the mask (fewer temporary arrays per icon, which matters
+        // inside the launcher during a full rebuild).
+        int[] mask = px;
         int minX = SIZE, minY = SIZE, maxX = -1, maxY = -1;
         for (int y = 0; y < SIZE; y++) {
             for (int x = 0; x < SIZE; x++) {
                 int a = Math.round(value[y * SIZE + x] * 255);
-                if (a <= 0) continue;
+                if (a <= 0) {
+                    mask[y * SIZE + x] = 0;
+                    continue;
+                }
                 mask[y * SIZE + x] = (a << 24) | 0xFFFFFF;
                 if (a > 64) {
                     if (x < minX) minX = x;
@@ -101,21 +106,24 @@ public final class MonoGenerator {
     /** Luminance stretched over the icon's own range, so low-contrast icons still separate. */
     private static void luma(int[] px, float[] out, boolean light) {
         float lo = 1f, hi = 0f;
-        float[] l = new float[px.length];
-        for (int i = 0; i < px.length; i++) {
-            int c = px[i];
+        for (int c : px) {
             if ((c >>> 24) < 128) continue;
-            l[i] = (0.2126f * ((c >> 16) & 0xFF) + 0.7152f * ((c >> 8) & 0xFF) + 0.0722f * (c & 0xFF)) / 255f;
-            lo = Math.min(lo, l[i]);
-            hi = Math.max(hi, l[i]);
+            float l = lum(c);
+            lo = Math.min(lo, l);
+            hi = Math.max(hi, l);
         }
         float range = Math.max(hi - lo, 1e-3f);
         for (int i = 0; i < px.length; i++) {
             int alpha = px[i] >>> 24;
             if (alpha < 8) continue;
-            float n = (l[i] - lo) / range;
+            float l = alpha >= 128 ? lum(px[i]) : 0f;
+            float n = (l - lo) / range;
             out[i] = smoothstep(0.35f, 0.65f, light ? n : 1f - n) * (alpha / 255f);
         }
+    }
+
+    private static float lum(int c) {
+        return (0.2126f * ((c >> 16) & 0xFF) + 0.7152f * ((c >> 8) & 0xFF) + 0.0722f * (c & 0xFF)) / 255f;
     }
 
     /**
@@ -174,12 +182,17 @@ public final class MonoGenerator {
         if (img == null) return null;
         Bitmap src = img.getConfig() == Bitmap.Config.HARDWARE ? img.copy(Bitmap.Config.ARGB_8888, false) : img;
         if (!hasTransparency(src)) return fromBitmap(src, GenMode.AUTO);
-        int size = Math.max(src.getWidth(), src.getHeight());
+        // Square canvas, at most Keys.MASK_MAX: a full-size photo would otherwise be decoded inside the launcher.
+        int big = Math.max(src.getWidth(), src.getHeight());
+        int size = Math.min(big, Keys.MASK_MAX);
+        float k = size / (float) big;
+        float w = src.getWidth() * k, h = src.getHeight() * k;
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
         // white glyph, alpha kept
         p.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFFFFFFFF, android.graphics.PorterDuff.Mode.SRC_IN));
-        new Canvas(out).drawBitmap(src, (size - src.getWidth()) / 2f, (size - src.getHeight()) / 2f, p);
+        float l = (size - w) / 2f, t = (size - h) / 2f;
+        new Canvas(out).drawBitmap(src, null, new android.graphics.RectF(l, t, l + w, t + h), p);
         return out;
     }
 

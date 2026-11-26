@@ -20,6 +20,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   libraries or icon packs that use one image for several apps.
 - Icon picker: library icons that match an installed app are labelled with the app's name; search finds the app
   name and the file name.
+- Launcher: icon masks are decoded at most 432 px and alpha-only (one byte per pixel), and imported icons are stored
+  at most 432 px: a library of large PNGs used for many apps could have held hundreds of MB inside the launcher.
+  Plates and field access in hooks can no longer throw into the launcher's own code; an app's icon is loaded once
+  per icon (its own monochrome layer, then generation); generation allocates half as much.
 - TalkBack: the libraries page's Import button and each library's switch are named (the expanded FAB hides its
   text from accessibility services, and the switch said only "on"/"off"); an automated pass over every page finds no
   other unnamed control.

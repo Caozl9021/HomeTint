@@ -17,6 +17,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.security.SecureRandom
 import java.util.zip.ZipInputStream
+import io.github.shiomimio.hometint.core.Keys
 import io.github.shiomimio.hometint.core.MonoGenerator
 
 /**
@@ -151,7 +152,8 @@ object Libraries {
     private fun normalize(bytes: ByteArray): ByteArray? {
         val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
         if (b.width < 16 || b.height < 16) return null
-        if (b.width == b.height && MonoGenerator.hasTransparency(b)) return bytes
+        // Kept byte for byte only when small enough; larger ones are scaled down (the launcher decodes every mask in use).
+        if (b.width == b.height && b.width <= Keys.MASK_MAX && MonoGenerator.hasTransparency(b)) return bytes
         return MonoGenerator.fromImportedMono(b)?.let(Store::png)
     }
 
