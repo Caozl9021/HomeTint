@@ -50,7 +50,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   shows the selected colours while the current choice is in it, at the buttons' height with large fonts; TalkBack reads
   each button as "Title: Option". Settings groups theme, colour spec and palette style under Appearance; "Color" is now
   "Color spec" (Follow system, 2026, 2025, 2021).
-- Licence text can be selected and copied.
+- Licence text can be selected and copied. The Apache License page first names each bundled component with its version,
+  holder and what was changed (Material Symbols, Material Color Utilities), since the files' own notices don't survive
+  compiling; About lists the same components. kotlinx.serialization (pulled in by AndroidX) was missing and is listed.
 - Wording reviewed in all six languages (backup / restore settings, Export logs, Debug logging, Open source
   licenses, Follow system…), aligned with the author's other module; unused strings removed.
 

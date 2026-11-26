@@ -22,11 +22,6 @@ class AboutActivity : ComposeActivity() {
 fun AboutScreen(nav: Nav) {
     val ctx = LocalContext.current
     val openSource = stringResource(R.string.open_source)
-    // Everything packed into the APK (all Apache-2.0); NOTICE in the repository has the details.
-    val libraries = listOf(
-        "Jetpack Compose & Material 3", "AndroidX", "Kotlin & kotlinx.coroutines", "material-color-utilities",
-        "libxposed", "Material Symbols", "JSpecify & JetBrains Annotations", "Guava listenablefuture",
-    )
     val app = buildList {
         add("version")
         if (BuildConfig.REPO_URL.isNotBlank()) add("source")
@@ -51,8 +46,34 @@ fun AboutScreen(nav: Nav) {
                 }
             }
         }
-        group(openSource, libraries.size) { i, shapes ->
-            NavItem(R.drawable.ic_gavel, libraries[i], "Apache-2.0", shapes) { nav.open(Dest.License(LicenseText.APACHE.id)) }
+        group(openSource, COMPONENTS.size) { i, shapes ->
+            val c = COMPONENTS[i]
+            NavItem(R.drawable.ic_gavel, c.name, c.license.id, shapes) { nav.open(Dest.License(c.license.id)) }
         }
     }
 }
+
+/**
+ * A component packed into the APK. About lists it (name, SPDX id); its licence page names it first with its holder and,
+ * when changed, what was changed: the files' own notices are comments, which compiling drops (Apache-2.0 sections 4(b)
+ * and 4(c)). English, like the licence text; the same format as NavTint's.
+ */
+class Component(val name: String, val holder: String, val modified: String? = null, val license: LicenseText = LicenseText.APACHE) {
+    val notice get() = "$name \u2014 $holder" + (modified?.let { ". Modified: $it." } ?: "")
+}
+
+/** Everything in the APK's runtime classpath plus the vendored and copied sources; versions follow app/build.gradle.kts. */
+val COMPONENTS = listOf(
+    Component("Jetpack Compose 1.12.1", "The Android Open Source Project"),
+    Component("Compose Material 3 1.5.0-rc01", "The Android Open Source Project"),
+    Component("AndroidX (Activity 1.13.0, Core 1.18.0, Lifecycle 2.10.0, Window 1.5.0 and their dependencies)", "The Android Open Source Project"),
+    Component("Kotlin standard library 2.4.10", "JetBrains s.r.o."),
+    Component("kotlinx.coroutines 1.9.0", "JetBrains s.r.o. and Kotlin Programming Language contributors"),
+    Component("kotlinx.serialization 1.7.3", "JetBrains s.r.o. and Kotlin Programming Language contributors"),
+    Component("Material Color Utilities (Java)", "Google LLC", "included as source with package names changed and Error Prone annotations removed"),
+    Component("Material Symbols", "Google LLC", "tint attribute removed"),
+    Component("libxposed service and interface 102.0.0", "libxposed"),
+    Component("JSpecify 1.0.0", "The JSpecify Authors"),
+    Component("JetBrains Java Annotations 23.0.0", "JetBrains s.r.o."),
+    Component("Guava listenablefuture 1.0 (empty placeholder)", "The Guava Authors"),
+)

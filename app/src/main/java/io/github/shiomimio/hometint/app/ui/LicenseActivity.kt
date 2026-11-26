@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
@@ -43,13 +44,16 @@ fun LicenseScreen(license: LicenseText, nav: Nav) {
             runCatching { reflow(ctx.assets.open(license.asset).bufferedReader().use { it.readText() }) }.getOrDefault(emptyList())
         }
     }
+    // The components under this licence come first, then the licence itself.
+    val notices = remember(license) { COMPONENTS.filter { it.license == license }.map { it.notice } }
+    val all = notices + paragraphs
     Page(title = license.title, onBack = nav.back) {
         // One item per paragraph: lazy, and screen readers move through it a paragraph at a time.
         // Selectable, so a clause can be copied (selection stays within a paragraph: each is its own lazy item).
-        items(paragraphs.size, contentType = { "paragraph" }) { i ->
+        items(all.size, contentType = { "paragraph" }) { i ->
             SelectionContainer {
                 Text(
-                    paragraphs[i],
+                    all[i],
                     style = MaterialTheme.typography.bodyMedium,
                     // Aligned with list item text (space200); space100 between paragraphs.
                     modifier = Modifier.padding(horizontal = Spacing.Space200, vertical = Spacing.Space100),
