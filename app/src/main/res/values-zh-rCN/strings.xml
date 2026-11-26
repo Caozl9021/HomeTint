@@ -153,6 +153,9 @@
     <string name="themed_scope">莫奈图标显示位置</string>
     <string name="scope_home">仅主屏幕</string>
     <string name="scope_system">跟随系统</string>
+    <string name="color_icon_system">系统图标</string>
+    <string name="color_from">来自“%1$s”</string>
+    <string name="color_image">图片</string>
     <string name="import_zip">导入</string>
     <string name="library_name">名称</string>
     <string name="importing">正在安装…</string>

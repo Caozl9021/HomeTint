@@ -4,6 +4,9 @@
 
 package io.github.shiomimio.hometint.app.ui
 
+import android.graphics.BitmapFactory
+import io.github.shiomimio.hometint.app.data.ColorShape
+import io.github.shiomimio.hometint.app.data.ColorRule
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
@@ -85,6 +88,19 @@ private enum class Option(val label: Int) {
     BORROW_REDRAW(R.string.source_borrow_redraw), NONE(R.string.source_art),
 }
 
+/** Where an app's colour icon comes from (drawer, search, recents; home where it has no Monet icon). */
+private enum class ColorOption(val label: Int) {
+    AUTO(R.string.opt_auto), SYSTEM(R.string.color_icon_system), LIBRARY(R.string.stage_library), PACK(R.string.opt_pack), IMAGE(R.string.color_image),
+}
+
+private fun colorOptionOf(r: ColorRule?): ColorOption = when {
+    r == null -> ColorOption.AUTO
+    r.file == null -> ColorOption.SYSTEM
+    r.from == "library" -> ColorOption.LIBRARY
+    r.from == "pack" -> ColorOption.PACK
+    else -> ColorOption.IMAGE
+}
+
 private class Info(
     val native: Boolean,
     val system: Boolean,
@@ -159,6 +175,49 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
     val pickMono = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch { if (!editor.fromImage(uri, mono = true)) fail() }
     }
+    // Colour icon: from a library or an icon pack (picker), or an image.
+    val colorRule = remember(tick) { Store.config.colorRules[editor.target] }
+    val pickColor = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val d = res.data
+        if (res.resultCode != Activity.RESULT_OK || d == null) return@rememberLauncherForActivityResult
+        val shape = colorRule?.shape ?: ColorShape.KEEP
+        d.getStringExtra(IconPickerActivity.EXTRA_COLOR_FILE)?.let { file ->
+            editor.setColor(ColorRule(file, shape, "library", d.getStringExtra(IconPickerActivity.EXTRA_NAME).orEmpty()))
+        }
+        val pack = d.getStringExtra(IconPickerActivity.EXTRA_PACK)
+        val drawable = d.getStringExtra(IconPickerActivity.EXTRA_DRAWABLE)
+        if (pack != null && drawable != null) scope.launch { if (!editor.colorFromPack(pack, drawable, shape)) fail() }
+    }
+    val pickColorImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch { if (!editor.colorFromImage(uri, colorRule?.shape ?: ColorShape.KEEP)) fail() }
+    }
+    fun chooseColor(o: ColorOption) {
+        when (o) {
+            ColorOption.AUTO -> editor.setColor(null)
+            ColorOption.SYSTEM -> editor.setColor(ColorRule(null))
+            ColorOption.LIBRARY -> pickColor.launch(Intent(ctx, IconPickerActivity::class.java)
+                .putExtra(IconPickerActivity.EXTRA_MODE, IconPickerActivity.MODE_COLOR)
+                .putExtra(IconPickerActivity.EXTRA_TARGET, entry.component.flattenToString()))
+            ColorOption.PACK -> pickColor.launch(Intent(ctx, IconPickerActivity::class.java)
+                .putExtra(IconPickerActivity.EXTRA_MODE, IconPickerActivity.MODE_PACK)
+                .putExtra(IconPickerActivity.EXTRA_TARGET, entry.component.flattenToString()))
+            ColorOption.IMAGE -> pickColorImage.launch(arrayOf("image/*"))
+        }
+    }
+    val colorSelected = colorOptionOf(colorRule)
+    // What Auto gives now: the first applied library with a colour icon for this app, else the system's icon.
+    val colorAuto = remember(tick) {
+        Store.config.libraries.firstOrNull { l ->
+            l.enabled && l.color > 0 && Store.libraryIcons(l.id).any { it.color && (it.target == editor.target || it.target == entry.pkg) }
+        }?.name
+    }
+    val colorOptions = ColorOption.entries.filter {
+        when (it) {
+            ColorOption.LIBRARY -> Store.config.libraries.any { l -> l.color > 0 } || colorSelected == it
+            ColorOption.PACK -> info?.packs == true || colorSelected == it
+            else -> true
+        }
+    }
 
     fun picker(mode: String) = Intent(ctx, IconPickerActivity::class.java)
         .putExtra(IconPickerActivity.EXTRA_MODE, mode)
@@ -200,8 +259,9 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
             SaveKind.CURRENT -> rule?.kind == Rules.Kind.FILE && rule.origin?.kind != Origin.KIND_LIBRARY
         }
     }
-    val sourceHeader = stringResource(R.string.section_source)
+    val sourceHeader = stringResource(R.string.section_mono)
     val scaleHeader = stringResource(R.string.scale)
+    val colorHeader = stringResource(R.string.section_color)
     val scaleLabel = stringResource(R.string.scale)
 
     // Drag and drop: an image dropped on the page becomes this app's icon, like "From an image".
@@ -272,9 +332,38 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
             ScaleItem(rule?.scale ?: 1f, scaleLabel, shapes) { editor.setScale(it) }
         }
 
+        // Colour icon: elsewhere than the home screen's Monet icon (drawer, search, recents).
+        group(colorHeader, colorOptions.size, key = { "c_" + colorOptions[it] }, id = "color") { i, shapes ->
+            val o = colorOptions[i]
+            val isSel = o == colorSelected
+            val summary = when {
+                o == ColorOption.AUTO -> colorAuto?.let { stringResource(R.string.color_from, it) } ?: stringResource(R.string.color_icon_system)
+                isSel && colorRule?.label?.isNotEmpty() == true -> colorRule.label
+                else -> null
+            }
+            SegmentedListItem(
+                verticalAlignment = listItemAlignment(),
+                selected = isSel,
+                onClick = { chooseColor(o) },
+                shapes = shapes,
+                colors = segmentedColors(),
+                leadingContent = { RadioButton(selected = isSel, onClick = null) },
+                supportingContent = summary?.let { { Text(it) } },
+            ) { Text(stringResource(o.label)) }
+        }
+        if (colorRule?.file != null) {
+            group(null, 1, id = "color_shape") { _, shapes ->
+                ChoiceRow(
+                    stringResource(R.string.color_shape), shapes,
+                    listOf(ColorShape.KEEP to stringResource(R.string.shape_keep), ColorShape.SYSTEM to stringResource(R.string.shape_system)),
+                    colorRule.shape,
+                ) { s -> editor.setColor(colorRule.copy(shape = s)) }
+            }
+        }
+
         val actions = buildList {
             add("save")
-            if (rule != null) add("reset")
+            if (rule != null || colorRule != null) add("reset")
         }
         group(null, actions.size, id = "actions") { i, shapes ->
             if (actions[i] == "save") {
@@ -348,7 +437,50 @@ private fun appLabel(ctx: Context, arg: String?): String? {
 
 /** Edits one app's rule; image work runs off the main thread. */
 private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
-    private val target = Apps.targetOf(entry)
+    val target = Apps.targetOf(entry)
+
+    /** Sets (or clears, null) this app's colour icon. */
+    fun setColor(r: ColorRule?) {
+        Store.keepFilesForUndo()
+        Store.update { c -> c.copy(colorRules = LinkedHashMap(c.colorRules).apply { if (r == null) remove(target) else put(target, r) }) }
+    }
+
+    /** An icon pack's drawable as this app's colour icon. */
+    suspend fun colorFromPack(pack: String, drawable: String, shape: ColorShape): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val d = IconPacks.drawable(ctx, pack, drawable) ?: return@runCatching false
+            val size = 512
+            val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, size, size)
+            d.draw(Canvas(b))
+            val label = runCatching { ctx.packageManager.getApplicationInfo(pack, 0).loadLabel(ctx.packageManager).toString() }.getOrDefault(pack)
+            setColor(ColorRule(Store.saveColor(Store.png(b)), shape, "pack", label))
+            true
+        }.getOrDefault(false)
+    }
+
+    /** An image as this app's colour icon: square (centred on transparency), at most 512 px. */
+    suspend fun colorFromImage(uri: android.net.Uri, shape: ColorShape): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching false
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val big = maxOf(bounds.outWidth, bounds.outHeight)
+            if (big < 16) return@runCatching false
+            val o = BitmapFactory.Options().apply { inSampleSize = 1 }
+            while (big / (o.inSampleSize * 2) >= 512) o.inSampleSize *= 2
+            val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o) ?: return@runCatching false
+            val side = minOf(512, maxOf(src.width, src.height))
+            val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val k = side / maxOf(src.width, src.height).toFloat()
+            val w = src.width * k
+            val h = src.height * k
+            Canvas(out).drawBitmap(src, null, android.graphics.RectF((side - w) / 2, (side - h) / 2, (side + w) / 2, (side + h) / 2),
+                android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+            setColor(ColorRule(Store.saveColor(Store.png(out)), shape, "image"))
+            true
+        }.getOrDefault(false)
+    }
 
     fun rule(): AppRule? = Apps.ruleFor(Store.config, entry).second
 
@@ -359,18 +491,28 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
     }
 
     /** Drops this app's rules (package and activity); returns what they were, for [restore]. */
-    fun reset(): Map<String, AppRule?> {
+    /** This app's settings before a reset (Monet icon and colour icon), for Undo. */
+    class Before(val rules: Map<String, AppRule?>, val colors: Map<String, ColorRule?>)
+
+    fun reset(): Before {
         val c = Store.config
-        val before = mapOf(entry.pkg to c.rules[entry.pkg], target to c.rules[target])
+        val before = Before(
+            mapOf(entry.pkg to c.rules[entry.pkg], target to c.rules[target]),
+            mapOf(entry.pkg to c.colorRules[entry.pkg], target to c.colorRules[target]),
+        )
         Store.keepFilesForUndo()
         setRule(null)
+        Store.update { cfg -> cfg.copy(colorRules = cfg.colorRules - entry.pkg - target) }
         return before
     }
 
-    fun restore(before: Map<String, AppRule?>) {
+    fun restore(before: Before) {
         Store.keepFilesForUndo()
         Store.update { c ->
-            c.copy(rules = LinkedHashMap(c.rules).apply { before.forEach { (k, v) -> if (v == null) remove(k) else put(k, v) } })
+            c.copy(
+                rules = LinkedHashMap(c.rules).apply { before.rules.forEach { (k, v) -> if (v == null) remove(k) else put(k, v) } },
+                colorRules = LinkedHashMap(c.colorRules).apply { before.colors.forEach { (k, v) -> if (v == null) remove(k) else put(k, v) } },
+            )
         }
     }
 

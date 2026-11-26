@@ -280,12 +280,20 @@ object Store {
      */
     fun colorMap(c: Config, installed: Set<String>?): LinkedHashMap<String, String> {
         val out = LinkedHashMap<String, String>()
+        // Set one by one first: a chosen icon, or the system's own (no colour icon from any library).
+        val own = HashSet<String>()
+        for ((t, r) in c.colorRules) {
+            if (installed != null && t.substringBefore('/') !in installed) continue
+            own += t
+            r.file?.let { out[t] = it + ":" + r.shape.id }
+        }
         for (lib in c.libraries) {
             if (!lib.enabled || lib.color == 0) continue
             for (icon in libraryIcons(lib.id)) {
                 if (!icon.color) continue
                 val t = icon.target ?: continue
                 if (installed != null && t.substringBefore('/') !in installed) continue
+                if (t in own || t.substringBefore('/') in own) continue
                 out.putIfAbsent(t, icon.file + ":" + lib.shape.id)
             }
         }
@@ -436,6 +444,7 @@ object Store {
             libraryIcons(lib.id).forEach { if (it.color) keepColors += it.file else keepIcons += it.file }
             lib.cover?.let(keepColors::add)
         }
+        c.colorRules.values.forEach { r -> r.file?.let(keepColors::add) }
         val now = System.currentTimeMillis()
         iconsDir.listFiles()?.forEach { f ->
             if (f.name.removeSuffix(".png") !in keepIcons && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()

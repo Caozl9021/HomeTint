@@ -99,6 +99,12 @@ data class LibraryRef(
  * An icon in a library; [target] is the app it is matched to, if any. [source] is set on a copy of a borrowed icon:
  * the rule it was borrowed for ("redraw:pkg", "pkg:pkg/Activity"); the copy only matches while that rule is in place.
  */
+/**
+ * The colour icon chosen for one app: [file] is the icon (null: the system's own icon, even where an applied library
+ * has one); [from] says where it was picked ("library", "pack", "image") and [label] names it.
+ */
+data class ColorRule(val file: String?, val shape: ColorShape = ColorShape.KEEP, val from: String = "", val label: String = "")
+
 data class LibIcon(val name: String, val file: String, val target: String?, val source: String? = null, val color: Boolean = false)
 
 data class Config(
@@ -109,6 +115,7 @@ data class Config(
     val rules: Map<String, AppRule> = emptyMap(),
     val libraries: List<LibraryRef> = emptyList(),
     val scope: ThemedScope = ThemedScope.HOME,
+    val colorRules: Map<String, ColorRule> = emptyMap(),
 ) {
     fun chainText() = chain.filter { it.enabled }.joinToString(",") { it.stage.id }
 
@@ -123,6 +130,11 @@ data class Config(
         put("gen_mode", genMode.id)
         put("debug", debug)
         put("scope", scope.id)
+        put("color_rules", JSONObject().apply {
+            colorRules.forEach { (k, v) ->
+                put(k, JSONObject().put("s", v.shape.id).put("from", v.from).put("n", v.label).apply { v.file?.let { put("f", it) } })
+            }
+        })
         put("rules", JSONObject().apply { rules.forEach { (k, v) -> put(k, ruleJson(v)) } })
         put("libraries", JSONArray().apply {
             libraries.forEach {
@@ -184,6 +196,15 @@ data class Config(
                 rules = rules,
                 libraries = libs,
                 scope = ThemedScope.of(o.optString("scope")),
+                colorRules = LinkedHashMap<String, ColorRule>().apply {
+                    o.optJSONObject("color_rules")?.let { r ->
+                        r.keys().forEach { k ->
+                            val e = r.optJSONObject(k) ?: return@forEach
+                            val f = e.optString("f").takeIf(::isColorId)
+                            put(Rules.normalizeTarget(k), ColorRule(f, ColorShape.of(e.optString("s")), e.optString("from"), e.optString("n")))
+                        }
+                    }
+                },
             )
         }
 

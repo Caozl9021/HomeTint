@@ -97,6 +97,7 @@ class IconPickerActivity : ComposeActivity() {
         val title = stringResource(
             when (mode) {
                 MODE_PACK -> R.string.opt_pack
+                MODE_COLOR -> R.string.section_color
                 MODE_REDRAW -> R.string.source_borrow_redraw
                 else -> R.string.stage_library
             },
@@ -278,7 +279,13 @@ class IconPickerActivity : ComposeActivity() {
             }
             else -> {
                 val only = intent.getStringExtra(EXTRA_LIBRARY)
-                val libs = Store.config.libraries.filter { only == null || it.id == only }
+                val libs = Store.config.libraries.filter {
+                    (only == null || it.id == only) && when (mode) {
+                        MODE_COLOR -> it.color > 0
+                        MODE_BROWSE -> true
+                        else -> it.count > 0
+                    }
+                }
                 val lib = libs.firstOrNull { it.id == selected } ?: libs.firstOrNull() ?: return Groups(emptyList(), emptyList())
                 // A matched icon is named after its app ("Phone", not com.google.android.dialer); search finds both.
                 val pm = ctx.packageManager
@@ -286,12 +293,24 @@ class IconPickerActivity : ComposeActivity() {
                 fun appLabel(target: String?): String? = target?.substringBefore('/')?.let { p ->
                     appLabels.getOrPut(p) { runCatching { pm.getApplicationInfo(p, 0).loadLabel(pm).toString() }.getOrNull() }
                 }
-                val cells = Store.libraryIcons(lib.id).map { icon ->
-                    val res = if (mode == MODE_BROWSE) null else Intent()
-                        .putExtra(EXTRA_FILE, icon.file).putExtra(EXTRA_NAME, icon.name).putExtra(EXTRA_LIBRARY, lib.id)
+                // Colour mode: the colour icons; Monet mode: the Monet icons; browsing: both.
+                val icons = Store.libraryIcons(lib.id).filter {
+                    when (mode) {
+                        MODE_COLOR -> it.color
+                        MODE_BROWSE -> true
+                        else -> !it.color
+                    }
+                }
+                val cells = icons.map { icon ->
+                    val res = when (mode) {
+                        MODE_BROWSE -> null
+                        MODE_COLOR -> Intent().putExtra(EXTRA_COLOR_FILE, icon.file).putExtra(EXTRA_NAME, lib.name)
+                        else -> Intent().putExtra(EXTRA_FILE, icon.file).putExtra(EXTRA_NAME, icon.name).putExtra(EXTRA_LIBRARY, lib.id)
+                    }
                     val label = appLabel(icon.target) ?: icon.name
                     Cell("lib:${icon.file}", label, suggestedFor(icon.target), res, terms = label + " " + icon.name) {
-                        Store.mask(icon.file)?.let { Previews.themed(ctx, BitmapDrawable(ctx.resources, it), size) }
+                        if (icon.color) Store.color(icon.file)?.let { Bitmap.createScaledBitmap(it, size, size, true) }
+                        else Store.mask(icon.file)?.let { Previews.themed(ctx, BitmapDrawable(ctx.resources, it), size) }
                     }
                 }
                 Groups(libs.map { it.id to it.name }, cells)
@@ -312,6 +331,9 @@ class IconPickerActivity : ComposeActivity() {
         const val EXTRA_PKG = "pkg"
         const val MODE_LIBRARY = "library"
         const val MODE_BROWSE = "browse"
+        /** A colour icon from the libraries (result: [EXTRA_COLOR_FILE], [EXTRA_NAME] = the library's name). */
+        const val MODE_COLOR = "color"
+        const val EXTRA_COLOR_FILE = "color_file"
         const val MODE_PACK = "pack"
         const val MODE_REDRAW = "redraw"
     }

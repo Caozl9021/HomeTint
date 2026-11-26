@@ -153,6 +153,9 @@
     <string name="themed_scope">Monet アイコンの表示場所</string>
     <string name="scope_home">ホーム画面のみ</string>
     <string name="scope_system">システムに従う</string>
+    <string name="color_icon_system">システムのアイコン</string>
+    <string name="color_from">「%1$s」から</string>
+    <string name="color_image">画像</string>
     <string name="import_zip">インポート</string>
     <string name="library_name">名前</string>
     <string name="importing">インストール中…</string>

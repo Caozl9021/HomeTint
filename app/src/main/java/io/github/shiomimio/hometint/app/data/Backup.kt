@@ -48,6 +48,7 @@ object Backup {
                 list.forEach { if (it.color) colors += it.file else icons += it.file }
                 lib.cover?.let(colors::add)
             }
+            c.colorRules.values.forEach { r -> r.file?.let(colors::add) }
             colors.forEach { id -> File(Store.colorsDir, "$id.png").takeIf { it.isFile }?.let { put("colors/$id.png", it.readBytes()) } }
             icons.forEach { id -> File(Store.iconsDir, "$id.png").takeIf { it.isFile }?.let { put("icons/$id.png", it.readBytes()) } }
             sources.forEach { id -> File(Store.sourcesDir, "$id.png").takeIf { it.isFile }?.let { put("sources/$id.png", it.readBytes()) } }
