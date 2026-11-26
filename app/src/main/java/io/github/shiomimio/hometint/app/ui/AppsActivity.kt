@@ -130,7 +130,8 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                 val results = if (q.isEmpty() || d == null) emptyList() else d.items.filter {
                     it.entry.label.contains(q, true) || it.entry.pkg.contains(q, true)
                 }
-                LazyColumn(contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100)) {
+                if (q.isNotEmpty() && d != null && results.isEmpty()) NoResults(stringResource(R.string.no_matching_apps))
+                else LazyColumn(contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100)) {
                     appGroup(results, d, pick, open)
                 }
             }
@@ -152,7 +153,8 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                 item(contentType = "chips") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                         items(filters) { f ->
-                            FilterChip(shapes = FilterChipDefaults.shapes(), selected = f == filter, onClick = { filter = f }, label = { Text(stringResource(f.label)) })
+                            FilterChip(shapes = FilterChipDefaults.shapes(), selected = f == filter, onClick = { filter = f }, label = { Text(stringResource(f.label)) },
+                                leadingIcon = FilterCheck(f == filter))
                         }
                     }
                 }

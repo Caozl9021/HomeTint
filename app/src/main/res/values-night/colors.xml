@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon: three tones of the wallpaper's accent palette, as NavTint (night: tone 20 background, 80 mark, 40 accent). -->
+    <color name="ic_launcher_background">@android:color/system_accent1_800</color>
+    <color name="ic_launcher_main">@android:color/system_accent1_200</color>
+    <color name="ic_launcher_accent">@android:color/system_accent1_600</color>
+</resources>

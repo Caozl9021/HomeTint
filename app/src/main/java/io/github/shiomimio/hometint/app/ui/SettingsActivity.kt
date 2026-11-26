@@ -191,13 +191,13 @@ fun SettingsScreen(nav: Nav) {
 
         group(backupHeader, 3) { i, shapes ->
             when (i) {
-                0 -> NavItem(R.drawable.ic_upload, stringResource(R.string.export_backup), null, shapes) {
+                0 -> NavItem(R.drawable.ic_backup, stringResource(R.string.export_backup), null, shapes) {
                     exportDoc.launch("hometint-backup-" + SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date()) + ".zip")
                 }
-                1 -> NavItem(R.drawable.ic_download, stringResource(R.string.import_backup), null, shapes) {
+                1 -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes) {
                     importDoc.launch(arrayOf("application/zip", "application/octet-stream"))
                 }
-                else -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.reset_all), null, shapes) { replace(R.string.reset_done) { Store.reset() } }
+                else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes) { replace(R.string.reset_done) { Store.reset() } }
             }
         }
 
@@ -228,7 +228,7 @@ fun SettingsScreen(nav: Nav) {
                     supportingContent = { Text(stringResource(R.string.debug_log_summary)) },
                     trailingContent = { SettingSwitch(c.debug) },
                 ) { Text(stringResource(R.string.debug_log)) }
-                else -> NavItem(R.drawable.ic_receipt_long, stringResource(R.string.export_log), stringResource(R.string.export_log_summary), shapes) {
+                else -> NavItem(R.drawable.ic_download, stringResource(R.string.export_log), stringResource(R.string.export_log_summary), shapes) {
                     exportLog.launch(LogExport.fileName())
                 }
             }
@@ -268,7 +268,7 @@ fun <T> ChoiceDialog(
     onDismiss: () -> Unit,
     onSelect: (T) -> Unit,
 ) {
-    // m3 dialogs: with two actions one confirms and one dismisses; the confirming one waits for a choice.
+    // m3 dialogs: with two actions one confirms and one dismisses; the confirming one waits for a different choice.
     var choice by rememberSaveable { mutableStateOf(selected) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -292,7 +292,7 @@ fun <T> ChoiceDialog(
         },
         confirmButton = {
             val c = choice
-            TextButton(shapes = ButtonDefaults.shapes(), enabled = c != null, onClick = { if (c != null) onSelect(c) }) { Text(confirm) }
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = c != null && c != selected, onClick = { if (c != null) onSelect(c) }) { Text(confirm) }
         },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )

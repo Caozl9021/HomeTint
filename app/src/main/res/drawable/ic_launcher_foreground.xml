@@ -1,28 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  HomeTint mark: a tint droplet with a house cut out of it (original artwork, GPL-3.0 with the project).
-  108 dp canvas; the mark is 38 x 55 dp, inside the 66 dp safe zone (developer.android.com, adaptive icons).
+  HomeTint mark (original artwork, GPL-3.0 with the project), drawn to the same rules as NavTint's icon so the two read as
+  one family: 108 dp canvas, the mark (40 x 54 dp) inside the 66 dp safe zone (developer.android.com, adaptive icons);
+  flat fills, no gradient or stroke; three tones of the wallpaper's accent palette (colors.xml): a droplet (tint) with the
+  house (home screen) cut out and one radius-4 dot inside it, NavTint's selected-dot element.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
+        android:fillColor="@color/ic_launcher_main"
         android:fillType="evenOdd"
-        android:pathData="M52.42,28.55 Q54,26 55.58,28.55 L70.14,51.97 A19,19 0 1,1 37.86,51.97 Z M54,50 L65,59 L65,72 L57,72 L57,64 L51,64 L51,72 L43,72 L43,59 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="54"
-                android:startY="26"
-                android:endX="54"
-                android:endY="81">
-                <item android:offset="0" android:color="#FF4F5BD5" />
-                <item android:offset="0.55" android:color="#FF8C4FD1" />
-                <item android:offset="1" android:color="#FFD04F9A" />
-            </gradient>
-        </aapt:attr>
-    </path>
+        android:pathData="M51.65,30.23 Q54,27 56.35,30.23 L70.17,49.24 A20,20 0 1,1 37.83,49.24 Z M52.59,48.27 Q54,47 55.41,48.27 L63.33,55.42 Q64,56 64,57 L64,70 Q64,72 62,72 L46,72 Q44,72 44,70 L44,57 Q44,56 44.67,55.42 Z" />
+    <path
+        android:fillColor="@color/ic_launcher_accent"
+        android:pathData="M50,63 A4,4 0 1,1 58,63 A4,4 0 1,1 50,63 Z" />
 </vector>

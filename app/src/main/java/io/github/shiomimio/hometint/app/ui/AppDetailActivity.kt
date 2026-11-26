@@ -275,7 +275,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
                 NavItem(R.drawable.ic_library_add, stringResource(R.string.add_to_library), null, shapes) { saving = true }
             } else {
                 // At once, with Undo (m3 snackbar), instead of asking first.
-                NavItem(R.drawable.ic_restart_alt, stringResource(R.string.reset_app), null, shapes) {
+                NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_app), null, shapes) {
                     val before = editor.reset()
                     scope.launch {
                         snackbar.currentSnackbarData?.dismiss()

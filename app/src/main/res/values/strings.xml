@@ -10,7 +10,7 @@
     <string name="libraries">Icon libraries</string>
     <string name="settings">Settings</string>
     <string name="about">About</string>
-    <string name="status_inactive">HomeTint is off</string>
+    <string name="status_inactive">This module is not loaded by LSPosed</string>
     <string name="status_inactive_body">Enable it in LSPosed and select System Launcher in its scope</string>
     <string name="status_guard">Paused automatically</string>
     <string name="status_guard_body">The launcher crashed several times, so HomeTint paused to protect it</string>
@@ -26,6 +26,8 @@
     <string name="status_failed">Couldn\'t load</string>
     <string name="status_failed_body">Restart the launcher to try again</string>
     <string name="status_active">Active</string>
+    <string name="status_framework">Loaded by %1$s</string>
+    <string name="status_checking">Checking…</string>
     <string name="filter_all">All</string>
     <string name="filter_custom">Custom</string>
     <string name="stage_native">App\'s own</string>
@@ -38,6 +40,8 @@
     <string name="source_borrow_redraw">From another redraw</string>
     <string name="pick_app">Choose an app</string>
     <string name="search_apps">Search apps</string>
+    <string name="no_matching_apps">No matching apps</string>
+    <string name="no_matching_icons">No matching icons</string>
     <string name="suggested">Suggested</string>
     <string name="all_icons">All</string>
     <string name="opt_auto">Automatic</string>
@@ -96,16 +100,15 @@
     <string name="import_backup">Restore settings</string>
     <string name="reset_all">Reset to defaults</string>
     <string name="backed_up">Settings backed up</string>
-    <string name="backup_failed">Couldn\'t back up settings</string>
+    <string name="backup_failed">Could not save the backup</string>
     <string name="restored">Settings restored</string>
     <string name="restore_failed">Couldn\'t restore settings</string>
-    <string name="not_a_backup">Not a HomeTint backup</string>
+    <string name="not_a_backup">This file is not a backup of these settings</string>
     <string name="reset_done">Reset to defaults</string>
     <string name="chain_reset_done">Source order reset</string>
     <string name="app_reset_done">%s reset</string>
     <string name="undo">Undo</string>
-    <string name="export_failed">Couldn\'t export</string>
-    <string name="imported">Imported</string>
+    <string name="export_failed">Export failed</string>
     <string name="import_failed">Couldn\'t import</string>
     <string name="section_advanced">Advanced</string>
     <string name="refresh_icons">Refresh launcher icons</string>
@@ -139,7 +142,7 @@
     <string name="import_no_icons">No PNG or WebP icons in this zip</string>
     <string name="import_no_match">%d icons, no app matched: name files after packages, e.g. com.tencent.mm.png</string>
     <string name="export_log_summary">Device info, settings and module log</string>
-    <string name="log_exported">Logs exported</string>
+    <string name="log_exported">Exported</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

@@ -210,7 +210,9 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                 enableDismissFromStartToEnd = false,
                 onDismiss = { delete(lib) },
                 // Only while swiping: the row's pressed shape would show it at the corners otherwise.
-                backgroundContent = { if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) DeleteBackground(shapes.shape) },
+                backgroundContent = {
+                    if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) SwipeAction(stringResource(R.string.delete)) { delete(lib) }
+                },
             ) {
             Box {
                 SegmentedListItem(

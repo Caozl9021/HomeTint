@@ -52,7 +52,7 @@ fun AboutScreen(nav: Nav) {
             }
         }
         group(openSource, libraries.size) { i, shapes ->
-            NavItem(R.drawable.ic_license, libraries[i], "Apache-2.0", shapes) { nav.open(Dest.License(LicenseText.APACHE.id)) }
+            NavItem(R.drawable.ic_gavel, libraries[i], "Apache-2.0", shapes) { nav.open(Dest.License(LicenseText.APACHE.id)) }
         }
     }
 }

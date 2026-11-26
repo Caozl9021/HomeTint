@@ -115,7 +115,11 @@ val LocalPanePosition = staticCompositionLocalOf { PanePosition.SINGLE }
  * actions, such as a settings list, and recommends them from expanded. Phones in landscape are medium.
  */
 @Composable
-fun isTwoPane(): Boolean = LocalConfiguration.current.screenWidthDp >= 600
+fun isTwoPane(): Boolean {
+    // m3 List-detail: medium (600-839) 1 pane recommended, expanded (840+) 2 panes; a landscape phone counts as expanded.
+    val c = LocalConfiguration.current
+    return c.screenWidthDp >= 840 || (c.screenWidthDp >= 600 && c.screenHeightDp < 480)
+}
 
 /** Horizontal content margins of a page: the window margin, except on the side facing the other pane. */
 @Composable

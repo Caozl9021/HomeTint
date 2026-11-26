@@ -131,7 +131,8 @@ class IconPickerActivity : ComposeActivity() {
                 ExpandedSearch(state = searchState, inputField = inputField, colors = expandedColors) {
                     val q = text.text.toString().trim()
                     val cells = if (q.isEmpty()) emptyList() else data?.cells.orEmpty().filter { it.terms.contains(q, true) }
-                    LazyVerticalGrid(
+                    if (q.isNotEmpty() && data != null && cells.isEmpty()) NoResults(stringResource(R.string.no_matching_icons))
+                    else LazyVerticalGrid(
                         columns = GridCells.Adaptive(CELL),
                         contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100),
                     ) { cells(cells, suggestedHeaders = false) }
@@ -153,7 +154,8 @@ class IconPickerActivity : ComposeActivity() {
                         val selected = group ?: d.options.first().first
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                             items(d.options) { (key, label) ->
-                                FilterChip(shapes = FilterChipDefaults.shapes(), selected = key == selected, onClick = { group = key }, label = { Text(label) })
+                                FilterChip(shapes = FilterChipDefaults.shapes(), selected = key == selected, onClick = { group = key }, label = { Text(label) },
+                                    leadingIcon = FilterCheck(key == selected))
                             }
                         }
                     }

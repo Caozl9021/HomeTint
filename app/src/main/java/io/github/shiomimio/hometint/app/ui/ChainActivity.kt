@@ -165,7 +165,7 @@ fun ChainScreen(nav: Nav) {
         }
 
         group(null, 1) { _, shapes ->
-            NavItem(R.drawable.ic_restart_alt, stringResource(R.string.reset_chain), null, shapes) {
+            NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_chain), null, shapes) {
                 // At once, with Undo (m3 snackbar), instead of asking first.
                 val before = Store.config
                 Store.update { it.copy(chain = Config.DEFAULT_CHAIN, scale = 1f, genMode = GenMode.AUTO) }

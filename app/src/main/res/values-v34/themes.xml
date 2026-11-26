@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Window background = the pages' colour (Surface container, system dynamic colour), so opening a page doesn't flash. -->
+    <!-- Window background = the pages' colour (Surface, system dynamic colour), so opening a page doesn't flash. -->
     <style name="Theme.HomeTint" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="android:windowBackground">@android:color/system_surface_container_light</item>
+        <item name="android:windowBackground">@android:color/system_surface_light</item>
     </style>
 </resources>

@@ -6,7 +6,7 @@
     <string name="libraries">アイコンライブラリ</string>
     <string name="settings">設定</string>
     <string name="about">このモジュールについて</string>
-    <string name="status_inactive">HomeTint は無効です</string>
+    <string name="status_inactive">LSPosed がこのモジュールを読み込んでいません</string>
     <string name="status_inactive_body">LSPosed で有効にし、スコープでシステムランチャーを選択してください</string>
     <string name="status_guard">自動的に一時停止しました</string>
     <string name="status_guard_body">ランチャーが何度もクラッシュしたため、HomeTint を一時停止しました</string>
@@ -22,6 +22,8 @@
     <string name="status_failed">読み込めませんでした</string>
     <string name="status_failed_body">ランチャーを再起動してもう一度お試しください</string>
     <string name="status_active">有効</string>
+    <string name="status_framework">%1$s で読み込み済み</string>
+    <string name="status_checking">確認しています…</string>
     <string name="filter_all">すべて</string>
     <string name="filter_custom">カスタム</string>
     <string name="stage_native">アプリ内蔵</string>
@@ -34,6 +36,8 @@
     <string name="source_borrow_redraw">他の再描画から</string>
     <string name="pick_app">アプリを選択</string>
     <string name="search_apps">アプリを検索</string>
+    <string name="no_matching_apps">一致するアプリはありません</string>
+    <string name="no_matching_icons">一致するアイコンはありません</string>
     <string name="suggested">おすすめ</string>
     <string name="all_icons">すべて</string>
     <string name="opt_auto">自動</string>
@@ -86,22 +90,21 @@
     <string name="section_general">全般</string>
     <string name="language">言語</string>
     <string name="hide_icon">ホーム画面のアイコンを非表示</string>
-    <string name="hide_icon_summary">LSPosed から設定を開きます</string>
+    <string name="hide_icon_summary">LSPosed から設定を開く</string>
     <string name="section_backup">バックアップ</string>
     <string name="export_backup">設定をバックアップ</string>
     <string name="import_backup">設定を復元</string>
     <string name="reset_all">デフォルトに戻す</string>
     <string name="backed_up">設定をバックアップしました</string>
-    <string name="backup_failed">設定をバックアップできませんでした</string>
+    <string name="backup_failed">バックアップを保存できません</string>
     <string name="restored">設定を復元しました</string>
     <string name="restore_failed">設定を復元できませんでした</string>
-    <string name="not_a_backup">HomeTint のバックアップファイルではありません</string>
+    <string name="not_a_backup">このファイルはこのモジュールの設定のバックアップではありません</string>
     <string name="reset_done">デフォルトに戻しました</string>
     <string name="chain_reset_done">取得元の順序をリセットしました</string>
     <string name="app_reset_done">「%s」をリセットしました</string>
     <string name="undo">元に戻す</string>
-    <string name="export_failed">エクスポートできませんでした</string>
-    <string name="imported">インポートしました</string>
+    <string name="export_failed">エクスポートに失敗しました</string>
     <string name="import_failed">インポートできませんでした</string>
     <string name="section_advanced">詳細設定</string>
     <string name="refresh_icons">ランチャーのアイコンを更新</string>
@@ -135,7 +138,7 @@
     <string name="import_no_icons">この zip には PNG や WebP のアイコンがありません</string>
     <string name="import_no_match">%d 個のアイコン、一致するアプリなし：ファイル名をパッケージ名に（例：com.tencent.mm.png）</string>
     <string name="export_log_summary">デバイス情報、設定、モジュールのログ</string>
-    <string name="log_exported">ログをエクスポートしました</string>
+    <string name="log_exported">エクスポートしました</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

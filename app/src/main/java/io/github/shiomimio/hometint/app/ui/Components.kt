@@ -96,6 +96,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Button
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
@@ -190,6 +195,7 @@ object Spacing {
     val Space200 = 16.dp
     val Space250 = 20.dp
     val Space300 = 24.dp
+    val Space600 = 48.dp
     val Space700 = 56.dp
 }
 
@@ -205,26 +211,26 @@ fun localeKey(): Any = LocalConfiguration.current.locales
 fun windowMargin(): Dp = if (LocalConfiguration.current.screenWidthDp >= 600) Spacing.Space300 else Spacing.Space200
 
 /**
- * Page background: Surface container, so the Surface list items (the list token default) read as filled groups.
- * The app bar keeps this colour on scroll (the app bar guideline's transparent configuration).
+ * Page background: the default Surface. List items are Surface container (the official SegmentedListItems sample) and
+ * the app bar uses its stock colours, filling with a contrasting colour on scroll (m3 App bars › Scrolling).
  */
 @Composable
-fun pageColor(): Color = MaterialTheme.colorScheme.surfaceContainer
+fun pageColor(): Color = MaterialTheme.colorScheme.surface
 
 /**
- * Back: in an app bar that doesn't fill on scroll, icon buttons get a container fill (app bar guidelines). Icon
- * button spec defaults: small size, round (full corners, 8 dp when pressed via IconButtonDefaults.shapes()), default
- * width, 48 dp target; the app bar's 4 dp leading padding places it. Tonal style, tooltip.
+ * Back: the app bar's leading navigation button, a standard icon button (m3 App bars: filled or tonal is for the one
+ * primary action; the bar fills on scroll, so no container is needed). Tooltip below the button, as for every element
+ * in an app bar (m3 Tooltips › Placement).
  */
 @Composable
 fun BackButton(onBack: () -> Unit) {
     val label = stringResource(R.string.navigate_up)
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {
-        FilledTonalIconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = label)
         }
     }
@@ -281,7 +287,6 @@ fun Page(
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val page = pageColor()
-    val barColors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page)
     val barInsets = paneInsets(TopAppBarDefaults.windowInsets)
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -291,9 +296,9 @@ fun Page(
             val titleText = @Composable { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             val nav = @Composable { if (onBack != null) BackButton(onBack) }
             if (large) {
-                LargeFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, colors = barColors, scrollBehavior = scroll)
+                LargeFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, scrollBehavior = scroll)
             } else {
-                MediumFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, colors = barColors, scrollBehavior = scroll)
+                MediumFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, scrollBehavior = scroll)
             }
         },
         floatingActionButton = fab,
@@ -405,24 +410,12 @@ private val THREE_LINE_ITEM = 88.dp
 
 /** Segmented item colours: the component defaults (list token: segmented container = Surface). */
 @Composable
-fun segmentedColors(): ListItemColors = ListItemDefaults.segmentedColors()
+fun segmentedColors(): ListItemColors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
 
-/**
- * Search app bar colours on the Surface container page: the search bar uses Surface bright, as the app bar
- * guidelines say for a darker background; the expanded view keeps the contained defaults.
- */
+/** Search app bar colours: the stock ones on the default Surface page (the bar fills on scroll like the others). */
 @Composable
-fun searchBarColors(state: SearchBarState): Pair<AppBarWithSearchColors, SearchBarColors> {
-    val page = pageColor()
-    val contained = SearchBarDefaults.containedColors(state = state)
-    val collapsed = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright)
-    val bar = SearchBarDefaults.appBarWithSearchColors(
-        searchBarColors = if (state.currentValue == SearchBarValue.Expanded) contained else collapsed,
-        appBarContainerColor = page,
-        scrolledAppBarContainerColor = page,
-    )
-    return bar to contained
-}
+fun searchBarColors(state: SearchBarState): Pair<AppBarWithSearchColors, SearchBarColors> =
+    SearchBarDefaults.appBarWithSearchColors() to SearchBarDefaults.containedColors(state = state)
 
 /**
  * A list group: optional header, then [count] segmented items separated by the segmented gap. [item] receives the
@@ -454,8 +447,9 @@ fun GroupHeader(text: String) {
         text,
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        // Aligned with the item text (list item leading padding, space200); space250 above, space100 below.
-        modifier = Modifier.padding(start = Spacing.Space200, top = Spacing.Space250, bottom = Spacing.Space100).semantics { heading() },
+        // Aligned with the item text (list item leading padding, space200); space300 above, space100 below (as NavTint).
+        modifier = Modifier.padding(start = Spacing.Space200, end = Spacing.Space200, top = Spacing.Space300, bottom = Spacing.Space100)
+            .semantics { heading() },
     )
 }
 
@@ -486,16 +480,41 @@ fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes,
     }
 }
 
-/** Behind a row swiped away to delete it: the error container in the row's shape, the delete icon at the end. */
+/**
+ * Behind a row being swiped away: its action as a stock filled button at the end (m3 Lists › Swipe: "list items can
+ * reveal buttons on swipe … The primary action must be the final end-aligned option. A full swipe triggers this
+ * action"). Draw it only while swiping: pressed segmented items take a rounder shape and would show it at the corners.
+ */
 @Composable
-fun DeleteBackground(shape: Shape) {
-    Box(
-        Modifier.fillMaxSize().clip(shape).background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = Spacing.Space200),
-        contentAlignment = Alignment.CenterEnd,
-    ) {
-        Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+fun SwipeAction(label: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(horizontal = Spacing.Space200), contentAlignment = Alignment.CenterEnd) {
+        Button(onClick = onClick, shapes = ButtonDefaults.shapes()) { Text(label) }
     }
 }
+
+/** A search that found nothing: the search-off symbol (48 dp, space600) and one line saying so, as NavTint does. */
+@Composable
+fun NoResults(text: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(top = Spacing.Space700, start = Spacing.Space200, end = Spacing.Space200),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_search_off), contentDescription = null,
+            modifier = Modifier.size(Spacing.Space600), tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = Spacing.Space200).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+/** Filter chip content per m3 Chips: a selected filter chip gets a leading check mark. */
+@Composable
+fun FilterCheck(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
+    { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+} else null
 
 @Composable
 fun IconRes(id: Int, modifier: Modifier = Modifier) = Icon(painterResource(id), contentDescription = null, modifier = modifier)
@@ -522,7 +541,7 @@ fun ScaleItem(scale: Float, label: String, shapes: ListItemShapes, onChange: (Fl
         shapes = shapes,
         colors = segmentedColors(),
         leadingContent = { IconRes(R.drawable.ic_zoom_in) },
-        trailingContent = if (scale != 1f) ({ TooltipIconButton(R.drawable.ic_restart_alt, stringResource(R.string.reset)) { onChange(1f) } }) else null,
+        trailingContent = if (scale != 1f) ({ TooltipIconButton(R.drawable.ic_reset_settings, stringResource(R.string.reset)) { onChange(1f) } }) else null,
         supportingContent = {
             Slider(
                 value = value,

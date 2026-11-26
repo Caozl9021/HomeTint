@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HomeTint mark for themed (Monet) icons: the same shape in one colour; the system tints it. -->
+<!-- HomeTint mark for themed (Monet) icons: one even-odd silhouette, droplet filled, house cut out, the dot solid inside. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -8,5 +8,5 @@
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M52.42,28.55 Q54,26 55.58,28.55 L70.14,51.97 A19,19 0 1,1 37.86,51.97 Z M54,50 L65,59 L65,72 L57,72 L57,64 L51,64 L51,72 L43,72 L43,59 Z" />
+        android:pathData="M51.65,30.23 Q54,27 56.35,30.23 L70.17,49.24 A20,20 0 1,1 37.83,49.24 Z M52.59,48.27 Q54,47 55.41,48.27 L63.33,55.42 Q64,56 64,57 L64,70 Q64,72 62,72 L46,72 Q44,72 44,70 L44,57 Q44,56 44.67,55.42 Z M50,63 A4,4 0 1,1 58,63 A4,4 0 1,1 50,63 Z" />
 </vector>

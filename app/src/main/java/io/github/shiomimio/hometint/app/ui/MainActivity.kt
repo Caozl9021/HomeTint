@@ -80,7 +80,7 @@ class MainActivity : ComposeActivity() {
     )
 }
 
-private enum class Tone { GOOD, WARN, BAD }
+private enum class Tone { CHECKING, GOOD, WARN, BAD }
 private enum class StatusAction(val label: Int) { REARM(R.string.rearm), SCOPE(R.string.status_scope_action), RESTART(R.string.restart_launcher) }
 private class Status(val tone: Tone, val title: Int, val body: String?, val action: StatusAction?)
 
@@ -133,7 +133,8 @@ fun MainScreen(nav: Nav, selected: Dest?) {
     fun sel(d: Dest): Boolean? = selected?.let { it == d }
 
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
-        status?.let { s -> group(null, 1) { _, shapes -> StatusItem(s, shapes) { act(it) } } }
+        // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump.
+        group(null, 1) { _, shapes -> StatusItem(status ?: Status(Tone.CHECKING, R.string.status_checking, null, null), shapes) { act(it) } }
         group(iconsHeader, 3) { i, shapes ->
             when (i) {
                 0 -> NavItem(R.drawable.ic_apps, stringResource(R.string.apps), rulesSummary, shapes, sel(Dest.Apps)) { nav.open(Dest.Apps) }
@@ -155,6 +156,7 @@ fun MainScreen(nav: Nav, selected: Dest?) {
 private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusAction) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val (bg, fg) = when (s.tone) {
+        Tone.CHECKING -> scheme.surfaceContainer to scheme.onSurface
         Tone.GOOD -> scheme.primaryContainer to scheme.onPrimaryContainer
         Tone.WARN -> scheme.tertiaryContainer to scheme.onTertiaryContainer
         Tone.BAD -> scheme.errorContainer to scheme.onErrorContainer
@@ -171,7 +173,13 @@ private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusActio
         ),
         // Status changes (re-armed, restarted, scope granted) are announced.
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        leadingContent = { IconRes(if (s.tone == Tone.GOOD) R.drawable.ic_check_circle else R.drawable.ic_error) },
+        leadingContent = {
+            IconRes(when (s.tone) {
+                Tone.CHECKING -> R.drawable.ic_pending
+                Tone.GOOD -> R.drawable.ic_check_circle
+                else -> R.drawable.ic_error
+            })
+        },
         supportingContent = s.body?.let { { Text(it) } },
         trailingContent = s.action?.let { a -> { FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { onAction(a) }) { Text(stringResource(a.label)) } } },
     ) { Text(stringResource(s.title)) }
@@ -197,6 +205,7 @@ private fun status(ctx: Context): Status {
             Status(Tone.WARN, R.string.status_restart, ctx.getString(R.string.status_stale_body), StatusAction.RESTART)
         live == null -> Status(Tone.WARN, R.string.status_restart, ctx.getString(R.string.status_waiting_body), StatusAction.RESTART)
         else -> Status(Tone.GOOD, R.string.status_active,
-            "${s.framework} · API ${s.api}" + (live.launcherVersion?.let { " · " + ctx.getString(R.string.launcher_version, it) } ?: ""), null)
+            ctx.getString(R.string.status_framework, s.framework) + " · API ${s.api}" +
+                (live.launcherVersion?.let { " · " + ctx.getString(R.string.launcher_version, it) } ?: ""), null)
     }
 }
