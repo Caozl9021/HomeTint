@@ -66,6 +66,7 @@ import io.github.shiomimio.hometint.R
 import io.github.shiomimio.hometint.app.data.IconPacks
 import io.github.shiomimio.hometint.app.data.Previews
 import io.github.shiomimio.hometint.app.data.Store
+import io.github.shiomimio.hometint.core.Rules
 import io.github.shiomimio.hometint.core.Resolver
 
 /**
@@ -223,9 +224,25 @@ class IconPickerActivity : ComposeActivity() {
                 val pkg = selected?.takeIf { s -> packs.any { it.pkg == s } } ?: packs.firstOrNull()?.pkg
                     ?: return Groups(emptyList(), emptyList())
                 val cn = target
+                // An icon mapped to an installed app is named after it ("Phone", not app_phone); search finds both.
+                // Labels only for installed launcher apps: packs map thousands of components.
+                // The activity's own label first (on ColorOS the dialer and contacts share one package), else the app's.
+                val pm = ctx.packageManager
+                val launchers = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                val byActivity = launchers.associateBy { it.activityInfo.packageName + "/" + it.activityInfo.name }
+                val byPackage = launchers.associateBy { it.activityInfo.packageName }
+                val labels = HashMap<String, String>()
+                fun appLabel(item: IconPacks.Item): String? {
+                    val targets = item.components.map { Rules.normalizeTarget(it.removePrefix("ComponentInfo{").removeSuffix("}")) }
+                    val ri = targets.firstNotNullOfOrNull { byActivity[it] }
+                        ?: targets.firstNotNullOfOrNull { byPackage[it.substringBefore('/')] } ?: return null
+                    val key = ri.activityInfo.packageName + "/" + ri.activityInfo.name
+                    return labels.getOrPut(key) { ri.loadLabel(pm).toString() }
+                }
                 val cells = runCatching { IconPacks.items(ctx, pkg) }.getOrElse { emptyList() }.map { item ->
-                    Cell("pack:$pkg:${item.drawable}", item.drawable, cn != null && IconPacks.matches(item, cn.packageName, cn.className),
-                        Intent().putExtra(EXTRA_PACK, pkg).putExtra(EXTRA_DRAWABLE, item.drawable)) {
+                    val label = appLabel(item) ?: item.drawable
+                    Cell("pack:$pkg:${item.drawable}", label, cn != null && IconPacks.matches(item, cn.packageName, cn.className),
+                        Intent().putExtra(EXTRA_PACK, pkg).putExtra(EXTRA_DRAWABLE, item.drawable), terms = label + " " + item.drawable) {
                         IconPacks.drawable(ctx, pkg, item.drawable)?.let { d ->
                             Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { b ->
                                 d.setBounds(0, 0, size, size)

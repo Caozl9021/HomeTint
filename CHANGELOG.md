@@ -18,8 +18,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Fixed: the app's page crashed when scrolled to the bottom (two list groups shared item keys); single-choice
   button groups crashed once an option no longer fit (large font, long translations); the icon picker crashed on
   libraries or icon packs that use one image for several apps.
-- Icon picker: library icons that match an installed app are labelled with the app's name; search finds the app
-  name and the file name.
+- Icon picker: library and icon-pack icons that match an installed app are labelled with its name (the activity's
+  own label first, e.g. Dialer and Contacts of one package); search finds that name and the file or drawable name.
 - Launcher: icon masks are decoded at most 432 px and alpha-only (one byte per pixel), and imported icons are stored
   at most 432 px: a library of large PNGs used for many apps could have held hundreds of MB inside the launcher.
   Plates and field access in hooks can no longer throw into the launcher's own code; an app's icon is loaded once
