@@ -120,6 +120,49 @@ public final class IconRender {
         return new Drawable[]{fg, new ColorDrawable(0)};
     }
 
+    /**
+     * A library's colour icon at [size], as the launcher stores icons. [shaped]: cut to the system's icon shape (the
+     * framework builder, the image as foreground on its edge colour, as ColorOS treats chosen icons); otherwise drawn
+     * as its author made it into [content], the square a normal icon covers in this launcher's bitmaps.
+     */
+    public static Bitmap renderColor(Context ctx, Bitmap color, int size, boolean shaped, android.graphics.Rect content) {
+        if (size <= 0 || color == null) return null;
+        Bitmap src = color.getConfig() == Bitmap.Config.HARDWARE ? color.copy(Bitmap.Config.ARGB_8888, false) : color;
+        if (shaped) {
+            // The visible 72 dp of the 108 dp canvas: the image fills it, the edge colour shows wherever it is see-through.
+            Drawable fg = new InsetDrawable(new android.graphics.drawable.BitmapDrawable(ctx.getResources(), src), 1f / 6f);
+            Drawable bg = new ColorDrawable(edgeColor(src));
+            Drawable d = buildFramework(ctx, fg, bg);
+            if (d == null) d = new AdaptiveIconDrawable(bg, fg);
+            d.setBounds(0, 0, size, size);
+            return drawLikeLauncher(d, size);
+        }
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        android.graphics.Rect dst = content != null ? content : new android.graphics.Rect(0, 0, size, size);
+        new Canvas(out).drawBitmap(src, null, dst, new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+        return out;
+    }
+
+    /** Average colour of the opaque pixels along the image's edge (white when there are none). */
+    private static int edgeColor(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        long r = 0, g = 0, bl = 0, n = 0;
+        int step = Math.max(1, Math.min(w, h) / 48);
+        for (int i = 0; i < Math.max(w, h); i += step) {
+            int[][] pts = {{Math.min(i, w - 1), 0}, {Math.min(i, w - 1), h - 1}, {0, Math.min(i, h - 1)}, {w - 1, Math.min(i, h - 1)}};
+            for (int[] p : pts) {
+                int c = b.getPixel(p[0], p[1]);
+                if ((c >>> 24) < 200) continue;
+                r += (c >> 16) & 0xFF;
+                g += (c >> 8) & 0xFF;
+                bl += c & 0xFF;
+                n++;
+            }
+        }
+        if (n == 0) return 0xFFFFFFFF;
+        return 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (bl / n);
+    }
+
     /** ARGB render: mono == null gives the plate, otherwise the glyph. */
     public static Bitmap render(Context ctx, Drawable mono, int size) {
         if (size <= 0) return null;

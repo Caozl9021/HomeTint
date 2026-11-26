@@ -97,7 +97,10 @@ final class Hooks {
 
         plan.add(loadIcon, chain -> {
             Object info = chain.proceed();
-            if (info != null) MonoLayer.attach((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
+            if (info != null) {
+                MonoLayer.attach((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
+                ColorLayer.apply((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
+            }
             return info;
         });
 

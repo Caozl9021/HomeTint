@@ -209,6 +209,71 @@ final class LiveConfig {
         return prefs;
     }
 
+    /** A colour icon for one target: its remote file and whether it is cut to the system's shape. */
+    static final class ColorIcon {
+        final String file;
+        final boolean shaped;
+
+        ColorIcon(String file, boolean shaped) {
+            this.file = file;
+            this.shaped = shaped;
+        }
+    }
+
+    private static volatile java.util.Map<String, ColorIcon> colors = java.util.Collections.emptyMap();
+
+    /** The colour icon for an activity (its own entry, else its package's); null when none applies. */
+    static ColorIcon colorFor(String pkg, String act) {
+        java.util.Map<String, ColorIcon> m = colors;
+        if (m.isEmpty()) return null;
+        ColorIcon c = m.get(pkg + "/" + act);
+        return c != null ? c : m.get(pkg);
+    }
+
+    /** Decoded colour icons, up to 8 MB (each is used once per icon build). */
+    private static final android.util.LruCache<String, Bitmap> colorFiles = new android.util.LruCache<String, Bitmap>(8 << 20) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return value.getAllocationByteCount();
+        }
+    };
+
+    static Bitmap colorFile(String id) {
+        Bitmap b = colorFiles.get(id);
+        if (b != null) return b;
+        ModuleMain m = module;
+        if (m == null) return null;
+        try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(m.openRemoteFile(id))) {
+            byte[] bytes = readLimited(in);
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = 1;
+            int big = Math.max(bounds.outWidth, bounds.outHeight);
+            while (big / (o.inSampleSize * 2) >= 512) o.inSampleSize *= 2;
+            b = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
+            if (b != null) colorFiles.put(id, b);
+            return b;
+        } catch (Throwable t) {
+            ModuleMain.log("colour file " + id + " unavailable: " + t);
+            return null;
+        }
+    }
+
+    private static java.util.Map<String, ColorIcon> parseColors(String text) {
+        if (text == null || text.isEmpty()) return java.util.Collections.emptyMap();
+        java.util.HashMap<String, ColorIcon> m = new java.util.HashMap<>();
+        for (String line : text.split("\n")) {
+            int eq = line.indexOf('=');
+            if (eq <= 0) continue;
+            String[] v = line.substring(eq + 1).split(":");
+            if (v.length == 0 || v[0].isEmpty()) continue;
+            m.put(line.substring(0, eq).trim(), new ColorIcon(v[0].trim(), v.length > 1 && "system".equals(v[1].trim())));
+        }
+        return m;
+    }
+
     /** Monet icons where the system's themed-icon switch puts them, not only on the home screen. */
     private static volatile boolean followSystem;
 
@@ -226,9 +291,12 @@ final class LiveConfig {
         try {
             SharedPreferences p = prefs;
             followSystem = p != null && "system".equals(p.getString(Keys.SCOPE, "home"));
+            colors = parseColors(p == null ? null : p.getString(Keys.COLORS, ""));
         } catch (Throwable t) {
             followSystem = false;
+            colors = java.util.Collections.emptyMap();
         }
+        colorFiles.evictAll();
         files.evictAll();
         Resolver.clearCache();
     }

@@ -274,6 +274,24 @@ object Store {
         return out
     }
 
+    /**
+     * target -> "file:shape" for colour icons from the applied libraries (first library wins); [installed] limits it
+     * to those apps.
+     */
+    fun colorMap(c: Config, installed: Set<String>?): LinkedHashMap<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (lib in c.libraries) {
+            if (!lib.enabled || lib.color == 0) continue
+            for (icon in libraryIcons(lib.id)) {
+                if (!icon.color) continue
+                val t = icon.target ?: continue
+                if (installed != null && t.substringBefore('/') !in installed) continue
+                out.putIfAbsent(t, icon.file + ":" + lib.shape.id)
+            }
+        }
+        return out
+    }
+
     /** The configuration as the hook sees it, for previews (libraries unfiltered). */
     fun previewRules(c: Config = config): Rules = Rules.parse(
         c.rulesText(),
@@ -332,14 +350,18 @@ object Store {
         val s = Xposed.service ?: return false
         val c = config
         return try {
-            val library = libraryMap(c, installedPackages())
+            val installedNow = installedPackages()
+            val library = libraryMap(c, installedNow)
+            val colors = colorMap(c, installedNow)
+            val colorsText = colors.entries.joinToString("\n") { "${it.key}=${it.value}" }
+            val colorFiles = colors.values.mapTo(LinkedHashSet()) { it.substringBefore(':') }
             val files = LinkedHashSet<String>()
             c.rules.values.forEach { if (it.kind == Rules.Kind.FILE) it.arg?.let(files::add) }
             files += library.values
             val rulesText = c.rulesText()
             val libraryText = library.entries.joinToString("\n") { "${it.key}=${it.value}" }
             val chain = c.chainText()
-            val digest = listOf(rulesText, libraryText, chain, c.scale, c.genMode.id, c.debug, c.scope.id, files.sorted()).toString()
+            val digest = listOf(rulesText, libraryText, chain, c.scale, c.genMode.id, c.debug, c.scope.id, colorsText, files.sorted()).toString()
             val prefs = s.getRemotePreferences(Keys.GROUP)
             val st = state()
             val published = st.getString("digest", null) == digest && prefs.getLong(Keys.STAMP, 0) == st.getLong("stamp", -1)
@@ -357,6 +379,17 @@ object Store {
                     }
                 }
             }
+            for (id in colorFiles) {
+                if (id in remote) continue
+                val f = File(colorsDir, "$id.png")
+                if (!f.isFile) continue
+                s.openRemoteFile(id).use { pfd ->
+                    FileOutputStream(pfd.fileDescriptor).use { out ->
+                        out.channel.truncate(0)
+                        out.write(f.readBytes())
+                    }
+                }
+            }
             val stamp = System.currentTimeMillis()
             prefs.edit()
                 .putString(Keys.RULES, rulesText)
@@ -365,6 +398,7 @@ object Store {
                 .putFloat(Keys.SCALE, c.scale)
                 .putString(Keys.GEN_MODE, c.genMode.id)
                 .putString(Keys.SCOPE, c.scope.id)
+                .putString(Keys.COLORS, colorsText)
                 .putBoolean(Keys.DEBUG, c.debug)
                 .putLong(Keys.STAMP, stamp)
                 .commit()
@@ -373,7 +407,9 @@ object Store {
                 putLong("stamp", stamp)
             }
             // Masks the launcher no longer needs.
-            for (id in remote) if (Keys.isFileId(id) && id !in files) s.deleteRemoteFile(id)
+            for (id in remote) {
+                if (Keys.isFileId(id) && id !in files || Config.isColorId(id) && id !in colorFiles) s.deleteRemoteFile(id)
+            }
             collectGarbage(c)
             true
         } catch (t: Throwable) {
