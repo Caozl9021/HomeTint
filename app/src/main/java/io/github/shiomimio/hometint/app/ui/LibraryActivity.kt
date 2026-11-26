@@ -4,6 +4,16 @@
 
 package io.github.shiomimio.hometint.app.ui
 
+import io.github.shiomimio.hometint.app.data.ColorShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.material3.ToggleFloatingActionButton
@@ -133,18 +143,23 @@ data class Incoming(val uri: Uri, val at: Long)
 /** Open dialog; [libId] names the library being renamed. Kept across rotation and window changes. */
 private sealed interface LibDialog {
     data class Name(val uri: Uri?, val libId: String?, val initial: String) : LibDialog
+
+    /** Turning a library on: how its colour icons are drawn, and what happens to apps set one by one. */
+    data class Apply(val libId: String) : LibDialog
 }
 
 private val libDialogSaver = listSaver<LibDialog?, Any?>(
     save = { d ->
         when (d) {
             is LibDialog.Name -> listOf("name", d.uri, d.libId, d.initial)
+            is LibDialog.Apply -> listOf("apply", d.libId)
             null -> emptyList()
         }
     },
     restore = { l ->
         when (l.firstOrNull()) {
             "name" -> LibDialog.Name(l[1] as Uri?, l[2] as String?, l[3] as String)
+            "apply" -> LibDialog.Apply(l[1] as String)
             else -> null
         }
     },
@@ -162,9 +177,10 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     val scope = rememberCoroutineScope()
     val failedText = stringResource(R.string.import_failed)
     // The name a shared library carries, else the file's name (both read off the main thread).
+    // A zip to import: shown first (its info and icons); installed only when confirmed there.
     fun askName(uri: Uri) = scope.launch {
-        val name = withContext(Dispatchers.IO) { Libraries.sharedName(ctx, uri) ?: displayName(ctx, uri) }
-        dialog = LibDialog.Name(uri, null, name ?: ctx.getString(R.string.libraries))
+        val name = withContext(Dispatchers.IO) { displayName(ctx, uri) } ?: ctx.getString(R.string.libraries)
+        ImportPreviewActivity.open(ctx, uri, name)
     }
     val pickZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) askName(uri)
@@ -178,10 +194,11 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         }
     }
     val shareText = stringResource(R.string.share)
+    val applyText = stringResource(R.string.apply)
     val exportFailed = stringResource(R.string.export_failed)
     /** Shares a library as a zip through the system share sheet. */
     fun share(lib: LibraryRef) = scope.launch {
-        val uri = withContext(Dispatchers.IO) { runCatching { Libraries.shareFile(ctx, lib.id, lib.name) }.getOrNull() }
+        val uri = withContext(Dispatchers.IO) { runCatching { Libraries.shareFile(ctx, lib) }.getOrNull() }
         if (uri == null) {
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(exportFailed, withDismissAction = true, duration = SnackbarDuration.Long)
@@ -200,7 +217,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         if (uri == null || lib == null) return@rememberLauncherForActivityResult
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openOutputStream(uri)?.use { Libraries.writeZip(lib.id, lib.name, it) } ?: error("no stream") }.isSuccess
+                runCatching { ctx.contentResolver.openOutputStream(uri)?.use { Libraries.writeZip(lib, it) } ?: error("no stream") }.isSuccess
             }
             snackbar.currentSnackbarData?.dismiss()
             if (ok) snackbar.showSnackbar(ctx.getString(R.string.log_exported))
@@ -214,9 +231,19 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         Store.update { c -> c.copy(libraries = c.libraries.map { l -> counts[l.id]?.let { l.copy(matched = it) } ?: l }) }
     }
 
-    fun import(uri: Uri, name: String) {
-        dialog = null
-        Libraries.Task.start(ctx, uri, name)
+    /**
+     * Turns a library on. Asked first when there is a choice to make: how its colour icons are drawn, and whether
+     * apps set one by one keep their settings (the owner's rule: ask, don't decide).
+     */
+    fun apply(lib: LibraryRef) {
+        val c = Store.config
+        val targets = Store.libraryIcons(lib.id).mapNotNullTo(HashSet()) { it.target }
+        val conflicts = c.rules.keys.count { it in targets || it.substringBefore('/') in targets }
+        if (lib.color > 0 || conflicts > 0) {
+            dialog = LibDialog.Apply(lib.id)
+        } else {
+            Store.update { cfg -> cfg.copy(libraries = cfg.libraries.map { if (it.id == lib.id) it.copy(enabled = true) else it }) }
+        }
     }
 
     val done = Libraries.Task.result
@@ -231,11 +258,10 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { share(it) }
                 return@onSuccess
             }
-            // Nothing matched: say how files are matched (the requirement that wasn't met).
-            snackbar.showSnackbar(
-                if (ref.matched == 0) ctx.getString(R.string.import_no_match, ref.count)
-                else ctx.getString(R.string.imported_summary, ref.count, ref.matched),
-            )
+            // Installed (switched off, like a downloaded theme): offer to apply it.
+            val r = snackbar.showSnackbar(ctx.getString(R.string.library_installed, ref.name), actionLabel = applyText,
+                duration = SnackbarDuration.Long)
+            if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { apply(it) }
         }.onFailure { e ->
             snackbar.showSnackbar(if (e is Libraries.NoIconsException) ctx.getString(R.string.import_no_icons) else failedText)
         }
@@ -351,12 +377,19 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     colors = segmentedColors(),
                     leadingContent = { IconRes(if (lib.saved) R.drawable.ic_library_add else R.drawable.ic_collections) },
                     supportingContent = {
-                        Text(pluralStringResource(R.plurals.icon_count, lib.count, lib.count) + " · " +
-                            pluralStringResource(R.plurals.app_count, lib.matched, lib.matched))
+                        // Who made it, what it holds, what it covers here.
+                        val parts = buildList {
+                            if (lib.author.isNotEmpty()) add(lib.author)
+                            if (lib.count > 0 || lib.color == 0) add(pluralStringResource(R.plurals.mono_count, lib.count, lib.count))
+                            if (lib.color > 0) add(pluralStringResource(R.plurals.color_count, lib.color, lib.color))
+                            add(pluralStringResource(R.plurals.app_count, lib.matched, lib.matched))
+                        }
+                        Text(parts.joinToString(" · "))
                     },
                     trailingContent = {
                         SettingSwitch(lib.enabled, label = lib.name) { on ->
-                            Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == lib.id) it.copy(enabled = on) else it }) }
+                            if (on) apply(lib)
+                            else Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == lib.id) it.copy(enabled = false) else it }) }
                         }
                     },
                 ) { Text(lib.name) }
@@ -411,10 +444,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
             val name = field.text.toString().trim()
             fun confirm() {
                 if (name.isEmpty()) return
-                if (d.uri != null) import(d.uri, name) else {
-                    Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == d.libId) it.copy(name = name) else it }) }
-                    dialog = null
-                }
+                Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == d.libId) it.copy(name = name) else it }) }
+                dialog = null
             }
             AlertDialog(
                 onDismissRequest = { dialog = null },
@@ -439,7 +470,77 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
             )
         }
+        is LibDialog.Apply -> {
+            val lib = libs.firstOrNull { it.id == d.libId }
+            if (lib == null) {
+                dialog = null
+                return
+            }
+            val c = Store.config
+            val targets = remember(lib.id) { Store.libraryIcons(lib.id).mapNotNullTo(HashSet()) { it.target } }
+            val conflicting = c.rules.keys.filter { it in targets || it.substringBefore('/') in targets }
+            var shape by rememberSaveable { mutableStateOf(lib.shape) }
+            var keep by rememberSaveable { mutableStateOf(true) }
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(stringResource(R.string.apply_library, lib.name)) },
+                text = {
+                    Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                        if (lib.color > 0) {
+                            ChoiceLabel(stringResource(R.string.color_shape))
+                            RadioRow(stringResource(R.string.shape_keep), shape == ColorShape.KEEP) { shape = ColorShape.KEEP }
+                            RadioRow(stringResource(R.string.shape_system), shape == ColorShape.SYSTEM) { shape = ColorShape.SYSTEM }
+                        }
+                        if (conflicting.isNotEmpty()) {
+                            ChoiceLabel(pluralStringResource(R.plurals.set_apps, conflicting.size, conflicting.size))
+                            RadioRow(stringResource(R.string.keep_app_settings), keep) { keep = true }
+                            RadioRow(stringResource(R.string.use_library_for_all), !keep) { keep = false }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                        dialog = null
+                        val before = Store.config.rules.filterKeys { it in conflicting }
+                        if (!keep && before.isNotEmpty()) Store.keepFilesForUndo()
+                        Store.update { cfg ->
+                            cfg.copy(
+                                libraries = cfg.libraries.map { if (it.id == lib.id) it.copy(enabled = true, shape = shape) else it },
+                                rules = if (keep) cfg.rules else cfg.rules.filterKeys { it !in conflicting },
+                            )
+                        }
+                        // Settings replaced: Undo brings them back.
+                        if (!keep && before.isNotEmpty()) scope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            val r = snackbar.showSnackbar(ctx.getString(R.string.library_applied, lib.name), actionLabel = undoText,
+                                duration = SnackbarDuration.Long)
+                            if (r == SnackbarResult.ActionPerformed) Store.update { cfg -> cfg.copy(rules = cfg.rules + before) }
+                        }
+                    }) { Text(stringResource(R.string.apply)) }
+                },
+                dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
+            )
+        }
         null -> Unit
+    }
+}
+
+/** A heading above a group of choices in a dialog. */
+@Composable
+private fun ChoiceLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = Spacing.Space200, bottom = Spacing.Space50))
+}
+
+/** One choice in a dialog: a plain 56 dp row with its radio button (as the other choice dialogs). */
+@Composable
+private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Spacing.Space700).selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.Space200))
     }
 }
 

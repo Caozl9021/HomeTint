@@ -55,6 +55,8 @@ object Store {
         private set
 
     val iconsDir get() = File(app.filesDir, "icons").apply { mkdirs() }
+    /** Colour icons of libraries (and their covers): "c" + SHA-1, never sent to the launcher. */
+    val colorsDir get() = File(app.filesDir, "colors").apply { mkdirs() }
     val sourcesDir get() = File(app.filesDir, "sources").apply { mkdirs() }
     val librariesDir get() = File(app.filesDir, "libraries").apply { mkdirs() }
     private val configFile get() = File(app.filesDir, "config.json")
@@ -170,6 +172,18 @@ object Store {
     @WorkerThread
     fun saveMask(b: Bitmap) = saveMask(png(b))
 
+    /** Stores a colour icon (PNG) and returns its id. */
+    @WorkerThread
+    fun saveColor(bytes: ByteArray): String {
+        val id = hash('c', bytes)
+        val f = File(colorsDir, "$id.png")
+        if (!f.isFile) writeAtomic(f, bytes)
+        return id
+    }
+
+    fun color(id: String?): Bitmap? =
+        if (Config.isColorId(id)) BitmapFactory.decodeFile(File(colorsDir, "$id.png").path) else null
+
     /** Stores an original image (for regenerating a mask with another mode) and returns its id. */
     @WorkerThread
     fun saveSource(b: Bitmap): String {
@@ -249,6 +263,7 @@ object Store {
         for (lib in c.libraries) {
             if (!lib.enabled) continue
             for (icon in libraryIcons(lib.id)) {
+                if (icon.color) continue
                 val t = icon.target ?: continue
                 if (installed != null && t.substringBefore('/') !in installed) continue
                 // A borrowed icon's copy stands in only for the rule it was saved with.
@@ -324,7 +339,7 @@ object Store {
             val rulesText = c.rulesText()
             val libraryText = library.entries.joinToString("\n") { "${it.key}=${it.value}" }
             val chain = c.chainText()
-            val digest = listOf(rulesText, libraryText, chain, c.scale, c.genMode.id, c.debug, files.sorted()).toString()
+            val digest = listOf(rulesText, libraryText, chain, c.scale, c.genMode.id, c.debug, c.scope.id, files.sorted()).toString()
             val prefs = s.getRemotePreferences(Keys.GROUP)
             val st = state()
             val published = st.getString("digest", null) == digest && prefs.getLong(Keys.STAMP, 0) == st.getLong("stamp", -1)
@@ -349,6 +364,7 @@ object Store {
                 .putString(Keys.CHAIN, chain)
                 .putFloat(Keys.SCALE, c.scale)
                 .putString(Keys.GEN_MODE, c.genMode.id)
+                .putString(Keys.SCOPE, c.scope.id)
                 .putBoolean(Keys.DEBUG, c.debug)
                 .putLong(Keys.STAMP, stamp)
                 .commit()
@@ -379,13 +395,20 @@ object Store {
             if (r.kind == Rules.Kind.FILE) r.arg?.let(keepIcons::add)
             r.origin?.src?.let(keepSources::add)
         }
-        c.libraries.forEach { lib -> libraryIcons(lib.id).forEach { keepIcons += it.file } }
+        val keepColors = HashSet<String>()
+        c.libraries.forEach { lib ->
+            libraryIcons(lib.id).forEach { if (it.color) keepColors += it.file else keepIcons += it.file }
+            lib.cover?.let(keepColors::add)
+        }
         val now = System.currentTimeMillis()
         iconsDir.listFiles()?.forEach { f ->
             if (f.name.removeSuffix(".png") !in keepIcons && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
         }
         sourcesDir.listFiles()?.forEach { f ->
             if (f.name.removeSuffix(".png") !in keepSources && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
+        }
+        colorsDir.listFiles()?.forEach { f ->
+            if (f.name.removeSuffix(".png") !in keepColors && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
         }
         val libIds = c.libraries.mapTo(HashSet()) { it.id }
         librariesDir.listFiles()?.forEach { f ->

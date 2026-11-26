@@ -115,7 +115,8 @@ final class Hooks {
         plan.add(newIcon, chain -> {
             Boolean home = homeContext.get();
             Object d;
-            if (home == null) {
+            // (Following the system: the launcher decides where themed icons show, as without HomeTint.)
+            if (home == null || LiveConfig.followSystem()) {
                 d = chain.proceed();
             } else {
                 Object[] args = chain.getArgs().toArray();

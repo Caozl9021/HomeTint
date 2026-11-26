@@ -133,10 +133,29 @@
     <string name="library_actions">アイコンライブラリを追加</string>
     <string name="default_library_name">マイアイコンライブラリ</string>
     <string name="no_glyph_apps">テーマアイコンを使っているアプリはまだありません</string>
+    <string name="import_title">アイコンライブラリをインポート</string>
+    <string name="install">インストール</string>
+    <string name="library_author">作者</string>
+    <string name="library_version">バージョン</string>
+    <string name="library_description">説明</string>
+    <string name="library_content">含めるもの</string>
+    <string name="section_mono">Monet アイコン</string>
+    <string name="section_color">カラーアイコン</string>
+    <string name="content_both">両方</string>
+    <string name="library_installed">「%1$s」をインストールしました</string>
+    <string name="apply_library">「%1$s」を適用</string>
+    <string name="library_applied">「%1$s」を適用しました</string>
+    <string name="color_shape">カラーアイコンの形</string>
+    <string name="shape_keep">作者のデザインのまま</string>
+    <string name="shape_system">システムの形に切り抜く</string>
+    <string name="keep_app_settings">個別の設定を残す</string>
+    <string name="use_library_for_all">これらにもこのライブラリを使う</string>
+    <string name="themed_scope">Monet アイコンの表示場所</string>
+    <string name="scope_home">ホーム画面のみ</string>
+    <string name="scope_system">システムに従う</string>
     <string name="import_zip">インポート</string>
     <string name="library_name">名前</string>
-    <string name="importing">インポート中…</string>
-    <string name="imported_summary">%1$d 個のアイコン、%2$d 個のアプリに一致</string>
+    <string name="importing">インストール中…</string>
     <string name="browse">表示</string>
     <string name="rename">名前を変更</string>
     <string name="delete">削除</string>
@@ -156,7 +175,6 @@
     <string name="apply">適用</string>
     <string name="add">追加</string>
     <string name="import_no_icons">この zip には PNG や WebP のアイコンがありません</string>
-    <string name="import_no_match">%d 個のアイコン、一致するアプリなし：ファイル名をパッケージ名に（例：com.tencent.mm.png）</string>
     <string name="export_log_summary">デバイス情報、設定、モジュールのログ</string>
     <string name="log_exported">エクスポートしました</string>
     <plurals name="custom_count">
@@ -173,6 +191,18 @@
     </plurals>
     <plurals name="selected_count">
         <item quantity="other">%d 件選択中</item>
+    </plurals>
+    <plurals name="mono_count">
+        <item quantity="other">Monet アイコン %d 件</item>
+    </plurals>
+    <plurals name="color_count">
+        <item quantity="other">カラーアイコン %d 件</item>
+    </plurals>
+    <plurals name="covers_apps">
+        <item quantity="other">この端末の %d 個のアプリに使えます</item>
+    </plurals>
+    <plurals name="set_apps">
+        <item quantity="other">個別に設定したアプリ %d 個</item>
     </plurals>
     <plurals name="app_count">
         <item quantity="other">%d 個のアプリ</item>

@@ -4,6 +4,7 @@
 
 package io.github.shiomimio.hometint.app.ui
 
+import io.github.shiomimio.hometint.app.data.ThemedScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
@@ -169,7 +170,16 @@ fun SettingsScreen(nav: Nav) {
     val backupHeader = stringResource(R.string.section_backup)
     val advancedHeader = stringResource(R.string.section_advanced)
 
+    val iconsHeader = stringResource(R.string.section_icons)
     Page(title = stringResource(R.string.settings), onBack = nav.back, snackbar = snackbar) {
+        // Where Monet icons show: HomeTint's home screen only, or wherever the system's themed-icon switch says.
+        group(iconsHeader, 1, id = "scope") { _, shapes ->
+            ChoiceRow(
+                stringResource(R.string.themed_scope), shapes,
+                listOf(ThemedScope.HOME to stringResource(R.string.scope_home), ThemedScope.SYSTEM to stringResource(R.string.scope_system)),
+                c.scope,
+            ) { v -> Store.update { it.copy(scope = v) } }
+        }
         // The palette style only applies to generated colours; hidden while the system colours are used.
         val appearance = buildList {
             add("theme")

@@ -24,6 +24,8 @@ public final class Keys {
     public static final String SCALE = "scale";
     /** {@link GenMode} name used by the GENERATED stage. */
     public static final String GEN_MODE = "gen_mode";
+    /** "home": Monet icons on the home screen only; "system": where the system's themed-icon switch puts them. */
+    public static final String SCOPE = "themed_scope";
     public static final String DEBUG = "debug";
     /** long; a value newer than the launcher's crash-guard state re-arms a module the guard switched off. */
     public static final String GUARD_RESET = "guard_reset";

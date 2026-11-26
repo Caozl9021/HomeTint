@@ -17,7 +17,7 @@ import io.github.shiomimio.hometint.core.Rules
 import org.json.JSONObject
 
 /**
- * Backup zip: config.json, libraries/<id>.json, icons/<id>.png, sources/<id>.png. File names are content hashes,
+ * Backup zip: config.json, libraries/<id>.json, icons/<id>.png, colors/<id>.png, sources/<id>.png. File names are content hashes,
  * checked on import.
  */
 object Backup {
@@ -41,11 +41,14 @@ object Backup {
                 z.closeEntry()
             }
             put(CONFIG, c.toJson().toString(1).toByteArray())
+            val colors = HashSet<String>()
             for (lib in c.libraries) {
                 val list = Store.libraryIcons(lib.id)
                 put("libraries/${lib.id}.json", Config.libIconsToJson(list).toString().toByteArray())
-                list.forEach { icons += it.file }
+                list.forEach { if (it.color) colors += it.file else icons += it.file }
+                lib.cover?.let(colors::add)
             }
+            colors.forEach { id -> File(Store.colorsDir, "$id.png").takeIf { it.isFile }?.let { put("colors/$id.png", it.readBytes()) } }
             icons.forEach { id -> File(Store.iconsDir, "$id.png").takeIf { it.isFile }?.let { put("icons/$id.png", it.readBytes()) } }
             sources.forEach { id -> File(Store.sourcesDir, "$id.png").takeIf { it.isFile }?.let { put("sources/$id.png", it.readBytes()) } }
         }
@@ -75,6 +78,13 @@ object Backup {
                     name.startsWith("icons/") && name.endsWith(".png") -> {
                         val id = name.removePrefix("icons/").removeSuffix(".png")
                         if (Keys.isFileId(id) && sha1('i', bytes) == id) Store.saveMask(bytes)
+                    }
+                    name.startsWith("colors/") && name.endsWith(".png") -> {
+                        val id = name.removePrefix("colors/").removeSuffix(".png")
+                        if (Config.isColorId(id) && sha1('c', bytes) == id) {
+                            val f = File(Store.colorsDir, "$id.png")
+                            if (!f.isFile) f.writeBytes(bytes)
+                        }
                     }
                     name.startsWith("sources/") && name.endsWith(".png") -> {
                         val id = name.removePrefix("sources/").removeSuffix(".png")

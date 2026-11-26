@@ -137,10 +137,29 @@
     <string name="library_actions">Add an icon library</string>
     <string name="default_library_name">My icon library</string>
     <string name="no_glyph_apps">No app has a themed icon yet</string>
+    <string name="import_title">Import icon library</string>
+    <string name="install">Install</string>
+    <string name="library_author">Author</string>
+    <string name="library_version">Version</string>
+    <string name="library_description">Description</string>
+    <string name="library_content">Includes</string>
+    <string name="section_mono">Monet icons</string>
+    <string name="section_color">Color icons</string>
+    <string name="content_both">Both</string>
+    <string name="library_installed">Installed %1$s</string>
+    <string name="apply_library">Apply %1$s</string>
+    <string name="library_applied">Applied %1$s</string>
+    <string name="color_shape">Color icon shape</string>
+    <string name="shape_keep">As the author made them</string>
+    <string name="shape_system">Cut to the system shape</string>
+    <string name="keep_app_settings">Keep their own settings</string>
+    <string name="use_library_for_all">Use this library for them too</string>
+    <string name="themed_scope">Monet icons show</string>
+    <string name="scope_home">Home screen only</string>
+    <string name="scope_system">Follow system</string>
     <string name="import_zip">Import</string>
     <string name="library_name">Name</string>
-    <string name="importing">Importing…</string>
-    <string name="imported_summary">%1$d icons, %2$d apps matched</string>
+    <string name="importing">Installing…</string>
     <string name="browse">Browse</string>
     <string name="rename">Rename</string>
     <string name="delete">Delete</string>
@@ -160,7 +179,6 @@
     <string name="apply">Apply</string>
     <string name="add">Add</string>
     <string name="import_no_icons">No PNG or WebP icons in this zip</string>
-    <string name="import_no_match">%d icons, no app matched: name files after packages, e.g. com.tencent.mm.png</string>
     <string name="export_log_summary">Device info, settings and module log</string>
     <string name="log_exported">Exported</string>
     <plurals name="custom_count">
@@ -182,6 +200,22 @@
     <plurals name="selected_count">
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="mono_count">
+        <item quantity="one">%d Monet icon</item>
+        <item quantity="other">%d Monet icons</item>
+    </plurals>
+    <plurals name="color_count">
+        <item quantity="one">%d color icon</item>
+        <item quantity="other">%d color icons</item>
+    </plurals>
+    <plurals name="covers_apps">
+        <item quantity="one">Covers %d app on this phone</item>
+        <item quantity="other">Covers %d apps on this phone</item>
+    </plurals>
+    <plurals name="set_apps">
+        <item quantity="one">%d app set one by one</item>
+        <item quantity="other">%d apps set one by one</item>
     </plurals>
     <plurals name="app_count">
         <item quantity="one">%d app</item>

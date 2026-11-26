@@ -100,6 +100,7 @@
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.AboutActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.LicenseActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.CreateLibraryActivity" android:exported="false" />
+        <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.ImportPreviewActivity" android:exported="false" />
 
         <!-- Shared libraries: a zip in the cache that the chosen app may read (Share in the library menu). -->
         <provider

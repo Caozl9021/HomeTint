@@ -209,12 +209,25 @@ final class LiveConfig {
         return prefs;
     }
 
+    /** Monet icons where the system's themed-icon switch puts them, not only on the home screen. */
+    private static volatile boolean followSystem;
+
+    static boolean followSystem() {
+        return followSystem;
+    }
+
     private static void reload() {
         try {
             rules = Rules.from(prefs);
         } catch (Throwable t) {
             ModuleMain.log("config unreadable, using defaults: " + t);
             rules = Rules.DEFAULT;
+        }
+        try {
+            SharedPreferences p = prefs;
+            followSystem = p != null && "system".equals(p.getString(Keys.SCOPE, "home"));
+        } catch (Throwable t) {
+            followSystem = false;
         }
         files.evictAll();
         Resolver.clearCache();

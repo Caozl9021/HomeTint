@@ -2,10 +2,16 @@
 <resources>
     <string name="color_mode">Colour spec</string>
     <string name="color_mode_summary">Material colour spec version</string>
+    <string name="section_color">Colour icons</string>
+    <string name="color_shape">Colour icon shape</string>
     <string name="license">Licence</string>
     <string name="open_source">Open source licences</string>
     <plurals name="custom_count">
         <item quantity="one">%d customised</item>
         <item quantity="other">%d customised</item>
+    </plurals>
+    <plurals name="color_count">
+        <item quantity="one">%d colour icon</item>
+        <item quantity="other">%d colour icons</item>
     </plurals>
 </resources>

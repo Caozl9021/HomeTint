@@ -133,10 +133,29 @@
     <string name="library_actions">新增圖示庫</string>
     <string name="default_library_name">我的圖示庫</string>
     <string name="no_glyph_apps">還沒有應用程式使用主題圖示</string>
+    <string name="import_title">匯入圖示庫</string>
+    <string name="install">安裝</string>
+    <string name="library_author">作者</string>
+    <string name="library_version">版本</string>
+    <string name="library_description">簡介</string>
+    <string name="library_content">包含</string>
+    <string name="section_mono">Monet 圖示</string>
+    <string name="section_color">彩色圖示</string>
+    <string name="content_both">兩者</string>
+    <string name="library_installed">已安裝「%1$s」</string>
+    <string name="apply_library">套用「%1$s」</string>
+    <string name="library_applied">已套用「%1$s」</string>
+    <string name="color_shape">彩色圖示外形</string>
+    <string name="shape_keep">保持作者設計的樣子</string>
+    <string name="shape_system">裁成系統圖示形狀</string>
+    <string name="keep_app_settings">保留個別設定</string>
+    <string name="use_library_for_all">也改用這個圖示庫</string>
+    <string name="themed_scope">Monet 圖示顯示位置</string>
+    <string name="scope_home">僅主畫面</string>
+    <string name="scope_system">跟隨系統</string>
     <string name="import_zip">匯入</string>
     <string name="library_name">名稱</string>
-    <string name="importing">正在匯入…</string>
-    <string name="imported_summary">%1$d 個圖示，符合 %2$d 個應用程式</string>
+    <string name="importing">正在安裝…</string>
     <string name="browse">瀏覽</string>
     <string name="rename">重新命名</string>
     <string name="delete">刪除</string>
@@ -156,7 +175,6 @@
     <string name="apply">套用</string>
     <string name="add">新增</string>
     <string name="import_no_icons">這個 zip 中沒有 PNG 或 WebP 圖示</string>
-    <string name="import_no_match">%d 個圖示，沒有符合的應用程式：檔名須為套件名稱，例如 com.tencent.mm.png</string>
     <string name="export_log_summary">裝置資訊、設定和模組記錄</string>
     <string name="log_exported">已匯出</string>
     <plurals name="custom_count">
@@ -173,6 +191,18 @@
     </plurals>
     <plurals name="selected_count">
         <item quantity="other">已選取 %d 個</item>
+    </plurals>
+    <plurals name="mono_count">
+        <item quantity="other">%d 個 Monet 圖示</item>
+    </plurals>
+    <plurals name="color_count">
+        <item quantity="other">%d 個彩色圖示</item>
+    </plurals>
+    <plurals name="covers_apps">
+        <item quantity="other">可用於本機 %d 個應用程式</item>
+    </plurals>
+    <plurals name="set_apps">
+        <item quantity="other">%d 個已個別設定的應用程式</item>
     </plurals>
     <plurals name="app_count">
         <item quantity="other">%d 個應用程式</item>

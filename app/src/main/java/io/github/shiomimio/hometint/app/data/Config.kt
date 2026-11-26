@@ -54,14 +54,52 @@ data class AppRule(
     val isNoop get() = kind == Rules.Kind.AUTO && scale == 1f
 }
 
-/** An icon library; [saved] marks the one HomeTint fills itself (icons saved from an app page, borrowed icons). */
-data class LibraryRef(val id: String, val name: String, val enabled: Boolean, val count: Int, val matched: Int, val saved: Boolean = false)
+/** How a library's colour icons are drawn: as their author made them, or cut to the system's icon shape. */
+enum class ColorShape(val id: String) {
+    KEEP("keep"), SYSTEM("system");
+
+    companion object {
+        fun of(s: String?) = entries.firstOrNull { it.id == s } ?: KEEP
+    }
+}
+
+/**
+ * Where Monet icons show: only on the home screen, folders and dock (HomeTint's own behaviour), or wherever the
+ * system's themed-icon switch puts them (the launcher decides, as without HomeTint).
+ */
+enum class ThemedScope(val id: String) {
+    HOME("home"), SYSTEM("system");
+
+    companion object {
+        fun of(s: String?) = entries.firstOrNull { it.id == s } ?: HOME
+    }
+}
+
+/**
+ * An icon library; [saved] marks the one HomeTint fills itself (icons saved from an app page, borrowed icons).
+ * [count] is its Monet icons, [color] its colour icons; [author], [description], [version] and [cover] come from a
+ * library's info (format 2). [shape] is how its colour icons are drawn, chosen when it is applied.
+ */
+data class LibraryRef(
+    val id: String,
+    val name: String,
+    val enabled: Boolean,
+    val count: Int,
+    val matched: Int,
+    val saved: Boolean = false,
+    val author: String = "",
+    val description: String = "",
+    val version: String = "",
+    val color: Int = 0,
+    val cover: String? = null,
+    val shape: ColorShape = ColorShape.KEEP,
+)
 
 /**
  * An icon in a library; [target] is the app it is matched to, if any. [source] is set on a copy of a borrowed icon:
  * the rule it was borrowed for ("redraw:pkg", "pkg:pkg/Activity"); the copy only matches while that rule is in place.
  */
-data class LibIcon(val name: String, val file: String, val target: String?, val source: String? = null)
+data class LibIcon(val name: String, val file: String, val target: String?, val source: String? = null, val color: Boolean = false)
 
 data class Config(
     val chain: List<StageEntry> = DEFAULT_CHAIN,
@@ -70,6 +108,7 @@ data class Config(
     val debug: Boolean = false,
     val rules: Map<String, AppRule> = emptyMap(),
     val libraries: List<LibraryRef> = emptyList(),
+    val scope: ThemedScope = ThemedScope.HOME,
 ) {
     fun chainText() = chain.filter { it.enabled }.joinToString(",") { it.stage.id }
 
@@ -83,11 +122,20 @@ data class Config(
         put("scale", scale.toDouble())
         put("gen_mode", genMode.id)
         put("debug", debug)
+        put("scope", scope.id)
         put("rules", JSONObject().apply { rules.forEach { (k, v) -> put(k, ruleJson(v)) } })
         put("libraries", JSONArray().apply {
             libraries.forEach {
                 put(JSONObject().put("id", it.id).put("name", it.name).put("on", it.enabled)
-                    .put("count", it.count).put("matched", it.matched).apply { if (it.saved) put("saved", true) })
+                    .put("count", it.count).put("matched", it.matched).apply {
+                        if (it.saved) put("saved", true)
+                        if (it.author.isNotEmpty()) put("author", it.author)
+                        if (it.description.isNotEmpty()) put("description", it.description)
+                        if (it.version.isNotEmpty()) put("lib_version", it.version)
+                        if (it.color > 0) put("color", it.color)
+                        it.cover?.let { c -> put("cover", c) }
+                        if (it.shape != ColorShape.KEEP) put("shape", it.shape.id)
+                    })
             }
         })
     }
@@ -122,7 +170,10 @@ data class Config(
                     val id = e.optString("id")
                     if (!isLibraryId(id)) continue
                     libs += LibraryRef(id, e.optString("name", id), e.optBoolean("on", true), e.optInt("count"), e.optInt("matched"),
-                        saved = e.optBoolean("saved", false) && libs.none { it.saved })
+                        saved = e.optBoolean("saved", false) && libs.none { it.saved },
+                        author = e.optString("author"), description = e.optString("description"),
+                        version = e.optString("lib_version"), color = e.optInt("color"),
+                        cover = e.optString("cover").takeIf(::isColorId), shape = ColorShape.of(e.optString("shape")))
                 }
             }
             return Config(
@@ -132,8 +183,12 @@ data class Config(
                 debug = o.optBoolean("debug", false),
                 rules = rules,
                 libraries = libs,
+                scope = ThemedScope.of(o.optString("scope")),
             )
         }
+
+        /** A colour icon's file id: "c" + SHA-1 of its PNG. */
+        fun isColorId(s: String?) = s != null && s.length == 41 && s[0] == 'c' && s.drop(1).all { it in '0'..'9' || it in 'a'..'f' }
 
         fun isLibraryId(s: String?) = s != null && s.length in 2..40 && s[0] == 'L' && s.drop(1).all { it in '0'..'9' || it in 'a'..'f' }
 
@@ -186,6 +241,7 @@ data class Config(
                 put(JSONObject().put("n", it.name).put("f", it.file).apply {
                     it.target?.let { t -> put("t", t) }
                     it.source?.let { s -> put("s", s) }
+                    if (it.color) put("k", "c")
                 })
             }
         })
@@ -196,7 +252,10 @@ data class Config(
             for (i in 0 until a.length()) {
                 val e = a.optJSONObject(i) ?: continue
                 val f = e.optString("f")
-                if (Keys.isFileId(f)) out += LibIcon(e.optString("n"), f, e.optString("t").ifEmpty { null }, e.optString("s").ifEmpty { null })
+                val color = e.optString("k") == "c"
+                if (if (color) isColorId(f) else Keys.isFileId(f)) {
+                    out += LibIcon(e.optString("n"), f, e.optString("t").ifEmpty { null }, e.optString("s").ifEmpty { null }, color)
+                }
             }
             return out
         }
