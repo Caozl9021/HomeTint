@@ -73,7 +73,15 @@ import io.github.shiomimio.hometint.core.Resolver
  * mask by the caller) or the system redraw set (by package). MODE_BROWSE only shows a library.
  */
 class IconPickerActivity : ComposeActivity() {
-    private class Cell(val key: String, val label: String, val suggested: Boolean, val result: Intent?, val load: () -> Bitmap?)
+    /** A grid cell; search matches [terms] (the label plus, e.g., the file name behind it). */
+    private class Cell(
+        val key: String,
+        val label: String,
+        val suggested: Boolean,
+        val result: Intent?,
+        val terms: String = label,
+        val load: () -> Bitmap?,
+    )
     private class Groups(val options: List<Pair<String, String>>, val cells: List<Cell>)
 
     private val mode get() = intent.getStringExtra(EXTRA_MODE) ?: MODE_LIBRARY
@@ -121,7 +129,7 @@ class IconPickerActivity : ComposeActivity() {
                 )
                 ExpandedSearch(state = searchState, inputField = inputField, colors = expandedColors) {
                     val q = text.text.toString().trim()
-                    val cells = if (q.isEmpty()) emptyList() else data?.cells.orEmpty().filter { it.label.contains(q, true) }
+                    val cells = if (q.isEmpty()) emptyList() else data?.cells.orEmpty().filter { it.terms.contains(q, true) }
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(CELL),
                         contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100),
@@ -162,7 +170,9 @@ class IconPickerActivity : ComposeActivity() {
         fun section(header: Int?, list: List<Cell>) {
             if (list.isEmpty()) return
             if (header != null) item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { GroupHeader(stringResource(header)) }
-            items(list.size, key = { list[it].key }) { i -> IconCell(list[i]) }
+            // Libraries and icon packs often use one image for several apps, so the image key alone repeats (the
+            // grid throws on a repeated key): the section and position make it unique.
+            items(list.size, key = { "$header:$it:${list[it].key}" }, contentType = { "icon" }) { i -> IconCell(list[i]) }
         }
         if (suggestedHeaders && suggested.isNotEmpty()) {
             section(R.string.suggested, suggested)
@@ -248,10 +258,17 @@ class IconPickerActivity : ComposeActivity() {
                 val only = intent.getStringExtra(EXTRA_LIBRARY)
                 val libs = Store.config.libraries.filter { only == null || it.id == only }
                 val lib = libs.firstOrNull { it.id == selected } ?: libs.firstOrNull() ?: return Groups(emptyList(), emptyList())
+                // A matched icon is named after its app ("Phone", not com.google.android.dialer); search finds both.
+                val pm = ctx.packageManager
+                val appLabels = HashMap<String, String?>()
+                fun appLabel(target: String?): String? = target?.substringBefore('/')?.let { p ->
+                    appLabels.getOrPut(p) { runCatching { pm.getApplicationInfo(p, 0).loadLabel(pm).toString() }.getOrNull() }
+                }
                 val cells = Store.libraryIcons(lib.id).map { icon ->
                     val res = if (mode == MODE_BROWSE) null else Intent()
                         .putExtra(EXTRA_FILE, icon.file).putExtra(EXTRA_NAME, icon.name).putExtra(EXTRA_LIBRARY, lib.id)
-                    Cell("lib:${icon.file}", icon.name, suggestedFor(icon.target), res) {
+                    val label = appLabel(icon.target) ?: icon.name
+                    Cell("lib:${icon.file}", label, suggestedFor(icon.target), res, terms = label + " " + icon.name) {
                         Store.mask(icon.file)?.let { Previews.themed(ctx, BitmapDrawable(ctx.resources, it), size) }
                     }
                 }

@@ -16,7 +16,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   backup, resetting to defaults, resetting the source order and resetting one app happen at once with Undo in the
   snackbar; files they need are kept until Undo can no longer be used.
 - Fixed: the app's page crashed when scrolled to the bottom (two list groups shared item keys); single-choice
-  button groups crashed once an option no longer fit (large font, long translations).
+  button groups crashed once an option no longer fit (large font, long translations); the icon picker crashed on
+  libraries or icon packs that use one image for several apps.
+- Icon picker: library icons that match an installed app are labelled with the app's name; search finds the app
+  name and the file name.
 - Licences open on their own page instead of a scrolling dialog. Single-choice button groups stay on one line;
   options that don't fit go into the group's overflow menu. The rename and name dialogs focus the field and confirm
   with the keyboard's action key. The window background matches the pages (no flash when a page opens).
