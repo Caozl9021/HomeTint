@@ -4,6 +4,7 @@ package io.github.shiomimio.hometint.app
 
 import android.app.Application
 import io.github.shiomimio.hometint.app.data.Store
+import io.github.shiomimio.hometint.app.ui.Embedding
 
 class HomeTintApp : Application() {
     override fun onCreate() {
@@ -11,5 +12,6 @@ class HomeTintApp : Application() {
         UiPrefs.load(this)
         Store.init(this)
         Xposed.init()
+        Embedding.setUp(this)
     }
 }

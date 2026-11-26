@@ -9,10 +9,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.LocaleList
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import io.github.shiomimio.hometint.app.ui.Embedding
 import io.github.shiomimio.hometint.mcu.dynamiccolor.Variant
 
 enum class ColorMode(val key: String) { SYSTEM("system"), SPEC_2021("2021"), SPEC_2025("2025"), SPEC_2026("2026") }
@@ -41,8 +41,6 @@ object UiPrefs {
         private set
     var style by mutableStateOf(SchemeStyle.AUTO)
         private set
-    /** Bumped when the system colours may have changed (wallpaper), to regenerate schemes. */
-    var seedGeneration by mutableIntStateOf(0)
 
     private fun p(ctx: Context) = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
 
@@ -56,16 +54,19 @@ object UiPrefs {
     fun setNight(ctx: Context, m: NightMode) {
         night = m
         p(ctx).edit { putInt("night_mode", m.ordinal) }
+        Embedding.themeChanged(ctx)
     }
 
     fun setColorMode(ctx: Context, m: ColorMode) {
         colorMode = m
         p(ctx).edit { putString("color_mode", m.key) }
+        Embedding.themeChanged(ctx)
     }
 
     fun setStyle(ctx: Context, s: SchemeStyle) {
         style = s
         p(ctx).edit { putString("scheme_style", s.key) }
+        Embedding.themeChanged(ctx)
     }
 
     /** Per-app language through the system (Android 13+); the option is hidden below that. */

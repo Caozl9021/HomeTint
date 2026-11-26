@@ -25,7 +25,8 @@ For the ColorOS / OxygenOS system launcher (`com.android.launcher`). LSPosed mod
 - **Crash guard**: the module turns itself off if the launcher keeps crashing; one tap in the app turns it back on.
 - **Settings UI**: official Jetpack Compose Material 3 Expressive components, Monet colours with a choice of system / Material 2021 /
   2025 / 2026 colour specs, palette styles, light/dark, hideable launcher icon (open it from
-  LSPosed); two panes in landscape and on tablets and foldables (split at a hinge, resizable); keyboard,
+  LSPosed); two panes on tablets and unfolded foldables (system activity embedding, split at a hinge, the divider
+  drags to resize or to one pane); keyboard,
   right-click and drag-and-drop import; state kept across rotation and resizing; TalkBack and other accessibility
   services supported.
 - **Languages**: English (US / UK), 日本語, 简体中文, 繁體中文 (Taiwan / Hong Kong).

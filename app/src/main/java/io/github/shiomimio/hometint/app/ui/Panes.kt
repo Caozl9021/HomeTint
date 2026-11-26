@@ -1,58 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.shiomimio.hometint.app.ui
 
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import io.github.shiomimio.hometint.R
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.VerticalDragHandle
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.window.layout.FoldingFeature
-import androidx.window.layout.WindowInfoTracker
-import kotlinx.coroutines.flow.map
 
-/** Pages the settings app can show, as activities (one pane) or in the detail pane (two panes). */
+/** Pages the settings app opens, each its own activity (two of them side by side on large screens, see [Embedding]). */
 sealed interface Dest {
     val key: String
 
@@ -73,17 +31,9 @@ sealed interface Dest {
         is AppDetail -> Intent(ctx, AppDetailActivity::class.java).putExtra(AppsActivity.EXTRA_COMPONENT, component)
         is License -> Intent(ctx, LicenseActivity::class.java).putExtra(LicenseActivity.EXTRA_ID, id)
     }
-
-    companion object {
-        fun of(key: String): Dest? = when {
-            key.startsWith("app:") -> AppDetail(key.removePrefix("app:"))
-            key.startsWith("license:") -> License(key.removePrefix("license:"))
-            else -> listOf(Apps, Chain, Libraries, Settings, About).firstOrNull { it.key == key }
-        }
-    }
 }
 
-/** How a page navigates: [back] is null when the page has nothing to go back to in its pane. */
+/** How a page navigates. */
 interface Nav {
     val back: (() -> Unit)?
     fun open(d: Dest)
@@ -95,137 +45,28 @@ class ActivityNav(private val activity: Activity) : Nav {
     override fun open(d: Dest) = activity.startActivity(d.intent(activity))
 }
 
+/** The pane the page's activity is in. */
+internal val LocalPane = staticCompositionLocalOf { Embedding.Pane.ALONE }
+
+/** The page is one a list opens (a [Dest] page), not one stacked over it (licence text, a picker). */
+internal val LocalListOpened = staticCompositionLocalOf { false }
+
+/** Beside the list it was opened from, a page has nothing to go back to: the list is there (as NavTint). */
 @Composable
-fun DestScreen(d: Dest, nav: Nav) = when (d) {
-    Dest.Apps -> AppsScreen(nav)
-    Dest.Chain -> ChainScreen(nav)
-    Dest.Libraries -> LibraryScreen(nav)
-    Dest.Settings -> SettingsScreen(nav)
-    Dest.About -> AboutScreen(nav)
-    is Dest.AppDetail -> AppDetailScreen(d.component, nav)
-    is Dest.License -> LicenseScreen(LicenseText.of(d.id), nav)
-}
-
-/** Where a page sits: alone, or as the first or second of two panes. */
-enum class PanePosition { SINGLE, FIRST, SECOND }
-
-val LocalPanePosition = staticCompositionLocalOf { PanePosition.SINGLE }
+fun showsBack(): Boolean = !(LocalPane.current == Embedding.Pane.DETAIL && LocalListOpened.current)
 
 /**
- * Two panes from the expanded breakpoint (840 dp) up, and on a medium-width window that is short (a phone in landscape),
- * which m3 counts as expanded. The same rule as NavTint's.
+ * Horizontal content margins of a page: the window margin; beside another page, the window's 24 dp on the outer side
+ * and half the 24 dp space between the panes on the inner one (nothing where the system's divider is that space).
  */
-@Composable
-fun isTwoPane(): Boolean {
-    // m3 List-detail: medium (600-839) 1 pane recommended, expanded (840+) 2 panes; a landscape phone counts as expanded.
-    val c = LocalConfiguration.current
-    return c.screenWidthDp >= 840 || (c.screenWidthDp >= 600 && c.screenHeightDp < 480)
-}
-
-/** Horizontal content margins of a page: the window margin, except on the side facing the other pane. */
 @Composable
 fun contentMargins(): Pair<Dp, Dp> {
     val m = windowMargin()
-    return when (LocalPanePosition.current) {
-        PanePosition.SINGLE -> m to m
-        PanePosition.FIRST -> m to 0.dp
-        PanePosition.SECOND -> 0.dp to m
-    }
-}
-
-/** Window insets for a page's bars and content: a pane only takes the insets on its own outer side. */
-@Composable
-fun paneInsets(base: WindowInsets): WindowInsets = when (LocalPanePosition.current) {
-    PanePosition.SINGLE -> base
-    PanePosition.FIRST -> base.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
-    PanePosition.SECOND -> base.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
-}
-
-/**
- * Fixed + flexible panes (m3 breakpoints): the fixed pane is 360 dp (the expanded value, also used on medium) and
- * 412 dp from large (1200 dp) up, with a 24 dp spacer. A separating vertical hinge (book posture, or a physical gap)
- * moves the split onto it.
- */
-@Composable
-fun TwoPane(first: @Composable () -> Unit, second: @Composable () -> Unit) {
-    val ctx = LocalContext.current
-    val density = LocalDensity.current
-    val width = LocalConfiguration.current.screenWidthDp
-    val hinge by remember(ctx) {
-        val activity = ctx as Activity
-        WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity).map { info ->
-            info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull {
-                it.orientation == FoldingFeature.Orientation.VERTICAL &&
-                    (it.isSeparating || it.occlusionType == FoldingFeature.OcclusionType.FULL)
-            }
-        }
-    }.collectAsState(null)
-    val spacer = Spacing.Space300
-    // The fixed pane can be collapsed with the drag handle (m3 layout: drag handles "fully collapse and expand
-    // fixed panes to quickly switch between a single and two-pane layout"). While dragging: its live width.
-    var collapsed by rememberSaveable { mutableStateOf(false) }
-    var dragging by remember { mutableStateOf<Float?>(null) }
-    val h = hinge
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val (fixedWidth, gap) = if (h != null) {
-        with(density) {
-            val left = if (rtl) width.dp - h.bounds.right.toDp() else h.bounds.left.toDp()
-            val gapWidth = maxOf(h.bounds.width().toDp(), spacer)
-            (left - (gapWidth - h.bounds.width().toDp()) / 2) to gapWidth
-        }
-    } else {
-        (if (width >= 1200) 412.dp else 360.dp) to spacer
-    }
-    // A separating hinge decides the split; otherwise the handle collapses and expands the fixed pane.
-    val handle = h == null
-    val target = when {
-        !handle -> fixedWidth
-        dragging != null -> dragging!!.dp
-        collapsed -> 0.dp
-        else -> fixedWidth
-    }
-    val animated by animateDpAsState(target, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "pane")
-    val shownFirst = if (dragging != null) target else animated
-    val collapseLabel = stringResource(R.string.pane_collapse)
-    val expandLabel = stringResource(R.string.pane_expand)
-    Row(
-        Modifier.fillMaxSize().background(pageColor())
-            // Collapsed, the handle sits at the window edge: keep it clear of a cutout or side system bar.
-            .then(if (shownFirst == 0.dp) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier),
-    ) {
-        if (shownFirst > 0.dp) {
-            CompositionLocalProvider(LocalPanePosition provides PanePosition.FIRST) {
-                Box(Modifier.width(shownFirst).fillMaxHeight()) { first() }
-            }
-        }
-        if (handle) {
-            val interaction = remember { MutableInteractionSource() }
-            val drag = rememberDraggableState { delta ->
-                val now = dragging ?: shownFirst.value
-                dragging = (now + (if (rtl) -delta else delta) / density.density).coerceIn(0f, fixedWidth.value)
-            }
-            Box(
-                Modifier.width(gap).fillMaxHeight()
-                    .draggable(
-                        drag, Orientation.Horizontal, interactionSource = interaction,
-                        onDragStarted = { dragging = shownFirst.value },
-                        onDragStopped = {
-                            collapsed = (dragging ?: fixedWidth.value) < fixedWidth.value / 2
-                            dragging = null
-                        },
-                    )
-                    // Tap, keyboard and TalkBack: toggle.
-                    .clickable(
-                        interactionSource = interaction, indication = null, role = Role.Button,
-                        onClickLabel = if (collapsed) expandLabel else collapseLabel,
-                    ) { collapsed = !collapsed },
-                contentAlignment = Alignment.Center,
-            ) { VerticalDragHandle(interactionSource = interaction) }
-        } else {
-            Spacer(Modifier.width(gap))
-        }
-        CompositionLocalProvider(LocalPanePosition provides PanePosition.SECOND) {
-            Box(Modifier.weight(1f).fillMaxHeight()) { second() }
-        }
+    val outer = Embedding.MARGIN_DP.dp
+    val inner = if (Embedding.divider) 0.dp else (Embedding.SPACER_DP / 2f).dp
+    return when (LocalPane.current) {
+        Embedding.Pane.ALONE -> m to m
+        Embedding.Pane.LIST -> outer to inner
+        Embedding.Pane.DETAIL -> inner to outer
     }
 }

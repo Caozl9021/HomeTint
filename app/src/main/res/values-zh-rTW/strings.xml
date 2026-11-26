@@ -138,8 +138,6 @@
     <string name="copyright">© 2026 汐見未央</string>
     <string name="license_summary">GPL-3.0 或更新版本：可自由散布與修改，不提供任何擔保</string>
     <string name="import_library">匯入為圖示庫</string>
-    <string name="pane_collapse">收合選單</string>
-    <string name="pane_expand">展開選單</string>
     <string name="apply">套用</string>
     <string name="add">新增</string>
     <string name="import_no_icons">這個 zip 中沒有 PNG 或 WebP 圖示</string>

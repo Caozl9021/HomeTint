@@ -59,6 +59,8 @@ import io.github.shiomimio.hometint.core.Rules
 
 /** All launcher apps with their home-screen icon; also used to pick an app to borrow a layer from. */
 class AppsActivity : ComposeActivity() {
+    override val dest get() = if (intent.getBooleanExtra(EXTRA_PICK, false)) null else Dest.Apps
+
     @Composable
     override fun Content() {
         val pick = intent.getBooleanExtra(EXTRA_PICK, false)
@@ -116,15 +118,15 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
-        contentWindowInsets = paneInsets(ScaffoldDefaults.contentWindowInsets),
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
         topBar = {
             AppBarWithSearch(
                 state = searchState,
                 inputField = inputField,
                 colors = colors,
-                windowInsets = paneInsets(SearchBarDefaults.windowInsets),
+                windowInsets = SearchBarDefaults.windowInsets,
                 scrollBehavior = scrollBehavior,
-                navigationIcon = nav.back?.let { back -> { BackButton(back) } },
+                navigationIcon = nav.back?.takeIf { showsBack() }?.let { back -> { BackButton(back) } },
             )
             ExpandedSearch(state = searchState, inputField = inputField, colors = expandedColors) {
                 val q = text.text.toString().trim()
@@ -173,10 +175,13 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
     group(null, list.size, key = { list[it].entry.activityTarget }) { i, shapes ->
         val item = list[i]
         val ctx = LocalContext.current
+        val selected = !pick && LocalPane.current == Embedding.Pane.LIST &&
+            Dest.AppDetail(item.entry.component.flattenToString()).key in Embedding.open
         val parts = mutableListOf(Labels.source(ctx, item.source))
         if (item.scale != 1f && item.source != Resolver.Source.ORIGINAL) parts += Labels.percent(item.scale)
         if (item.custom) parts += stringResource(R.string.filter_custom)
         SegmentedListItem(
+            selected = selected,
             verticalAlignment = listItemAlignment(),
             onClick = { open(item) },
             shapes = shapes,

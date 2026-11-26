@@ -57,6 +57,8 @@ import io.github.shiomimio.hometint.core.Rules
 
 /** Default source order for apps without a rule, global glyph size and generation method. */
 class ChainActivity : ComposeActivity() {
+    override val dest get() = Dest.Chain
+
     @Composable
     override fun Content() = ChainScreen(ActivityNav(this))
 }

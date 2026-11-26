@@ -15,6 +15,8 @@ import io.github.shiomimio.hometint.BuildConfig
 import io.github.shiomimio.hometint.R
 
 class AboutActivity : ComposeActivity() {
+    override val dest get() = Dest.About
+
     @Composable
     override fun Content() = AboutScreen(ActivityNav(this))
 }

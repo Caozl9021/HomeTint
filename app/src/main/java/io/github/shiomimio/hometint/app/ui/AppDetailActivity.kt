@@ -65,6 +65,8 @@ import io.github.shiomimio.hometint.core.Rules
 
 /** One app: where its home-screen glyph comes from, how it is generated, and its size. */
 class AppDetailActivity : ComposeActivity() {
+    override val dest get() = intent.getStringExtra(AppsActivity.EXTRA_COMPONENT)?.let { Dest.AppDetail(it) }
+
     @Composable
     override fun Content() {
         val component = intent.getStringExtra(AppsActivity.EXTRA_COMPONENT)

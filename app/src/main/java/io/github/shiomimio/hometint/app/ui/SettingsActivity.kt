@@ -53,6 +53,8 @@ import io.github.shiomimio.hometint.app.data.Backup
 import io.github.shiomimio.hometint.app.data.Store
 
 class SettingsActivity : ComposeActivity() {
+    override val dest get() = Dest.Settings
+
     @Composable
     override fun Content() = SettingsScreen(ActivityNav(this))
 }

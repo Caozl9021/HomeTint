@@ -169,6 +169,10 @@ abstract class ComposeActivity : ComponentActivity() {
     /** Bumped on every resume, so screens can re-read state that changed elsewhere. */
     val resumes = androidx.compose.runtime.mutableIntStateOf(0)
 
+    /** The page a list opens here (its row shows as selected beside it, see [Embedding]); null for stacked pages. */
+    protected open val dest: Dest? get() = null
+    private var openKey: String? = null
+
     override fun onResume() {
         super.onResume()
         resumes.intValue++
@@ -186,6 +190,8 @@ abstract class ComposeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val page = dest
+        openKey = page?.key?.also { Embedding.open.add(it) }
         setContent {
             val dark = isDark()
             DisposableEffect(dark) {
@@ -193,10 +199,20 @@ abstract class ComposeActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
+            val pane by rememberPane(this)
             HomeTintTheme(dark) {
-                CompositionLocalProvider(LocalResumeCount provides resumes.intValue) { Content() }
+                CompositionLocalProvider(
+                    LocalResumeCount provides resumes.intValue,
+                    LocalPane provides pane,
+                    LocalListOpened provides (page != null),
+                ) { Content() }
             }
         }
+    }
+
+    override fun onDestroy() {
+        openKey?.let { Embedding.open.remove(it) }
+        super.onDestroy()
     }
 
     @Composable
@@ -218,8 +234,7 @@ fun HomeTintTheme(dark: Boolean, content: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val mode = UiPrefs.colorMode
     val style = UiPrefs.style
-    val generation = UiPrefs.seedGeneration
-    val scheme = remember(dark, mode, style, generation) { Theming.scheme(ctx, dark, mode, style) }
+    val scheme = remember(dark, mode, style) { Theming.scheme(ctx, dark, mode, style) }
     MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), content = content)
 }
 
@@ -328,14 +343,15 @@ fun Page(
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val page = pageColor()
     val barColors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page)
-    val barInsets = paneInsets(TopAppBarDefaults.windowInsets)
+    val barInsets = TopAppBarDefaults.windowInsets
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = page,
-        contentWindowInsets = paneInsets(ScaffoldDefaults.contentWindowInsets),
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
         topBar = {
             val titleText = @Composable { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            val nav = @Composable { if (onBack != null) BackButton(onBack) }
+            val back = showsBack()
+            val nav = @Composable { if (onBack != null && back) BackButton(onBack) }
             if (large) {
                 LargeFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, colors = barColors, scrollBehavior = scroll)
             } else {

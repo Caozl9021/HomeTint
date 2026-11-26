@@ -142,8 +142,6 @@
     <string name="copyright">© 2026 ShiomiMio</string>
     <string name="license_summary">GPL-3.0-or-later: free to share and change, with no warranty</string>
     <string name="import_library">Import as icon library</string>
-    <string name="pane_collapse">Hide menu</string>
-    <string name="pane_expand">Show menu</string>
     <string name="apply">Apply</string>
     <string name="add">Add</string>
     <string name="import_no_icons">No PNG or WebP icons in this zip</string>

@@ -73,6 +73,8 @@ import io.github.shiomimio.hometint.app.data.Store
 
 /** Icon libraries: enable, order (first match wins), browse, rename, delete; import a zip. */
 class LibraryActivity : ComposeActivity() {
+    override val dest get() = Dest.Libraries
+
     @Composable
     override fun Content() {
         // A zip opened or shared from another app (Files): import it as a library.

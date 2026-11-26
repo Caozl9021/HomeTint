@@ -55,6 +55,11 @@
         android:theme="@style/Theme.HomeTint"
         tools:targetApi="37">
 
+        <!-- Two panes side by side on large screens (activity embedding, see app/ui/Embedding.kt). -->
+        <property
+            android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+            android:value="true" />
+
         <!-- Per-app language changes are handled in place (no recreate, no flash); see localeKey() in Components.kt. -->
         <activity
             android:name=".app.ui.MainActivity"

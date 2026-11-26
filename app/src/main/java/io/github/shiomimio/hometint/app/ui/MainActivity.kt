@@ -5,7 +5,6 @@
 package io.github.shiomimio.hometint.app.ui
 
 import android.content.Context
-import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItemDefaults
@@ -17,14 +16,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -44,50 +38,19 @@ import io.github.shiomimio.hometint.app.UiPrefs
 import io.github.shiomimio.hometint.app.Xposed
 import io.github.shiomimio.hometint.app.data.Store
 
-/** Start page. From the expanded breakpoint up: the menu in the fixed pane, the chosen page beside it. */
+/** Start page. On large screens it is the list pane, with the page opened from it beside it (see [Embedding]). */
 class MainActivity : ComposeActivity() {
     @Composable
-    override fun Content() {
-        if (!isTwoPane()) {
-            MainScreen(ActivityNav(this), selected = null)
-            return
-        }
-        val stack = rememberSaveable(saver = stackSaver) { mutableStateListOf<Dest>(Dest.Apps) }
-        BackHandler(enabled = stack.size > 1) { stack.removeAt(stack.lastIndex) }
-        val menuNav = remember(stack) {
-            object : Nav {
-                override val back: (() -> Unit)? = null
-                override fun open(d: Dest) {
-                    stack.clear()
-                    stack.add(d)
-                }
-            }
-        }
-        val detailNav = object : Nav {
-            override val back: (() -> Unit)? = if (stack.size > 1) ({ stack.removeAt(stack.lastIndex) }) else null
-            override fun open(d: Dest) {
-                stack.add(d)
-            }
-        }
-        TwoPane(
-            first = { MainScreen(menuNav, selected = stack.first()) },
-            second = { key(stack.last().key) { DestScreen(stack.last(), detailNav) } },
-        )
-    }
-
-    private val stackSaver = listSaver<SnapshotStateList<Dest>, String>(
-        save = { list -> list.map { it.key } },
-        restore = { keys -> mutableStateListOf<Dest>().apply { addAll(keys.mapNotNull(Dest::of).ifEmpty { listOf(Dest.Apps) }) } },
-    )
+    override fun Content() = MainScreen(ActivityNav(this))
 }
 
 private enum class Tone { CHECKING, GOOD, WARN, BAD }
 private enum class StatusAction(val label: Int) { REARM(R.string.rearm), SCOPE(R.string.status_scope_action), RESTART(R.string.restart_launcher) }
 private class Status(val tone: Tone, val title: Int, val body: String?, val action: StatusAction?)
 
-/** Module status and the menu; [selected] is the page shown in the other pane (two panes), else null. */
+/** Module status and the menu; beside a page (large screens), that page's row shows as selected. */
 @Composable
-fun MainScreen(nav: Nav, selected: Dest?) {
+fun MainScreen(nav: Nav) {
     val ctx = LocalContext.current
     val tick = Store.tick.intValue
     val xTick = Xposed.tick.intValue
@@ -131,7 +94,8 @@ fun MainScreen(nav: Nav, selected: Dest?) {
     val moreHeader = stringResource(R.string.section_more)
     val rulesSummary = if (c.rules.isEmpty()) null else pluralStringResource(R.plurals.custom_count, c.rules.size, c.rules.size)
     val libSummary = if (c.libraries.isEmpty()) null else pluralStringResource(R.plurals.library_count, c.libraries.size, c.libraries.size)
-    fun sel(d: Dest): Boolean? = selected?.let { it == d }
+    val listing = LocalPane.current == Embedding.Pane.LIST
+    fun sel(d: Dest): Boolean? = if (listing) d.key in Embedding.open else null
 
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
         // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump.

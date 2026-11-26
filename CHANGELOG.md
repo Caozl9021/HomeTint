@@ -37,8 +37,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - List items keep their icon centred until they reach the three-line height (88 dp), as the m3 lists spec says,
   instead of jumping to the top at 80 dp with larger text.
 - Design language shared with NavTint (same author), each point checked against the official M3 pages first:
-  the Back button's tooltip below it (app bar); selected filter chips show a check mark; two panes from 840 dp or in short
-  landscape windows (one pane on medium widths, as recommended); swiping a library reveals a "Delete" button at the
+  the Back button's tooltip below it (app bar); selected filter chips show a check mark; two panes as in NavTint, through
+  Android's activity embedding, in windows at least 840 dp wide (not on phones turned sideways): the start page beside
+  the page opened from it, the apps list beside an app's page, split at a fold, with the system's divider (drag it to
+  resize, or to one pane) in the page colour; swiping a library reveals a "Delete" button at the
   end; searches with no results say so; the status card shows "Checking…" until it knows, and uses NavTint's wording;
   icons: back up = backup, restore = settings_backup_restore, reset = reset_settings, restart = restart_alt only,
   export logs = download, licences = gavel.
