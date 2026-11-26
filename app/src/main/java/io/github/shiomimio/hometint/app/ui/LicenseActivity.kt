@@ -56,8 +56,8 @@ fun LicenseScreen(license: LicenseText, nav: Nav) {
                 Text(
                     all[i],
                     style = MaterialTheme.typography.bodyMedium,
-                    // Aligned with list item text (space200); space100 between paragraphs.
-                    modifier = Modifier.padding(horizontal = Spacing.Space200, vertical = Spacing.Space100),
+                    // On the page's margins, like other running text (as NavTint); space100 between paragraphs.
+                    modifier = Modifier.padding(vertical = Spacing.Space100),
                 )
             }
         }

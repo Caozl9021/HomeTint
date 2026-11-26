@@ -68,8 +68,8 @@ class Component(val name: String, val holder: String, val modified: String? = nu
 /** Everything in the APK's runtime classpath plus the vendored and copied sources; versions follow app/build.gradle.kts. */
 val COMPONENTS = listOf(
     Component("Jetpack Compose 1.12.1", "The Android Open Source Project"),
-    Component("Compose Material 3 1.5.0-rc01", "The Android Open Source Project"),
-    Component("AndroidX (Activity 1.13.0, Core 1.18.0, Lifecycle 2.10.0, Window 1.5.0 and their dependencies)", "The Android Open Source Project"),
+    Component("Compose Material 3 1.5.0", "The Android Open Source Project"),
+    Component("AndroidX (Activity 1.13.0, Core 1.18.0, Lifecycle 2.10.0, Window 1.5.1 and their dependencies)", "The Android Open Source Project"),
     Component("Kotlin standard library 2.4.10", "JetBrains s.r.o."),
     Component("kotlinx.coroutines 1.9.0", "JetBrains s.r.o. and Kotlin Programming Language contributors"),
     Component("kotlinx.serialization 1.7.3", "JetBrains s.r.o. and Kotlin Programming Language contributors"),

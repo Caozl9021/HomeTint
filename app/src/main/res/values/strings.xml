@@ -22,7 +22,9 @@
     <string name="status_stale_body">HomeTint was updated; the launcher still runs the old version</string>
     <string name="status_waiting_body">The launcher hasn\'t loaded HomeTint yet</string>
     <string name="status_no_scope_body">HomeTint only runs in the launcher</string>
-    <string name="status_scope_action">Add</string>
+    <string name="status_scope_action">Request</string>
+    <string name="scope_requested">Requested: approve it in LSPosed</string>
+    <string name="scope_failed">Couldn\'t request the scope (%1$s). Tick System Launcher in LSPosed</string>
     <string name="status_failed">Couldn\'t load</string>
     <string name="status_failed_body">Restart the launcher to try again</string>
     <string name="status_active">Active</string>
@@ -44,7 +46,7 @@
     <string name="no_matching_icons">No matching icons</string>
     <string name="suggested">Suggested</string>
     <string name="all_icons">All</string>
-    <string name="opt_auto">Automatic</string>
+    <string name="opt_auto">Auto</string>
     <string name="opt_pack">Icon pack</string>
     <string name="opt_image">From an image</string>
     <string name="opt_mono">Monochrome image</string>
@@ -56,13 +58,15 @@
     <string name="mode_default">Default</string>
     <string name="launcher_version">Launcher %s</string>
     <string name="navigate_up">Navigate up</string>
+    <string name="back">Back</string>
+    <string name="clear">Clear</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="section_icons">Icons</string>
     <string name="section_more">More</string>
     <string name="restart_launcher">Restart launcher</string>
     <string name="restarting">Restarting the launcher</string>
-    <string name="restart_failed">Couldn\'t restart the launcher. Allow root access for HomeTint, or restart the phone</string>
+    <string name="restart_failed">Couldn\'t restart the launcher. Allow HomeTint in your root manager, or restart the phone</string>
     <string name="mode_auto">Auto</string>
     <string name="mode_silhouette">Silhouette</string>
     <string name="mode_luma">Light parts</string>
@@ -88,7 +92,7 @@
     <string name="more_choices">More choices</string>
     <string name="color_system">System</string>
     <string name="scheme_style">Palette style</string>
-    <string name="style_auto">System</string>
+    <string name="style_auto">Follow system</string>
     <string name="style_tonal_spot">Tonal spot</string>
     <string name="style_neutral">Neutral</string>
     <string name="style_vibrant">Vibrant</string>
@@ -107,7 +111,7 @@
     <string name="import_backup">Restore settings</string>
     <string name="reset_all">Reset to defaults</string>
     <string name="backed_up">Settings backed up</string>
-    <string name="backup_failed">Could not save the backup</string>
+    <string name="backup_failed">Couldn\'t save the backup. Pick another place</string>
     <string name="restored">Settings restored</string>
     <string name="restore_failed">Couldn\'t restore settings</string>
     <string name="not_a_backup">This file is not a backup of these settings</string>
@@ -115,7 +119,7 @@
     <string name="chain_reset_done">Source order reset</string>
     <string name="app_reset_done">%s reset</string>
     <string name="undo">Undo</string>
-    <string name="export_failed">Export failed</string>
+    <string name="export_failed">Couldn\'t write the file. Pick another place</string>
     <string name="import_failed">Couldn\'t import</string>
     <string name="section_advanced">Advanced</string>
     <string name="refresh_icons">Refresh launcher icons</string>
@@ -139,7 +143,7 @@
     <string name="saved_library">Saved icons</string>
     <string name="current_icon">Current icon</string>
     <string name="export_log">Export logs</string>
-    <string name="copyright">© 2026 ShiomiMio</string>
+    <string name="copyright">© 2026 汐見未央 (ShiomiMio)</string>
     <string name="license_summary">GPL-3.0-or-later: free to share and change, with no warranty</string>
     <string name="import_library">Import as icon library</string>
     <string name="apply">Apply</string>
@@ -159,6 +163,10 @@
     <plurals name="icon_count">
         <item quantity="one">%d icon</item>
         <item quantity="other">%d icons</item>
+    </plurals>
+    <plurals name="restored_count">
+        <item quantity="one">Restored %d setting</item>
+        <item quantity="other">Restored %d settings</item>
     </plurals>
     <plurals name="app_count">
         <item quantity="one">%d app</item>

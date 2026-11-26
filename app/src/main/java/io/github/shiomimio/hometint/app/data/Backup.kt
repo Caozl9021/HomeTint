@@ -56,7 +56,8 @@ object Backup {
 
     /** Replaces the whole configuration with the backup's. */
     @WorkerThread
-    fun import(input: InputStream) {
+    /** Restores a backup; returns how many custom apps and libraries it brought. */
+    fun import(input: InputStream): Int {
         var config: Config? = null
         val libraries = HashMap<String, List<LibIcon>>()
         ZipInputStream(input).use { z ->
@@ -87,7 +88,9 @@ object Backup {
         }
         val c = config ?: throw NotABackupException()
         libraries.forEach { (id, icons) -> Store.writeLibrary(id, icons) }
-        Store.replaceAll(c.copy(libraries = c.libraries.filter { it.id in libraries }))
+        val kept = c.libraries.filter { it.id in libraries }
+        Store.replaceAll(c.copy(libraries = kept))
+        return c.rules.size + kept.size
     }
 
     private fun sha1(prefix: Char, bytes: ByteArray) =

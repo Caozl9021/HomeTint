@@ -214,7 +214,7 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                 onDismiss = { delete(lib) },
                 // Only while swiping: the row's pressed shape would show it at the corners otherwise.
                 backgroundContent = {
-                    if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) SwipeAction(stringResource(R.string.delete)) { delete(lib) }
+                    if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) SwipeAction(R.drawable.ic_delete, stringResource(R.string.delete)) { delete(lib) }
                 },
             ) {
             Box {
@@ -237,26 +237,28 @@ fun LibraryScreen(nav: Nav, incoming: Uri? = null) {
                     },
                 ) { Text(lib.name) }
                 // Expressive menu: DropdownMenuPopup + DropdownMenuGroup + position-shaped items (official sample).
-                val actions = buildList<Pair<Int, () -> Unit>> {
-                    add(R.string.browse to {
+                // (label, icon, action); every item carries its icon (owner's choice, as in NavTint).
+                val actions = buildList<Triple<Int, Int, () -> Unit>> {
+                    add(Triple(R.string.browse, R.drawable.ic_grid_view) {
                         ctx.startActivity(Intent(ctx, IconPickerActivity::class.java)
                             .putExtra(IconPickerActivity.EXTRA_MODE, IconPickerActivity.MODE_BROWSE)
                             .putExtra(IconPickerActivity.EXTRA_LIBRARY, lib.id))
                     })
-                    add(R.string.rename to { dialog = LibDialog.Name(null, lib.id, lib.name) })
-                    if (i > 0) add(R.string.move_up to { reorder(lib, -1) })
-                    if (i < libs.lastIndex) add(R.string.move_down to { reorder(lib, 1) })
-                    add(R.string.delete to { delete(lib) })
+                    add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(null, lib.id, lib.name) })
+                    if (i > 0) add(Triple(R.string.move_up, R.drawable.ic_arrow_upward) { reorder(lib, -1) })
+                    if (i < libs.lastIndex) add(Triple(R.string.move_down, R.drawable.ic_arrow_downward) { reorder(lib, 1) })
+                    add(Triple(R.string.delete, R.drawable.ic_delete) { delete(lib) })
                 }
                 DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                        actions.forEachIndexed { index, (label, run) ->
+                        actions.forEachIndexed { index, (label, icon, run) ->
                             DropdownMenuItem(
                                 onClick = {
                                     menu = false
                                     run()
                                 },
                                 text = { Text(stringResource(label)) },
+                                leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
                                 shape = MenuDefaults.itemShape(index, actions.size).shape,
                             )
                         }

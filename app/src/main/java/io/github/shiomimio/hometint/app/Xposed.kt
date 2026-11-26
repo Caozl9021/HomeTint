@@ -75,20 +75,21 @@ object Xposed {
         }
     }
 
-    fun requestScope(done: (Boolean) -> Unit) {
-        val s = service ?: return done(false)
+    /** Asks LSPosed to add the launcher to the scope; [done] gets null once approved, else LSPosed's reason. */
+    fun requestScope(done: (String?) -> Unit) {
+        val s = service ?: return done("")
         try {
             s.requestScope(listOf(Keys.LAUNCHER), object : XposedService.OnScopeEventListener {
                 override fun onScopeRequestApproved(approved: List<String>) {
-                    main.post { done(true); changed() }
+                    main.post { done(null); changed() }
                 }
 
                 override fun onScopeRequestFailed(message: String) {
-                    main.post { done(false) }
+                    main.post { done(message) }
                 }
             })
         } catch (t: Throwable) {
-            done(false)
+            done(t.message.orEmpty())
         }
     }
 }

@@ -4,6 +4,11 @@
 
 package io.github.shiomimio.hometint.app.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material3.ButtonDefaults
 import android.graphics.Bitmap
 import android.graphics.Color as AColor
@@ -178,12 +183,26 @@ abstract class ComposeActivity : ComponentActivity() {
         resumes.intValue++
     }
 
+    /** Snackbar hosts of the pages on screen here, for Ctrl+Z. */
+    private val snackbars = mutableListOf<SnackbarHostState>()
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.keyCode == android.view.KeyEvent.KEYCODE_F &&
             event.isCtrlPressed && SearchShortcut.requests.subscriptionCount.value > 0
         ) {
             SearchShortcut.requests.tryEmit(Unit)
             return true
+        }
+        // Ctrl+Z = the action of the snackbar showing (Undo), as adaptive app quality asks (Keyboard_Parity: "Ctrl-Z
+        // for undo"); with no such snackbar the key goes on to the focused text field.
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.keyCode == android.view.KeyEvent.KEYCODE_Z &&
+            event.isCtrlPressed && !event.isShiftPressed && !event.isAltPressed
+        ) {
+            val data = snackbars.lastOrNull { it.currentSnackbarData?.visuals?.actionLabel != null }?.currentSnackbarData
+            if (data != null) {
+                data.performAction()
+                return true
+            }
         }
         return super.dispatchKeyEvent(event)
     }
@@ -205,6 +224,7 @@ abstract class ComposeActivity : ComponentActivity() {
                     LocalResumeCount provides resumes.intValue,
                     LocalPane provides pane,
                     LocalListOpened provides (page != null),
+                    LocalSnackbars provides snackbars,
                 ) { Content() }
             }
         }
@@ -217,6 +237,19 @@ abstract class ComposeActivity : ComponentActivity() {
 
     @Composable
     abstract fun Content()
+}
+
+/** The activity's snackbar hosts (see ComposeActivity.dispatchKeyEvent). */
+val LocalSnackbars = staticCompositionLocalOf<MutableList<SnackbarHostState>> { mutableListOf() }
+
+/** Registers [host] for Ctrl+Z while it is on screen. */
+@Composable
+fun UndoShortcutEffect(host: SnackbarHostState) {
+    val hosts = LocalSnackbars.current
+    DisposableEffect(host, hosts) {
+        hosts += host
+        onDispose { hosts -= host }
+    }
 }
 
 /** Number of times the activity has resumed: pages read it to refresh state that may have changed elsewhere. */
@@ -344,6 +377,7 @@ fun Page(
     val page = pageColor()
     val barColors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page)
     val barInsets = TopAppBarDefaults.windowInsets
+    snackbar?.let { UndoShortcutEffect(it) }
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = page,
@@ -555,11 +589,46 @@ fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes,
  * action"). Draw it only while swiping: pressed segmented items take a rounder shape and would show it at the corners.
  */
 @Composable
-fun SwipeAction(label: String, onClick: () -> Unit) {
+fun SwipeAction(icon: Int, label: String, onClick: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(horizontal = Spacing.Space200), contentAlignment = Alignment.CenterEnd) {
-        Button(onClick = onClick, shapes = ButtonDefaults.shapes()) { Text(label) }
+        Button(onClick = onClick, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text(label)
+        }
     }
 }
+
+/**
+ * An icon button inside the search field (Back, Clear): named on hover and long press like every icon-only button,
+ * the tooltip below it as at the top of the window (m3 Tooltips › Placement).
+ */
+@Composable
+fun SearchFieldButton(icon: Int, label: String, onClick: () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState(),
+    ) {
+        IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) { Icon(painterResource(icon), contentDescription = label) }
+    }
+}
+
+/** The search field's leading element: the search symbol, Back while the search view is open (m3 Search view). */
+@Composable
+fun SearchLeading(state: SearchBarState) {
+    if (state.currentValue == SearchBarValue.Expanded) {
+        val scope = rememberCoroutineScope()
+        SearchFieldButton(R.drawable.ic_arrow_back, stringResource(R.string.back)) { scope.launch { state.animateToCollapsed() } }
+    } else {
+        IconRes(R.drawable.ic_search)
+    }
+}
+
+/** The search field's trailing Clear button, while there is text. */
+@Composable
+fun searchTrailing(text: TextFieldState): (@Composable () -> Unit)? =
+    if (text.text.isEmpty()) null else ({ SearchFieldButton(R.drawable.ic_close, stringResource(R.string.clear)) { text.clearText() } })
 
 /** A search that found nothing: the search-off symbol (48 dp, space600) and one line saying so, as NavTint does. */
 @Composable

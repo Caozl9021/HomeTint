@@ -111,7 +111,8 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
             colors = colors.searchBarColors.inputFieldColors,
             onSearch = { scope.launch { searchState.animateToCollapsed() } },
             placeholder = { Text(hint, modifier = Modifier.clearAndSetSemantics {}) },
-            leadingIcon = { IconRes(R.drawable.ic_search) },
+            leadingIcon = { SearchLeading(searchState) },
+            trailingIcon = searchTrailing(text),
         )
     }
     Box {

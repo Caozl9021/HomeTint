@@ -114,7 +114,8 @@ class IconPickerActivity : ComposeActivity() {
                 colors = colors.searchBarColors.inputFieldColors,
                 onSearch = { scope.launch { searchState.animateToCollapsed() } },
                 placeholder = { Text(title, modifier = Modifier.clearAndSetSemantics {}) },
-                leadingIcon = { IconRes(R.drawable.ic_search) },
+                leadingIcon = { SearchLeading(searchState) },
+                trailingIcon = searchTrailing(text),
             )
         }
         val loading = stringResource(R.string.loading)

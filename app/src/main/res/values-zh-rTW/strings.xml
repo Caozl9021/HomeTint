@@ -18,7 +18,9 @@
     <string name="status_stale_body">HomeTint 已更新，桌面仍在執行舊版本</string>
     <string name="status_waiting_body">桌面尚未載入 HomeTint</string>
     <string name="status_no_scope_body">HomeTint 只在系統桌面中執行</string>
-    <string name="status_scope_action">勾選</string>
+    <string name="status_scope_action">申請</string>
+    <string name="scope_requested">已申請，請在 LSPosed 中確認</string>
+    <string name="scope_failed">無法申請作用域（%1$s）：請在 LSPosed 中勾選系統桌面</string>
     <string name="status_failed">載入失敗</string>
     <string name="status_failed_body">重新啟動桌面以重試</string>
     <string name="status_active">已啟用</string>
@@ -52,13 +54,15 @@
     <string name="mode_default">預設</string>
     <string name="launcher_version">桌面 %s</string>
     <string name="navigate_up">返回</string>
+    <string name="back">返回</string>
+    <string name="clear">清除</string>
     <string name="move_up">上移</string>
     <string name="move_down">下移</string>
     <string name="section_icons">圖示</string>
     <string name="section_more">更多</string>
     <string name="restart_launcher">重新啟動桌面</string>
     <string name="restarting">正在重新啟動桌面</string>
-    <string name="restart_failed">無法重新啟動桌面：請允許 HomeTint 使用 root，或重新啟動手機</string>
+    <string name="restart_failed">無法重新啟動桌面：請在 root 管理器中允許 HomeTint，或重新啟動手機</string>
     <string name="mode_auto">自動</string>
     <string name="mode_silhouette">輪廓</string>
     <string name="mode_luma">亮部</string>
@@ -103,7 +107,7 @@
     <string name="import_backup">還原設定</string>
     <string name="reset_all">還原預設設定</string>
     <string name="backed_up">已備份設定</string>
-    <string name="backup_failed">無法儲存備份</string>
+    <string name="backup_failed">無法儲存備份，請換個位置</string>
     <string name="restored">已還原設定</string>
     <string name="restore_failed">無法還原設定</string>
     <string name="not_a_backup">此檔案不是本模組的設定備份</string>
@@ -111,7 +115,7 @@
     <string name="chain_reset_done">已還原預設順序</string>
     <string name="app_reset_done">已還原「%s」的預設圖示</string>
     <string name="undo">復原</string>
-    <string name="export_failed">匯出失敗</string>
+    <string name="export_failed">無法寫入檔案，請換個位置</string>
     <string name="import_failed">匯入失敗</string>
     <string name="section_advanced">進階</string>
     <string name="refresh_icons">重新整理桌面圖示</string>
@@ -135,7 +139,7 @@
     <string name="saved_library">我的圖示</string>
     <string name="current_icon">目前的圖示</string>
     <string name="export_log">匯出記錄</string>
-    <string name="copyright">© 2026 汐見未央</string>
+    <string name="copyright">© 2026 汐見未央 (ShiomiMio)</string>
     <string name="license_summary">GPL-3.0 或更新版本：可自由散布與修改，不提供任何擔保</string>
     <string name="import_library">匯入為圖示庫</string>
     <string name="apply">套用</string>
@@ -152,6 +156,9 @@
     </plurals>
     <plurals name="icon_count">
         <item quantity="other">%d 個圖示</item>
+    </plurals>
+    <plurals name="restored_count">
+        <item quantity="other">已還原 %d 項設定</item>
     </plurals>
     <plurals name="app_count">
         <item quantity="other">%d 個應用程式</item>

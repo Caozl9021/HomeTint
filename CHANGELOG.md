@@ -59,7 +59,14 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - "Follow system" and "Default" say what they mean now: "System uses light theme", "System uses 2025" (the colour
   spec measured from the system's own colours, as NavTint does), "Default: Auto" on an app page. Ctrl+F opens the
   search on the apps list and the icon picker.
-- Licence text can be selected and copied. The Apache License page first names each bundled component with its version,
+- Licence text can be selected and copied, and sits on the page margins like other running text.
+- More from the exchange with NavTint: Ctrl+Z does the Undo of the message showing; the open search has Back and
+  Clear buttons; a restore says how many custom apps and libraries came back; asking LSPosed for the scope says it
+  was asked, or why it failed and where to tick the launcher instead; failed saves say to pick another place, and a
+  failed restart says to allow HomeTint in the root manager; menu items and the swipe button carry icons; Settings
+  uses the gear icon; choice dialogs list plain rows with radio buttons; backups are named down to the second;
+  Hong Kong Chinese uses 記錄 / 新增 / 剔選; every Material Symbols file says what was changed in it.
+- Compose Material 3 1.5.0 (was 1.5.0-rc01) and WindowManager 1.5.1. The Apache License page first names each bundled component with its version,
   holder and what was changed (Material Symbols, Material Color Utilities), since the files' own notices don't survive
   compiling; About lists the same components. kotlinx.serialization (pulled in by AndroidX) was missing and is listed.
 - Licence stated as GPL-3.0-or-later ("version 3 or any later version") in every source file (SPDX header), About,

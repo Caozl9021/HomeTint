@@ -4,6 +4,14 @@
 
 package io.github.shiomimio.hometint.app.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
 import io.github.shiomimio.hometint.app.Theming
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalConfiguration
@@ -112,11 +120,11 @@ fun SettingsScreen(nav: Nav) {
      * Replaces the whole configuration at once (restore, reset) and offers Undo instead of asking first (m3 snackbar:
      * "Undo"); [block] runs on the store thread and its snapshot is what Undo brings back.
      */
-    fun replace(done: Int, block: () -> Store.Snapshot) = scope.launch {
+    fun replace(done: () -> String, block: () -> Store.Snapshot) = scope.launch {
         val r = withContext(Dispatchers.IO) { runCatching { Store.io.submit(java.util.concurrent.Callable { block() }).get() } }
         snackbar.currentSnackbarData?.dismiss()
         r.onSuccess { before ->
-            val a = snackbar.showSnackbar(ctx.getString(done), actionLabel = undoText, duration = SnackbarDuration.Long)
+            val a = snackbar.showSnackbar(done(), actionLabel = undoText, duration = SnackbarDuration.Long)
             if (a == SnackbarResult.ActionPerformed) Store.io.execute { Store.restore(before) }
         }.onFailure { e ->
             val cause = (e as? java.util.concurrent.ExecutionException)?.cause ?: e
@@ -135,9 +143,13 @@ fun SettingsScreen(nav: Nav) {
         }
     }
     val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) replace(R.string.restored) {
+        // How much came back (custom apps and libraries), so a restore that brought nothing shows it.
+        var count = 0
+        if (uri != null) replace({
+            if (count > 0) ctx.resources.getQuantityString(R.plurals.restored_count, count, count) else ctx.getString(R.string.restored)
+        }) {
             val before = Store.snapshot()
-            ctx.contentResolver.openInputStream(uri)?.use { Backup.import(it) } ?: error("no stream")
+            count = ctx.contentResolver.openInputStream(uri)?.use { Backup.import(it) } ?: error("no stream")
             before
         }
     }
@@ -215,12 +227,12 @@ fun SettingsScreen(nav: Nav) {
         group(backupHeader, 3) { i, shapes ->
             when (i) {
                 0 -> NavItem(R.drawable.ic_backup, stringResource(R.string.export_backup), null, shapes) {
-                    exportDoc.launch("hometint-backup-" + SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date()) + ".zip")
+                    exportDoc.launch("hometint-backup-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date()) + ".zip")
                 }
                 1 -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes) {
                     importDoc.launch(arrayOf("application/zip", "application/octet-stream"))
                 }
-                else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes) { replace(R.string.reset_done) { Store.reset() } }
+                else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes) { replace({ ctx.getString(R.string.reset_done) }) { Store.reset() } }
             }
         }
 
@@ -297,19 +309,18 @@ fun <T> ChoiceDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(
-                Modifier.selectableGroup().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            ) {
-                options.forEachIndexed { i, (value, label) ->
-                    SegmentedListItem(
-                        verticalAlignment = listItemAlignment(),
-                        selected = value == choice,
-                        onClick = { choice = value },
-                        shapes = ListItemDefaults.segmentedShapes(index = i, count = options.size),
-                        colors = segmentedColors(),
-                        leadingContent = { RadioButton(selected = value == choice, onClick = null) },
-                    ) { Text(label) }
+            // Plain 56 dp rows, the radio button leading (Compose's single-choice dialog sample; the dialog spec doesn't
+            // style its list rows, and cards inside the dialog's card are a pattern it never shows).
+            Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                options.forEach { (value, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
+                            .selectable(selected = value == choice, role = Role.RadioButton, onClick = { choice = value }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = value == choice, onClick = null)
+                        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.Space200))
+                    }
                 }
             }
         },

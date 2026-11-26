@@ -63,6 +63,7 @@ fun MainScreen(nav: Nav) {
     val c = Store.config
     val restartingText = stringResource(R.string.restarting)
     val restartFailedText = stringResource(R.string.restart_failed)
+    val requestedText = stringResource(R.string.scope_requested)
 
     fun act(a: StatusAction) {
         when (a) {
@@ -72,7 +73,25 @@ fun MainScreen(nav: Nav) {
                 kotlinx.coroutines.delay(1500)
                 Xposed.changed()
             }
-            StatusAction.SCOPE -> Xposed.requestScope { Xposed.changed() }
+            StatusAction.SCOPE -> {
+                // Requested: LSPosed asks the user (a notification); a failure says why and where to tick it.
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(requestedText)
+                }
+                Xposed.requestScope { failure ->
+                    Xposed.changed()
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        if (failure != null) {
+                            snackbar.showSnackbar(
+                                ctx.getString(R.string.scope_failed, failure.ifBlank { "—" }),
+                                withDismissAction = true, duration = SnackbarDuration.Long,
+                            )
+                        }
+                    }
+                }
+            }
             StatusAction.RESTART -> scope.launch {
                 val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
                 if (r == LauncherControl.Result.FAILED) {
@@ -109,7 +128,7 @@ fun MainScreen(nav: Nav) {
         }
         group(moreHeader, 2) { i, shapes ->
             if (i == 0) {
-                NavItem(R.drawable.ic_tune, stringResource(R.string.settings), Labels.colorMode(ctx, UiPrefs.colorMode), shapes, sel(Dest.Settings)) { nav.open(Dest.Settings) }
+                NavItem(R.drawable.ic_settings, stringResource(R.string.settings), Labels.colorMode(ctx, UiPrefs.colorMode), shapes, sel(Dest.Settings)) { nav.open(Dest.Settings) }
             } else {
                 NavItem(R.drawable.ic_info, stringResource(R.string.about), BuildConfig.VERSION_NAME, shapes, sel(Dest.About)) { nav.open(Dest.About) }
             }

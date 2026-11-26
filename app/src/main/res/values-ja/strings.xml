@@ -18,7 +18,9 @@
     <string name="status_stale_body">HomeTint を更新しました。ランチャーではまだ古いバージョンが動作しています</string>
     <string name="status_waiting_body">ランチャーはまだ HomeTint を読み込んでいません</string>
     <string name="status_no_scope_body">HomeTint はランチャーの中でのみ動作します</string>
-    <string name="status_scope_action">追加</string>
+    <string name="status_scope_action">依頼</string>
+    <string name="scope_requested">依頼しました。LSPosed で承認してください</string>
+    <string name="scope_failed">スコープを依頼できません（%1$s）。LSPosed でシステムランチャーにチェックを入れてください</string>
     <string name="status_failed">読み込めませんでした</string>
     <string name="status_failed_body">ランチャーを再起動してもう一度お試しください</string>
     <string name="status_active">有効</string>
@@ -52,13 +54,15 @@
     <string name="mode_default">デフォルト</string>
     <string name="launcher_version">ランチャー %s</string>
     <string name="navigate_up">戻る</string>
+    <string name="back">戻る</string>
+    <string name="clear">クリア</string>
     <string name="move_up">上へ移動</string>
     <string name="move_down">下へ移動</string>
     <string name="section_icons">アイコン</string>
     <string name="section_more">その他</string>
     <string name="restart_launcher">ランチャーを再起動</string>
     <string name="restarting">ランチャーを再起動しています</string>
-    <string name="restart_failed">ランチャーを再起動できません。HomeTint に root を許可するか、スマートフォンを再起動してください</string>
+    <string name="restart_failed">ランチャーを再起動できません。root 管理アプリで HomeTint を許可するか、スマートフォンを再起動してください</string>
     <string name="mode_auto">自動</string>
     <string name="mode_silhouette">シルエット</string>
     <string name="mode_luma">明るい部分</string>
@@ -84,7 +88,7 @@
     <string name="more_choices">その他の選択肢</string>
     <string name="color_system">システム</string>
     <string name="scheme_style">パレットのスタイル</string>
-    <string name="style_auto">システム</string>
+    <string name="style_auto">システムに従う</string>
     <string name="style_tonal_spot">トーナルスポット</string>
     <string name="style_neutral">ニュートラル</string>
     <string name="style_vibrant">ビビッド</string>
@@ -103,7 +107,7 @@
     <string name="import_backup">設定を復元</string>
     <string name="reset_all">デフォルトに戻す</string>
     <string name="backed_up">設定をバックアップしました</string>
-    <string name="backup_failed">バックアップを保存できません</string>
+    <string name="backup_failed">バックアップを保存できません。別の場所を選んでください</string>
     <string name="restored">設定を復元しました</string>
     <string name="restore_failed">設定を復元できませんでした</string>
     <string name="not_a_backup">このファイルはこのモジュールの設定のバックアップではありません</string>
@@ -111,13 +115,13 @@
     <string name="chain_reset_done">取得元の順序をリセットしました</string>
     <string name="app_reset_done">「%s」をリセットしました</string>
     <string name="undo">元に戻す</string>
-    <string name="export_failed">エクスポートに失敗しました</string>
+    <string name="export_failed">ファイルに書き込めません。別の場所を選んでください</string>
     <string name="import_failed">インポートできませんでした</string>
     <string name="section_advanced">詳細設定</string>
     <string name="refresh_icons">ランチャーのアイコンを更新</string>
     <string name="refreshed">更新しています</string>
     <string name="debug_log">デバッグログ</string>
-    <string name="debug_log_summary">各アイコンの取得元を記録します</string>
+    <string name="debug_log_summary">各アイコンの取得元を記録する</string>
     <string name="import_zip">インポート</string>
     <string name="library_name">名前</string>
     <string name="importing">インポート中…</string>
@@ -135,7 +139,7 @@
     <string name="saved_library">保存したアイコン</string>
     <string name="current_icon">現在のアイコン</string>
     <string name="export_log">ログをエクスポート</string>
-    <string name="copyright">© 2026 汐見未央</string>
+    <string name="copyright">© 2026 汐見未央 (ShiomiMio)</string>
     <string name="license_summary">GPL-3.0 以降：自由に再配布・改変でき、無保証です</string>
     <string name="import_library">アイコンライブラリとしてインポート</string>
     <string name="apply">適用</string>
@@ -152,6 +156,9 @@
     </plurals>
     <plurals name="icon_count">
         <item quantity="other">%d 個のアイコン</item>
+    </plurals>
+    <plurals name="restored_count">
+        <item quantity="other">%d 件の設定を復元しました</item>
     </plurals>
     <plurals name="app_count">
         <item quantity="other">%d 個のアプリ</item>

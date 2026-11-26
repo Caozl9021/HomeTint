@@ -91,8 +91,10 @@ internal object Embedding {
             // Where the system draws one (WindowManager extensions 6, Android 15), the space between the panes is a
             // divider that can be dragged, also to one pane (m3 Layout: drag handles resize panes and collapse one),
             // in the page's colour.
-            runCatching {
-                divider = runCatching { WindowSdkExtensions.getInstance().extensionVersion >= 6 }.getOrDefault(false)
+            // Extension levels as lint names them: the calculator needs 2, the divider 6, dragging to one pane 7.
+            val ext = runCatching { WindowSdkExtensions.getInstance().extensionVersion }.getOrDefault(0)
+            if (ext >= 2) runCatching {
+                divider = ext >= 6
                 split.setSplitAttributesCalculator { p ->
                     if (!p.areDefaultConstraintsSatisfied) {
                         return@setSplitAttributesCalculator SplitAttributes.Builder().setSplitType(SplitAttributes.SplitType.SPLIT_TYPE_EXPAND).build()
@@ -112,7 +114,7 @@ internal object Embedding {
                                     DividerAttributes.DraggableDividerAttributes.Builder()
                                         .setWidthDp(SPACER_DP.toInt())
                                         .setColor(pageColor(app, p.parentConfiguration))
-                                        .setDraggingToFullscreenAllowed(true)
+                                        .apply { if (ext >= 7) setDraggingToFullscreenAllowed(true) }
                                         .build(),
                                 )
                             }
