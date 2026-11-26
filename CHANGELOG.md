@@ -4,6 +4,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 ## 0.5.0 (unreleased)
 
+- Make and share icon libraries: "New icon library" (next to Import) builds one from the apps' current icons, the
+  customized ones already picked; Share and Export in a library's menu give a zip that matches the apps on the other
+  phone by itself and carries the library's name. A zip shared while the library page is open is asked about too.
 - HomeTint is a plain LSPosed module now, like NavTint: install the APK. The KernelSU / Magisk / APatch zip is gone;
   all it did was install the app, restart the launcher from its Action button and uninstall the app with it, which the
   app and LSPosed do themselves, and it no longer runs a script at every boot. Coming from the zip: removing it in the

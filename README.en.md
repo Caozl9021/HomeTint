@@ -20,6 +20,8 @@ For the ColorOS / OxygenOS system launcher (`com.android.launcher`). LSPosed mod
   `<package>/<Activity>_monochrome.png`, `<package>.png`), the rest can be picked by hand. No third-party icons are
   bundled. An app's page can add its own, redraw, generated or current icon to the "Saved icons" library; icons
   borrowed from another app or redraw are saved there automatically and keep working if the source goes away.
+- **Make and share libraries**: build a library from your apps' current icons (customized apps picked already) and
+  share it or export it as a zip; on the other phone it matches apps by package name and keeps its name.
 - **Live**: settings reach the launcher through LSPosed remote preferences and the icons refresh in place, without a
   restart; the settings app needs no root.
 - **Crash guard**: the module turns itself off if the launcher keeps crashing; one tap in the app turns it back on.
