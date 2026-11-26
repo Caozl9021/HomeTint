@@ -4,6 +4,14 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 ## 0.5.0 (unreleased)
 
+- Icon libraries, format 2 (docs/LIBRARY_FORMAT.md): a library can hold Monet icons and colour icons (like an icon
+  pack's), with a name, author, description and version. Importing shows a preview first (info, the apps it covers
+  here, every icon); installed libraries start switched off, and turning one on asks how its colour icons are drawn
+  (as made, or cut to the system shape) and whether apps set one by one keep their settings. New libraries can hold
+  Monet icons, colour icons or both. Zips without the info import as before.
+- Colour icons in the launcher: from applied libraries, or chosen per app (from a library, an icon pack or an image),
+  in the drawer, search, recents, and on the home screen where an app has no Monet icon.
+- Monet icons can follow the system's themed-icon switch instead of showing on the home screen only.
 - Make and share icon libraries: "New icon library" (next to Import) builds one from the apps' current icons, the
   customized ones already picked; Share and Export in a library's menu give a zip that matches the apps on the other
   phone by itself and carries the library's name. A zip shared while the library page is open is asked about too.
