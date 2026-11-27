@@ -122,13 +122,16 @@ public final class IconRender {
     }
 
     /**
-     * A library's colour icon at [size], as the launcher stores icons. [shaped]: cut to the system's icon shape (the
-     * framework builder, the image as foreground on its edge colour, as ColorOS treats chosen icons); otherwise drawn
-     * as its author made it into [content], the square a normal icon covers in this launcher's bitmaps.
+     * A library's colour icon at [size], as the launcher stores icons. [shaped]: cut to the system's icon shape, the
+     * [shape] plate at this size (cutToShape), or without one the framework builder with the image as foreground on its
+     * edge colour; otherwise drawn as its author made it into [content], the square a normal icon covers in this
+     * launcher's bitmaps.
      */
-    public static Bitmap renderColor(Context ctx, Bitmap color, int size, boolean shaped, android.graphics.Rect content) {
+    public static Bitmap renderColor(Context ctx, Bitmap color, int size, boolean shaped, android.graphics.Rect content,
+            Bitmap shape) {
         if (size <= 0 || color == null) return null;
         Bitmap src = color.getConfig() == Bitmap.Config.HARDWARE ? color.copy(Bitmap.Config.ARGB_8888, false) : color;
+        if (shaped && shape != null && shape.getWidth() == size && shape.getHeight() == size) return cutToShape(src, shape);
         if (shaped) {
             // The visible 72 dp of the 108 dp canvas: the image fills it, the edge colour shows wherever it is see-through.
             Drawable fg = new InsetDrawable(new android.graphics.drawable.BitmapDrawable(ctx.getResources(), src), 1f / 6f);
@@ -144,24 +147,82 @@ public final class IconRender {
         return out;
     }
 
+    /**
+     * [src] cut to [shape] (the system's icon shape at the icon's size, as the Monet plates use): the image's opaque
+     * part fills the shape's box and is cut to it; see-through parts inside take the colour along its edge.
+     */
+    public static Bitmap cutToShape(Bitmap src, Bitmap shape) {
+        int size = shape.getWidth();
+        android.graphics.Rect area = alphaBounds(shape, 128);
+        android.graphics.Rect content = opaqueSquare(src);
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        // As compose(): the shape filled with a colour (SRC_IN tint of the alpha plate), then the image only inside
+        // it (SRC_ATOP). (Masking afterwards with DST_IN and the ALPHA_8 plate left the square uncut on the phone.)
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG
+                | android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setColorFilter(new BlendModeColorFilter(edgeColor(src, content), BlendMode.SRC_IN));
+        c.drawBitmap(shape, 0, 0, p);
+        android.graphics.Paint q = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG
+                | android.graphics.Paint.ANTI_ALIAS_FLAG);
+        q.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
+        c.drawBitmap(src, content, area, q);
+        return out;
+    }
+
+    /** The square around the opaque part (alpha > 200) of [b], centred on it; all of [b] when nothing is opaque. */
+    public static android.graphics.Rect opaqueSquare(Bitmap b) {
+        android.graphics.Rect r = alphaBounds(b, 200);
+        int side = Math.max(r.width(), r.height());
+        int cx = r.centerX(), cy = r.centerY();
+        return new android.graphics.Rect(cx - side / 2, cy - side / 2, cx - side / 2 + side, cy - side / 2 + side);
+    }
+
+    /** Bounding box of the pixels with alpha above [min]; the whole bitmap when there are none. */
+    private static android.graphics.Rect alphaBounds(Bitmap b, int min) {
+        int w = b.getWidth(), h = b.getHeight();
+        int minX = w, minY = h, maxX = -1, maxY = -1;
+        int step = Math.max(1, Math.min(w, h) / 128);
+        for (int y = 0; y < h; y += step) {
+            for (int x = 0; x < w; x += step) {
+                if ((b.getPixel(x, y) >>> 24) > min) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        if (maxX < minX) return new android.graphics.Rect(0, 0, w, h);
+        return new android.graphics.Rect(minX, minY, Math.min(w, maxX + step), Math.min(h, maxY + step));
+    }
+
     /** Average colour of the opaque pixels along the image's edge (white when there are none). */
     public static int edgeColor(Bitmap b) {
-        int w = b.getWidth(), h = b.getHeight();
-        long r = 0, g = 0, bl = 0, n = 0;
-        int step = Math.max(1, Math.min(w, h) / 48);
-        for (int i = 0; i < Math.max(w, h); i += step) {
-            int[][] pts = {{Math.min(i, w - 1), 0}, {Math.min(i, w - 1), h - 1}, {0, Math.min(i, h - 1)}, {w - 1, Math.min(i, h - 1)}};
-            for (int[] p : pts) {
-                int c = b.getPixel(p[0], p[1]);
+        return edgeColor(b, new android.graphics.Rect(0, 0, b.getWidth(), b.getHeight()));
+    }
+
+    /** Average colour of the opaque pixels along the border of [r] (inside the image; white when there are none). */
+    public static int edgeColor(Bitmap b, android.graphics.Rect r) {
+        int x0 = Math.max(0, r.left), y0 = Math.max(0, r.top);
+        int x1 = Math.min(b.getWidth(), r.right) - 1, y1 = Math.min(b.getHeight(), r.bottom) - 1;
+        if (x1 < x0 || y1 < y0) return 0xFFFFFFFF;
+        long red = 0, green = 0, blue = 0, n = 0;
+        int step = Math.max(1, Math.min(x1 - x0, y1 - y0) / 48);
+        for (int i = 0; i <= Math.max(x1 - x0, y1 - y0); i += step) {
+            int x = Math.min(x0 + i, x1), y = Math.min(y0 + i, y1);
+            int[][] pts = {{x, y0}, {x, y1}, {x0, y}, {x1, y}};
+            for (int[] pt : pts) {
+                int c = b.getPixel(pt[0], pt[1]);
                 if ((c >>> 24) < 200) continue;
-                r += (c >> 16) & 0xFF;
-                g += (c >> 8) & 0xFF;
-                bl += c & 0xFF;
+                red += (c >> 16) & 0xFF;
+                green += (c >> 8) & 0xFF;
+                blue += c & 0xFF;
                 n++;
             }
         }
         if (n == 0) return 0xFFFFFFFF;
-        return 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (bl / n);
+        return 0xFF000000 | (int) (red / n) << 16 | (int) (green / n) << 8 | (int) (blue / n);
     }
 
     /** ARGB render: mono == null gives the plate, otherwise the glyph. */

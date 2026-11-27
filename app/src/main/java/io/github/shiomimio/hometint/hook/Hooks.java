@@ -99,7 +99,8 @@ final class Hooks {
             Object info = chain.proceed();
             if (info != null) {
                 MonoLayer.attach((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
-                ColorLayer.apply((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
+                // (The colour layer may hand back a rebuilt entry: see ColorLayer.apply.)
+                info = ColorLayer.apply((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
             }
             return info;
         });

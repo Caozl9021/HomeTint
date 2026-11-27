@@ -51,6 +51,11 @@ final class MonoLayer {
         degradedInfos.add(bitmapInfo);
     }
 
+    /** [to] replaces [from] (a rebuilt cache entry): it keeps the mark. */
+    static void carryDegraded(Object from, Object to) {
+        if (degradedInfos.remove(from)) degradedInfos.add(to);
+    }
+
     /** True once for an info that was rendered with a passing fallback. */
     static boolean takeDegraded(Object bitmapInfo) {
         return degradedInfos.remove(bitmapInfo);

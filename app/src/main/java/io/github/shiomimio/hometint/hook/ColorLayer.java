@@ -24,22 +24,88 @@ final class ColorLayer {
         return applied.get();
     }
 
-    /** Never throws: called inside the launcher's icon-cache code. */
-    static void apply(Context ctx, LauncherActivityInfo lai, Object bitmapInfo) {
+    private static volatile boolean announced;
+    private static volatile boolean dumped;
+
+    /**
+     * The cache entry to hand back: [bitmapInfo] itself, or a copy carrying the colour icon. BitmapInfo.icon is final
+     * (launcher 17.5); ART on the phone still lets reflection write it, but should a later one refuse, the colour icon
+     * goes into a new BitmapInfo with the original's other state. Never throws: called inside the launcher's icon cache.
+     */
+    static Object apply(Context ctx, LauncherActivityInfo lai, Object bitmapInfo) {
         try {
             ComponentName cn = lai.getComponentName();
             LiveConfig.ColorIcon c = LiveConfig.colorFor(cn.getPackageName(), cn.getClassName());
-            if (c == null) return;
+            if (c == null) return bitmapInfo;
             Bitmap color = LiveConfig.colorFile(c.file);
             Bitmap icon = (Bitmap) Ref.get(bitmapInfo, "icon");
-            if (color == null || icon == null || icon.getWidth() != icon.getHeight()) return;
+            if (color == null || icon == null || icon.getWidth() != icon.getHeight()) return bitmapInfo;
             Bitmap own = icon.getConfig() == Bitmap.Config.HARDWARE ? icon.copy(Bitmap.Config.ARGB_8888, false) : icon;
-            Bitmap out = IconRender.renderColor(ctx, color, icon.getWidth(), c.shaped, contentOf(own));
-            if (out == null) return;
-            Ref.set(bitmapInfo, "icon", out);
+            // (Cut to the plate the Monet icons use, so both have the system's shape at the same size.)
+            Bitmap shape = c.shaped ? MonoLayer.plate(icon.getWidth()) : null;
+            Bitmap out = IconRender.renderColor(ctx, color, icon.getWidth(), c.shaped, contentOf(own), shape);
+            if (c.shaped && LiveConfig.rules().debug && !dumped) {
+                dumped = true;
+                ModuleMain.log("colour shape: icon " + icon.getWidth() + "x" + icon.getHeight() + " " + icon.getConfig()
+                        + ", plate " + (shape == null ? "null" : shape.getWidth() + "x" + shape.getHeight() + " " + shape.getConfig()
+                        + " corner alpha " + (shape.getPixel(0, 0) >>> 24) + " centre alpha "
+                        + (shape.getPixel(shape.getWidth() / 2, shape.getHeight() / 2) >>> 24)));
+                MonoLayer.dump(shape, "colour_shape.png");
+                MonoLayer.dump(out, "colour_out.png");
+                MonoLayer.dump(own, "colour_own.png");
+            }
+            if (out == null) return bitmapInfo;
+            Object result = Ref.set(bitmapInfo, "icon", out) ? bitmapInfo : copyWith(bitmapInfo, out);
+            if (result == null) {
+                ModuleMain.log("colour icon not applied for " + cn.flattenToShortString() + ": BitmapInfo can't be rebuilt");
+                return bitmapInfo;
+            }
             applied.incrementAndGet();
+            if (!announced) {
+                announced = true;
+                ModuleMain.log("colour icons active (" + (result == bitmapInfo ? "in place" : "as rebuilt cache entries") + ")");
+            }
+            return result;
         } catch (Throwable t) {
             ModuleMain.log("colour icon failed for " + lai.getComponentName() + ": " + t);
+            return bitmapInfo;
+        }
+    }
+
+    /**
+     * A BitmapInfo with [icon] and the original's other state (flags, badge, user, Monet layer and plate), its
+     * dominant colour taken again by the launcher's own extractor; null when the class can't be built that way.
+     */
+    private static Object copyWith(Object info, Bitmap icon) throws Exception {
+        Class<?> base = baseClass(info.getClass());
+        if (base == null) return null;
+        java.lang.reflect.Constructor<?> make = base.getDeclaredConstructor(Bitmap.class, int.class);
+        make.setAccessible(true);
+        Object copy = make.newInstance(icon, dominantColor(base, icon, Ref.getInt(info, "color", 0)));
+        for (String f : new String[]{"flags", "badgeInfo", "mUserHandle", "mMono", "mWhiteShadowLayer"}) {
+            Ref.set(copy, f, Ref.get(info, f));
+        }
+        MonoLayer.carryDegraded(info, copy);
+        return copy;
+    }
+
+    /** com.android.launcher3.icons.BitmapInfo itself (a subclass, like the clock's, becomes a plain one). */
+    private static Class<?> baseClass(Class<?> c) {
+        for (; c != null; c = c.getSuperclass()) {
+            if (c.getName().equals("com.android.launcher3.icons.BitmapInfo")) return c;
+        }
+        return null;
+    }
+
+    // The launcher's own colour extractor (its class, from inside its process), so the dot and animation colours match.
+    @android.annotation.SuppressLint("PrivateApi")
+    private static int dominantColor(Class<?> bitmapInfo, Bitmap icon, int fallback) {
+        try {
+            Class<?> extractor = Class.forName("com.android.launcher3.icons.ColorExtractor", false, bitmapInfo.getClassLoader());
+            Object e = extractor.getDeclaredConstructor().newInstance();
+            return (Integer) extractor.getMethod("findDominantColorByHue", Bitmap.class).invoke(e, icon);
+        } catch (Throwable t) {
+            return fallback;
         }
     }
 

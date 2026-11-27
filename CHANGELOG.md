@@ -11,12 +11,17 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   Monet icons, colour icons or both. Zips without the info import as before.
 - Colour icons in the launcher: from applied libraries, or chosen per app (from a library, an icon pack or an image),
   in the drawer, search, recents, and on the home screen where an app has no Monet icon.
+- Cut to the system shape now really cuts: the image's opaque part fills the shape (the plate the Monet icons use)
+  and is cut to it, instead of the whole image shrinking onto a plain plate. Colour icons for system screens are
+  cropped the same way. Tested on the phone: as made, cut, switched off, all live in the drawer and search.
 - Colour icons in system screens (Settings › Icons, needs root): the colour icons are also written as ColorOS' own icon
   files (/data/oplus/uxicons), which Settings, the share sheet and other system screens draw, cut to the system icon
   shape. Files that were there are backed up to /data/adb/hometint and put back (with their owner, mode and label)
   when the switch is turned off or an app no longer has a colour icon; every step is journalled, so a run that stops
   half-way is still undone. The row says when root is missing, ART+ is off or a third-party theme or icon pack is in
-  use. Not tested on ColorOS yet.
+  use. Tested on the phone: Chrome (system's folder, backed up) and LocalSend (new folder) show the colour icons in
+  Settings' app list and the share sheet; turning it off left all 4389 files exactly as before (contents, owner,
+  mode, label).
 - Monet icons can follow the system's themed-icon switch instead of showing on the home screen only.
 - Library rows show the library's cover when it has one.
 - Android 12 / 12L: an app's own monochrome layer is no longer asked for there (the call exists from Android 13).

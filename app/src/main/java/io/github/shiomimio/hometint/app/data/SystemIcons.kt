@@ -375,16 +375,17 @@ object SystemIcons {
 
     // ---- images -----------------------------------------------------------------------------------------------------
 
-    /** The image on a square canvas of at most [SIZE] px (ColorOS stretches the layers to the icon). */
+    /**
+     * The image's opaque part on a square canvas of at most [SIZE] px: ColorOS stretches the layers over the icon and
+     * cuts them to its shape, so transparent margins would only show as the plate colour around a smaller image (the
+     * launcher cuts colour icons the same way, IconRender.cutToShape).
+     */
     private fun square(b: Bitmap): Bitmap {
-        val side = minOf(SIZE, maxOf(b.width, b.height))
-        if (b.width == side && b.height == side && b.config == Bitmap.Config.ARGB_8888) return b
-        val out = createBitmap(side, side)
-        val scale = side.toFloat() / maxOf(b.width, b.height)
-        val w = (b.width * scale).toInt()
-        val h = (b.height * scale).toInt()
         val src = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
-        Canvas(out).drawBitmap(src, null, Rect((side - w) / 2, (side - h) / 2, (side + w) / 2, (side + h) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+        val content = IconRender.opaqueSquare(src)
+        val side = minOf(SIZE, content.width())
+        val out = createBitmap(side, side)
+        Canvas(out).drawBitmap(src, content, Rect(0, 0, side, side), Paint(Paint.FILTER_BITMAP_FLAG))
         return out
     }
 
