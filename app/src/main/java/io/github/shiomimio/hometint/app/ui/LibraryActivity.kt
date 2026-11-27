@@ -4,6 +4,8 @@
 
 package io.github.shiomimio.hometint.app.ui
 
+import android.graphics.Bitmap
+import androidx.compose.ui.platform.LocalDensity
 import io.github.shiomimio.hometint.app.data.ColorShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.RadioButton
@@ -373,7 +375,15 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     modifier = Modifier.secondaryClick { menu = true },
                     shapes = shapes,
                     colors = segmentedColors(),
-                    leadingContent = { IconRes(if (lib.saved) R.drawable.ic_library_add else R.drawable.ic_collections) },
+                    leadingContent = {
+                        // The author's cover where the library has one (56 dp, as in the import preview).
+                        val cover = lib.cover
+                        val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
+                        if (cover != null) PreviewImage("color:$cover:$px", Spacing.Space700) {
+                            Store.color(cover)?.let { Bitmap.createScaledBitmap(it, px, px, true) }
+                        }
+                        else IconRes(if (lib.saved) R.drawable.ic_library_add else R.drawable.ic_collections)
+                    },
                     supportingContent = {
                         // Who made it, what it holds, what it covers here.
                         val parts = buildList {
