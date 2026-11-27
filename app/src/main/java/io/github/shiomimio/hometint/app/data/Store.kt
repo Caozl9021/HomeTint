@@ -285,7 +285,8 @@ object Store {
         for ((t, r) in c.colorRules) {
             if (installed != null && t.substringBefore('/') !in installed) continue
             own += t
-            r.file?.let { out[t] = it + ":" + r.shape.id }
+            // ("-": the system's own icon; published so an entry point set this way doesn't fall back to its package.)
+            out[t] = r.file?.let { it + ":" + r.shape.id } ?: "-"
         }
         for (lib in c.libraries) {
             if (!lib.enabled || lib.color == 0) continue
@@ -362,7 +363,7 @@ object Store {
             val library = libraryMap(c, installedNow)
             val colors = colorMap(c, installedNow)
             val colorsText = colors.entries.joinToString("\n") { "${it.key}=${it.value}" }
-            val colorFiles = colors.values.mapTo(LinkedHashSet()) { it.substringBefore(':') }
+            val colorFiles = colors.values.filter { it != "-" }.mapTo(LinkedHashSet()) { it.substringBefore(':') }
             val files = LinkedHashSet<String>()
             c.rules.values.forEach { if (it.kind == Rules.Kind.FILE) it.arg?.let(files::add) }
             files += library.values

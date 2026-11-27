@@ -86,8 +86,13 @@ private object Inspections {
     private val map = HashMap<String, Result<Libraries.Inspection>>()
 
     @Synchronized
-    fun get(ctx: Context, uri: Uri, name: String): Result<Libraries.Inspection> =
-        map.getOrPut(uri.toString()) { runCatching { Libraries.inspect(ctx, uri, name) } }
+    fun get(ctx: Context, uri: Uri, name: String): Result<Libraries.Inspection> {
+        map[uri.toString()]?.let { return it }
+        val r = runCatching { Libraries.inspect(ctx, uri, name) }
+        // (A failure isn't kept: opening the same file again tries again.)
+        if (r.isSuccess) map[uri.toString()] = r
+        return r
+    }
 
     @Synchronized
     fun drop(uri: Uri?) {

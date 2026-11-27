@@ -43,14 +43,14 @@ final class ColorLayer {
         }
     }
 
-    /** Where the app's own icon is painted in its bitmap (the launcher leaves room for shadows around it). */
+    /** Where the app's own icon is painted in its bitmap (the launcher leaves room for faint shadows around it). */
     private static Rect contentOf(Bitmap b) {
         int w = b.getWidth(), h = b.getHeight();
         int minX = w, minY = h, maxX = -1, maxY = -1;
         int step = Math.max(1, w / 96);
         for (int y = 0; y < h; y += step) {
             for (int x = 0; x < w; x += step) {
-                if ((b.getPixel(x, y) >>> 24) > 128) {
+                if ((b.getPixel(x, y) >>> 24) > 200) {
                     if (x < minX) minX = x;
                     if (x > maxX) maxX = x;
                     if (y < minY) minY = y;

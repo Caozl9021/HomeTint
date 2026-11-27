@@ -450,9 +450,12 @@ object Libraries {
         val b = decodeSampled(bytes, Keys.MASK_MAX) ?: return null
         if (b.width < 16 || b.height < 16) return null
         // Kept byte for byte only when small enough; larger ones are scaled down (the launcher decodes every mask in use).
-        if (w == h && w <= Keys.MASK_MAX && MonoGenerator.hasTransparency(b)) return bytes
+        if (w == h && w <= Keys.MASK_MAX && isPng(bytes) && MonoGenerator.hasTransparency(b)) return bytes
         return MonoGenerator.fromImportedMono(b)?.let(Store::png)
     }
+
+    private fun isPng(b: ByteArray) =
+        b.size > 8 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte() && b[2] == 'N'.code.toByte() && b[3] == 'G'.code.toByte()
 
     private fun boundsOf(bytes: ByteArray): Pair<Int, Int> {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -466,7 +469,7 @@ object Libraries {
         val b = decodeSampled(bytes, COLOR_MAX) ?: return null
         if (b.width < 16 || b.height < 16) return null
         val side = minOf(COLOR_MAX, maxOf(b.width, b.height))
-        if (ow == oh && ow <= COLOR_MAX) return bytes
+        if (ow == oh && ow <= COLOR_MAX && isPng(bytes)) return bytes
         val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
         val k = side / maxOf(b.width, b.height).toFloat()
         val w = b.width * k

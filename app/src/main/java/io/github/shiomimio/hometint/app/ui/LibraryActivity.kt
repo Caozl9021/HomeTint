@@ -236,10 +236,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
      * apps set one by one keep their settings (the owner's rule: ask, don't decide).
      */
     fun apply(lib: LibraryRef) {
-        val c = Store.config
-        val targets = Store.libraryIcons(lib.id).mapNotNullTo(HashSet()) { it.target }
-        val conflicts = c.rules.keys.count { it in targets || it.substringBefore('/') in targets }
-        if (lib.color > 0 || conflicts > 0) {
+        val (mono, color) = conflictsOf(lib)
+        if (lib.color > 0 || mono.isNotEmpty() || color.isNotEmpty()) {
             dialog = LibDialog.Apply(lib.id)
         } else {
             Store.update { cfg -> cfg.copy(libraries = cfg.libraries.map { if (it.id == lib.id) it.copy(enabled = true) else it }) }
@@ -476,9 +474,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 dialog = null
                 return
             }
-            val c = Store.config
-            val targets = remember(lib.id) { Store.libraryIcons(lib.id).mapNotNullTo(HashSet()) { it.target } }
-            val conflicting = c.rules.keys.filter { it in targets || it.substringBefore('/') in targets }
+            val (monoConflicts, colorConflicts) = remember(lib.id, tick) { conflictsOf(lib) }
+            val conflicting = monoConflicts.map { it.substringBefore('/') }.toSet() + colorConflicts.map { it.substringBefore('/') }
             var shape by rememberSaveable { mutableStateOf(lib.shape) }
             var keep by rememberSaveable { mutableStateOf(true) }
             AlertDialog(
@@ -501,20 +498,26 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 confirmButton = {
                     TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                         dialog = null
-                        val before = Store.config.rules.filterKeys { it in conflicting }
-                        if (!keep && before.isNotEmpty()) Store.keepFilesForUndo()
+                        // Each kind is replaced only where this library has that kind of icon.
+                        val beforeMono = Store.config.rules.filterKeys { it in monoConflicts }
+                        val beforeColor = Store.config.colorRules.filterKeys { it in colorConflicts }
+                        val replacing = !keep && (beforeMono.isNotEmpty() || beforeColor.isNotEmpty())
+                        if (replacing) Store.keepFilesForUndo()
                         Store.update { cfg ->
                             cfg.copy(
                                 libraries = cfg.libraries.map { if (it.id == lib.id) it.copy(enabled = true, shape = shape) else it },
-                                rules = if (keep) cfg.rules else cfg.rules.filterKeys { it !in conflicting },
+                                rules = if (keep) cfg.rules else cfg.rules.filterKeys { it !in monoConflicts },
+                                colorRules = if (keep) cfg.colorRules else cfg.colorRules.filterKeys { it !in colorConflicts },
                             )
                         }
                         // Settings replaced: Undo brings them back.
-                        if (!keep && before.isNotEmpty()) scope.launch {
+                        if (replacing) scope.launch {
                             snackbar.currentSnackbarData?.dismiss()
                             val r = snackbar.showSnackbar(ctx.getString(R.string.library_applied, lib.name), actionLabel = undoText,
                                 duration = SnackbarDuration.Long)
-                            if (r == SnackbarResult.ActionPerformed) Store.update { cfg -> cfg.copy(rules = cfg.rules + before) }
+                            if (r == SnackbarResult.ActionPerformed) {
+                                Store.update { cfg -> cfg.copy(rules = cfg.rules + beforeMono, colorRules = cfg.colorRules + beforeColor) }
+                            }
                         }
                     }) { Text(stringResource(R.string.apply)) }
                 },
@@ -523,6 +526,22 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         }
         null -> Unit
     }
+}
+
+/**
+ * Apps set one by one that a library covers: Monet rules where it has Monet icons, colour choices where it has colour
+ * icons (an entry for a package covers its activities and the other way round).
+ */
+private fun conflictsOf(lib: LibraryRef): Pair<List<String>, List<String>> {
+    val c = Store.config
+    val icons = Store.libraryIcons(lib.id)
+    fun covered(keys: Set<String>, targets: Set<String>): List<String> {
+        val pkgs = targets.mapTo(HashSet()) { it.substringBefore('/') }
+        return keys.filter { it in targets || it.substringBefore('/') in targets || it in pkgs }
+    }
+    val mono = icons.filter { !it.color }.mapNotNullTo(HashSet()) { it.target }
+    val color = icons.filter { it.color }.mapNotNullTo(HashSet()) { it.target }
+    return covered(c.rules.keys, mono) to covered(c.colorRules.keys, color)
 }
 
 /** A heading above a group of choices in a dialog. */

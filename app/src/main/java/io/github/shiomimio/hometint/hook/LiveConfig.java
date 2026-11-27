@@ -227,7 +227,9 @@ final class LiveConfig {
         java.util.Map<String, ColorIcon> m = colors;
         if (m.isEmpty()) return null;
         ColorIcon c = m.get(pkg + "/" + act);
-        return c != null ? c : m.get(pkg);
+        if (c == null) c = m.get(pkg);
+        // (No file: the system's own icon, set for this entry point or package.)
+        return c == null || c.file == null ? null : c;
     }
 
     /** Decoded colour icons, up to 8 MB (each is used once per icon build). */
@@ -267,7 +269,12 @@ final class LiveConfig {
         for (String line : text.split("\n")) {
             int eq = line.indexOf('=');
             if (eq <= 0) continue;
-            String[] v = line.substring(eq + 1).split(":");
+            String value = line.substring(eq + 1).trim();
+            if ("-".equals(value)) {
+                m.put(line.substring(0, eq).trim(), new ColorIcon(null, false));
+                continue;
+            }
+            String[] v = value.split(":");
             if (v.length == 0 || v[0].isEmpty()) continue;
             m.put(line.substring(0, eq).trim(), new ColorIcon(v[0].trim(), v.length > 1 && "system".equals(v[1].trim())));
         }
