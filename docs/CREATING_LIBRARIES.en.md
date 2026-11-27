@@ -186,6 +186,12 @@ Check that `name` is not empty and that the information file is at the top level
 **A Monet icon appears as a solid block.**
 The image has no transparent background, so HomeTint treated it as a color picture. Export a PNG with transparency.
 
+## Sharing in the community
+
+With the online version, tap a library on the Icon libraries page → Upload to community, sign in with GitHub, and it
+is public at once. Community libraries must state a license (`license`). See [the community notes](COMMUNITY.md)
+(Chinese).
+
 ## Before you share
 
 - Share only icons you have the right to share. A library made from someone else's work, including the icons of an

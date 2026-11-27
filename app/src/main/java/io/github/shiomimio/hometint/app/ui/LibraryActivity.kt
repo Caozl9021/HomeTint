@@ -84,6 +84,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.shiomimio.hometint.R
+import io.github.shiomimio.hometint.app.CommunityFeature
 import io.github.shiomimio.hometint.app.data.Covers
 import io.github.shiomimio.hometint.app.data.Libraries
 import io.github.shiomimio.hometint.app.data.LibraryRef
@@ -333,6 +334,15 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         }
                     },
                 ) {
+                    // Online build only.
+                    if (CommunityFeature.AVAILABLE) FloatingActionButtonMenuItem(
+                        onClick = {
+                            fabMenu = false
+                            CommunityFeature.browse(ctx)
+                        },
+                        icon = { Icon(painterResource(R.drawable.ic_cloud_download), contentDescription = null) },
+                        text = { Text(stringResource(R.string.community)) },
+                    )
                     FloatingActionButtonMenuItem(
                         onClick = {
                             fabMenu = false
@@ -440,6 +450,10 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     })
                     add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(null, lib.id, lib.title(locale)) })
                     add(Triple(R.string.share, R.drawable.ic_share) { share(lib) })
+                    // Online build only; one installed from the community is there already.
+                    if (CommunityFeature.AVAILABLE && lib.community == null) add(Triple(R.string.upload_title, R.drawable.ic_backup) {
+                        CommunityFeature.upload(ctx, lib.id)
+                    })
                     add(Triple(R.string.export, R.drawable.ic_download) {
                         exporting = lib.id
                         exportZip.launch(Libraries.fileName(lib.title(locale)))

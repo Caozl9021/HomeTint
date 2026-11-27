@@ -1,0 +1,551 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package io.github.shiomimio.hometint.app.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import androidx.annotation.WorkerThread
+import androidx.core.content.edit
+import androidx.core.graphics.scale
+import io.github.shiomimio.hometint.BuildConfig
+import io.github.shiomimio.hometint.format.Json
+import io.github.shiomimio.hometint.format.LibraryInfo
+import io.github.shiomimio.hometint.format.LibraryZip
+import io.github.shiomimio.hometint.format.Limits
+import io.github.shiomimio.hometint.format.Safe
+import io.github.shiomimio.hometint.format.asObject
+import io.github.shiomimio.hometint.format.bool
+import io.github.shiomimio.hometint.format.int
+import io.github.shiomimio.hometint.format.list
+import io.github.shiomimio.hometint.format.long
+import io.github.shiomimio.hometint.format.str
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.util.Locale
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * The community libraries (docs/COMMUNITY.md): catalogs on community servers ("sources"), downloading, and signing in
+ * with GitHub to upload, delete and report. Online build only.
+ *
+ * Everything from a server is untrusted: https only (http only to this device, for a local test server), limited sizes,
+ * cleaned text, and a zip must match the size and SHA-256 its catalog states before it reaches the import preview,
+ * which then checks it like any other zip. The session a server gives is kept encrypted with a key in the Android
+ * Keystore; HomeTint never sees a GitHub password or token.
+ */
+object Community {
+    const val FORMAT = 1
+    private const val MAX_CATALOG_BYTES = 4 shl 20
+    private const val MAX_PREVIEW_BYTES = 512 shl 10
+    private const val MAX_ZIP_BYTES = 64L shl 20
+    private const val MAX_RESPONSE_BYTES = 256 shl 10
+    private const val MAX_ENTRIES = 5000
+    private const val MAX_SOURCES = 20
+    private const val MAX_REDIRECTS = 5
+    private const val TIMEOUT_MS = 20_000
+    private const val KEEP_MS = 7L * 24 * 3600 * 1000
+    private const val PREFS = "community"
+    private const val KEY_ALIAS = "hometint-community"
+
+    private val SHA256 = Regex("[0-9a-f]{64}")
+    private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
+
+    fun isId(s: String?): Boolean = Safe.communityId(s) != null
+
+    // ---- model -----------------------------------------------------------------------------------------------------
+
+    /** A library in a catalog; every field checked and cleaned. [hidden]: only in the owner's own list. */
+    data class Entry(
+        val id: String,
+        val name: String,
+        val author: String,
+        val description: String,
+        val translations: Map<String, LocalText>,
+        val license: String,
+        val homepage: String?,
+        val version: String,
+        val mono: Int,
+        val color: Int,
+        val size: Long,
+        val sha256: String,
+        val url: String,
+        val previews: List<String>,
+        val owner: String?,
+        val hidden: Boolean,
+    ) {
+        fun title(locale: Locale): String = local(locale)?.name ?: name
+
+        fun about(locale: Locale): String = local(locale)?.description ?: description
+
+        private fun local(locale: Locale) = Safe.pickLanguage(translations.keys, locale)?.let { translations[it] }
+    }
+
+    /** [stale]: the server could not be reached; this is the copy from the last visit. [newer]: a later format. */
+    class Catalog(val name: String, val entries: List<Entry>, val stale: Boolean, val newer: Boolean)
+
+    /** The signed-in user's view: own libraries (hidden ones too), space used, limits. */
+    class Me(val login: String, val admin: Boolean, val used: Long, val quota: Long, val maxSize: Long, val libraries: List<Entry>)
+
+    class LoginStart(val request: String, val url: String, val interval: Long, val expiresAt: Long)
+
+    /** The server answered with an error ([code] as in docs/COMMUNITY.md §4, e.g. "no_license", "signed_out"). */
+    class ApiException(val code: String, val status: Int) : IOException("$status $code")
+
+    /** The server could not be reached, or did not answer as a community server does. */
+    class UnavailableException(cause: Throwable) : IOException(cause)
+
+    /** A download differs from what the catalog says (size or SHA-256): it is thrown away. */
+    class MismatchException : IOException("download does not match the catalog")
+
+    // ---- sources ---------------------------------------------------------------------------------------------------
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The address a user typed as a source: https (http only to this device), no user info, ending in "/"; else null. */
+    fun normalize(s: String): String? {
+        val t = s.trim().let { if (it.endsWith("/")) it else "$it/" }
+        val u = runCatching { URL(t) }.getOrNull() ?: return null
+        if (u.userInfo != null || u.query != null || u.ref != null || u.host.isNullOrEmpty()) return null
+        if (!(u.protocol == "https" || (u.protocol == "http" && u.host == "127.0.0.1"))) return null
+        if (t.length > 200 || t.any { it.isWhitespace() || it.isISOControl() }) return null
+        return t
+    }
+
+    /** The sources: the build's own (if any) first, then the ones the user added. */
+    fun sources(ctx: Context): List<String> {
+        val added = prefs(ctx).getString("sources", "").orEmpty().split('\n').mapNotNull { normalize(it) }
+        return (listOfNotNull(normalize(BuildConfig.COMMUNITY_SERVER)) + added).distinct()
+    }
+
+    fun addSource(ctx: Context, address: String): String? {
+        val url = normalize(address) ?: return null
+        val added = prefs(ctx).getString("sources", "").orEmpty().split('\n').filter { it.isNotEmpty() }
+        if (url !in added && added.size < MAX_SOURCES) prefs(ctx).edit { putString("sources", (added + url).joinToString("\n")) }
+        return url
+    }
+
+    fun removeSource(ctx: Context, url: String) {
+        val added = prefs(ctx).getString("sources", "").orEmpty().split('\n').filter { it.isNotEmpty() && it != url }
+        prefs(ctx).edit {
+            putString("sources", added.joinToString("\n"))
+            remove("session:" + key(url))
+            remove("login:" + key(url))
+        }
+    }
+
+    /** The source last chosen, else the first one; null when there is none. */
+    fun current(ctx: Context): String? {
+        val all = sources(ctx)
+        return prefs(ctx).getString("current", null)?.takeIf { it in all } ?: all.firstOrNull()
+    }
+
+    fun setCurrent(ctx: Context, url: String) = prefs(ctx).edit { putString("current", url) }
+
+    private fun key(url: String) = hex(MessageDigest.getInstance("SHA-256").digest(url.toByteArray())).take(24)
+
+    private fun dir(ctx: Context, source: String? = null) =
+        File(File(ctx.cacheDir, "community"), source?.let(::key) ?: "files").apply { mkdirs() }
+
+    // ---- catalog and downloads -------------------------------------------------------------------------------------
+
+    /** [source]'s catalog: fetched (only re-sent when it changed), else the copy from the last visit, else an error. */
+    @WorkerThread
+    fun catalog(ctx: Context, source: String): Catalog {
+        cleanup(ctx)
+        val dir = dir(ctx, source)
+        val cached = File(dir, "catalog.json")
+        val tag = File(dir, "catalog.etag")
+        val fresh = runCatching {
+            val c = open(source, source + "api/v1/catalog", etag = tag.takeIf { it.isFile && cached.isFile }?.readText())
+            try {
+                when (c.responseCode) {
+                    HttpURLConnection.HTTP_NOT_MODIFIED -> cached.readBytes()
+                    HttpURLConnection.HTTP_OK -> {
+                        val b = c.inputStream.use { LibraryZip.readLimited(it, MAX_CATALOG_BYTES) } ?: throw IOException("catalog too large")
+                        parse(source, b)
+                        cached.writeBytes(b)
+                        val etag = c.getHeaderField("ETag")?.takeIf { it.length <= 100 && it.none(Char::isISOControl) }
+                        if (etag != null) tag.writeText(etag) else tag.delete()
+                        b
+                    }
+                    else -> throw IOException("HTTP ${c.responseCode}")
+                }
+            } finally {
+                c.disconnect()
+            }
+        }
+        fresh.getOrNull()?.let { return parse(source, it) }
+        if (cached.isFile) runCatching { return parse(source, cached.readBytes(), stale = true) }
+        throw UnavailableException(fresh.exceptionOrNull() ?: IOException("unavailable"))
+    }
+
+    internal fun parse(source: String, bytes: ByteArray, stale: Boolean = false): Catalog {
+        val o = Json.obj(bytes) ?: throw IOException("not a catalog")
+        val format = o.int("format")
+        if (format < 1) throw IOException("not a HomeTint community catalog")
+        val seen = HashSet<String>()
+        val entries = o.list("libraries").take(MAX_ENTRIES).mapNotNull { entry(source, it.asObject()) }.filter { seen.add(it.id) }
+        val name = Safe.text(o.str("name"), Limits.NAME_MAX).ifEmpty { URL(source).host }
+        return Catalog(name, entries, stale, format > FORMAT)
+    }
+
+    private fun entry(source: String, e: Map<String, Any?>?): Entry? {
+        if (e == null) return null
+        val id = e.str("id").takeIf(::isId) ?: return null
+        val name = Safe.text(e.str("name"), Limits.NAME_MAX).ifEmpty { return null }
+        val sha = e.str("sha256").lowercase(Locale.ROOT).takeIf { SHA256.matches(it) } ?: return null
+        val size = e.long("size", -1).takeIf { it in 1..MAX_ZIP_BYTES } ?: return null
+        val url = fileUrl(source, e.str("url")) ?: return null
+        return Entry(
+            id = id,
+            name = name,
+            author = Safe.text(e.str("author"), Limits.AUTHOR_MAX),
+            description = Safe.text(e.str("description"), Limits.DESCRIPTION_MAX, multiline = true),
+            translations = LibraryInfo.translations(e["translations"].asObject()),
+            license = Safe.text(e.str("license"), Limits.LICENSE_MAX),
+            homepage = Safe.https(e.str("homepage")),
+            version = Safe.text(e.str("version"), Limits.VERSION_MAX),
+            mono = e.int("mono").coerceIn(0, Config.MAX_LIBRARY_ICONS),
+            color = e.int("color").coerceIn(0, Config.MAX_LIBRARY_ICONS),
+            size = size,
+            sha256 = sha,
+            url = url,
+            previews = e.list("previews").take(4).mapNotNull { fileUrl(source, it as? String) },
+            owner = e.str("owner").takeIf { LOGIN.matches(it) },
+            hidden = e.bool("hidden"),
+        )
+    }
+
+    /** A file the catalog names: https anywhere (a server may use a CDN), or on the source itself; else null. */
+    private fun fileUrl(source: String, s: String?): String? {
+        if (s.isNullOrEmpty() || s.length > 500) return null
+        val u = runCatching { URL(s) }.getOrNull() ?: return null
+        if (u.userInfo != null || s.any { it.isWhitespace() || it.isISOControl() }) return null
+        return s.takeIf { u.protocol == "https" || sameOrigin(URL(source), u) }
+    }
+
+    private fun sameOrigin(a: URL, b: URL) = a.protocol == b.protocol && a.host.equals(b.host, true) && a.port == b.port
+
+    /**
+     * [e]'s zip in the cache: downloaded unless a checked copy is already there. Its size and SHA-256 must be the
+     * catalog's, or it is thrown away ([MismatchException]). [progress] gets 0..1.
+     */
+    @WorkerThread
+    fun download(ctx: Context, source: String, e: Entry, progress: (Float) -> Unit): File {
+        val dir = dir(ctx)
+        val f = File(dir, "${e.sha256}.zip")
+        if (f.isFile && f.length() == e.size && sha256(f) == e.sha256) return f.also { it.setLastModified(System.currentTimeMillis()) }
+        val part = File(dir, "${e.sha256}.part")
+        try {
+            val c = try {
+                open(source, e.url)
+            } catch (x: IOException) {
+                throw UnavailableException(x)
+            }
+            try {
+                if (c.responseCode != HttpURLConnection.HTTP_OK) throw UnavailableException(IOException("HTTP ${c.responseCode}"))
+                if (c.contentLengthLong > e.size) throw MismatchException()
+                val md = MessageDigest.getInstance("SHA-256")
+                var total = 0L
+                try {
+                    c.inputStream.use { input ->
+                        part.outputStream().use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                total += n
+                                if (total > e.size) throw MismatchException()
+                                md.update(buf, 0, n)
+                                out.write(buf, 0, n)
+                                progress(total.toFloat() / e.size)
+                            }
+                        }
+                    }
+                } catch (x: MismatchException) {
+                    throw x
+                } catch (x: IOException) {
+                    throw UnavailableException(x)
+                }
+                if (total != e.size || hex(md.digest()) != e.sha256) throw MismatchException()
+            } finally {
+                c.disconnect()
+            }
+            if (!part.renameTo(f)) throw IOException("could not keep the download")
+            return f
+        } finally {
+            part.delete()
+        }
+    }
+
+    /** The address the import preview reads [file] from (the app's own file provider). */
+    fun uriOf(ctx: Context, file: File): android.net.Uri =
+        androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+
+    /** A preview image at [px], drawn again as a PNG of our own (kept a week); null when it fails. [mono]: a mask. */
+    @WorkerThread
+    fun preview(ctx: Context, source: String, url: String, px: Int): Bitmap? {
+        val f = File(dir(ctx), "preview-" + hex(MessageDigest.getInstance("SHA-256").digest(url.toByteArray())).take(32) + ".png")
+        if (!f.isFile) {
+            val bytes = runCatching {
+                val c = open(source, url)
+                try {
+                    if (c.responseCode == HttpURLConnection.HTTP_OK) c.inputStream.use { LibraryZip.readLimited(it, MAX_PREVIEW_BYTES) } else null
+                } finally {
+                    c.disconnect()
+                }
+            }.getOrNull() ?: return null
+            val png = Libraries.normalizeColor(bytes) ?: return null
+            f.writeBytes(png)
+        }
+        return BitmapFactory.decodeFile(f.path)?.let { if (it.width == px) it else it.scale(px, px) }
+    }
+
+    private fun cleanup(ctx: Context) {
+        val now = System.currentTimeMillis()
+        dir(ctx).listFiles()?.forEach { if (now - it.lastModified() > KEEP_MS) it.delete() }
+    }
+
+    // ---- signing in ------------------------------------------------------------------------------------------------
+
+    /** Who is signed in at [source] (the GitHub user name), or null. */
+    fun login(ctx: Context, source: String): String? =
+        prefs(ctx).getString("login:" + key(source), null)?.takeIf { session(ctx, source) != null }
+
+    private fun session(ctx: Context, source: String): String? =
+        prefs(ctx).getString("session:" + key(source), null)?.let { runCatching { decrypt(it) }.getOrNull() }
+
+    /** Starts signing in at [source]: the page to open in the browser, and the request to poll. */
+    @WorkerThread
+    fun startLogin(source: String): LoginStart {
+        val o = call(source, "POST", "api/v1/login", ByteArray(0), null)
+        val request = o.str("request").takeIf { it.length in 16..100 && it.all { c -> c.isLetterOrDigit() || c == '-' || c == '_' } } ?: throw IOException("bad answer")
+        val url = o.str("url").takeIf { it.startsWith(source + "login/") } ?: throw IOException("bad answer")
+        val interval = o.long("interval", 2).coerceIn(1, 10)
+        return LoginStart(request, url, interval * 1000, System.currentTimeMillis() + o.long("expires", 600).coerceIn(60, 1800) * 1000)
+    }
+
+    /** Asks whether the sign-in [request] is done: the user name once it is (the session is kept), null while not yet. */
+    @WorkerThread
+    fun pollLogin(ctx: Context, source: String, request: String): String? {
+        val c = open(source, source + "api/v1/login/$request", "POST", ByteArray(0))
+        try {
+            if (c.responseCode == HttpURLConnection.HTTP_ACCEPTED) return null
+            val o = answer(c)
+            val login = o.str("login").takeIf { LOGIN.matches(it) } ?: throw IOException("bad answer")
+            val session = o.str("session").takeIf { it.length in 16..200 } ?: throw IOException("bad answer")
+            prefs(ctx).edit {
+                putString("session:" + key(source), encrypt(session))
+                putString("login:" + key(source), login)
+            }
+            return login
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    @WorkerThread
+    fun logout(ctx: Context, source: String) {
+        session(ctx, source)?.let { s -> runCatching { call(source, "POST", "api/v1/logout", ByteArray(0), s) } }
+        forget(ctx, source)
+    }
+
+    private fun forget(ctx: Context, source: String) = prefs(ctx).edit {
+        remove("session:" + key(source))
+        remove("login:" + key(source))
+    }
+
+    /** The signed-in user's own view; signed out ([ApiException] "signed_out") forgets the session. */
+    @WorkerThread
+    fun me(ctx: Context, source: String): Me {
+        val o = authed(ctx, source, "GET", "api/v1/me", null)
+        return Me(
+            login = o.str("login"), admin = o.bool("admin"), used = o.long("used"), quota = o.long("quota"),
+            maxSize = o.long("maxSize"), libraries = o.list("libraries").mapNotNull { entry(source, it.asObject()) },
+        )
+    }
+
+    /** Uploads [lib] (as the zip HomeTint exports) to [source], replacing the user's own library [replace] if given. */
+    @WorkerThread
+    fun upload(ctx: Context, source: String, lib: LibraryRef, replace: String?, progress: (Float) -> Unit): Entry {
+        val f = File(dir(ctx), "upload.zip")
+        try {
+            f.outputStream().use { Libraries.writeZip(lib, it) }
+            val path = "api/v1/libraries" + (replace?.takeIf(::isId)?.let { "?replace=$it" } ?: "")
+            val o = authed(ctx, source, "POST", path, f, progress)
+            val e = entry(source, o["library"].asObject()) ?: throw IOException("bad answer")
+            remember(ctx, lib.id, source, e.id)
+            return e
+        } finally {
+            f.delete()
+        }
+    }
+
+    @WorkerThread
+    fun delete(ctx: Context, source: String, id: String) {
+        authed(ctx, source, "DELETE", "api/v1/libraries/$id", null)
+    }
+
+    /** Reports [id]; [reason] one of copyright, inappropriate, broken, other. */
+    @WorkerThread
+    fun report(ctx: Context, source: String, id: String, reason: String) {
+        authed(ctx, source, "POST", "api/v1/libraries/$id/report", Json.write(mapOf("reason" to reason)).toByteArray())
+    }
+
+    /** The library a local library was uploaded as at [source] (so uploading again updates it), if any. */
+    fun uploaded(ctx: Context, libraryId: String, source: String): String? =
+        prefs(ctx).getString("uploaded:" + key(source) + ":" + libraryId, null)?.takeIf(::isId)
+
+    private fun remember(ctx: Context, libraryId: String, source: String, id: String) =
+        prefs(ctx).edit { putString("uploaded:" + key(source) + ":" + libraryId, id) }
+
+    private fun authed(ctx: Context, source: String, method: String, path: String, body: Any?, progress: (Float) -> Unit = {}): Map<String, Any?> {
+        val s = session(ctx, source) ?: throw ApiException("signed_out", 401)
+        try {
+            return call(source, method, path, body, s, progress)
+        } catch (e: ApiException) {
+            if (e.code == "signed_out") forget(ctx, source)
+            throw e
+        }
+    }
+
+    // ---- HTTP ------------------------------------------------------------------------------------------------------
+
+    /** One API call; [body] is a ByteArray (JSON), a File (a zip) or null. Errors as [ApiException]. */
+    private fun call(source: String, method: String, path: String, body: Any?, session: String?, progress: (Float) -> Unit = {}): Map<String, Any?> {
+        val c = open(source, source + path, method, body, session, progress)
+        try {
+            return answer(c)
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private fun answer(c: HttpURLConnection): Map<String, Any?> {
+        val code = c.responseCode
+        val stream = if (code >= 400) c.errorStream else c.inputStream
+        val bytes = stream?.use { LibraryZip.readLimited(it, MAX_RESPONSE_BYTES) } ?: ByteArray(0)
+        val o = if (bytes.isEmpty()) emptyMap() else Json.obj(bytes) ?: throw IOException("not JSON")
+        if (code >= 400) {
+            val err = o.str("error").takeIf { it.length <= 40 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' } } ?: "server_error"
+            throw ApiException(err, code)
+        }
+        return o
+    }
+
+    /**
+     * Opens [address] (with [body] sent), following at most [MAX_REDIRECTS] redirects, each one checked: https, or the
+     * source itself. [etag]: asks for the file only if it changed (answer 304 otherwise).
+     */
+    private fun open(source: String, address: String, method: String = "GET", body: Any? = null, session: String? = null,
+                     progress: (Float) -> Unit = {}, etag: String? = null): HttpURLConnection {
+        val origin = URL(source)
+        var u = URL(address)
+        repeat(MAX_REDIRECTS + 1) {
+            if (u.userInfo != null || !(u.protocol == "https" || sameOrigin(origin, u))) throw IOException("address not allowed: ${u.host}")
+            // A session goes to the source only, never to wherever a redirect leads.
+            val toSource = sameOrigin(origin, u)
+            val c = (u.openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                useCaches = false
+                requestMethod = method
+                // Identifies the app, nothing about the user.
+                setRequestProperty("User-Agent", "HomeTint/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("Accept", "application/json")
+                if (session != null && toSource) setRequestProperty("Authorization", "Bearer $session")
+                if (etag != null) setRequestProperty("If-None-Match", etag)
+            }
+            when (body) {
+                is ByteArray -> {
+                    c.doOutput = true
+                    c.setRequestProperty("Content-Type", "application/json")
+                    c.setFixedLengthStreamingMode(body.size)
+                    c.outputStream.use { it.write(body) }
+                }
+                is File -> {
+                    c.doOutput = true
+                    c.setRequestProperty("Content-Type", "application/zip")
+                    val total = body.length()
+                    c.setFixedLengthStreamingMode(total)
+                    c.outputStream.use { out ->
+                        body.inputStream().use { input ->
+                            val buf = ByteArray(64 * 1024)
+                            var sent = 0L
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                sent += n
+                                progress(sent.toFloat() / total)
+                            }
+                        }
+                    }
+                }
+            }
+            val code = c.responseCode
+            if (code in 300..399 && code != HttpURLConnection.HTTP_NOT_MODIFIED && body == null) {
+                val next = c.getHeaderField("Location")
+                c.disconnect()
+                u = URL(u, next ?: throw IOException("redirect without an address"))
+                return@repeat
+            }
+            return c
+        }
+        throw IOException("too many redirects")
+    }
+
+    private fun sha256(f: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        f.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return hex(md.digest())
+    }
+
+    private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+
+    // ---- session encryption (Android Keystore) ---------------------------------------------------------------------
+
+    private fun secretKey(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        gen.init(
+            KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256).build(),
+        )
+        return gen.generateKey()
+    }
+
+    private fun encrypt(plain: String): String {
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, secretKey())
+        return Base64.encodeToString(c.iv + c.doFinal(plain.toByteArray()), Base64.NO_WRAP)
+    }
+
+    private fun decrypt(stored: String): String {
+        val b = Base64.decode(stored, Base64.NO_WRAP)
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, b, 0, 12))
+        return String(c.doFinal(b, 12, b.size - 12))
+    }
+}

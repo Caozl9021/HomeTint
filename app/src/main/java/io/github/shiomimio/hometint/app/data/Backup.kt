@@ -13,6 +13,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import io.github.shiomimio.hometint.core.Keys
 import io.github.shiomimio.hometint.core.Rules
+import io.github.shiomimio.hometint.format.Safe
 import org.json.JSONObject
 
 /**

@@ -16,6 +16,7 @@
 - **系统界面也用彩色图标**（可选，需要 root）：写入 ColorOS 自带的图标文件（`/data/oplus/uxicons`），设置、分享菜单等系统界面也显示这些彩色图标，总是裁成系统图标形状。原有文件先备份，关闭开关即还原。需要开启系统的 ART+ 图标，使用第三方主题或图标包时不生效；系统主题自带图标的预装应用仍用系统的；其他应用重启后才显示。
 - **莫奈图标位置**：仅主屏幕（默认），或跟随系统的主题图标开关。
 - **制作与分享图标库**：从应用当前的图标新建图标库（可只含莫奈图标、只含彩色图标或两者都有，填写名称、作者、简介；已自定义的应用默认勾选），通过系统分享或导出为 zip；对方导入前先预览，按包名自动匹配。也可以把已安装的图标包转换为图标库（仅供个人使用）。自己制作图标库请看 [图标库制作指南](docs/CREATING_LIBRARIES.md)，完整规则见 [格式规范](docs/LIBRARY_FORMAT.md)。
+- **社区图标库**（联网版）：在应用内浏览、下载他人分享的图标库，用 GitHub 账号登录后一键上传自己的图标库；可添加多个社区服务器作为来源。服务器可以自建，见 [社区说明](docs/COMMUNITY.md)。
 - **即时生效**：设置通过 LSPosed 远程配置下发，桌面原地刷新图标，无需重启，设置应用本身不需要 root。
 - **崩溃保护**：桌面连续崩溃时模块自动停用，在设置应用里一键重新启用。
 - **设置界面**：Jetpack Compose Material 3 Expressive 官方组件，莫奈取色，取色模式可选系统 / Material 2021 / 2025 / 2026，支持配色风格、深浅色、隐藏桌面图标（从 LSPosed 打开）；平板和展开的折叠屏上分为两栏（系统分栏，沿铰链分开，可拖动分隔条调整宽度或收成一栏）；支持键盘、鼠标右键、拖放导入，旋转或调整窗口时保留状态；适配 TalkBack 等无障碍功能。
@@ -28,7 +29,7 @@
 下载：[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)，或 LSPosed 模块仓库（`io.github.shiomimio.hometint`）。
 
 1. 安装 LSPosed（API 102 或更新）。
-2. 安装 `HomeTint-v*.apk`。
+2. 安装 `HomeTint-v*-offline.apk`（不联网，不申请任何权限）或 `HomeTint-v*-online.apk`（多了社区图标库，需要网络权限）。两个版本数据互通，可以随时覆盖安装另一个。
 3. LSPosed → 模块 → 启用 HomeTint，作用域勾选「系统桌面」。
 4. 系统图标风格保持 ART+，然后在 HomeTint 首页点「重启桌面」，或重启手机。
 
@@ -42,9 +43,9 @@
 ./gradlew distApk
 ```
 
-产物在 `dist/`：`HomeTint-v<版本>.apk`。`./gradlew testDebugUnitTest` 运行单元测试。
+产物在 `dist/`：`HomeTint-v<版本>-online.apk` 和 `HomeTint-v<版本>-offline.apk`。`./gradlew :format:test :server:test testOfflineDebugUnitTest` 运行单元测试；`./gradlew :server:serverJar` 构建社区服务器（见 [社区说明](docs/COMMUNITY.md)）。
 
-界面文字：6 种语言都写在 `tools/strings_gen.py` 里，改完运行 `python tools/strings_gen.py`；`strings.xml` 是生成的，不要直接改。
+界面文字：6 种语言都写在 `tools/strings_gen.py` 里，改完运行 `python tools/strings_gen.py`；`strings.xml`（包括联网版专用的 `app/src/online/res`）是生成的，不要直接改。
 
 发布签名：在项目根目录放 `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`），或设置环境变量 `HOMETINT_STORE_FILE`、`HOMETINT_STORE_PASSWORD`、`HOMETINT_KEY_ALIAS`、`HOMETINT_KEY_PASSWORD`。都没有时使用调试签名。
 

@@ -58,9 +58,9 @@ import io.github.shiomimio.hometint.app.NightMode
 import io.github.shiomimio.hometint.app.SchemeStyle
 import io.github.shiomimio.hometint.app.UiPrefs
 import io.github.shiomimio.hometint.app.data.Backup
-import io.github.shiomimio.hometint.app.data.Safe
 import io.github.shiomimio.hometint.app.data.Store
 import io.github.shiomimio.hometint.app.data.SystemIcons
+import io.github.shiomimio.hometint.format.Safe
 
 class SettingsActivity : ComposeActivity() {
     override val dest get() = Dest.Settings
@@ -266,7 +266,10 @@ fun SettingsScreen(nav: Nav) {
                     colors = segmentedColors(),
                     modifier = Modifier.switchRow(hidden),
                     leadingContent = { IconRes(R.drawable.ic_visibility_off) },
-                    supportingContent = { Text(stringResource(R.string.hide_icon_summary)) },
+                    supportingContent = {
+                        val synthetic = remember { syntheticIconShown(ctx) }
+                        Text(stringResource(R.string.hide_icon_summary) + if (synthetic) "\n" + stringResource(R.string.hide_icon_synthetic) else "")
+                    },
                     trailingContent = { SettingSwitch(hidden) },
                 ) { Text(stringResource(R.string.hide_icon)) }
             }
@@ -378,4 +381,17 @@ fun <T> ChoiceDialog(
         },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
+}
+
+/**
+ * Whether Android shows a stand-in "App info" icon for a hidden launcher entry: it does for apps that request a
+ * permission (the online build asks for network access) unless show_hidden_icon_apps_enabled is 0, which LSPosed's
+ * manager can set. (A setting that cannot be read counts as on.)
+ */
+private fun syntheticIconShown(ctx: android.content.Context): Boolean {
+    val requested = runCatching {
+        ctx.packageManager.getPackageInfo(ctx.packageName, android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions
+    }.getOrNull()
+    if (requested.isNullOrEmpty()) return false
+    return runCatching { android.provider.Settings.Global.getInt(ctx.contentResolver, "show_hidden_icon_apps_enabled", 1) }.getOrDefault(1) != 0
 }

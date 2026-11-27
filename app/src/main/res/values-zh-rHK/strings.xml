@@ -101,6 +101,7 @@
     <string name="section_general">一般</string>
     <string name="language">語言</string>
     <string name="hide_icon">隱藏主畫面圖示</string>
+    <string name="hide_icon_synthetic">使用聯網版時，系統可能會在主畫面留下一個「應用程式資訊」圖示，可在 LSPosed 管理器的設定中關閉此類圖示。</string>
     <string name="hide_icon_summary">隱藏後可從 LSPosed 開啟本應用程式</string>
     <string name="section_backup">備份</string>
     <string name="export_backup">備份設定</string>
@@ -194,6 +195,8 @@
     <string name="license">授權</string>
     <string name="open_source">開放原始碼授權</string>
     <string name="loading">載入中</string>
+    <string name="community">社群圖示庫</string>
+    <string name="upload_title">上載至社群</string>
     <string name="add_to_library">新增至圖示庫</string>
     <string name="added_to_library">已新增至「%s」</string>
     <string name="saved_library">已儲存的圖示</string>

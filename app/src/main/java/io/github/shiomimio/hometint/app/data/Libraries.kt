@@ -35,6 +35,10 @@ import io.github.shiomimio.hometint.core.Keys
 import io.github.shiomimio.hometint.core.MonoGenerator
 import io.github.shiomimio.hometint.core.Resolver
 import io.github.shiomimio.hometint.core.Rules
+import io.github.shiomimio.hometint.format.ImageHeader
+import io.github.shiomimio.hometint.format.LibraryInfo
+import io.github.shiomimio.hometint.format.LibraryZip
+import io.github.shiomimio.hometint.format.Safe
 
 /**
  * Icon libraries (format: docs/LIBRARY_FORMAT.md, for authors docs/CREATING_LIBRARIES.md). A library can hold Monet
@@ -71,9 +75,11 @@ object Libraries {
 
         private val main = Handler(Looper.getMainLooper())
 
-        fun install(ctx: Context, inspection: Inspection) {
+        /** [community]: the catalog entry the zip came from (docs/COMMUNITY.md), recorded on the library. */
+        fun install(ctx: Context, inspection: Inspection, community: String? = null) {
             val app = ctx.applicationContext
-            run(Kind.INSTALL) { p -> install(app, inspection, p) }
+            val id = Safe.communityId(community)
+            run(Kind.INSTALL) { p -> install(app, inspection, id, p) }
         }
 
         /** A library of [apps]' icons: as HomeTint shows them now, or from icon pack [pack]. */
@@ -99,22 +105,16 @@ object Libraries {
         }
     }
 
-    private const val MAX_ENTRIES = 20_000
-    private const val MAX_ENTRY_BYTES = 2 shl 20
+    // Layout and limits of a library zip: the shared format module (the community server checks the same).
+    private const val MAX_ENTRY_BYTES = LibraryZip.MAX_ENTRY_BYTES
     private const val MAX_TOTAL_BYTES = 256L shl 20
-    private const val MAX_INFO_BYTES = 64 shl 10
-    private const val MAX_ALIASES = 2000
     /** Images declaring a larger side are refused unread (a small file can declare an enormous picture). */
-    const val MAX_IMAGE_SIDE = 4096
+    const val MAX_IMAGE_SIDE = LibraryZip.MAX_IMAGE_SIDE
     /** Largest side of a stored colour icon. */
     private const val COLOR_MAX = 512
     private val PACKAGE = Safe.PACKAGE
-    /** Widget-size variants of the redraw layout, e.g. icon_1x2.png. */
-    private val SIZE_VARIANT = Regex("_\\d+x\\d+")
-
-    /** Name of the entry that carries a library's info (import reads it; it isn't an icon). */
-    private const val INFO = "hometint-library.json"
-    private const val FORMAT = 2
+    private const val INFO = LibraryZip.INFO
+    private const val FORMAT = LibraryZip.FORMAT
     private val UNSAFE = Regex("[\\\\/:*?\"<>|\\x00-\\x1f]")
 
     // ---- reading a zip ---------------------------------------------------------------------------------------------
@@ -134,7 +134,14 @@ object Libraries {
         val aliases: Map<String, String> = emptyMap(),
         /** The zip has an info file that couldn't be read as JSON: read as format 2 anyway, and the preview says so. */
         val broken: Boolean = false,
-    )
+    ) {
+        companion object {
+            fun of(i: LibraryInfo) = Meta(
+                i.format, i.name, i.author, i.description, i.version, i.license, i.homepage, ColorShape.of(i.shape),
+                i.translations, i.aliases, i.broken,
+            )
+        }
+    }
 
     /** One icon in a zip being looked at: where it is, what it is called, and the app it belongs to (if any). */
     data class Entry(val path: String, val name: String, val target: String?)
@@ -194,42 +201,20 @@ object Libraries {
     private fun read(ctx: Context, file: File, fallbackName: String): Inspection {
         val activities = launcherActivities(ctx)
         val installed = activities.keys
-        val zip = try { ZipFile(file) } catch (e: java.util.zip.ZipException) { throw Safe.zipError(e) }
-        zip.use { z ->
-            if (z.entries().asSequence().any { Safe.escapes(it.name) }) throw Safe.UnsafeZipException()
-            // Zipping the library's folder instead of its contents puts everything one level down: that folder is
-            // read as the top (only when every file is in it).
-            val base = baseFolder(z)
-            val info = z.getEntry(base + INFO)
-            // (An info file that is there but unreadable means a format 2 library with a typo: not a plain zip.)
-            val meta = if (info == null) Meta(0, null, "", "", "")
-            else z.getInputStream(info).use { readLimited(it, MAX_INFO_BYTES) }?.let(::parseMeta) ?: Meta(2, null, "", "", "", broken = true)
-            val v2 = meta.format >= 2
+        LibraryZip.open(file).use { z ->
+            // (Image headers checked here, so the preview's counts are what installing brings.)
+            val scan = LibraryZip.scan(z) { e -> runCatching { z.getInputStream(e).use(ImageHeader::usable) }.getOrDefault(false) }
+            val meta = Meta.of(scan.info)
+            val dialer = { pkg: String -> activities[pkg]?.firstOrNull { it.contains("Dialtacts") } }
             val mono = ArrayList<Entry>()
             val color = ArrayList<Entry>()
             var cover: String? = null
-            var entries = 0
-            for (e in z.entries()) {
-                if (e.isDirectory) continue
-                // Classified by its path with "/" (zips made on Windows may use "\\"); read later by its own name.
-                val raw = e.name
-                val path = Safe.zipPath(raw.replace('\\', '/').removePrefix(base)) ?: continue
-                val file = path.substringAfterLast('/')
-                if (path.contains("__MACOSX") || file.startsWith(".")) continue
-                val lower = file.lowercase()
-                if (!lower.endsWith(".png") && !lower.endsWith(".webp")) continue
-                val base = file.substringBeforeLast('.')
-                if (SIZE_VARIANT.containsMatchIn(base)) continue
-                if (++entries > MAX_ENTRIES) break
-                // (Checked here, so the preview's counts are what installing brings.)
-                if (e.size > MAX_ENTRY_BYTES || !usable(z, e)) continue
-                if (v2 && path == "cover.png" || v2 && path == "cover.webp") {
-                    cover = raw
-                    continue
+            for (item in scan.items) {
+                when (item.kind) {
+                    LibraryZip.Kind.COVER -> cover = item.raw
+                    LibraryZip.Kind.COLOR -> color += Entry(item.raw, LibraryZip.displayName(item.path), LibraryZip.colorTarget(item.path))
+                    LibraryZip.Kind.MONO -> mono += Entry(item.raw, LibraryZip.displayName(item.path), LibraryZip.monoTarget(item.path, dialer))
                 }
-                val colorTarget = if (v2) colorMatch(path, activities) else null
-                if (colorTarget != null) color += Entry(raw, displayName(path), colorTarget)
-                else mono += Entry(raw, displayName(path), match(path, activities))
             }
             // Aliases: another app using the same files (an older HomeTint just doesn't know them).
             for ((alias, of) in meta.aliases) {
@@ -244,56 +229,6 @@ object Libraries {
         }
     }
 
-    /** [e]'s header says 16 to [MAX_IMAGE_SIDE] px on each side; only the header is read. */
-    private fun usable(z: ZipFile, e: ZipEntry): Boolean = runCatching {
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        z.getInputStream(e).use { BitmapFactory.decodeStream(it, null, o) }
-        o.outWidth in 16..MAX_IMAGE_SIDE && o.outHeight in 16..MAX_IMAGE_SIDE
-    }.getOrDefault(false)
-
-    /** "<folder>/" when every entry of [z] is in that one folder and the info file is in it; "" otherwise. */
-    private fun baseFolder(z: ZipFile): String {
-        if (z.getEntry(INFO) != null) return ""
-        var folder: String? = null
-        for (e in z.entries()) {
-            val name = e.name.replace('\\', '/')
-            val first = name.substringBefore('/', "")
-            if (first.isEmpty() || first == "__MACOSX") {
-                if (first.isEmpty() && !e.isDirectory) return ""
-                continue
-            }
-            if (folder == null) folder = first else if (folder != first) return ""
-        }
-        val f = folder ?: return ""
-        return if (z.getEntry("$f/$INFO") != null) "$f/" else ""
-    }
-
-    private fun parseMeta(bytes: ByteArray): Meta? = runCatching {
-        val o = JSONObject(String(bytes, Charsets.UTF_8))
-        fun text(key: String, max: Int, multiline: Boolean = false) = Safe.text(o.optString(key), max, multiline)
-        val aliases = LinkedHashMap<String, String>()
-        o.optJSONObject("aliases")?.let { m ->
-            for (key in m.keys()) {
-                if (aliases.size >= MAX_ALIASES) break
-                val alias = Safe.target(key) ?: continue
-                val of = Safe.target(m.optString(key)) ?: continue
-                if (of != alias) aliases.putIfAbsent(alias, of)
-            }
-        }
-        Meta(
-            format = o.optInt("format", 1),
-            name = text("name", LibraryRef.NAME_MAX).ifEmpty { null },
-            author = text("author", LibraryRef.AUTHOR_MAX),
-            description = text("description", LibraryRef.DESCRIPTION_MAX, multiline = true),
-            version = text("version", LibraryRef.VERSION_MAX),
-            license = text("license", LibraryRef.LICENSE_MAX),
-            homepage = Safe.https(o.optString("homepage")),
-            shape = ColorShape.of(o.optString("shape")),
-            translations = LibraryRef.translationsFrom(o.optJSONObject("translations")),
-            aliases = aliases,
-        )
-    }.getOrNull()
-
     /** A small image of one icon in an inspected zip, for the preview (Monet icons: the mask). */
     @WorkerThread
     fun thumbnail(file: File, path: String, size: Int): Bitmap? = runCatching {
@@ -306,7 +241,7 @@ object Libraries {
 
     /** Installs an inspected zip as a new library, switched off until it is applied. */
     @WorkerThread
-    fun install(ctx: Context, s: Inspection, progress: (Int) -> Unit): LibraryRef {
+    fun install(ctx: Context, s: Inspection, community: String?, progress: (Int) -> Unit): LibraryRef {
         val installed = launcherActivities(ctx).keys
         val icons = ArrayList<LibIcon>()
         var cover: String? = null
@@ -343,6 +278,7 @@ object Libraries {
             author = s.meta.author, description = s.meta.description, version = s.meta.version,
             color = icons.count { it.color }, cover = cover, shape = s.meta.shape,
             translations = s.meta.translations, license = s.meta.license, homepage = s.meta.homepage,
+            community = community,
         )
     }
 
@@ -573,17 +509,7 @@ object Libraries {
     const val MAX_IMAGE_BYTES = 32 shl 20
 
     /** The stream's bytes, or null when there are more than [max]. */
-    internal fun readLimited(input: InputStream, max: Int): ByteArray? {
-        val out = ByteArrayOutputStream()
-        val buf = ByteArray(16 * 1024)
-        while (true) {
-            val n = input.read(buf)
-            if (n < 0) break
-            if (out.size() + n > max) return null
-            out.write(buf, 0, n)
-        }
-        return out.toByteArray()
-    }
+    internal fun readLimited(input: InputStream, max: Int): ByteArray? = LibraryZip.readLimited(input, max)
 
     /**
      * Decodes an image no larger than [max] on its longer side. The size is read first: a small file can declare an
@@ -623,44 +549,5 @@ object Libraries {
         val h = b.height * k
         Canvas(out).drawBitmap(b, null, RectF((side - w) / 2, (side - h) / 2, (side + w) / 2, (side + h) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
         return Store.png(out)
-    }
-
-    private fun displayName(path: String): String {
-        val parts = path.split('/').filter { it.isNotEmpty() }
-        val file = parts.last().substringBeforeLast('.')
-        val dir = parts.getOrNull(parts.size - 2)
-        return Safe.text(if (dir != null && PACKAGE.matches(dir)) "$dir/$file" else file, 120)
-    }
-
-    /** The app a colour icon belongs to ("<package>/icon.png", "<package>/<Activity>_icon.png"); null for any other path. */
-    private fun colorMatch(path: String, activities: Map<String, List<String>>): String? {
-        val parts = path.split('/').filter { it.isNotEmpty() }
-        if (parts.size != 2) return null
-        val dir = parts[0]
-        val base = parts[1].substringBeforeLast('.')
-        if (!PACKAGE.matches(dir)) return null
-        if (base == "icon") return dir
-        if (base.endsWith("_icon")) return Safe.target("$dir/${base.removeSuffix("_icon")}")
-        return null
-    }
-
-    /** The app this Monet icon belongs to, from its path; null if the name says nothing. */
-    fun match(path: String, activities: Map<String, List<String>>): String? {
-        val parts = path.split('/').filter { it.isNotEmpty() }
-        val base = parts.last().substringBeforeLast('.')
-        val dir = parts.getOrNull(parts.size - 2)
-        if (dir != null && PACKAGE.matches(dir)) {
-            if (base == "monochrome") return dir
-            if (base.endsWith("_monochrome")) {
-                val prefix = base.removeSuffix("_monochrome")
-                if (prefix == "dialer" && dir == "com.android.contacts") {
-                    val act = activities[dir]?.firstOrNull { it.contains("Dialtacts") } ?: return null
-                    return "$dir/$act"
-                }
-                return Safe.target("$dir/$prefix")
-            }
-            return null
-        }
-        return Safe.target(base.removeSuffix("_monochrome"))?.takeIf { '/' !in it }
     }
 }

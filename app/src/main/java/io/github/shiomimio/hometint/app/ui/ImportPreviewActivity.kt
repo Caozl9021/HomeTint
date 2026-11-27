@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
 import io.github.shiomimio.hometint.R
 import io.github.shiomimio.hometint.app.data.Libraries
 import io.github.shiomimio.hometint.app.data.Previews
-import io.github.shiomimio.hometint.app.data.Safe
+import io.github.shiomimio.hometint.format.Safe
 
 /**
  * A library zip before it is installed: its info, how many apps here it covers, and every icon (Monet icons drawn
@@ -60,7 +60,7 @@ class ImportPreviewActivity : ComposeActivity() {
             finish()
             return
         }
-        ImportPreviewScreen(ActivityNav(this), uri, intent.getStringExtra(EXTRA_NAME).orEmpty()) {
+        ImportPreviewScreen(ActivityNav(this), uri, intent.getStringExtra(EXTRA_NAME).orEmpty(), intent.getStringExtra(EXTRA_COMMUNITY)) {
             installing = true
             finish()
         }
@@ -74,9 +74,12 @@ class ImportPreviewActivity : ComposeActivity() {
 
     companion object {
         const val EXTRA_NAME = "name"
+        const val EXTRA_COMMUNITY = "community"
 
-        fun open(ctx: Context, uri: Uri, fallbackName: String) {
+        /** [community]: the community catalog entry the zip was downloaded for. */
+        fun open(ctx: Context, uri: Uri, fallbackName: String, community: String? = null) {
             ctx.startActivity(Intent(ctx, ImportPreviewActivity::class.java).setData(uri).putExtra(EXTRA_NAME, fallbackName)
+                .putExtra(EXTRA_COMMUNITY, community)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }
     }
@@ -109,7 +112,7 @@ private object Inspections {
 }
 
 @Composable
-fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () -> Unit) {
+fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: String?, installed: () -> Unit) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val result by produceState<Result<Libraries.Inspection>?>(null, uri) {
@@ -134,7 +137,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () 
                 icon = { Icon(painterResource(R.drawable.ic_download), contentDescription = install) },
                 onClick = {
                     Inspections.take(uri)
-                    Libraries.Task.install(ctx, s)
+                    Libraries.Task.install(ctx, s, community)
                     installed()
                 },
             )

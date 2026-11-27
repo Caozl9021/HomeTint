@@ -31,6 +31,9 @@ For the ColorOS / OxygenOS system launcher (`com.android.launcher`). LSPosed mod
 - **Make and share libraries**: build a library from your apps' current icons (customized apps picked already) or
   convert an installed icon pack (for personal use), and share it or export it as a zip; on the other device it
   matches apps by package name. To make one by hand, see [Creating icon libraries](docs/CREATING_LIBRARIES.en.md).
+- **Community libraries** (online version): browse and download libraries others share, and upload your own in one
+  tap after signing in with GitHub; add several community servers as sources. Anyone can run a server; see
+  [the community notes](docs/COMMUNITY.md) (Chinese).
 - **Live**: settings reach the launcher through LSPosed remote preferences and the icons refresh in place, without a
   restart; the settings app needs no root.
 - **Crash guard**: the module turns itself off if the launcher keeps crashing; one tap in the app turns it back on.
@@ -51,7 +54,8 @@ Download: [GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases), or 
 (`io.github.shiomimio.hometint`).
 
 1. Install LSPosed (API 102 or newer).
-2. Install `HomeTint-v*.apk`.
+2. Install `HomeTint-v*-offline.apk` (no network, no permissions at all) or `HomeTint-v*-online.apk` (adds the
+   community libraries and needs network access). Both share the same data; install either over the other at any time.
 3. LSPosed → Modules → enable HomeTint with the System Launcher in scope.
 4. Keep the system icon style on ART+, then tap "Restart launcher" on HomeTint's start page, or reboot.
 
@@ -66,10 +70,12 @@ JDK 17+ and the Android SDK (compileSdk 37.2: `platforms/android-37.2`).
 ./gradlew distApk
 ```
 
-The APK goes to `dist/`: `HomeTint-v<version>.apk`. `./gradlew testDebugUnitTest` runs the unit tests.
+The APKs go to `dist/`: `HomeTint-v<version>-online.apk` and `HomeTint-v<version>-offline.apk`.
+`./gradlew :format:test :server:test testOfflineDebugUnitTest` runs the unit tests; `./gradlew :server:serverJar` builds
+the community server (see [the community notes](docs/COMMUNITY.md)).
 
 UI text: all six languages live in `tools/strings_gen.py`; edit it and run `python tools/strings_gen.py`. The
-`strings.xml` files are generated, don't edit them directly.
+`strings.xml` files (also the online version's own in `app/src/online/res`) are generated, don't edit them directly.
 
 Release signing: `keystore.properties` in the project root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
 or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `HOMETINT_KEY_ALIAS`,

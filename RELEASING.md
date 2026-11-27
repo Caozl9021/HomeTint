@@ -16,7 +16,7 @@ Checklist for the first public release (1.0.0) and later ones.
    The release key is `signing/hometint.p12` (alias `hometint`, `CN=ShiomiMio`, certificate SHA-256
    `79:62:35:4C:C2:20:18:3E:08:C3:FA:4C:AA:A9:FE:EE:53:AD:0C:E8:4A:F0:F1:81:89:D9:0C:4A:95:58:1C:19`); its passwords
    are in `keystore.properties`. Keep both backed up outside the project.
-2. Tag `v<version>` and push; the workflow builds and creates a draft release with the APK.
+2. Tag `v<version>` and push; the workflow builds and creates a draft release with both APKs (online and offline) and the community server jar.
 
 ## LSPosed module repository (modules.lsposed.org)
 
@@ -32,5 +32,5 @@ domain (`io.github.<GitHub username>`).
    - Other meta files the site understands are listed in the example repository linked from the submission README;
      check it when the repository is created.
 3. Each release: create a release with tag `<versionCode>-<versionName>` (e.g. `148-0.4.8`, from `gradle.properties`),
-   title = version name, body = the changelog entry, and the signed APK from the GitHub release attached. Create it
+   title = version name, body = the changelog entry, and one signed APK from the GitHub release attached (the offline one: it requests no permissions; the online one stays on the GitHub release). Create it
    together with the APK: the bot only picks up releases created with their APK.

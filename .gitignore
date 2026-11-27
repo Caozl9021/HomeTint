@@ -12,6 +12,10 @@ captures/
 # Outputs
 /dist/
 
+# A community server's data and settings when run from here (docs/COMMUNITY.md)
+/community-data/
+/community.properties
+
 # Local only: personal configuration backups, archived pre-HomeTint sources
 /personal/
 

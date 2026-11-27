@@ -101,6 +101,7 @@
     <string name="section_general">通用</string>
     <string name="language">语言</string>
     <string name="hide_icon">隐藏桌面图标</string>
+    <string name="hide_icon_synthetic">使用联网版时，系统可能会在桌面留下一个“应用信息”图标，可在 LSPosed 管理器的设置中关闭此类图标。</string>
     <string name="hide_icon_summary">隐藏后可从 LSPosed 打开本应用</string>
     <string name="section_backup">备份</string>
     <string name="export_backup">备份设置</string>
@@ -194,6 +195,8 @@
     <string name="license">许可证</string>
     <string name="open_source">开放源代码许可</string>
     <string name="loading">正在加载</string>
+    <string name="community">社区图标库</string>
+    <string name="upload_title">上传到社区</string>
     <string name="add_to_library">添加到图标库</string>
     <string name="added_to_library">已添加到“%s”</string>
     <string name="saved_library">已保存的图标</string>

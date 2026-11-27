@@ -5,6 +5,7 @@ package io.github.shiomimio.hometint.app.data
 import io.github.shiomimio.hometint.core.GenMode
 import io.github.shiomimio.hometint.core.Keys
 import io.github.shiomimio.hometint.core.Rules
+import io.github.shiomimio.hometint.format.Safe
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
@@ -77,7 +78,7 @@ enum class ThemedScope(val id: String) {
 }
 
 /** A library's name and description in one language (its info's "translations"); null: the main text. */
-data class LocalText(val name: String? = null, val description: String? = null)
+typealias LocalText = io.github.shiomimio.hometint.format.LocalText
 
 /**
  * An icon library; [saved] marks the one HomeTint fills itself (icons saved from an app page, borrowed icons).
@@ -101,6 +102,8 @@ data class LibraryRef(
     val translations: Map<String, LocalText> = emptyMap(),
     val license: String = "",
     val homepage: String? = null,
+    /** The community catalog entry it was installed from (docs/COMMUNITY.md), if any. */
+    val community: String? = null,
 ) {
     /** The name to show in [locale]: its translation if the library has one, else [name]. */
     fun title(locale: Locale): String = local(locale)?.name ?: name
@@ -111,12 +114,12 @@ data class LibraryRef(
     private fun local(locale: Locale) = Safe.pickLanguage(translations.keys, locale)?.let { translations[it] }
 
     companion object {
-        const val NAME_MAX = 80
-        const val AUTHOR_MAX = 80
-        const val DESCRIPTION_MAX = 500
-        const val VERSION_MAX = 20
-        const val LICENSE_MAX = 80
-        const val LANGUAGES_MAX = 40
+        const val NAME_MAX = io.github.shiomimio.hometint.format.Limits.NAME_MAX
+        const val AUTHOR_MAX = io.github.shiomimio.hometint.format.Limits.AUTHOR_MAX
+        const val DESCRIPTION_MAX = io.github.shiomimio.hometint.format.Limits.DESCRIPTION_MAX
+        const val VERSION_MAX = io.github.shiomimio.hometint.format.Limits.VERSION_MAX
+        const val LICENSE_MAX = io.github.shiomimio.hometint.format.Limits.LICENSE_MAX
+        const val LANGUAGES_MAX = io.github.shiomimio.hometint.format.Limits.LANGUAGES_MAX
 
         /** "translations" as a library's info or the configuration writes it: {"zh-CN": {"name": …, "description": …}}. */
         fun translationsJson(t: Map<String, LocalText>, name: String = "name", description: String = "description") =
@@ -204,6 +207,7 @@ data class Config(
                         if (it.translations.isNotEmpty()) put("tr", LibraryRef.translationsJson(it.translations, "n", "d"))
                         if (it.license.isNotEmpty()) put("license", it.license)
                         it.homepage?.let { h -> put("homepage", h) }
+                        it.community?.let { id -> put("community", id) }
                     })
             }
         })
@@ -252,7 +256,8 @@ data class Config(
                         cover = e.optString("cover").takeIf(::isColorId), shape = ColorShape.of(e.optString("shape")),
                         translations = LibraryRef.translationsFrom(e.optJSONObject("tr"), "n", "d"),
                         license = Safe.text(e.optString("license"), LibraryRef.LICENSE_MAX),
-                        homepage = Safe.https(e.optString("homepage")))
+                        homepage = Safe.https(e.optString("homepage")),
+                        community = Safe.communityId(e.optString("community")))
                 }
             }
             return Config(

@@ -44,6 +44,24 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - The import preview counts only icons that will install (images too large or too small are left out up front).
 - App page: App info shows the package name and, for apps with several entries, the launcher activity; tap to copy.
 - Wording reviewed in every language: formal, plain, and the same terms throughout.
+- Two builds with the same package, signature and data: **offline** (no network code, no permissions at all, so a
+  hidden launcher entry leaves nothing behind) and **online** (adds the community libraries). Installing one over the
+  other keeps every setting and library. distApk writes HomeTint-v<version>-offline.apk and -online.apk.
+- Community libraries (online build, docs/COMMUNITY.md): browse a community server's catalog, download (size and
+  SHA-256 checked, then the usual import preview), sign in with GitHub through the server (the app never sees a GitHub
+  token; the server's session is kept encrypted with an Android Keystore key), upload a library in one tap (a license
+  is required; published at once), update or delete your own uploads, report others'. Several servers can be added
+  as sources. On a hidden launcher entry, Settings says when Android will show a stand-in "App info" icon (permission
+  requested and show_hidden_icon_apps_enabled not 0) and that LSPosed's manager can turn it off.
+- Community server (:server, `gradlew :server:serverJar`): one jar on the JDK's own HTTP server, no other libraries.
+  Uploads are checked with the same code the app imports with and published when they pass; reports from several
+  users hide a library until an admin decides; quotas, upload and request limits; sessions stored as hashes, GitHub
+  tokens revoked right after reading the user name, no IP addresses kept. A development stand-in for GitHub sign-in
+  lets everything run on one machine (end-to-end tests over real HTTP).
+- The library format and every input check are a shared plain-Kotlin module (:format) with its own strict JSON reader
+  (nesting and size limited), used by the app and the server alike. Shown text keeps the zero-width joiner and
+  non-joiner (emoji sequences, Persian and Indic scripts) and loses invisible operators too; paths and links still
+  refuse all of them.
 - Android 12 / 12L: an app's own monochrome layer is no longer asked for there (the call exists from Android 13).
 - Build: compileSdk 37.2, AGP 9.5.3, Kotlin 2.4.21, Gradle 9.9.2 (wrapper checksum pinned), Compose BOM 2026.11.01,
   core-ktx 1.19.1; no compiler or lint warnings left; the vendored material-color-utilities is its own Gradle module (its

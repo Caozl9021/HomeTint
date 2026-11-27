@@ -44,14 +44,15 @@ jobs:
           HOMETINT_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest distApk
+          ./gradlew --no-daemon :format:test :server:test testOfflineDebugUnitTest distApk :server:serverJar
 
       - uses: actions/upload-artifact@v4
         with:
           name: HomeTint
           path: |
             dist/*.apk
-            app/build/outputs/mapping/release/mapping.txt
+            server/build/libs/hometint-community.jar
+            app/build/outputs/mapping/*/mapping.txt
 
   release:
     needs: build

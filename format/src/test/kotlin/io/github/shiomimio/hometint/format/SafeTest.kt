@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
-package io.github.shiomimio.hometint.app.data
+package io.github.shiomimio.hometint.format
 
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -38,6 +38,9 @@ class SafeTest {
         assertEquals("ab", Safe.text("a​b﻿", 80))
         assertEquals("😀😀", Safe.text("😀😀😀", 2))
         assertEquals("", Safe.text(null, 80))
+        // Joiners stay in text (emoji sequences, Persian); an invisible operator goes.
+        assertEquals("👩‍💻 می‌خواهم", Safe.text("👩‍💻 می‌خواهم⁢", 80))
+        assertNull(Safe.zipPath("a‍b.png"))
     }
 
     @Test

@@ -10,6 +10,8 @@ plugins {
 val versionNameProp = providers.gradleProperty("hometint.versionName").get()
 val versionCodeProp = providers.gradleProperty("hometint.versionCode").get().toInt()
 val repoUrl = providers.gradleProperty("hometint.repoUrl").orElse("").get()
+// The community server the online build starts with (docs/COMMUNITY.md); empty: none until the user adds one.
+val communityServer = providers.gradleProperty("hometint.communityServer").orElse("").get()
 
 // Release signing: keystore.properties (local, untracked) or environment variables (CI).
 val signingProps = Properties().apply {
@@ -34,6 +36,20 @@ android {
         versionCode = versionCodeProp
         versionName = versionNameProp
         buildConfigField("String", "REPO_URL", "\"$repoUrl\"")
+    }
+
+    // Two builds with the same package, signature, version and data: "online" adds the community libraries (network
+    // access, src/online); "offline" has no network code and requests no permission at all (src/offline). Installing
+    // one over the other keeps every setting and library.
+    flavorDimensions += "network"
+    productFlavors {
+        create("online") {
+            dimension = "network"
+            buildConfigField("String", "COMMUNITY_SERVER", "\"$communityServer\"")
+        }
+        create("offline") {
+            dimension = "network"
+        }
     }
 
     androidResources {
@@ -109,6 +125,8 @@ dependencies {
     implementation("androidx.window:window:1.5.1")
     // Colour specs 2021/2025/2026 (vendored material-color-utilities, Apache-2.0).
     implementation(project(":mcu"))
+    // Library format and input checks (shared with the community server).
+    implementation(project(":format"))
     testImplementation("junit:junit:4.13.2")
 }
 

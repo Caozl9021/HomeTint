@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Only the folder a shared library is written to (see Libraries.shareFile). -->
+<!-- Only the folders a shared library is written to (Libraries.shareFile) and community downloads (Community). -->
 <paths>
     <cache-path name="shared" path="shared/" />
+    <cache-path name="community" path="community/" />
 </paths>

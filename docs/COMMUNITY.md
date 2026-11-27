@@ -1,0 +1,145 @@
+# 社区图标库与社区服务器
+
+本文说明 HomeTint 的社区功能：用户如何浏览、下载、上传图标库，社区服务器如何工作、如何部署，以及相关的安全和合规要点。
+
+## 1. 两个版本
+
+HomeTint 提供两个版本，包名、签名、版本号和数据完全相同：
+
+| | 联网版（online） | 不联网版（offline） |
+|---|---|---|
+| 社区图标库 | 有 | 无 |
+| 权限 | 网络（INTERNET） | 无 |
+| 网络代码 | 只在社区页面使用 | 不包含 |
+
+- 两个版本可以直接互相覆盖安装，设置、图标库和备份都会保留。
+- 从社区安装的图标库带有来源标记，在不联网版中照常使用，只是不显示社区入口。
+- Android 10 起，申请了权限的应用在隐藏桌面入口后，系统会在桌面补一个“应用信息”图标。联网版因为有网络权限会受此影响，除非系统设置 `show_hidden_icon_apps_enabled` 为 0（LSPosed 管理器中有对应开关）。不联网版没有这个问题。
+- 构建：`gradlew distApk` 生成 `dist/HomeTint-v<版本>-online.apk` 和 `-offline.apk`。联网版默认连接的服务器由 `gradle.properties` 中的 `hometint.communityServer` 决定；留空时，用户需要自行添加来源。
+
+## 2. 用户如何使用
+
+在联网版的“图标库”页点按“+”→“社区图标库”。
+
+- **来源**：社区服务器的地址。应用可以添加多个来源（必须是 `https://`），随时切换。
+- **浏览和下载**：点按图标库 →“下载”。下载完成后，文件的大小和 SHA-256 会与目录核对，然后进入普通的导入预览，确认后再安装。
+- **登录**：上传、删除和举报需要用 GitHub 账号登录。应用会打开浏览器，你在 GitHub 页面上确认后返回应用即可。
+- **上传**：在“图标库”页点按图标库 →“上传到社区”。必须填写许可协议，上传后立即公开。再次上传同一个图标库会更新社区中的版本。
+- **举报和删除**：可以举报别人的图标库（侵犯版权、不当内容、无法使用、其他），也可以删除自己上传的图标库。被足够多的不同用户举报后，图标库会先隐藏，等待管理员处理。
+
+## 3. 安全与隐私
+
+### 应用
+
+- 只连接 https 地址（唯一的例外是本机 127.0.0.1，供本地测试服务器使用）；登录凭证只发给来源本身，不会随重定向发往其他地址。
+- 目录中的文字会被清理并限制长度，地址必须是 https 或来源本身。
+- 下载的文件必须与目录中的大小和 SHA-256 一致，否则立即丢弃；随后与任何导入的图标库一样，经过全部格式和安全检查，所有图片都会被重新绘制。
+- 应用从不接触 GitHub 密码或令牌。服务器给的会话凭证用 Android Keystore 中的密钥加密保存。
+- 只在打开社区页面或主动上传时联网，不收集使用数据。请求只带有 `HomeTint/<版本>` 标识，不含任何个人信息。
+
+### 服务器
+
+- 上传的压缩包使用与应用完全相同的代码（`:format` 模块）检查：越界路径直接拒收；名称、大小和图片尺寸都受限制；必须是第 2 版格式，并且有名称、许可协议和至少一个图标。服务器不解码、不执行其中的任何内容，按原样保存。
+- 限制：单个文件 25 MB、每人总空间 200 MB、每人每天 10 次上传，以及按地址的请求频率限制（均可配置）。完全相同的压缩包不能由不同的人重复上传。
+- 会话凭证只保存哈希值。GitHub 令牌只用一次（读取用户名），用完立即撤销，服务器不保存。
+- 网页设置了严格的内容安全策略，所有输出都经过转义；文件只按内容哈希命名提供，无法访问其他文件。
+- 服务器不记录访问者的 IP 地址（频率限制只保存在内存中）。
+
+## 4. 服务器接口（v1）
+
+所有接口返回 JSON。出错时返回 `{"error": "<代码>"}`。
+
+| 方法和路径 | 登录 | 说明 |
+|---|---|---|
+| `GET /api/v1/catalog` | 否 | 目录（见第 5 节），支持 `ETag` / `If-None-Match` |
+| `GET /files/<sha256>.zip`、`/files/<sha256>-<n>.png` | 否 | 图标库和预览图，永久缓存 |
+| `POST /api/v1/login` | 否 | 开始登录：返回 `request`、`url`（在浏览器中打开）、`interval`、`expires` |
+| `POST /api/v1/login/<request>` | 否 | 查询登录：202 等待中；200 返回 `session`、`login`、`expires`（只返回一次） |
+| `POST /api/v1/logout` | 是 | 注销当前会话 |
+| `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏的）、已用空间、限额 |
+| `POST /api/v1/libraries[?replace=<id>]` | 是 | 上传（请求体为 zip）；`replace` 更新自己的图标库 |
+| `DELETE /api/v1/libraries/<id>` | 是 | 删除自己的图标库（管理员可删除任何图标库） |
+| `POST /api/v1/libraries/<id>/report` | 是 | 举报：`{"reason": "copyright\|inappropriate\|broken\|other", "note": "…"}` |
+| `GET /api/v1/admin/reports` | 管理员 | 举报列表 |
+| `POST /api/v1/admin/libraries/<id>` | 管理员 | `{"action": "hide\|show\|delete"}` |
+
+登录凭证放在请求头 `Authorization: Bearer <session>` 中。
+
+错误代码：`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`server_error`。
+
+## 5. 目录格式
+
+```json
+{
+  "format": 1,
+  "name": "HomeTint Community",
+  "libraries": [
+    {
+      "id": "28661a5c00f9",
+      "name": "Sea Salt Icons",
+      "author": "Tester",
+      "description": "A set of blue icons.",
+      "translations": { "zh-CN": { "name": "海盐图标" } },
+      "license": "CC BY-NC 4.0",
+      "homepage": "https://example.com/icons",
+      "version": "1.0",
+      "mono": 2,
+      "color": 3,
+      "size": 4843,
+      "sha256": "5dfbf968…",
+      "url": "https://example.org/files/5dfbf968….zip",
+      "previews": ["https://example.org/files/5dfbf968…-0.png"],
+      "owner": "github-login",
+      "updated": 1795782579277
+    }
+  ]
+}
+```
+
+- 兼容规则与图标库格式相同：只增加字段，不认识的字段一律忽略；`format` 更高时尽量读取，并提示用户更新 HomeTint。
+- `id` 只含小写字母、数字和连字符；`sha256` 为 64 位十六进制；`size` 不超过 64 MB；`url` 和 `previews` 必须是 https 或来源本身的地址。不合格的条目会被跳过。
+
+## 6. 部署服务器
+
+### 6.1 构建和运行
+
+```
+gradlew :server:serverJar
+java -jar server/build/libs/hometint-community.jar --config community.properties
+```
+
+只需要 Java 17 或更高版本，没有其他依赖。所有配置项见 `server/community.example.properties`。
+
+### 6.2 GitHub 登录
+
+1. 在 GitHub 的 Settings → Developer settings → OAuth Apps 中新建一个 OAuth App。
+2. Authorization callback URL 填 `<publicUrl>login/callback`，例如 `https://icons.example.org/login/callback`。
+3. 把 Client ID 写入配置文件的 `githubClientId`；Client secret 通过环境变量 `HOMETINT_GITHUB_SECRET` 提供，不要写进文件。
+
+服务器只请求公开信息（不申请任何权限范围），只读取用户名，然后立即撤销令牌。
+
+### 6.3 HTTPS
+
+服务器本身只监听 HTTP（默认 127.0.0.1:8787），由反向代理提供 HTTPS。以 Caddy 为例：
+
+```
+icons.example.org {
+    reverse_proxy 127.0.0.1:8787
+}
+```
+
+### 6.4 管理
+
+- 管理员：在配置文件的 `admins` 中填写 GitHub 用户名（逗号分隔）。管理员可以在应用中删除任何图标库，也可以通过管理接口处理举报。
+- 命令行（先停止服务器）：`list`、`reports`、`hide <id>`、`show <id>`、`delete <id>`。
+- 备份：所有数据都在 `dataDir` 中（`state.json` 和 `files/`），直接复制即可。
+
+### 6.5 本地测试
+
+把 `mockGithub=true` 写入配置，服务器会在 `/mock/github` 提供一个模拟的 GitHub 登录页（只允许在本机使用）。构建测试用的联网版时加上 `-Phometint.communityServer=http://127.0.0.1:8787/`，再用 `adb reverse tcp:8787 tcp:8787` 把端口转发到手机或模拟器。
+
+## 7. 合规提示
+
+- 用户上传的内容由上传者负责，但运营者需要处理侵权投诉。收到投诉时，可以用 `hide` 先隐藏，核实后 `delete`。
+- 服务器部署在中国大陆时，域名需要 ICP 备案；提供用户上传内容的平台还可能有实名认证和内容审核等义务，请在部署前自行确认。
+- 建议在服务器首页或项目说明中写明社区规则：只上传自己有权分享的图标，必须注明许可协议，以及侵权投诉的联系方式。

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!--
+    The online build: network access for the community libraries only (docs/COMMUNITY.md), used only on their pages.
+    With a permission requested, Android shows a synthetic "app info" icon for a hidden launcher entry unless the
+    global setting show_hidden_icon_apps_enabled is 0 (LSPosed's manager has a switch for it); the offline build
+    requests nothing.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application android:networkSecurityConfig="@xml/network_security_config">
+        <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.CommunityActivity" android:exported="false" />
+        <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.UploadActivity" android:exported="false" />
+    </application>
+</manifest>

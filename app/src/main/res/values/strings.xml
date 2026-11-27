@@ -105,6 +105,7 @@
     <string name="section_general">General</string>
     <string name="language">Language</string>
     <string name="hide_icon">Hide launcher icon</string>
+    <string name="hide_icon_synthetic">With the online version, Android may leave an “App info” icon on the home screen; LSPosed\'s manager can turn such icons off.</string>
     <string name="hide_icon_summary">Once hidden, open HomeTint from LSPosed</string>
     <string name="section_backup">Backup</string>
     <string name="export_backup">Back up settings</string>
@@ -198,6 +199,8 @@
     <string name="license">License</string>
     <string name="open_source">Open source licenses</string>
     <string name="loading">Loading</string>
+    <string name="community">Community libraries</string>
+    <string name="upload_title">Upload to community</string>
     <string name="add_to_library">Add to icon library</string>
     <string name="added_to_library">Added to “%s”</string>
     <string name="saved_library">Saved icons</string>

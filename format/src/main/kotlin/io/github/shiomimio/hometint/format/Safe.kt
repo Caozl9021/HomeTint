@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
-package io.github.shiomimio.hometint.app.data
+package io.github.shiomimio.hometint.format
 
 import java.util.Locale
 
@@ -40,7 +40,8 @@ object Safe {
     /**
      * Text to show: control characters and the invisible ones that reorder or hide text (bidirectional overrides and
      * isolates, zero-width spaces, BOM) removed, line breaks only when [multiline] (at most two in a row), spaces
-     * squeezed, trimmed, cut to [max] characters (whole code points).
+     * squeezed, trimmed, cut to [max] characters (whole code points). The zero-width joiner and non-joiner stay: emoji
+     * sequences and scripts such as Persian and the Indic ones need them (paths and links refuse them, see [hidden]).
      */
     fun text(s: String?, max: Int, multiline: Boolean = false): String {
         if (s.isNullOrEmpty()) return ""
@@ -62,7 +63,7 @@ object Safe {
                     }
                 }
                 cp == '\t'.code || Character.isSpaceChar(cp) -> if (out.isNotEmpty() && !out.endsWith(" ") && !out.endsWith("\n")) out.append(' ')
-                Character.isISOControl(cp) || hidden(cp) -> Unit
+                Character.isISOControl(cp) || (hidden(cp) && cp != ZWNJ && cp != ZWJ) -> Unit
                 else -> {
                     out.appendCodePoint(cp)
                     newlines = 0
@@ -74,9 +75,15 @@ object Safe {
         else trimmed.substring(0, trimmed.offsetByCodePoints(0, max)).trimEnd()
     }
 
-    /** Characters that change or hide what text looks like: direction marks, embeddings, isolates, zero-width. */
+    private const val ZWNJ = 0x200C
+    private const val ZWJ = 0x200D
+
+    /**
+     * Characters that change or hide what text looks like: direction marks, embeddings, isolates, zero-width
+     * characters, invisible operators. Never in a path or link; in shown text all but [ZWNJ] and [ZWJ] are removed.
+     */
     private fun hidden(cp: Int) = cp in 0x200B..0x200F || cp in 0x202A..0x202E || cp in 0x2066..0x2069 ||
-        cp == 0x061C || cp == 0xFEFF || cp == 0x2060 || cp in 0xFFF9..0xFFFB
+        cp == 0x061C || cp == 0xFEFF || cp in 0x2060..0x2064 || cp in 0xFFF9..0xFFFB
 
     /**
      * A web link to show and open: https only, a host, no user name or password, no spaces or control characters,
@@ -92,6 +99,11 @@ object Safe {
         if (!Regex("^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$").matches(name)) return null
         return url
     }
+
+    private val COMMUNITY_ID = Regex("^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
+
+    /** A community library id (docs/COMMUNITY.md): lower-case letters, digits and hyphens, at most 64; else null. */
+    fun communityId(s: String?): String? = s?.takeIf { COMMUNITY_ID.matches(it) }
 
     /** A language tag in its usual spelling ("zh_cn" -> "zh-CN"), or null when it isn't one. */
     fun languageTag(s: String?): String? {

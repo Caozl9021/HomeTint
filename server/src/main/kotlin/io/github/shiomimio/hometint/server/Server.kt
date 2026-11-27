@@ -1,0 +1,499 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package io.github.shiomimio.hometint.server
+
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import io.github.shiomimio.hometint.format.Json
+import io.github.shiomimio.hometint.format.Limits
+import io.github.shiomimio.hometint.format.Safe
+import io.github.shiomimio.hometint.format.long
+import io.github.shiomimio.hometint.format.str
+import java.io.File
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.URI
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.security.MessageDigest
+import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+
+/**
+ * The community server's HTTP side (docs/COMMUNITY.md §4): the catalog and files for everyone; signing in with GitHub,
+ * uploading, deleting and reporting for signed-in users; hiding and reading reports for admins. Uploads are published
+ * as soon as they pass [Validator]; reports from enough different users hide a library until an admin decides.
+ */
+class Server(private val config: ServerConfig, private val store: Store) {
+    private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NEVER).build()
+    private val logins = ConcurrentHashMap<String, LoginRequest>()
+    private val uploads = ConcurrentHashMap<String, MutableList<Long>>()
+    private val limiter = RateLimiter()
+    private lateinit var server: HttpServer
+
+    private class LoginRequest(val id: String, val created: Long) {
+        @Volatile var login: String? = null
+        @Volatile var session: String? = null
+        @Volatile var expires: Long = 0
+        @Volatile var failed: String? = null
+    }
+
+    fun start(): HttpServer {
+        server = HttpServer.create(InetSocketAddress(config.bind, config.port), 64)
+        server.executor = Executors.newFixedThreadPool(16)
+        server.createContext("/") { ex ->
+            try {
+                ex.responseHeaders.add("X-Content-Type-Options", "nosniff")
+                route(Call(ex))
+            } catch (e: Rejected) {
+                Call(ex).error(e.status, e.code)
+            } catch (e: Exception) {
+                System.err.println("${ex.requestMethod} ${ex.requestURI.path}: $e")
+                runCatching { Call(ex).error(500, "server_error") }
+            } finally {
+                ex.close()
+            }
+        }
+        server.start()
+        return server
+    }
+
+    fun stop() = server.stop(0)
+
+    // ---- routing ---------------------------------------------------------------------------------------------------
+
+    private fun route(c: Call) {
+        val p = c.path
+        val m = c.method
+        when {
+            m == "GET" && p == "/api/v1/catalog" -> catalog(c)
+            (m == "GET" || m == "HEAD") && p.startsWith("/files/") -> file(c, p.removePrefix("/files/"))
+            m == "POST" && p == "/api/v1/login" -> loginStart(c)
+            m == "POST" && p.startsWith("/api/v1/login/") -> loginPoll(c, p.removePrefix("/api/v1/login/"))
+            m == "GET" && p == "/login/callback" -> loginCallback(c)
+            m == "GET" && p.startsWith("/login/") -> loginPage(c, p.removePrefix("/login/"))
+            m == "POST" && p == "/api/v1/logout" -> logout(c)
+            m == "GET" && p == "/api/v1/me" -> me(c)
+            m == "POST" && p == "/api/v1/libraries" -> upload(c)
+            m == "DELETE" && p.startsWith("/api/v1/libraries/") -> delete(c, p.removePrefix("/api/v1/libraries/"))
+            m == "POST" && p.startsWith("/api/v1/libraries/") && p.endsWith("/report") ->
+                report(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/report"))
+            m == "GET" && p == "/api/v1/admin/reports" -> adminReports(c)
+            m == "POST" && p.startsWith("/api/v1/admin/libraries/") -> adminAction(c, p.removePrefix("/api/v1/admin/libraries/"))
+            config.mockGithub && p.startsWith("/mock/github/") -> mockGithub(c, p.removePrefix("/mock/github"))
+            m == "GET" && p == "/" -> c.html(200, "HomeTint", "<p>${esc(config.name)}</p>")
+            else -> c.error(404, "not_found")
+        }
+    }
+
+    // ---- catalog and files -----------------------------------------------------------------------------------------
+
+    private fun entry(l: Library, withState: Boolean = false): Map<String, Any?> = linkedMapOf<String, Any?>(
+        "id" to l.id, "name" to l.name, "author" to l.author, "description" to l.description,
+        "translations" to l.translations.mapValues { (_, t) -> linkedMapOf<String, Any?>().apply { t.name?.let { put("name", it) }; t.description?.let { put("description", it) } } },
+        "license" to l.license, "homepage" to l.homepage, "version" to l.version, "mono" to l.mono, "color" to l.color,
+        "size" to l.size, "sha256" to l.sha256, "url" to config.publicUrl + "files/${l.sha256}.zip",
+        "previews" to l.previews.map { config.publicUrl + "files/$it" }, "owner" to l.owner, "updated" to l.updated,
+    ).apply { if (withState) put("hidden", l.hidden) }
+
+    private fun catalog(c: Call) {
+        val list = store.all().filter { !it.hidden }.sortedByDescending { it.updated }
+        val body = Json.write(linkedMapOf("format" to 1, "name" to config.name, "libraries" to list.map { entry(it) })).toByteArray()
+        val etag = "\"" + sha256(body).take(32) + "\""
+        c.ex.responseHeaders.add("ETag", etag)
+        c.ex.responseHeaders.add("Cache-Control", "no-cache")
+        if (c.header("If-None-Match") == etag) return c.send(304, null, ByteArray(0))
+        c.send(200, "application/json; charset=utf-8", body)
+    }
+
+    private val fileName = Regex("[0-9a-f]{64}(\\.zip|-[0-3]\\.(png|webp))")
+
+    private fun file(c: Call, name: String) {
+        if (!fileName.matches(name)) return c.error(404, "not_found")
+        val f = File(store.files, name)
+        if (!f.isFile) return c.error(404, "not_found")
+        val type = when {
+            name.endsWith(".zip") -> "application/zip"
+            name.endsWith(".png") -> "image/png"
+            else -> "image/webp"
+        }
+        // Named by content: never changes.
+        c.ex.responseHeaders.add("Cache-Control", "public, max-age=31536000, immutable")
+        c.ex.responseHeaders.add("Content-Type", type)
+        if (name.endsWith(".zip")) c.ex.responseHeaders.add("Content-Disposition", "attachment")
+        if (c.method == "HEAD") {
+            c.ex.responseHeaders.add("Content-Length", f.length().toString())
+            c.ex.sendResponseHeaders(200, -1)
+            return
+        }
+        c.ex.sendResponseHeaders(200, f.length())
+        f.inputStream().use { it.copyTo(c.ex.responseBody) }
+    }
+
+    // ---- signing in with GitHub ------------------------------------------------------------------------------------
+
+    private fun loginStart(c: Call) {
+        limiter.check("login:" + c.ip, 30, 3_600_000)
+        val now = System.currentTimeMillis()
+        logins.values.removeIf { now - it.created > LOGIN_MS }
+        val r = LoginRequest(store.token(24), now)
+        logins[r.id] = r
+        c.json(200, mapOf("request" to r.id, "url" to config.publicUrl + "login/" + r.id, "interval" to 2, "expires" to LOGIN_MS / 1000))
+    }
+
+    private fun live(id: String): LoginRequest? = logins[id]?.takeIf { System.currentTimeMillis() - it.created <= LOGIN_MS }
+
+    private fun loginPage(c: Call, id: String) {
+        val r = live(id) ?: return c.html(410, "HomeTint", "<p>This sign-in link has expired. Start again in HomeTint.</p><p>此登录链接已失效，请在 HomeTint 中重新开始。</p>")
+        val authorize = config.githubBase + "/login/oauth/authorize?" + form(
+            "client_id" to config.githubClientId.ifEmpty { "mock" },
+            "redirect_uri" to config.publicUrl + "login/callback",
+            "state" to r.id,
+            "allow_signup" to "true",
+        )
+        val time = java.time.Instant.ofEpochMilli(r.created).toString().substring(11, 16)
+        c.html(200, "HomeTint", """
+            <h1>${esc(config.name)}</h1>
+            <p>Sign in with GitHub to upload icon libraries from HomeTint. HomeTint only learns your GitHub user name.</p>
+            <p>使用 GitHub 登录后即可在 HomeTint 中上传图标库。HomeTint 只会获得你的 GitHub 用户名。</p>
+            <p>This request was made at $time UTC. If you did not start it in HomeTint, close this page.<br>
+            此请求创建于 UTC $time。如果不是你在 HomeTint 中发起的，请关闭此页面。</p>
+            <p><a class="button" href="${esc(authorize)}">Continue with GitHub · 使用 GitHub 继续</a></p>
+        """.trimIndent())
+    }
+
+    private fun loginCallback(c: Call) {
+        val q = c.query
+        val r = live(q["state"].orEmpty()) ?: return c.html(410, "HomeTint", "<p>This sign-in link has expired. 此登录链接已失效。</p>")
+        val code = q["code"]
+        if (code.isNullOrEmpty()) {
+            r.failed = "denied"
+            return c.html(400, "HomeTint", "<p>Sign-in was cancelled. 已取消登录。</p>")
+        }
+        try {
+            val token = Json.obj(post(config.githubBase + "/login/oauth/access_token", form(
+                "client_id" to config.githubClientId.ifEmpty { "mock" },
+                "client_secret" to config.githubClientSecret,
+                "code" to code,
+                "redirect_uri" to config.publicUrl + "login/callback",
+            )))?.str("access_token").orEmpty()
+            if (token.isEmpty()) throw IOException("no token")
+            val user = Json.obj(get(config.githubApi + "/user", token)) ?: throw IOException("no user")
+            val login = user.str("login")
+            val userId = user.long("id")
+            if (!LOGIN.matches(login) || userId <= 0) throw IOException("bad user")
+            revoke(token)
+            val (secret, expires) = store.newSession(login, userId, config.sessionDays)
+            r.login = login
+            r.expires = expires
+            r.session = secret
+            c.html(200, "HomeTint", "<p>Signed in as <b>@${esc(login)}</b>. You can go back to HomeTint.</p><p>已登录为 <b>@${esc(login)}</b>，请返回 HomeTint。</p>")
+        } catch (e: IOException) {
+            r.failed = "github"
+            c.html(502, "HomeTint", "<p>GitHub did not confirm the sign-in. Try again in HomeTint.</p><p>GitHub 未能确认登录，请在 HomeTint 中重试。</p>")
+        }
+    }
+
+    private fun loginPoll(c: Call, id: String) {
+        val r = live(id) ?: return c.error(410, "expired")
+        r.failed?.let {
+            logins.remove(id)
+            return c.error(400, "login_$it")
+        }
+        val session = r.session ?: return c.json(202, mapOf("pending" to true))
+        // Handed over once.
+        logins.remove(id)
+        c.json(200, mapOf("session" to session, "login" to r.login, "expires" to r.expires))
+    }
+
+    private fun logout(c: Call) {
+        c.bearer()?.let(store::endSession)
+        c.send(204, null, ByteArray(0))
+    }
+
+    /** Asks GitHub to forget [token] at once: the server needed it for one request and keeps nothing. */
+    private fun revoke(token: String) {
+        if (config.mockGithub) return
+        runCatching {
+            val auth = java.util.Base64.getEncoder().encodeToString("${config.githubClientId}:${config.githubClientSecret}".toByteArray())
+            val req = HttpRequest.newBuilder(URI("https://api.github.com/applications/${config.githubClientId}/token"))
+                .method("DELETE", HttpRequest.BodyPublishers.ofString(Json.write(mapOf("access_token" to token))))
+                .header("Authorization", "Basic $auth").header("Accept", "application/vnd.github+json")
+                .header("User-Agent", USER_AGENT).timeout(Duration.ofSeconds(15)).build()
+            http.send(req, HttpResponse.BodyHandlers.discarding())
+        }
+    }
+
+    // ---- signed-in users -------------------------------------------------------------------------------------------
+
+    private fun user(c: Call): Session = c.bearer()?.let(store::session) ?: throw Rejected("signed_out", 401)
+
+    private fun isAdmin(s: Session) = config.admins.any { it.equals(s.login, ignoreCase = true) }
+
+    private fun me(c: Call) {
+        val s = user(c)
+        val mine = store.byOwner(s.login)
+        c.json(200, linkedMapOf(
+            "login" to s.login, "admin" to isAdmin(s), "used" to mine.sumOf { it.size }, "quota" to config.quotaBytes,
+            "uploadsPerDay" to config.uploadsPerDay, "maxSize" to config.maxZipBytes,
+            "libraries" to mine.sortedByDescending { it.updated }.map { entry(it, withState = true) },
+        ))
+    }
+
+    private fun upload(c: Call) {
+        val s = user(c)
+        limiter.check("upload:" + c.ip, 60, 3_600_000)
+        val replace = c.query["replace"]?.let { id -> store.get(id) ?: throw Rejected("not_found", 404) }
+        if (replace != null && !replace.owner.equals(s.login, ignoreCase = true)) throw Rejected("not_owner", 403)
+        val day = System.currentTimeMillis() - 86_400_000L
+        val recent = uploads.computeIfAbsent(s.login.lowercase()) { mutableListOf() }
+        synchronized(recent) {
+            recent.removeAll { it < day }
+            if (recent.size >= config.uploadsPerDay) throw Rejected("rate_limited", 429)
+        }
+        val declared = c.header("Content-Length")?.toLongOrNull()
+        if (declared != null && declared > config.maxZipBytes) throw Rejected("too_large", 413)
+        val tmp = File.createTempFile("upload", ".zip", store.files)
+        try {
+            val md = MessageDigest.getInstance("SHA-256")
+            var total = 0L
+            c.ex.requestBody.use { input ->
+                tmp.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > config.maxZipBytes) throw Rejected("too_large", 413)
+                        md.update(buf, 0, n)
+                        out.write(buf, 0, n)
+                    }
+                }
+            }
+            val sha = md.digest().joinToString("") { "%02x".format(it) }
+            store.bySha(sha)?.let { same ->
+                if (same.owner.equals(s.login, ignoreCase = true)) return c.json(200, mapOf("library" to entry(same, withState = true)))
+                throw Rejected("duplicate", 409)
+            }
+            val used = store.byOwner(s.login).filter { it.id != replace?.id }.sumOf { it.size }
+            if (used + total > config.quotaBytes) throw Rejected("quota", 413)
+            val checked = Validator.check(tmp)
+            val previews = checked.previews.mapIndexed { i, (ext, bytes) ->
+                val name = "$sha-$i.$ext"
+                val f = File.createTempFile("preview", ".tmp", store.files)
+                f.writeBytes(bytes)
+                store.keep(f, name)
+                name
+            }
+            store.keep(tmp, "$sha.zip")
+            val now = System.currentTimeMillis()
+            val info = checked.info
+            val lib = Library(
+                id = replace?.id ?: store.newId(), owner = s.login, ownerId = s.userId, name = info.name!!,
+                author = info.author, description = info.description, translations = info.translations,
+                license = info.license, homepage = info.homepage, version = info.version, mono = checked.mono,
+                color = checked.color, size = total, sha256 = sha, previews = previews,
+                created = replace?.created ?: now, updated = now,
+            )
+            if (replace != null) store.remove(replace.id)
+            store.put(lib)
+            synchronized(recent) { recent += now }
+            c.json(201, mapOf("library" to entry(lib, withState = true)))
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    private fun delete(c: Call, id: String) {
+        val s = user(c)
+        val l = store.get(id) ?: throw Rejected("not_found", 404)
+        if (!l.owner.equals(s.login, ignoreCase = true) && !isAdmin(s)) throw Rejected("not_owner", 403)
+        store.remove(id)
+        c.send(204, null, ByteArray(0))
+    }
+
+    private fun report(c: Call, id: String) {
+        val s = user(c)
+        limiter.check("report:" + s.login.lowercase(), 30, 86_400_000)
+        val l = store.get(id) ?: throw Rejected("not_found", 404)
+        // (Owners delete instead.)
+        if (l.owner.equals(s.login, ignoreCase = true)) throw Rejected("own_library", 403)
+        val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
+        val reason = o.str("reason").takeIf { it in REASONS } ?: throw Rejected("bad_request")
+        val note = Safe.text(o.str("note"), Limits.DESCRIPTION_MAX, multiline = true)
+        val count = store.report(Report(id, s.login, reason, note, System.currentTimeMillis()))
+        if (count >= config.hideAfterReports && !l.hidden) store.put(l.copy(hidden = true))
+        c.send(204, null, ByteArray(0))
+    }
+
+    private fun adminReports(c: Call) {
+        val s = user(c)
+        if (!isAdmin(s)) throw Rejected("not_admin", 403)
+        c.json(200, mapOf("reports" to store.reports().map {
+            mapOf("library" to it.library, "name" to store.get(it.library)?.name, "by" to it.by, "reason" to it.reason, "note" to it.note, "at" to it.at)
+        }))
+    }
+
+    private fun adminAction(c: Call, id: String) {
+        val s = user(c)
+        if (!isAdmin(s)) throw Rejected("not_admin", 403)
+        val l = store.get(id) ?: throw Rejected("not_found", 404)
+        when (Json.obj(c.body(1024))?.str("action")) {
+            "hide" -> store.put(l.copy(hidden = true))
+            "show" -> {
+                store.put(l.copy(hidden = false))
+                store.clearReports(id)
+            }
+            "delete" -> store.remove(id)
+            else -> throw Rejected("bad_request")
+        }
+        c.send(204, null, ByteArray(0))
+    }
+
+    // ---- development stand-in for GitHub ---------------------------------------------------------------------------
+
+    private fun mockGithub(c: Call, p: String) {
+        when {
+            p == "/login/oauth/authorize" -> {
+                val q = c.query
+                c.html(200, "Mock GitHub", """
+                    <h1>Mock GitHub (development)</h1>
+                    <form method="get" action="${config.publicUrl}mock/github/approve">
+                      <input type="hidden" name="redirect_uri" value="${esc(q["redirect_uri"].orEmpty())}">
+                      <input type="hidden" name="state" value="${esc(q["state"].orEmpty())}">
+                      <label>User name <input name="user" value="tester"></label>
+                      <button type="submit">Authorize</button>
+                    </form>
+                """.trimIndent())
+            }
+            p == "/approve" -> {
+                val q = c.query
+                val user = q["user"].orEmpty()
+                val back = q["redirect_uri"].orEmpty()
+                if (!LOGIN.matches(user) || !back.startsWith(config.publicUrl)) return c.error(400, "bad_request")
+                c.ex.responseHeaders.add("Location", back + "?" + form("code" to "mock_$user", "state" to q["state"].orEmpty()))
+                c.send(302, null, ByteArray(0))
+            }
+            p == "/login/oauth/access_token" -> {
+                val code = parseForm(String(c.body(4096))).getOrDefault("code", "")
+                if (!code.startsWith("mock_")) return c.json(200, mapOf("error" to "bad_verification_code"))
+                c.json(200, mapOf("access_token" to "mocktoken_" + code.removePrefix("mock_"), "token_type" to "bearer", "scope" to ""))
+            }
+            // For scripted tests: sign-in requests waiting for a browser (development mode on this machine only).
+            p == "/pending" -> c.json(200, mapOf("requests" to logins.values.filter { it.session == null && it.failed == null }.map { it.id }))
+            p == "/user" -> {
+                val user = c.bearer()?.removePrefix("mocktoken_") ?: return c.error(401, "signed_out")
+                if (!LOGIN.matches(user)) return c.error(401, "signed_out")
+                c.json(200, mapOf("login" to user, "id" to (user.lowercase().hashCode().toLong() and 0x7fffffff) + 1))
+            }
+            else -> c.error(404, "not_found")
+        }
+    }
+
+    // ---- helpers ---------------------------------------------------------------------------------------------------
+
+    private fun post(url: String, body: String): String {
+        val req = HttpRequest.newBuilder(URI(url)).POST(HttpRequest.BodyPublishers.ofString(body))
+            .header("Content-Type", "application/x-www-form-urlencoded").header("Accept", "application/json")
+            .header("User-Agent", USER_AGENT).timeout(Duration.ofSeconds(20)).build()
+        val r = http.send(req, HttpResponse.BodyHandlers.ofString())
+        if (r.statusCode() != 200) throw IOException("HTTP ${r.statusCode()}")
+        return r.body()
+    }
+
+    private fun get(url: String, token: String): String {
+        val req = HttpRequest.newBuilder(URI(url)).GET().header("Authorization", "Bearer $token")
+            .header("Accept", "application/vnd.github+json").header("User-Agent", USER_AGENT).timeout(Duration.ofSeconds(20)).build()
+        val r = http.send(req, HttpResponse.BodyHandlers.ofString())
+        if (r.statusCode() != 200) throw IOException("HTTP ${r.statusCode()}")
+        return r.body()
+    }
+
+    /** One request: helpers to read it and to answer it. */
+    private inner class Call(val ex: HttpExchange) {
+        val method: String = ex.requestMethod.uppercase()
+        val path: String = ex.requestURI.rawPath
+        val query: Map<String, String> by lazy { parseForm(ex.requestURI.rawQuery.orEmpty()) }
+
+        /** The client's address; behind a reverse proxy every request comes from it, so limits count per proxy. */
+        val ip: String get() = ex.remoteAddress.address.hostAddress
+
+        fun header(name: String): String? = ex.requestHeaders.getFirst(name)
+
+        fun bearer(): String? = header("Authorization")?.takeIf { it.startsWith("Bearer ") }?.removePrefix("Bearer ")?.trim()?.takeIf { it.length in 8..200 }
+
+        fun body(max: Int): ByteArray = ex.requestBody.use { io.github.shiomimio.hometint.format.LibraryZip.readLimited(it, max) } ?: throw Rejected("too_large", 413)
+
+        fun send(status: Int, type: String?, body: ByteArray) {
+            if (type != null) ex.responseHeaders.add("Content-Type", type)
+            ex.sendResponseHeaders(status, if (body.isEmpty()) -1 else body.size.toLong())
+            if (body.isNotEmpty()) ex.responseBody.write(body)
+        }
+
+        fun json(status: Int, o: Any?) {
+            ex.responseHeaders.add("Cache-Control", "no-store")
+            send(status, "application/json; charset=utf-8", Json.write(o).toByteArray())
+        }
+
+        fun error(status: Int, code: String) = json(status, mapOf("error" to code))
+
+        fun html(status: Int, title: String, body: String) {
+            ex.responseHeaders.add("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+            ex.responseHeaders.add("Cache-Control", "no-store")
+            ex.responseHeaders.add("Referrer-Policy", "no-referrer")
+            val page = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>${esc(title)}</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
+                a.button,button{display:inline-block;padding:.7rem 1.2rem;border-radius:2rem;background:#4F5BD5;color:#fff;text-decoration:none;border:0;font-size:1rem}
+                input{font-size:1rem;padding:.4rem}</style></head><body>$body</body></html>"""
+            send(status, "text/html; charset=utf-8", page.toByteArray())
+        }
+    }
+
+    companion object {
+        private const val LOGIN_MS = 10 * 60 * 1000L
+        private const val USER_AGENT = "HomeTint-Community-Server"
+        private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
+        private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
+
+        fun esc(s: String): String = buildString {
+            for (ch in s) when (ch) {
+                '<' -> append("&lt;")
+                '>' -> append("&gt;")
+                '&' -> append("&amp;")
+                '"' -> append("&quot;")
+                '\'' -> append("&#39;")
+                else -> append(ch)
+            }
+        }
+
+        fun form(vararg pairs: Pair<String, String>): String =
+            pairs.joinToString("&") { (k, v) -> URLEncoder.encode(k, Charsets.UTF_8) + "=" + URLEncoder.encode(v, Charsets.UTF_8) }
+
+        fun parseForm(s: String): Map<String, String> = s.split('&').filter { it.isNotEmpty() }.associate {
+            val k = it.substringBefore('=')
+            val v = it.substringAfter('=', "")
+            URLDecoder.decode(k, Charsets.UTF_8) to URLDecoder.decode(v, Charsets.UTF_8)
+        }
+
+        fun sha256(b: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+    }
+}
+
+/** Counts requests per key in a time window; over [max], [Rejected] "rate_limited". In memory only. */
+class RateLimiter {
+    private val hits = ConcurrentHashMap<String, MutableList<Long>>()
+
+    fun check(key: String, max: Int, windowMs: Long) {
+        val now = System.currentTimeMillis()
+        val list = hits.computeIfAbsent(key) { mutableListOf() }
+        synchronized(list) {
+            list.removeAll { now - it > windowMs }
+            if (list.size >= max) throw Rejected("rate_limited", 429)
+            list += now
+        }
+    }
+}
