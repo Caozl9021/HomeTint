@@ -16,7 +16,7 @@ sourceSets {
 
 dependencies {
     // Only @NonNull / @Nullable are used (compile time); the app brings the library itself.
-    compileOnly("androidx.annotation:annotation-jvm:1.9.1") { isTransitive = false }
+    compileOnly("androidx.annotation:annotation-jvm:1.11.0") { isTransitive = false }
 }
 
 tasks.withType<JavaCompile>().configureEach {

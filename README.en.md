@@ -59,7 +59,7 @@ icons in system screens" was on, turn it off first (it puts the system's icon fi
 
 ## Build
 
-JDK 17+ and the Android SDK (compileSdk 37).
+JDK 17+ and the Android SDK (compileSdk 37.2: `platforms/android-37.2`).
 
 ```bash
 ./gradlew distApk

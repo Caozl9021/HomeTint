@@ -36,7 +36,7 @@
 
 ## 构建
 
-需要 JDK 17+ 与 Android SDK（compileSdk 37）。
+需要 JDK 17+ 与 Android SDK（compileSdk 37.2，SDK 里的 `platforms/android-37.2`）。
 
 ```bash
 ./gradlew distApk

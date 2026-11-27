@@ -20,7 +20,12 @@ fun signingValue(key: String, env: String): String? = signingProps.getProperty(k
 
 android {
     namespace = "io.github.shiomimio.hometint"
-    compileSdk = 37
+    // Android 17 QPR2 (API 37.2): the platform the latest androidx libraries compile against.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.shiomimio.hometint"
@@ -92,12 +97,10 @@ android {
 dependencies {
     compileOnly("io.github.libxposed:api:102.0.0")
     implementation("io.github.libxposed:service:102.0.0")
-    implementation("androidx.core:core-ktx:1.19.0")
+    implementation("androidx.core:core-ktx:1.19.1")
     // Settings UI: Compose Material 3 Expressive. The BOM pins Compose core; material3 1.5 carries the
     // Expressive components (SegmentedListItem, AppBarWithSearch, flexible app bars, ButtonGroup).
-    // Kept at NavTint's: the next BOM brings Compose 1.13, which needs compileSdk 37.1.
-    //noinspection GradleDependency
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
