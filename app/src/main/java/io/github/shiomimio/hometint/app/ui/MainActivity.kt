@@ -112,7 +112,8 @@ fun MainScreen(nav: Nav) {
         }
     }
 
-    val stageNames = c.chain.filter { it.enabled }.map { Labels.stage(ctx, it.stage) }
+    val oplus = remember { io.github.shiomimio.hometint.app.Launchers.isOplus(ctx) }
+    val stageNames = c.chain.filter { it.enabled && (oplus || it.stage != io.github.shiomimio.hometint.core.Rules.Stage.SYSTEM) }.map { Labels.stage(ctx, it.stage) }
     val iconsHeader = stringResource(R.string.section_icons)
     val moreHeader = stringResource(R.string.section_more)
     val rulesSummary = if (c.rules.isEmpty()) null else pluralStringResource(R.plurals.custom_count, c.rules.size, c.rules.size)

@@ -101,7 +101,7 @@
     <string name="section_general">全般</string>
     <string name="language">言語</string>
     <string name="hide_icon">ホーム画面のアイコンを非表示</string>
-    <string name="hide_icon_synthetic">オンライン版では、ホーム画面に「アプリ情報」アイコンが残ることがあります。LSPosed マネージャーの設定でこの種のアイコンを非表示にできます。</string>
+    <string name="hide_icon_synthetic">LSPosed マネージャーで「アプリがランチャーアイコンを隠すのを防ぐ」をオフにしてください。</string>
     <string name="hide_icon_summary">非表示にした後は LSPosed から開けます</string>
     <string name="section_backup">バックアップ</string>
     <string name="export_backup">設定をバックアップ</string>

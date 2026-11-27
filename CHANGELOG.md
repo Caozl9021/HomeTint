@@ -49,8 +49,12 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   (AdaptiveIconDrawable.getMonochrome answers for that drawable, so the icon is otherwise untouched), colour icons
   replace the icon on an opaque plate, and the config stamp plus the module build join the icon cache's state, so
   changes rebuild icons live (cache memory cleared, model reloaded). Verified on an Android 17 Pixel Launcher emulator
-  with Vector (LSPosed): rules, library glyphs and colour icons, live refresh. The settings page hides ColorOS-only
-  options there; the start page counts LSPosed's "loaded" as active where the launcher's provider isn't reachable.
+  with Vector (LSPosed): rules, library glyphs and colour icons, live refresh, apps without their own monochrome
+  layer get HomeTint's glyph instead of Pixel's auto-made one, glyph size in line with Pixel's own, turning the module
+  off restores the stock icons, dark mode recolours. The settings page hides ColorOS-only options there, and the
+  source order leaves out the system icon files (ColorOS' own; kept in the saved order). The app reaches the module
+  through the launcher's grid provider (its settings provider needs a permission apps can't hold), so status, the
+  launcher's icon shape for previews, "restart the launcher" and the log export work on Launcher3 too.
 - Start page: no red "not enabled" while LSPosed's service is still binding. The last active state is cached and shown
   from the first frame (the same text the live answer gives), "checking" only the very first time; "not enabled" only
   after 3 s of the process without a service (as NavTint).
@@ -61,8 +65,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   SHA-256 checked, then the usual import preview), sign in with GitHub through the server (the app never sees a GitHub
   token; the server's session is kept encrypted with an Android Keystore key), upload a library in one tap (a license
   is required; published at once), update or delete your own uploads, report others'. Several servers can be added
-  as sources. On a hidden launcher entry, Settings says when Android will show a stand-in "App info" icon (permission
-  requested and show_hidden_icon_apps_enabled not 0) and that LSPosed's manager can turn it off.
+  as sources. When the launcher entry is hidden but Android would still show a stand-in "App info" icon (permission
+  requested and show_hidden_icon_apps_enabled not 0), Settings names the LSPosed manager switch to turn off.
 - Community server (:server, `gradlew :server:serverJar`): one jar on the JDK's own HTTP server, no other libraries.
   Uploads are checked with the same code the app imports with and published when they pass; reports from several
   users hide a library until an admin decides; quotas, upload and request limits; sessions stored as hashes, GitHub

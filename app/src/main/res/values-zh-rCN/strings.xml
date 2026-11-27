@@ -101,7 +101,7 @@
     <string name="section_general">通用</string>
     <string name="language">语言</string>
     <string name="hide_icon">隐藏桌面图标</string>
-    <string name="hide_icon_synthetic">使用联网版时，系统可能会在桌面留下一个“应用信息”图标，可在 LSPosed 管理器的设置中关闭此类图标。</string>
+    <string name="hide_icon_synthetic">请在 LSPosed 管理器中关闭“阻止应用隐藏自己的桌面图标”。</string>
     <string name="hide_icon_summary">隐藏后可从 LSPosed 打开本应用</string>
     <string name="section_backup">备份</string>
     <string name="export_backup">备份设置</string>

@@ -45,13 +45,18 @@ public final class Keys {
     public static final String STATUS_AUTHORITY = "io.github.shiomimio.hometint.status";
 
     /**
-     * Settings app → launcher queries. The app calls the launcher's exported settings provider; the hook answers
+     * Settings app → launcher queries. The app calls an exported provider of the launcher; the hook answers
      * methods starting with {@link #BRIDGE_PREFIX} for the settings app only. (The other direction can't work on
      * ColorOS: the launcher may not start the app's process.)
      */
-    /** The launcher's own settings provider the bridge answers on: "<launcher package>.settings" (Launcher3's too). */
+    /**
+     * The launcher provider the bridge answers on. ColorOS: its settings provider ("<launcher package>.settings").
+     * Launcher3 guards that one with ACCESS_LAUNCHER_DATA, which apps can't hold, so there the grid provider
+     * ("<launcher package>.grid_control", exported without a permission; it checks callers in its own code, which the
+     * bridge answers before) is used.
+     */
     public static String bridgeAuthority(String launcher) {
-        return launcher + ".settings";
+        return launcher + (PIXEL_LAUNCHER.equals(launcher) || AOSP_LAUNCHER.equals(launcher) ? ".grid_control" : ".settings");
     }
     public static final String BRIDGE_PREFIX = "hometint:";
     /** arg: icon size in px for the plate. Answer: the B_* fields. */

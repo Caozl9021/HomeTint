@@ -105,7 +105,7 @@
     <string name="section_general">General</string>
     <string name="language">Language</string>
     <string name="hide_icon">Hide launcher icon</string>
-    <string name="hide_icon_synthetic">With the online version, Android may leave an “App info” icon on the home screen; LSPosed\'s manager can turn such icons off.</string>
+    <string name="hide_icon_synthetic">Turn off “Stop apps hiding their launcher icons” in the LSPosed manager.</string>
     <string name="hide_icon_summary">Once hidden, open HomeTint from LSPosed</string>
     <string name="section_backup">Backup</string>
     <string name="export_backup">Back up settings</string>

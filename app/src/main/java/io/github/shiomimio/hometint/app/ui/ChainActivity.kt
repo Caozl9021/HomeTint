@@ -60,7 +60,11 @@ fun ChainScreen(nav: Nav) {
     val ctx = LocalContext.current
     val tick = Store.tick.intValue
     val c = remember(tick) { Store.config }
-    val stages = remember(tick) { mutableStateListOf<StageEntry>().apply { addAll(c.chain) } }
+    // System icon files are ColorOS' own: on other launchers that stage finds nothing, so it isn't listed there (it
+    // stays in the saved order).
+    val oplus = remember { io.github.shiomimio.hometint.app.Launchers.isOplus(ctx) }
+    val hidden = remember(tick) { if (oplus) emptyList() else c.chain.filter { it.stage == Rules.Stage.SYSTEM } }
+    val stages = remember(tick) { mutableStateListOf<StageEntry>().apply { addAll(c.chain - hidden.toSet()) } }
     var dragging by remember { mutableIntStateOf(-1) }
     var offset by remember { mutableFloatStateOf(0f) }
     var itemHeight by remember { mutableIntStateOf(0) }
@@ -72,7 +76,7 @@ fun ChainScreen(nav: Nav) {
     val undoText = stringResource(R.string.undo)
     val resetText = stringResource(R.string.chain_reset_done)
 
-    fun save() = Store.update { it.copy(chain = stages.toList()) }
+    fun save() = Store.update { it.copy(chain = stages.toList() + hidden) }
     fun move(from: Int, to: Int) {
         if (to !in stages.indices || from == to) return
         stages.add(to, stages.removeAt(from))

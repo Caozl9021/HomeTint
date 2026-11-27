@@ -13,7 +13,7 @@ import io.github.shiomimio.hometint.core.Keys
 
 /**
  * Asks the module inside the launcher how it is doing (and for its ART+ plate, drawer icons and log), through the
- * launcher's own exported settings provider. Null when the launcher doesn't answer: the module isn't loaded there
+ * launcher's own exported provider. Null when the launcher doesn't answer: the module isn't loaded there
  * (or is an older version).
  */
 object LauncherBridge {
@@ -25,7 +25,7 @@ object LauncherBridge {
         val launcherVersion: String?,
     )
 
-    /** The settings provider of the launcher HomeTint works with (see Keys.bridgeAuthority). */
+    /** The provider of the launcher HomeTint works with that the bridge answers on (see Keys.bridgeAuthority). */
     private fun uri(ctx: Context): Uri = "content://${Keys.bridgeAuthority(Launchers.current(ctx))}".toUri()
 
     private fun call(ctx: Context, method: String, arg: String?): Bundle? =

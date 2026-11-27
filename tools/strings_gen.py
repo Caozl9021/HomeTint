@@ -129,7 +129,8 @@ S = {
     "section_general": ("General", "通用", "一般", "一般", "全般"),
     "language": ("Language", "语言", "語言", "語言", "言語"),
     "hide_icon": ("Hide launcher icon", "隐藏桌面图标", "隱藏主畫面圖示", "隱藏主畫面圖示", "ホーム画面のアイコンを非表示"),
-    "hide_icon_synthetic": ("With the online version, Android may leave an “App info” icon on the home screen; LSPosed's manager can turn such icons off.", "使用联网版时，系统可能会在桌面留下一个“应用信息”图标，可在 LSPosed 管理器的设置中关闭此类图标。", "使用聯網版時，系統可能會在主畫面留下一個「應用程式資訊」圖示，可在 LSPosed 管理器的設定中關閉此類圖示。", "使用聯網版時，系統可能會在主畫面留下一個「應用程式資訊」圖示，可在 LSPosed 管理器的設定中關閉此類圖示。", "オンライン版では、ホーム画面に「アプリ情報」アイコンが残ることがあります。LSPosed マネージャーの設定でこの種のアイコンを非表示にできます。"),
+    # The switch's own name in the LSPosed (Vector) manager, in its translations (zh-HK uses the zh-TW one).
+    "hide_icon_synthetic": ("Turn off “Stop apps hiding their launcher icons” in the LSPosed manager.", "请在 LSPosed 管理器中关闭“阻止应用隐藏自己的桌面图标”。", "請在 LSPosed 管理器中關閉「阻止應用程式隱藏自己的啟動器圖示」。", "請在 LSPosed 管理器中關閉「阻止應用程式隱藏自己的啟動器圖示」。", "LSPosed マネージャーで「アプリがランチャーアイコンを隠すのを防ぐ」をオフにしてください。"),
     "hide_icon_summary": ("Once hidden, open HomeTint from LSPosed", "隐藏后可从 LSPosed 打开本应用", "隱藏後可從 LSPosed 開啟本應用程式", "隱藏後可從 LSPosed 開啟本應用程式", "非表示にした後は LSPosed から開けます"),
     "section_backup": ("Backup", "备份", "備份", "備份", "バックアップ"),
     "export_backup": ("Back up settings", "备份设置", "備份設定", "備份設定", "設定をバックアップ"),

@@ -25,8 +25,8 @@ import io.github.shiomimio.hometint.core.Keys;
 import io.github.shiomimio.hometint.core.Rules;
 
 /**
- * Answers the settings app's status queries inside the launcher: the app calls the launcher's exported settings
- * provider ({@link Keys#bridgeAuthority}) with a {@link Keys#BRIDGE_PREFIX} method; everything else passes through.
+ * Answers the settings app's status queries inside the launcher: the app calls an exported provider of the launcher
+ * ({@link Keys#bridgeAuthority}) with a {@link Keys#BRIDGE_PREFIX} method; everything else passes through.
  * Hooked at the binder entry (ContentProvider$Transport.call) so it doesn't depend on the provider class.
  */
 final class Bridge {

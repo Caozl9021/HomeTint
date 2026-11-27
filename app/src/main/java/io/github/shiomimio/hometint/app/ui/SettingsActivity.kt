@@ -269,8 +269,10 @@ fun SettingsScreen(nav: Nav) {
                     modifier = Modifier.switchRow(hidden),
                     leadingContent = { IconRes(R.drawable.ic_visibility_off) },
                     supportingContent = {
-                        val synthetic = remember { syntheticIconShown(ctx) }
-                        Text(stringResource(R.string.hide_icon_summary) + if (synthetic) "\n" + stringResource(R.string.hide_icon_synthetic) else "")
+                        // Hidden, but Android puts an "App info" icon back: the one switch that stops it.
+                        val synthetic = remember(hidden) { hidden && syntheticIconShown(ctx) }
+                        if (synthetic) Text(stringResource(R.string.hide_icon_synthetic), color = MaterialTheme.colorScheme.error)
+                        else Text(stringResource(R.string.hide_icon_summary))
                     },
                     trailingContent = { SettingSwitch(hidden) },
                 ) { Text(stringResource(R.string.hide_icon)) }

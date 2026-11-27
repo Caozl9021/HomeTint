@@ -101,7 +101,7 @@
     <string name="section_general">一般</string>
     <string name="language">語言</string>
     <string name="hide_icon">隱藏主畫面圖示</string>
-    <string name="hide_icon_synthetic">使用聯網版時，系統可能會在主畫面留下一個「應用程式資訊」圖示，可在 LSPosed 管理器的設定中關閉此類圖示。</string>
+    <string name="hide_icon_synthetic">請在 LSPosed 管理器中關閉「阻止應用程式隱藏自己的啟動器圖示」。</string>
     <string name="hide_icon_summary">隱藏後可從 LSPosed 開啟本應用程式</string>
     <string name="section_backup">備份</string>
     <string name="export_backup">備份設定</string>
