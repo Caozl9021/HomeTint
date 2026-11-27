@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package io.github.shiomimio.hometint.app.data
+
+import io.github.shiomimio.hometint.core.Rules
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Updating a library in place: what stays the user's, and where per-app settings go. */
+class LibraryUpdateTest {
+    private fun mask(c: Char) = "i" + c.toString().repeat(40)
+    private fun color(c: Char) = "c" + c.toString().repeat(40)
+
+    @Test
+    fun mergeKeepsWhatTheUserChose() {
+        val old = LibraryRef("Lold", "My name", true, 3, 2, author = "a", version = "1.0", shape = ColorShape.SYSTEM,
+            community = "abc", libId = "x.y.z", source = LibSource(LibSource.CREATED), renamed = true)
+        val new = LibraryRef("Lnew", "Author's name", false, 5, 4, author = "b", version = "1.1", shape = ColorShape.KEEP,
+            translations = mapOf("en" to LocalText("Name", "About")))
+        val m = Libraries.merged(old, new)
+        assertEquals("Lold", m.id)
+        assertTrue(m.enabled)
+        assertEquals("My name", m.name) // renamed by the user
+        assertEquals(ColorShape.SYSTEM, m.shape) // chosen when applied
+        assertEquals("1.1", m.version)
+        assertEquals("b", m.author)
+        assertEquals(5, m.count)
+        assertEquals("abc", m.community)
+        assertEquals("x.y.z", m.libId)
+        assertEquals(LibSource.CREATED, m.source?.kind)
+        // The translated name gives way to the user's; the description stays.
+        assertEquals(LocalText(null, "About"), m.translations["en"])
+
+        val off = Libraries.merged(old.copy(enabled = false, renamed = false), new)
+        assertEquals("Author's name", off.name)
+        assertEquals(ColorShape.KEEP, off.shape) // not applied yet: the author's new suggestion
+        assertFalse(off.enabled)
+    }
+
+    @Test
+    fun remapMovesSettingsToTheNewIcons() {
+        val old = listOf(
+            LibIcon("Chrome", mask('a'), "com.android.chrome"),
+            LibIcon("Star", mask('b'), null),
+            LibIcon("Chrome", color('a'), "com.android.chrome", color = true),
+            LibIcon("Gone", mask('c'), "com.gone"),
+        )
+        val new = listOf(
+            LibIcon("Chrome", mask('d'), "com.android.chrome"),
+            LibIcon("Star", mask('e'), null),
+            LibIcon("Chrome", color('d'), "com.android.chrome", color = true),
+        )
+        fun rule(file: String, lib: String) = AppRule(Rules.Kind.FILE, file, origin = Origin(Origin.KIND_LIBRARY, library = lib, name = "x"))
+        val c = Config(
+            rules = mapOf(
+                "com.a" to rule(mask('a'), "Lx"), // by app
+                "com.b" to rule(mask('b'), "Lx"), // by name (no app)
+                "com.c" to rule(mask('c'), "Lx"), // not in the new version: kept
+                "com.d" to rule(mask('a'), "Lother"), // another library's
+                "com.e" to AppRule(Rules.Kind.GENERATED),
+            ),
+            colorRules = mapOf(
+                "com.a" to ColorRule(color('a'), from = "library"),
+                "com.b" to ColorRule(color('a'), from = "pack"),
+            ),
+        )
+        val r = Libraries.remap(c, "Lx", old, new)
+        assertEquals(mask('d'), r.rules["com.a"]?.arg)
+        assertEquals("Chrome", r.rules["com.a"]?.origin?.name)
+        assertEquals(mask('e'), r.rules["com.b"]?.arg)
+        assertEquals(mask('c'), r.rules["com.c"]?.arg)
+        assertEquals(mask('a'), r.rules["com.d"]?.arg)
+        assertEquals(Rules.Kind.GENERATED, r.rules["com.e"]?.kind)
+        assertEquals(color('d'), r.colorRules["com.a"]?.file)
+        assertEquals(color('a'), r.colorRules["com.b"]?.file) // from an icon pack, not a library
+    }
+
+    @Test
+    fun packTargets() {
+        assertEquals("com.x/com.x.Main", Libraries.packTarget("ComponentInfo{com.x/com.x.Main}"))
+        assertEquals("com.x/com.x.Main", Libraries.packTarget("ComponentInfo{com.x/.Main}"))
+        assertEquals("com.x", Libraries.packTarget("ComponentInfo{com.x}"))
+        assertEquals(null, Libraries.packTarget("ComponentInfo{{bad/x}"))
+    }
+}

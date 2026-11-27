@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +46,7 @@ import io.github.shiomimio.hometint.R
 import io.github.shiomimio.hometint.app.data.Libraries
 import io.github.shiomimio.hometint.app.data.Previews
 import io.github.shiomimio.hometint.format.Safe
+import io.github.shiomimio.hometint.format.Versions
 
 /**
  * A library zip before it is installed: its info, how many apps here it covers, and every icon (Monet icons drawn
@@ -122,7 +124,17 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
     val locale = LocalConfiguration.current.locales[0]
     val busy = Libraries.Task.running
     val loading = stringResource(R.string.loading)
-    val install = stringResource(R.string.install)
+    // A version of an installed library (same id or community entry): installing updates it; a guess (same name and
+    // author, no id) is offered instead of chosen.
+    val existing = remember(s) { s?.let { Libraries.existing(it.meta, it.name, community) } }
+    val replaces = existing?.takeIf { it.second }?.first
+    val install = stringResource(if (replaces != null) R.string.update else R.string.install)
+    fun start(replace: String?) {
+        val i = s ?: return
+        Inspections.take(uri)
+        Libraries.Task.install(ctx, i, community, replace)
+        installed()
+    }
     // Cells per row from the pane's width: 64 dp images with 8 dp between them inside the margins.
     val width = (windowWidthDp() - windowMargin() * 2).value.toInt()
     val columns = maxOf(4, (width + 8) / 72)
@@ -134,12 +146,8 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
         fab = {
             if (s != null && !busy) SmallExtendedFloatingActionButton(
                 text = { Text(install) },
-                icon = { Icon(painterResource(R.drawable.ic_download), contentDescription = install) },
-                onClick = {
-                    Inspections.take(uri)
-                    Libraries.Task.install(ctx, s, community)
-                    installed()
-                },
+                icon = { Icon(painterResource(if (replaces != null) R.drawable.ic_refresh else R.drawable.ic_download), contentDescription = install) },
+                onClick = { start(replaces?.id) },
             )
         },
     ) {
@@ -178,6 +186,34 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(bottom = Spacing.Space200),
                 )
+            }
+        }
+        // Which installed library it updates (and from which version to which), with the other choice under it.
+        existing?.let { (lib, sure) ->
+            val title = lib.title(locale)
+            group(null, 2, id = "update") { i, shapes ->
+                if (i == 0) {
+                    val cmp = if (lib.version.isNotEmpty() && s.meta.version.isNotEmpty()) Versions.compare(s.meta.version, lib.version) else null
+                    val text = when {
+                        !sure -> stringResource(R.string.update_notice_guess, title)
+                        cmp == null -> stringResource(R.string.update_notice, title)
+                        cmp > 0 -> stringResource(R.string.update_notice_newer, title, lib.version, s.meta.version)
+                        cmp == 0 -> stringResource(R.string.update_notice_same, title)
+                        else -> stringResource(R.string.update_notice_older, title, lib.version)
+                    }
+                    // (An older version than the installed one is worth a second look: in the error colour.)
+                    SegmentedListItem(
+                        shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                        leadingContent = { IconRes(R.drawable.ic_refresh) },
+                    ) { Text(text, color = if (cmp != null && cmp < 0) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified) }
+                } else {
+                    SegmentedListItem(
+                        onClick = { if (!busy) start(if (sure) null else lib.id) },
+                        enabled = !busy,
+                        shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                        leadingContent = { IconRes(if (sure) R.drawable.ic_library_add else R.drawable.ic_refresh) },
+                    ) { Text(if (sure) stringResource(R.string.install_as_new) else stringResource(R.string.update_instead, title)) }
+                }
             }
         }
         // Info: what it is and who made it, what it holds, what it covers here.

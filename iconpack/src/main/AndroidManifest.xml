@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Template only: HomeTint writes each exported pack's own manifest (app/data/IconPackExport.kt) and takes this build's
+    code and resources.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:label="HomeTint icon pack">
+        <activity
+            android:name=".PackActivity"
+            android:exported="true"
+            android:theme="@style/Theme.HomeTintPack">
+            <intent-filter>
+                <action android:name="org.adw.launcher.THEMES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     id("com.android.application")
@@ -39,7 +40,7 @@ android {
     }
 
     // Two builds with the same package, signature, version and data: "online" adds the community libraries (network
-    // access, src/online); "offline" has no network code and requests no permission at all (src/offline). Installing
+    // access, src/online); "offline" has no network code and no network permission (src/offline). Installing
     // one over the other keeps every setting and library.
     flavorDimensions += "network"
     productFlavors {
@@ -127,6 +128,8 @@ dependencies {
     implementation(project(":mcu"))
     // Library format and input checks (shared with the community server).
     implementation(project(":format"))
+    // Writing and signing exported icon packs (binary XML, resource table, APK signature v2).
+    implementation(project(":apk"))
     testImplementation("junit:junit:4.13.2")
 }
 
@@ -134,4 +137,33 @@ dependencies {
 // annotation it doesn't ship) and detached doc comments (AGP's generated BuildConfig starts with one).
 tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-Xlint:all,-classfile,-dangling-doc-comments")
+}
+
+// The template exported icon packs are made from (iconpack/): its release APK, into the assets as iconpack/template.apk
+// (read by app/data/IconPackExport.kt, which keeps its code and resources).
+abstract class IconPackTemplate : DefaultTask() {
+    @get:InputFile
+    abstract val apk: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val out: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val dir = out.get().asFile.resolve("iconpack").apply { mkdirs() }
+        // (Opened once to be sure it is an APK with code and resources.)
+        ZipFile(apk.get().asFile).use { z ->
+            check(z.getEntry("classes.dex") != null && z.getEntry("resources.arsc") != null) { "not a template APK: ${apk.get().asFile}" }
+        }
+        apk.get().asFile.copyTo(dir.resolve("template.apk"), overwrite = true)
+    }
+}
+
+val iconPackTemplate = tasks.register<IconPackTemplate>("iconPackTemplate") {
+    dependsOn(":iconpack:assembleRelease")
+    apk.set(rootProject.layout.projectDirectory.file("iconpack/build/outputs/apk/release/iconpack-release-unsigned.apk"))
+}
+
+androidComponents {
+    onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(iconPackTemplate, IconPackTemplate::out) }
 }

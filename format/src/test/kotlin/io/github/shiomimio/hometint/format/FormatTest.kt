@@ -85,6 +85,28 @@ class FormatTest {
         assertFalse(ImageHeader.usable(huge.inputStream()))
     }
 
+    @Test
+    fun versionsAndIds() {
+        assertEquals(1, Versions.compare("1.10", "1.9"))
+        assertEquals(0, Versions.compare("2", "2.0.0"))
+        assertEquals(0, Versions.compare("v1.2", "1.2"))
+        assertEquals(1, Versions.compare("1.2", "1.2-beta"))
+        assertEquals(-1, Versions.compare("1.2-alpha", "1.2-beta"))
+        assertEquals(-1, Versions.compare("0.9", "1"))
+        assertNull(Versions.compare("spring", "1.0"))
+        assertNull(Versions.compare("", "1.0"))
+        assertEquals("1.3", Versions.next("1.2"))
+        assertEquals("v2.10", Versions.next("v2.9"))
+        assertEquals("1.1", Versions.next(""))
+        assertEquals("io.github.someone.sea-salt", Safe.libraryId(" io.github.someone.sea-salt "))
+        assertNull(Safe.libraryId("ab"))
+        assertNull(Safe.libraryId("-abc"))
+        assertNull(Safe.libraryId("a/b/c"))
+        assertNull(Safe.libraryId("x".repeat(101)))
+        assertEquals("sea.salt", LibraryInfo.parse("""{"format":2,"name":"n","id":"sea.salt"}""".toByteArray())!!.id)
+        assertNull(LibraryInfo.parse("""{"format":2,"name":"n","id":"../x"}""".toByteArray())!!.id)
+    }
+
     private fun be(v: Int) = byteArrayOf((v shr 24).toByte(), (v shr 16).toByte(), (v shr 8).toByte(), v.toByte())
 
     private fun le24(v: Int) = byteArrayOf(v.toByte(), (v shr 8).toByte(), (v shr 16).toByte())

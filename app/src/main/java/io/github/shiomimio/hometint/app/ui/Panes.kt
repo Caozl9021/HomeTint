@@ -17,6 +17,7 @@ sealed interface Dest {
     data object Apps : Dest { override val key = "apps" }
     data object Chain : Dest { override val key = "chain" }
     data object Libraries : Dest { override val key = "libraries" }
+    data object IconPacks : Dest { override val key = "icon_packs" }
     data object Settings : Dest { override val key = "settings" }
     data object About : Dest { override val key = "about" }
     data class AppDetail(val component: String) : Dest { override val key = "app:$component" }
@@ -26,6 +27,7 @@ sealed interface Dest {
         Apps -> Intent(ctx, AppsActivity::class.java)
         Chain -> Intent(ctx, ChainActivity::class.java)
         Libraries -> Intent(ctx, LibraryActivity::class.java)
+        IconPacks -> Intent(ctx, IconPacksActivity::class.java)
         Settings -> Intent(ctx, SettingsActivity::class.java)
         About -> Intent(ctx, AboutActivity::class.java)
         is AppDetail -> Intent(ctx, AppDetailActivity::class.java).putExtra(AppsActivity.EXTRA_COMPONENT, component)

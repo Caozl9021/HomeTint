@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The switch's thumb icons (check on, close off), as the switch guidelines show them and as HomeTint's own switches. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/pack_ic_check" android:state_checked="true" />
+    <item android:drawable="@drawable/pack_ic_close" />
+</selector>

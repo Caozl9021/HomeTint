@@ -55,11 +55,36 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   source order leaves out the system icon files (ColorOS' own; kept in the saved order). The app reaches the module
   through the launcher's grid provider (its settings provider needs a permission apps can't hold), so status, the
   launcher's icon shape for previews, "restart the launcher" and the log export work on Launcher3 too.
+- Library versions and updates (docs/LIBRARY_FORMAT.md §4.4, §9): libraries carry an `id` (made by HomeTint for its own;
+  authors may set one) and their version is compared number by number. Importing a newer version of an installed library
+  (same `id`, or the same community entry) updates it in place: switch, chosen shape, place in the list and a name the
+  user gave stay, apps set to one of its icons move to the new icon, and Undo brings everything back; an older version is
+  pointed out, "Install as a new library" stays possible, a same-name-and-author library without an `id` is offered as an
+  update. Libraries made here have Update in their menu (made again from the same apps or pack, version raised by one);
+  those converted from an icon pack say when the pack app has a newer version. Community downloads of an installed
+  library now update it instead of adding a second copy.
+- New-library page: a version field, and Advanced options (license, homepage, suggested color icon shape); `id`,
+  translations and aliases stay for authors who write the info file.
+- Compatible import of icon libraries from open-source projects: converting an installed icon pack reads its name and
+  version, and the author, description and homepage icon-pack dashboards keep (CandyBar and the packs built on it, e.g.
+  Arcticons); for the open-source libraries HomeTint knows (Lawnicons, Arcticons and its variants, Snow, Ameixa
+  Monochrome) the license too. Monochrome packs (those, or any pack with a themed-icon map like Lawnicons') become Monet
+  icons as they are, not regenerated, and may bring every icon they have (matched by package, so apps installed later
+  are covered) instead of only this phone's apps. Tested on the emulator with a Lawnicons-style test pack built locally.
+- Icon packs (start page › Icon packs): HomeTint's icons as an icon pack app that launchers using icon packs (Lawnchair,
+  Nova and others) apply on any phone without root. Each pack holds what HomeTint shows for every app (Monet icons as
+  adaptive icons in the system's theme colors by day and at night, with the glyph as their monochrome layer, or color
+  icons), is written on the phone (:apk: binary XML, resource table, APK signature v2/v3 with a key kept in the Android
+  Keystore) and installed with the system installer (first install confirmed by the user; later versions update it).
+  Packs are listed with their version, whether they still match HomeTint's icons, and can be updated, opened, edited,
+  uninstalled. A pack's own screen (a Material 3 Expressive dialog from the :iconpack template) has a switch that hides
+  its launcher entry, done by the pack itself; a hidden pack requests no permission, so Android adds no stand-in icon.
+  HomeTint now requests REQUEST_INSTALL_PACKAGES and REQUEST_DELETE_PACKAGES (both builds).
 - Start page: no red "not enabled" while LSPosed's service is still binding. The last active state is cached and shown
   from the first frame (the same text the live answer gives), "checking" only the very first time; "not enabled" only
   after 3 s of the process without a service (as NavTint).
-- Two builds with the same package, signature and data: **offline** (no network code, no permissions at all, so a
-  hidden launcher entry leaves nothing behind) and **online** (adds the community libraries). Installing one over the
+- Two builds with the same package, signature and data: **offline** (no network code or network permission) and
+  **online** (adds the community libraries). Installing one over the
   other keeps every setting and library. distApk writes HomeTint-v<version>-offline.apk and -online.apk.
 - Community libraries (online build, docs/COMMUNITY.md): browse a community server's catalog, download (size and
   SHA-256 checked, then the usual import preview), sign in with GitHub through the server (the app never sees a GitHub

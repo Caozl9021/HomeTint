@@ -105,6 +105,14 @@ object Safe {
     /** A community library id (docs/COMMUNITY.md): lower-case letters, digits and hyphens, at most 64; else null. */
     fun communityId(s: String?): String? = s?.takeIf { COMMUNITY_ID.matches(it) }
 
+    private val LIBRARY_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]*[A-Za-z0-9]$")
+
+    /**
+     * A library's own id ("id" in its info, docs/LIBRARY_FORMAT.md §4.4): letters, digits, '.', '_' and '-', 3 to 100
+     * characters, starting and ending with a letter or digit; else null.
+     */
+    fun libraryId(s: String?): String? = s?.trim()?.takeIf { it.length in 3..100 && LIBRARY_ID.matches(it) }
+
     /** A language tag in its usual spelling ("zh_cn" -> "zh-CN"), or null when it isn't one. */
     fun languageTag(s: String?): String? {
         if (s == null || s.length > 20) return null

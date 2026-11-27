@@ -104,6 +104,12 @@ data class LibraryRef(
     val homepage: String? = null,
     /** The community catalog entry it was installed from (docs/COMMUNITY.md), if any. */
     val community: String? = null,
+    /** The library's own id from its info (docs/LIBRARY_FORMAT.md §4.4): a newer version with the same id updates it. */
+    val libId: String? = null,
+    /** Where its icons came from on this phone, so it can be made again (an update); null: a zip or older. */
+    val source: LibSource? = null,
+    /** The user renamed it: an update keeps that name. */
+    val renamed: Boolean = false,
 ) {
     /** The name to show in [locale]: its translation if the library has one, else [name]. */
     fun title(locale: Locale): String = local(locale)?.name ?: name
@@ -161,6 +167,42 @@ data class ColorRule(val file: String?, val shape: ColorShape = ColorShape.KEEP,
 
 data class LibIcon(val name: String, val file: String, val target: String?, val source: String? = null, val color: Boolean = false)
 
+/**
+ * How a library was made on this phone: [CREATED] from the icons HomeTint shows, [PACK] from installed icon pack [pack]
+ * (at its version [packVersion]; [whole]: every icon of the pack, not only this phone's apps; [direct]: its icons are
+ * monochrome and were taken as Monet icons as they are). [mono] / [color]: the kinds of icon it was made with.
+ */
+data class LibSource(
+    val kind: String,
+    val pack: String? = null,
+    val packVersion: Long = 0,
+    val mono: Boolean = true,
+    val color: Boolean = false,
+    val whole: Boolean = false,
+    val direct: Boolean = false,
+) {
+    fun toJson(): JSONObject = JSONObject().put("k", kind).put("m", mono).put("c", color).apply {
+        pack?.let { put("p", it) }
+        if (packVersion > 0) put("pv", packVersion)
+        if (whole) put("w", true)
+        if (direct) put("d", true)
+    }
+
+    companion object {
+        const val CREATED = "created"
+        const val PACK = "pack"
+
+        fun from(o: JSONObject?): LibSource? {
+            if (o == null) return null
+            val kind = o.optString("k").takeIf { it == CREATED || it == PACK } ?: return null
+            val pack = o.optString("p").takeIf(Safe::isPackage)
+            if (kind == PACK && pack == null) return null
+            return LibSource(kind, pack, o.optLong("pv").coerceAtLeast(0), o.optBoolean("m", true), o.optBoolean("c", false),
+                o.optBoolean("w", false), o.optBoolean("d", false))
+        }
+    }
+}
+
 data class Config(
     val chain: List<StageEntry> = DEFAULT_CHAIN,
     val scale: Float = 1f,
@@ -208,6 +250,9 @@ data class Config(
                         if (it.license.isNotEmpty()) put("license", it.license)
                         it.homepage?.let { h -> put("homepage", h) }
                         it.community?.let { id -> put("community", id) }
+                        it.libId?.let { id -> put("lib_id", id) }
+                        it.source?.let { s -> put("src", s.toJson()) }
+                        if (it.renamed) put("renamed", true)
                     })
             }
         })
@@ -257,7 +302,10 @@ data class Config(
                         translations = LibraryRef.translationsFrom(e.optJSONObject("tr"), "n", "d"),
                         license = Safe.text(e.optString("license"), LibraryRef.LICENSE_MAX),
                         homepage = Safe.https(e.optString("homepage")),
-                        community = Safe.communityId(e.optString("community")))
+                        community = Safe.communityId(e.optString("community")),
+                        libId = Safe.libraryId(e.optString("lib_id")),
+                        source = LibSource.from(e.optJSONObject("src")),
+                        renamed = e.optBoolean("renamed", false))
                 }
             }
             return Config(

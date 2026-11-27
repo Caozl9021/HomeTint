@@ -10,11 +10,13 @@ import android.graphics.drawable.Drawable
 import androidx.annotation.WorkerThread
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
+import io.github.shiomimio.hometint.format.Safe
 
 /** Installed icon packs (ADW / Nova format): appfilter.xml maps components to drawables. */
 object IconPacks {
     data class Pack(val pkg: String, val label: String)
-    data class Item(val drawable: String, val components: List<String>)
+    /** One drawable and the components it is for; [name]: the app name some packs (Lawnicons) give with it. */
+    data class Item(val drawable: String, val components: List<String>, val name: String? = null)
 
     private val ACTIONS = listOf(
         Intent("org.adw.launcher.THEMES"),
@@ -33,22 +35,115 @@ object IconPacks {
         for (intent in ACTIONS) {
             for (ri in pm.queryIntentActivities(intent, 0)) {
                 val pkg = ri.activityInfo.packageName
+                // (HomeTint's own exported packs hold its icons already.)
+                if (pkg.startsWith(IconPackExport.PACKAGE_PREFIX)) continue
                 if (pkg !in seen) seen[pkg] = Pack(pkg, ri.activityInfo.applicationInfo.loadLabel(pm).toString())
             }
         }
         return seen.values.sortedBy { it.label.lowercase() }
     }
 
+    /**
+     * What a pack says about itself, read without running anything of it: its name and version from the system, its
+     * author, description and homepage from the strings icon-pack dashboards (CandyBar and the packs built on it, e.g.
+     * Arcticons) keep them in, and for the open-source libraries HomeTint knows, their licence (which no pack declares).
+     * [mono]: its icons are monochrome glyphs, used as Monet icons as they are.
+     */
+    data class Meta(
+        val name: String,
+        val version: String,
+        val versionCode: Long,
+        val author: String,
+        val description: String,
+        val homepage: String?,
+        val license: String,
+        val mono: Boolean,
+    )
+
+    private class Known(val author: String?, val license: String, val homepage: String)
+
+    /** Open-source icon libraries (their sources say so; checked 2026-11): author when the pack doesn't name one. */
+    private val KNOWN: Map<String, Known> = buildMap {
+        val lawnicons = Known("Lawnchair Team", "Apache-2.0", "https://github.com/LawnchairLauncher/lawnicons")
+        put("app.lawnchair.lawnicons", lawnicons)
+        put("app.lawnchair.lawnicons.play", lawnicons)
+        val arcticons = Known(null, "CC BY-SA 4.0", "https://www.arcticons.com/")
+        listOf("", ".light", ".you", ".you.play", ".daynight").forEach { put("com.donnnno.arcticons$it", arcticons) }
+        put("org.baitmooth.snow", Known(null, "GPL-3.0", "https://github.com/baitmooth/snow"))
+        put("org.xphnx.ameixamonochrome", Known(null, "GPL-3.0", "https://gitlab.com/xphnx/ameixa"))
+    }
+
+    @SuppressLint("DiscouragedApi")
+    @WorkerThread
+    fun meta(ctx: Context, pkg: String): Meta? = runCatching {
+        val pm = ctx.packageManager
+        val pi = pm.getPackageInfo(pkg, 0)
+        val res = pm.getResourcesForApplication(pkg)
+        fun string(vararg names: String): String? = names.firstNotNullOfOrNull { n ->
+            val id = res.getIdentifier(n, "string", pkg)
+            if (id == 0) null else runCatching { res.getString(id) }.getOrNull()?.takeIf { it.isNotBlank() }
+        }
+        val known = KNOWN[pkg]
+        Meta(
+            name = Safe.text(pi.applicationInfo?.loadLabel(pm)?.toString(), LibraryRef.NAME_MAX),
+            version = Safe.text(pi.versionName, LibraryRef.VERSION_MAX),
+            versionCode = pi.longVersionCode,
+            author = Safe.text(string("theme_author", "authorName", "developer_name") ?: known?.author, LibraryRef.AUTHOR_MAX),
+            // (Dashboards' "about" text is HTML; the short description is plain.)
+            description = Safe.text(string("theme_description"), LibraryRef.DESCRIPTION_MAX, multiline = true),
+            homepage = Safe.https(string("authorLink", "developer_link")) ?: known?.homepage,
+            license = known?.license.orEmpty(),
+            mono = known != null || res.getIdentifier(THEMED_MAP, "xml", pkg) != 0,
+        )
+    }.getOrNull()
+
+    /** The themed-icon map (Android 12's Pixel format, which Lawnicons ships): package -> monochrome drawable. */
+    private const val THEMED_MAP = "grayscale_icon_map"
+
+    /** One entry of a pack's themed-icon map: [drawable] is a resource id in the pack. */
+    data class Themed(val pkg: String, val drawable: Int, val name: String?)
+
+    @SuppressLint("DiscouragedApi")
+    @WorkerThread
+    fun themed(ctx: Context, pkg: String): List<Themed> = runCatching {
+        val res = ctx.packageManager.getResourcesForApplication(pkg)
+        val id = res.getIdentifier(THEMED_MAP, "xml", pkg)
+        if (id == 0) return emptyList()
+        val out = ArrayList<Themed>()
+        res.getXml(id).use { p ->
+            var ev = p.eventType
+            while (ev != XmlPullParser.END_DOCUMENT) {
+                if (ev == XmlPullParser.START_TAG && p.name == "icon") {
+                    val app = p.getAttributeValue(null, "package")
+                    val d = p.getAttributeResourceValue(null, "drawable", 0)
+                    if (d != 0 && Safe.isPackage(app)) out += Themed(app, d, p.getAttributeValue(null, "name")?.let { Safe.text(it, 120) })
+                }
+                ev = p.next()
+            }
+        }
+        out
+    }.getOrElse { emptyList() }
+
+    /** Drawable [id] of pack [pkg]. */
+    @SuppressLint("UseCompatLoadingForDrawables")
+    fun drawable(ctx: Context, pkg: String, id: Int): Drawable? = runCatching {
+        ctx.packageManager.getResourcesForApplication(pkg).getDrawable(id, null)
+    }.getOrNull()
+
     @WorkerThread
     fun items(ctx: Context, pkg: String): List<Item> {
         val res = ctx.packageManager.getResourcesForApplication(pkg)
         val byDrawable = LinkedHashMap<String, MutableList<String>>()
-        parse(res, pkg) { component, drawable -> byDrawable.getOrPut(drawable) { mutableListOf() } += component }
-        return byDrawable.map { Item(it.key, it.value) }
+        val names = HashMap<String, String>()
+        parse(res, pkg) { component, drawable, name ->
+            byDrawable.getOrPut(drawable) { mutableListOf() } += component
+            if (name != null) names.putIfAbsent(drawable, name)
+        }
+        return byDrawable.map { Item(it.key, it.value, names[it.key]) }
     }
 
     @SuppressLint("DiscouragedApi")
-    private fun parse(res: Resources, pkg: String, item: (String, String) -> Unit) {
+    private fun parse(res: Resources, pkg: String, item: (String, String, String?) -> Unit) {
         val xmlId = res.getIdentifier("appfilter", "xml", pkg)
         // Closed after reading (the resource parser and the asset stream hold native resources).
         if (xmlId != 0) {
@@ -60,13 +155,14 @@ object IconPacks {
         }
     }
 
-    private fun read(parser: XmlPullParser, item: (String, String) -> Unit) {
+    private fun read(parser: XmlPullParser, item: (String, String, String?) -> Unit) {
         var ev = parser.eventType
         while (ev != XmlPullParser.END_DOCUMENT) {
             if (ev == XmlPullParser.START_TAG && parser.name == "item") {
                 val component = parser.getAttributeValue(null, "component")
                 val drawable = parser.getAttributeValue(null, "drawable")
-                if (component != null && !drawable.isNullOrEmpty()) item(component, drawable)
+                val name = parser.getAttributeValue(null, "name")?.let { Safe.text(it, 120) }?.ifEmpty { null }
+                if (component != null && !drawable.isNullOrEmpty()) item(component, drawable, name)
             }
             ev = parser.next()
         }

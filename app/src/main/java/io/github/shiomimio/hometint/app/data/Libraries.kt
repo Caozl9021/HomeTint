@@ -9,6 +9,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
 import android.net.Uri
 import android.os.Handler
@@ -31,6 +33,7 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 import io.github.shiomimio.hometint.BuildConfig
+import io.github.shiomimio.hometint.core.GenMode
 import io.github.shiomimio.hometint.core.Keys
 import io.github.shiomimio.hometint.core.MonoGenerator
 import io.github.shiomimio.hometint.core.Resolver
@@ -66,43 +69,149 @@ object Libraries {
             private set
         var progress by mutableIntStateOf(0)
             private set
-        enum class Kind { INSTALL, CREATE, CONVERT }
+        enum class Kind { INSTALL, CREATE, CONVERT, UPDATE }
 
-        /** What the running (or last) job does: install a zip, make a library of apps' icons, or convert an icon pack. */
+        /**
+         * What the running (or last) job does: install a zip, make a library of apps' icons, convert an icon pack, or
+         * update an installed library in place.
+         */
         var kind by mutableStateOf(Kind.INSTALL)
             private set
         var result by mutableStateOf<Result<LibraryRef>?>(null)
 
+        /** The configuration and libraries before the last update, for its Undo. */
+        @Volatile
+        var undo: Store.Snapshot? = null
+
         private val main = Handler(Looper.getMainLooper())
 
-        /** [community]: the catalog entry the zip came from (docs/COMMUNITY.md), recorded on the library. */
-        fun install(ctx: Context, inspection: Inspection, community: String? = null) {
+        /**
+         * [community]: the catalog entry the zip came from (docs/COMMUNITY.md), recorded on the library. [replace]: the
+         * installed library this zip updates (its icons replaced, its place, switch and choices kept).
+         */
+        fun install(ctx: Context, inspection: Inspection, community: String? = null, replace: String? = null) {
             val app = ctx.applicationContext
             val id = Safe.communityId(community)
-            run(Kind.INSTALL) { p -> install(app, inspection, id, p) }
+            run(if (replace != null) Kind.UPDATE else Kind.INSTALL, replace) { p -> fromZip(app, inspection, id, p) }
         }
 
-        /** A library of [apps]' icons: as HomeTint shows them now, or from icon pack [pack]. */
-        fun create(ctx: Context, info: NewLibrary, content: Content, apps: List<AppEntry>, pack: String? = null) {
+        /** A library of [apps]' icons: as HomeTint shows them now, or from icon pack [pack]; [replace]: updates that library. */
+        fun create(ctx: Context, info: NewLibrary, content: Content, apps: List<AppEntry>, pack: PackOptions? = null, replace: String? = null) {
             val app = ctx.applicationContext
-            if (pack == null) run(Kind.CREATE) { p -> Libraries.create(app, info, content, apps, p) }
-            else run(Kind.CONVERT) { p -> createFromPack(app, info, content, pack, apps, p) }
+            val what = if (replace != null) Kind.UPDATE else if (pack == null) Kind.CREATE else Kind.CONVERT
+            if (pack == null) run(what, replace) { p -> Libraries.create(app, info, content, apps, p) }
+            else run(what, replace) { p -> createFromPack(app, info, content, pack, apps, p) }
         }
 
-        private fun run(what: Kind, job: ((Int) -> Unit) -> LibraryRef) {
+        /** Makes [lib] again from the installed icon pack it was converted from (its newer version), keeping its info. */
+        fun refresh(ctx: Context, lib: LibraryRef) {
+            val s = lib.source?.takeIf { it.kind == LibSource.PACK } ?: return
+            val pack = s.pack ?: return
+            val app = ctx.applicationContext
+            run(Kind.UPDATE, lib.id) { p ->
+                val apps = Apps.load(app)
+                val info = NewLibrary.of(lib).let { i -> PackInfo.of(app, pack)?.let { i.copy(version = it.version.ifEmpty { i.version }) } ?: i }
+                createFromPack(app, info, Content.of(s.mono, s.color), PackOptions(pack, s.whole, s.direct), apps, p)
+            }
+        }
+
+        private fun run(what: Kind, replace: String?, job: ((Int) -> Unit) -> Made) {
             if (running) return
             running = true
             kind = what
             progress = 0
             Thread({
-                val r = runCatching { job { n -> main.post { progress = n } } }
-                r.onSuccess { ref -> Store.update { it.copy(libraries = it.libraries + ref) } }
+                val r = runCatching {
+                    val made = job { n -> main.post { progress = n } }
+                    if (made.icons.isEmpty()) throw NoIconsException()
+                    if (replace != null) replaceLibrary(replace, made)
+                    else {
+                        val id = newId()
+                        Store.writeLibrary(id, made.icons)
+                        made.entry(id, null).also { ref -> Store.update { it.copy(libraries = it.libraries + ref) } }
+                    }
+                }
                 main.post {
                     running = false
                     result = r
                 }
             }, "HomeTintLibrary").start()
         }
+    }
+
+    /** What a job made: its icons, and the library entry for them ([old]: the library it updates, or null). */
+    class Made(val icons: List<LibIcon>, val entry: (id: String, old: LibraryRef?) -> LibraryRef)
+
+    /**
+     * Replaces library [id]'s icons with [made]'s: its place in the list, its switch, the shape chosen when it was applied
+     * and a name the user gave stay; per-app settings that use its icons move to the same app's (or name's) new icon.
+     * The state before is kept for [Task.undo].
+     */
+    @WorkerThread
+    private fun replaceLibrary(id: String, made: Made): LibraryRef {
+        val old = Store.config.libraries.firstOrNull { it.id == id } ?: throw IllegalStateException("library removed")
+        val before = Store.snapshot()
+        val oldIcons = Store.libraryIcons(id)
+        Store.writeLibrary(id, made.icons)
+        val ref = merged(old, made.entry(id, old))
+        Store.update { c ->
+            if (c.libraries.none { it.id == id }) c
+            else remap(c, id, oldIcons, made.icons).copy(libraries = c.libraries.map { if (it.id == id) ref else it })
+        }
+        Task.undo = before
+        return ref
+    }
+
+    /** [new] (an update's entry) with what belongs to the user from [old]. */
+    internal fun merged(old: LibraryRef, new: LibraryRef): LibraryRef = new.copy(
+        id = old.id,
+        enabled = old.enabled,
+        saved = old.saved,
+        // The shape chosen when it was applied; the author's (new) suggestion while it hasn't been.
+        shape = if (old.enabled) old.shape else new.shape,
+        name = if (old.renamed) old.name else new.name,
+        renamed = old.renamed,
+        translations = if (old.renamed) new.translations.mapValues { (_, t) -> t.copy(name = null) }.filterValues { it.description != null }
+        else new.translations,
+        community = new.community ?: old.community,
+        libId = new.libId ?: old.libId,
+        source = new.source ?: old.source,
+    )
+
+    /**
+     * Per-app settings that use [old] icons of library [libId] (Monet rules made from it, colour icons picked from it)
+     * pointed at the icon for the same app in [new], else the one with the same name; left as they are when it has none.
+     */
+    internal fun remap(c: Config, libId: String, old: List<LibIcon>, new: List<LibIcon>): Config {
+        fun match(o: LibIcon) = new.firstOrNull { it.color == o.color && o.target != null && it.target == o.target }
+            ?: new.firstOrNull { it.color == o.color && it.name == o.name }
+        val rules = c.rules.mapValues { (_, r) ->
+            val origin = r.origin
+            if (r.kind != Rules.Kind.FILE || origin?.kind != Origin.KIND_LIBRARY || origin.library != libId) return@mapValues r
+            val o = old.firstOrNull { !it.color && it.file == r.arg } ?: return@mapValues r
+            val n = match(o) ?: return@mapValues r
+            r.copy(arg = n.file, origin = origin.copy(name = n.name))
+        }
+        val colors = c.colorRules.mapValues { (_, r) ->
+            if (r.from != "library" || r.file == null) return@mapValues r
+            val o = old.firstOrNull { it.color && it.file == r.file } ?: return@mapValues r
+            val n = match(o) ?: return@mapValues r
+            r.copy(file = n.file)
+        }
+        return c.copy(rules = rules, colorRules = colors)
+    }
+
+    /**
+     * The installed library [meta] (a zip being imported) is a version of: the same id, else the one from the same
+     * community entry; null when none. [sure] is false for a guess (same name and author, no id), offered but not chosen.
+     */
+    fun existing(meta: Meta, name: String, community: String?): Pair<LibraryRef, Boolean>? {
+        val libs = Store.config.libraries.filter { !it.saved }
+        meta.id?.let { id -> libs.firstOrNull { it.libId == id }?.let { return it to true } }
+        community?.let { c -> libs.firstOrNull { it.community == c }?.let { return it to true } }
+        if (meta.id != null) return null
+        val guess = libs.firstOrNull { it.libId == null && it.name.equals(name, ignoreCase = true) && it.author.equals(meta.author, ignoreCase = true) }
+        return guess?.let { it to false }
     }
 
     // Layout and limits of a library zip: the shared format module (the community server checks the same).
@@ -134,11 +243,13 @@ object Libraries {
         val aliases: Map<String, String> = emptyMap(),
         /** The zip has an info file that couldn't be read as JSON: read as format 2 anyway, and the preview says so. */
         val broken: Boolean = false,
+        /** The library's own id (§4.4), if it has one. */
+        val id: String? = null,
     ) {
         companion object {
             fun of(i: LibraryInfo) = Meta(
                 i.format, i.name, i.author, i.description, i.version, i.license, i.homepage, ColorShape.of(i.shape),
-                i.translations, i.aliases, i.broken,
+                i.translations, i.aliases, i.broken, i.id,
             )
         }
     }
@@ -239,9 +350,9 @@ object Libraries {
         }
     }.getOrNull()
 
-    /** Installs an inspected zip as a new library, switched off until it is applied. */
+    /** An inspected zip's icons, as a new library (switched off until it is applied) or an update of one. */
     @WorkerThread
-    fun install(ctx: Context, s: Inspection, community: String?, progress: (Int) -> Unit): LibraryRef {
+    private fun fromZip(ctx: Context, s: Inspection, community: String?, progress: (Int) -> Unit): Made {
         val installed = launcherActivities(ctx).keys
         val icons = ArrayList<LibIcon>()
         var cover: String? = null
@@ -269,28 +380,75 @@ object Libraries {
         } finally {
             s.file.delete()
         }
-        if (icons.isEmpty()) throw NoIconsException()
-        val id = newId()
-        Store.writeLibrary(id, icons)
         val matched = icons.mapNotNullTo(HashSet()) { it.target?.substringBefore('/')?.takeIf(installed::contains) }.size
-        return LibraryRef(
-            id, s.name, false, icons.count { !it.color }, matched,
-            author = s.meta.author, description = s.meta.description, version = s.meta.version,
-            color = icons.count { it.color }, cover = cover, shape = s.meta.shape,
-            translations = s.meta.translations, license = s.meta.license, homepage = s.meta.homepage,
-            community = community,
-        )
+        return Made(icons) { id, _ ->
+            LibraryRef(
+                id, s.name, false, icons.count { !it.color }, matched,
+                author = s.meta.author, description = s.meta.description, version = s.meta.version,
+                color = icons.count { it.color }, cover = cover, shape = s.meta.shape,
+                translations = s.meta.translations, license = s.meta.license, homepage = s.meta.homepage,
+                community = community, libId = s.meta.id,
+            )
+        }
     }
 
     fun newId(): String = "L" + ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
+    /** An id for a library made here ("id" in its info, §4.4), so its later versions can update it elsewhere. */
+    fun newLibId(): String = "hometint-" + ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+
     // ---- making a library ------------------------------------------------------------------------------------------
 
     /** What a new library holds. */
-    enum class Content(val mono: Boolean, val color: Boolean) { MONO(true, false), COLOR(false, true), BOTH(true, true) }
+    enum class Content(val mono: Boolean, val color: Boolean) {
+        MONO(true, false), COLOR(false, true), BOTH(true, true);
 
-    /** A new library's info. */
-    data class NewLibrary(val name: String, val author: String, val description: String)
+        companion object {
+            fun of(mono: Boolean, color: Boolean) = if (mono && color) BOTH else if (color) COLOR else MONO
+        }
+    }
+
+    /** A new library's info; [libId]: kept from the library an update replaces. */
+    data class NewLibrary(
+        val name: String,
+        val author: String,
+        val description: String,
+        val version: String = "",
+        val license: String = "",
+        val homepage: String? = null,
+        val shape: ColorShape = ColorShape.KEEP,
+        val libId: String? = null,
+    ) {
+        companion object {
+            fun of(lib: LibraryRef) = NewLibrary(lib.name, lib.author, lib.description, lib.version, lib.license, lib.homepage, lib.shape, lib.libId)
+        }
+    }
+
+    /** Converting icon pack [pack]: [whole] every icon it has (not only this phone's apps); [direct] its icons are monochrome. */
+    data class PackOptions(val pack: String, val whole: Boolean = false, val direct: Boolean = false)
+
+    /** What an installed icon pack says about itself: its name and version (and its version code, to notice updates). */
+    data class PackInfo(val name: String, val version: String, val versionCode: Long) {
+        companion object {
+            fun of(ctx: Context, pkg: String): PackInfo? = runCatching {
+                val pm = ctx.packageManager
+                val pi = pm.getPackageInfo(pkg, 0)
+                PackInfo(
+                    Safe.text(pi.applicationInfo?.loadLabel(pm)?.toString(), LibraryRef.NAME_MAX),
+                    Safe.text(pi.versionName, LibraryRef.VERSION_MAX),
+                    pi.longVersionCode,
+                )
+            }.getOrNull()
+        }
+    }
+
+    /** The library entry for icons made here (created or converted). */
+    private fun madeEntry(id: String, info: NewLibrary, icons: List<LibIcon>, source: LibSource, cover: String? = null) = LibraryRef(
+        id, info.name, false, icons.count { !it.color }, icons.mapTo(HashSet()) { it.target }.size,
+        author = info.author, description = info.description, version = info.version, color = icons.count { it.color },
+        license = info.license, homepage = info.homepage, shape = info.shape, cover = cover,
+        libId = info.libId ?: newLibId(), source = source,
+    )
 
     /**
      * A library of these apps' icons as HomeTint shows them now, each matched to its app: to share (it starts
@@ -298,7 +456,7 @@ object Libraries {
      * without the app's size setting (a per-app setting, as with every library). Colour icons: the app's own icon.
      */
     @WorkerThread
-    fun create(ctx: Context, info: NewLibrary, content: Content, apps: List<AppEntry>, progress: (Int) -> Unit): LibraryRef {
+    private fun create(ctx: Context, info: NewLibrary, content: Content, apps: List<AppEntry>, progress: (Int) -> Unit): Made {
         val c = Store.config
         val rules = Store.previewRules(c)
         val icons = ArrayList<LibIcon>()
@@ -314,43 +472,92 @@ object Libraries {
             }
             if (icons.size % 10 == 0) progress(icons.size)
         }
-        if (icons.isEmpty()) throw NoIconsException()
-        val id = newId()
-        Store.writeLibrary(id, icons)
-        return LibraryRef(
-            id, info.name, false, icons.count { !it.color }, icons.mapTo(HashSet()) { it.target }.size,
-            author = info.author, description = info.description, color = icons.count { it.color },
-        )
+        return Made(icons) { id, _ -> madeEntry(id, info, icons, LibSource(LibSource.CREATED, mono = content.mono, color = content.color)) }
     }
 
     /**
      * A library from an installed icon pack: each app's colour icon is the pack's drawable for it, and with
-     * [Content.mono] a Monet icon is generated from that drawable (the global generation mode), as an app page does
-     * with a pack icon. Only the apps on this phone that the pack covers.
+     * [Content.mono] a Monet icon: the drawable itself when the pack's icons are monochrome ([PackOptions.direct], e.g.
+     * Lawnicons), else generated from it (the global generation mode), as an app page does with a pack icon. The apps on
+     * this phone that the pack covers, or with [PackOptions.whole] every icon in it (matched by package, so apps
+     * installed later are covered too).
      */
     @WorkerThread
-    fun createFromPack(ctx: Context, info: NewLibrary, content: Content, pack: String, apps: List<AppEntry>, progress: (Int) -> Unit): LibraryRef {
+    private fun createFromPack(ctx: Context, info: NewLibrary, content: Content, o: PackOptions, apps: List<AppEntry>, progress: (Int) -> Unit): Made {
+        val pack = o.pack
         val items = IconPacks.items(ctx, pack)
+        // A themed-icon map (Lawnicons) names each package's glyph; the first entry for a package counts.
+        val themed = if (o.direct && content.mono) IconPacks.themed(ctx, pack).reversed().associateBy { it.pkg } else emptyMap()
         val mode = Store.config.genMode
         val icons = ArrayList<LibIcon>()
-        for ((n, e) in apps.withIndex()) {
-            val b = runCatching { packIcon(ctx, pack, items, e, PACK_SIZE) }.getOrNull() ?: continue
-            val target = Apps.targetOf(e)
-            if (content.color) icons += LibIcon(e.label, Store.saveColor(Store.png(b)), target, color = true)
-            if (content.mono) {
-                runCatching { MonoGenerator.fromBitmap(b.scale(MONO_SOURCE, MONO_SOURCE), mode) }.getOrNull()?.let {
-                    icons += LibIcon(e.label, Store.saveMask(it), target)
+        /** One app or activity: the pack's drawable as the colour icon, its glyph (or one generated from it) as the Monet icon. */
+        fun make(target: String, label: String, item: IconPacks.Item?, useThemed: Boolean) {
+            val full = item?.let { IconPacks.drawable(ctx, pack, it.drawable) }
+            if (content.color && full != null) draw(full, PACK_SIZE)?.let { icons += LibIcon(label, Store.saveColor(Store.png(it)), target, color = true) }
+            if (!content.mono) return
+            val mask = if (o.direct) {
+                // A monochrome pack's glyph: its shape (alpha) as it is, placed like every Monet icon (centred, the
+                // size HomeTint's glyphs have), since packs draw theirs on canvases of their own.
+                val glyph = themed[target.substringBefore('/')]?.takeIf { useThemed }?.let { IconPacks.drawable(ctx, pack, it.drawable) }
+                    ?: full?.let(::glyphOf)
+                glyph?.let { draw(it, GLYPH_SOURCE) }?.let { runCatching { MonoGenerator.fromBitmap(it, GenMode.SILHOUETTE) }.getOrNull() }
+            } else {
+                full?.let { draw(it, MONO_SOURCE) }?.let { runCatching { MonoGenerator.fromBitmap(it, mode) }.getOrNull() }
+            }
+            mask?.let { icons += LibIcon(label, Store.saveMask(it), target) }
+        }
+        if (o.whole) {
+            // Every icon of the pack: the first drawable named for a package covers the package (so apps installed
+            // later are covered too); another one for one of its activities covers that activity.
+            val todo = LinkedHashMap<String, Pair<String, IconPacks.Item?>>()
+            for (item in items) {
+                for (t in item.components.mapNotNull { packTarget(it) }) {
+                    val pkg = t.substringBefore('/')
+                    val label = item.name ?: Safe.text(item.drawable, 120)
+                    if (pkg !in todo) todo[pkg] = label to item
+                    else if ('/' in t && t !in todo && todo[pkg]?.second?.drawable != item.drawable) todo[t] = label to item
                 }
             }
-            if (n % 10 == 0) progress(icons.size)
+            for ((pkg, t) in themed) if (pkg !in todo) todo[pkg] = (t.name ?: pkg) to null
+            var n = 0
+            for ((target, v) in todo) {
+                make(target, v.first, v.second, useThemed = '/' !in target)
+                if (++n % 25 == 0) progress(icons.size)
+                if (icons.size >= Config.MAX_LIBRARY_ICONS - 2) break
+            }
+        } else {
+            for ((n, e) in apps.withIndex()) {
+                val item = items.firstOrNull { IconPacks.matches(it, e.pkg, e.component.className) }
+                if (item == null && e.pkg !in themed) continue
+                make(Apps.targetOf(e), e.label, item, useThemed = true)
+                if (n % 10 == 0) progress(icons.size)
+            }
         }
-        if (icons.isEmpty()) throw NoIconsException()
-        val id = newId()
-        Store.writeLibrary(id, icons)
-        return LibraryRef(
-            id, info.name, false, icons.count { !it.color }, icons.mapTo(HashSet()) { it.target }.size,
-            author = info.author, description = info.description, color = icons.count { it.color },
-        )
+        val versionCode = PackInfo.of(ctx, pack)?.versionCode ?: 0
+        val source = LibSource(LibSource.PACK, pack, versionCode, content.mono, content.color, o.whole, o.direct)
+        return Made(icons) { id, _ -> madeEntry(id, info, icons, source) }
+    }
+
+    /** The glyph in a monochrome pack's drawable: an adaptive icon's monochrome layer, else its foreground; else itself. */
+    private fun glyphOf(d: Drawable): Drawable =
+        if (d is AdaptiveIconDrawable) {
+            (if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) d.monochrome else null) ?: d.foreground ?: d
+        } else d
+
+    private fun draw(d: Drawable, size: Int): Bitmap? = runCatching {
+        val b = createBitmap(size, size)
+        d.setBounds(0, 0, size, size)
+        d.draw(Canvas(b))
+        b
+    }.getOrNull()
+
+    /** "ComponentInfo{pkg/act}" (an icon pack's appfilter entry) as a target "pkg/act" (".act" made full); null if invalid. */
+    internal fun packTarget(component: String): String? {
+        val inner = component.trim().removePrefix("ComponentInfo{").removeSuffix("}")
+        val pkg = inner.substringBefore('/')
+        if (!Safe.isPackage(pkg)) return null
+        val act = inner.substringAfter('/', "").let { if (it.startsWith(".")) pkg + it else it }
+        return if (act.isEmpty()) pkg else Safe.target("$pkg/$act") ?: pkg
     }
 
     /** Icon pack [pack]'s drawable for [e] (its activity's entry, else its package's), drawn at [size]; null if none. */
@@ -367,6 +574,8 @@ object Libraries {
 
     private const val PACK_SIZE = 512
     private const val MONO_SOURCE = 256
+    /** A monochrome pack's glyph is drawn at this size before it is placed. */
+    private const val GLYPH_SOURCE = 384
 
     private fun currentMask(ctx: Context, e: AppEntry, rule: AppRule?, rules: Rules): ByteArray? {
         if (rule?.kind == Rules.Kind.FILE) {
@@ -411,6 +620,7 @@ object Libraries {
             z.write(JSONObject().apply {
                 put("format", FORMAT)
                 put("name", lib.name)
+                lib.libId?.let { put("id", it) }
                 if (lib.author.isNotEmpty()) put("author", lib.author)
                 if (lib.description.isNotEmpty()) put("description", lib.description)
                 if (lib.version.isNotEmpty()) put("version", lib.version)

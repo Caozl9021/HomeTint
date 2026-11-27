@@ -84,6 +84,7 @@ A typical complete file:
 {
   "format": 2,
   "name": "Sea Salt Icons",
+  "id": "io.github.yourname.seasalt",
   "author": "Your name",
   "description": "A set of blue icons.",
   "version": "1.0",
@@ -97,9 +98,10 @@ A typical complete file:
 |---|---|---|
 | `format` | Yes | Always `2` |
 | `name` | Yes | Library name, up to 80 characters |
+| `id` | No | The library's identity, the same in every version (see Releasing a new version) |
 | `author` | No | Author, up to 80 characters |
 | `description` | No | Description, up to 500 characters; line breaks allowed |
-| `version` | No | Version, up to 20 characters |
+| `version` | No | Version, up to 20 characters, such as `1.0` or `1.2.3` |
 | `license` | No | License terms, such as `CC BY 4.0` or `All rights reserved`, up to 80 characters |
 | `homepage` | No | Your website; must be a full address starting with `https://`, up to 300 characters |
 | `shape` | No | Suggested shape for color icons: `keep` (keep the original shape, default) or `system` (crop to the system icon shape) |
@@ -108,6 +110,10 @@ A typical complete file:
 
 Text is cleaned (control characters and invisible direction marks are removed) and cut to the limits above. An
 invalid value is ignored on its own; the rest of the library still imports. Unknown fields are ignored.
+
+When you create a library in HomeTint, name, author, version and description are on the page, and license, homepage and
+color icon shape are under Advanced options; HomeTint gives it an `id` itself. The fields under Advanced below are
+available only by editing the information file.
 
 ## Step 6: Pack the zip
 
@@ -118,7 +124,28 @@ HomeTint recognizes it.)
 
 Send the zip to the device, then in HomeTint tap Icon libraries → + → Import and choose the file. HomeTint first shows
 a preview: name, author, description, the number of icons, how many apps on this device it works with, and every icon.
-Tap Install once everything looks right.
+Tap Install once everything looks right. If the same library (same `id`) is already installed, the preview says which
+version it updates to which, and the button reads Update.
+
+## Releasing a new version
+
+1. Give the library an `id` and keep it in every version. It may contain letters, digits, `.`, `_` and `-`, is 3–100
+   characters long, and starts and ends with a letter or digit. A reversed domain or homepage plus a name, such as
+   `io.github.yourname.seasalt`, keeps it from clashing with others. Libraries created in HomeTint get one by themselves
+   (starting with `hometint-`), written into every export and share.
+2. Raise `version` with each release. HomeTint compares the numbers one by one: `1.10` is newer than `1.9`, `2` equals
+   `2.0`, `1.2` is newer than `1.2-beta`; a leading `v` is ignored. A version that doesn't start with a number can't be
+   compared; HomeTint then only says it will update.
+
+When someone imports a new version with the same `id`, HomeTint updates the installed library in place: its switch, the
+color icon shape chosen when it was applied, its place in the list and a name the user gave it stay; apps set one by one
+to an icon from it move to the same app's (or same name's) icon in the new version. The update can be undone. Importing
+an older version than the installed one is pointed out in the preview. For a library without an `id` that has the same
+name and author, HomeTint offers to update it instead, but installs it as a new library by default.
+
+Libraries made in HomeTint (converted icon packs too) have Update in their menu: they are made again from the same source
+and apps, with the version raised by one, and the other details can be changed too. A library converted from an icon pack
+shows Update available once that icon pack app has been updated.
 
 ## Advanced
 

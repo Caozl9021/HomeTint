@@ -43,6 +43,25 @@ import io.github.shiomimio.hometint.app.data.Store
 class MainActivity : ComposeActivity() {
     @Composable
     override fun Content() = MainScreen(ActivityNav(this))
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openFrom(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openFrom(intent)
+    }
+
+    /** An exported icon pack's "Manage in HomeTint" opens the icon pack page (the extra only picks that page). */
+    private fun openFrom(i: android.content.Intent?) {
+        if (i?.getStringExtra(EXTRA_OPEN) == "icon_packs") ActivityNav(this).open(Dest.IconPacks)
+    }
+
+    companion object {
+        const val EXTRA_OPEN = "io.github.shiomimio.hometint.extra.OPEN"
+    }
 }
 
 private enum class Tone { CHECKING, GOOD, WARN, BAD }
@@ -118,6 +137,8 @@ fun MainScreen(nav: Nav) {
     val moreHeader = stringResource(R.string.section_more)
     val rulesSummary = if (c.rules.isEmpty()) null else pluralStringResource(R.plurals.custom_count, c.rules.size, c.rules.size)
     val libSummary = if (c.libraries.isEmpty()) null else pluralStringResource(R.plurals.library_count, c.libraries.size, c.libraries.size)
+    val packCount = remember(tick) { io.github.shiomimio.hometint.app.data.IconPackExport.records(ctx).size }
+    val packSummary = if (packCount == 0) null else pluralStringResource(R.plurals.pack_count, packCount, packCount)
     val listing = LocalPane.current == Embedding.Pane.LIST
     val task = LocalTaskId.current
     fun sel(d: Dest): Boolean? = if (listing) Embedding.isOpen(task, d.key) else null
@@ -125,11 +146,13 @@ fun MainScreen(nav: Nav) {
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
         // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump.
         group(null, 1) { _, shapes -> StatusItem(status ?: Status(Tone.CHECKING, R.string.status_checking, null, null), shapes) { act(it) } }
-        group(iconsHeader, 3) { i, shapes ->
+        group(iconsHeader, 4) { i, shapes ->
             when (i) {
                 0 -> NavItem(R.drawable.ic_apps, stringResource(R.string.apps), rulesSummary, shapes, sel(Dest.Apps)) { nav.open(Dest.Apps) }
                 1 -> NavItem(R.drawable.ic_reorder, stringResource(R.string.chain), stageNames.joinToString(" › "), shapes, sel(Dest.Chain)) { nav.open(Dest.Chain) }
-                else -> NavItem(R.drawable.ic_collections, stringResource(R.string.libraries), libSummary, shapes, sel(Dest.Libraries)) { nav.open(Dest.Libraries) }
+                2 -> NavItem(R.drawable.ic_collections, stringResource(R.string.libraries), libSummary, shapes, sel(Dest.Libraries)) { nav.open(Dest.Libraries) }
+                // HomeTint's icons as an icon pack app, for launchers that use icon packs (no root needed there).
+                else -> NavItem(R.drawable.ic_grid_view, stringResource(R.string.icon_packs), packSummary, shapes, sel(Dest.IconPacks)) { nav.open(Dest.IconPacks) }
             }
         }
         group(moreHeader, 2) { i, shapes ->

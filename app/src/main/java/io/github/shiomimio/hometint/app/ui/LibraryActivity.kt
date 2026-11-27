@@ -87,6 +87,7 @@ import io.github.shiomimio.hometint.R
 import io.github.shiomimio.hometint.app.CommunityFeature
 import io.github.shiomimio.hometint.app.data.Covers
 import io.github.shiomimio.hometint.app.data.Libraries
+import io.github.shiomimio.hometint.app.data.LibSource
 import io.github.shiomimio.hometint.app.data.LibraryRef
 import io.github.shiomimio.hometint.app.data.Store
 
@@ -235,11 +236,24 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         }
     }
 
+    // Libraries converted from an icon pack that has been updated since: offered a new version (pack -> its version).
+    var packUpdates by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(Unit) {
         // Matched-app counts change when apps are installed or removed.
         val counts = withContext(Dispatchers.IO) { Store.config.libraries.associate { it.id to Libraries.matchedCount(ctx, it.id) } }
         Store.update { c -> c.copy(libraries = c.libraries.map { l -> counts[l.id]?.let { l.copy(matched = it) } ?: l }) }
     }
+    LaunchedEffect(tick) {
+        packUpdates = withContext(Dispatchers.IO) {
+            Store.config.libraries.mapNotNull { l ->
+                val s = l.source?.takeIf { it.kind == LibSource.PACK } ?: return@mapNotNull null
+                val now = Libraries.PackInfo.of(ctx, s.pack ?: return@mapNotNull null) ?: return@mapNotNull null
+                if (now.versionCode > s.packVersion) l.id to now.version else null
+            }.toMap()
+        }
+    }
+    /** A new version of a library made here: the create page with its info and choices, the version raised. */
+    fun update(lib: LibraryRef) = ctx.startActivity(Intent(ctx, CreateLibraryActivity::class.java).putExtra(CreateLibraryActivity.EXTRA_UPDATE, lib.id))
 
     /**
      * Turns a library on. Asked first when there is a choice to make: how its colour icons are drawn, and whether
@@ -271,6 +285,16 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 // Someone else's icons: not offered for sharing (the screen said why).
                 Libraries.Task.Kind.CONVERT -> {
                     snackbar.showSnackbar(resources.getString(R.string.library_created, title))
+                    return@onSuccess
+                }
+                // Updated in place: Undo brings back the library and the settings as they were.
+                Libraries.Task.Kind.UPDATE -> {
+                    val before = Libraries.Task.undo
+                    Libraries.Task.undo = null
+                    val text = if (ref.version.isNotEmpty()) resources.getString(R.string.library_updated_to, title, ref.version)
+                    else resources.getString(R.string.library_updated, title)
+                    val r = snackbar.showSnackbar(text, actionLabel = if (before != null) resources.getString(R.string.undo) else null, duration = SnackbarDuration.Long)
+                    if (r == SnackbarResult.ActionPerformed && before != null) withContext(Dispatchers.IO) { Store.restore(before) }
                     return@onSuccess
                 }
                 Libraries.Task.Kind.INSTALL -> Unit
@@ -427,6 +451,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         // Who made it, what it holds, what it covers here.
                         val parts = buildList {
                             if (lib.author.isNotEmpty()) add(lib.author)
+                            packUpdates[lib.id]?.let { add(stringResource(R.string.update_available)) }
                             if (lib.count > 0 || lib.color == 0) add(pluralStringResource(R.plurals.mono_count, lib.count, lib.count))
                             if (lib.color > 0) add(pluralStringResource(R.plurals.color_count, lib.color, lib.color))
                             add(pluralStringResource(R.plurals.app_count, lib.matched, lib.matched))
@@ -448,6 +473,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                             .putExtra(IconPickerActivity.EXTRA_MODE, IconPickerActivity.MODE_BROWSE)
                             .putExtra(IconPickerActivity.EXTRA_LIBRARY, lib.id))
                     })
+                    // Made here: a new version can be made (from the same apps or the same pack, which may be newer).
+                    if (lib.source != null) add(Triple(R.string.update, R.drawable.ic_refresh) { update(lib) })
                     add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(null, lib.id, lib.title(locale)) })
                     add(Triple(R.string.share, R.drawable.ic_share) { share(lib) })
                     // Online build only; one installed from the community is there already.
@@ -499,7 +526,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 Store.update { c ->
                     c.copy(libraries = c.libraries.map {
                         if (it.id != d.libId) it
-                        else it.copy(name = name, translations = it.translations.mapValues { (_, t) -> t.copy(name = null) }.filterValues { t -> t.description != null })
+                        else it.copy(name = name, renamed = true, translations = it.translations.mapValues { (_, t) -> t.copy(name = null) }.filterValues { t -> t.description != null })
                     })
                 }
                 dialog = null
@@ -605,14 +632,14 @@ private fun conflictsOf(lib: LibraryRef): Pair<List<String>, List<String>> {
 
 /** A heading above a group of choices in a dialog. */
 @Composable
-private fun ChoiceLabel(text: String) {
+internal fun ChoiceLabel(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = Spacing.Space200, bottom = Spacing.Space50))
 }
 
 /** One choice in a dialog: a plain 56 dp row with its radio button (as the other choice dialogs). */
 @Composable
-private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = Spacing.Space700).selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,

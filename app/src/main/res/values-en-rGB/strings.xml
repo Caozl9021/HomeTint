@@ -4,7 +4,6 @@
     <string name="xposed_description">Shows themed (Monet) icons on the home screen, with icon libraries and colour icons</string>
     <string name="color_mode">Colour spec</string>
     <string name="color_mode_summary">Material colour spec version</string>
-    <string name="content_color_and_mono">Colour and Monet icons</string>
     <string name="library_license">Licence</string>
     <string name="section_color">Colour icons</string>
     <string name="content_both">Monet and colour</string>

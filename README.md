@@ -29,7 +29,7 @@
 下载：[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)，或 LSPosed 模块仓库（`io.github.shiomimio.hometint`）。
 
 1. 安装 LSPosed（API 102 或更新）。
-2. 安装 `HomeTint-v*-offline.apk`（不联网，不申请任何权限）或 `HomeTint-v*-online.apk`（多了社区图标库，需要网络权限）。两个版本数据互通，可以随时覆盖安装另一个。
+2. 安装 `HomeTint-v*-offline.apk`（不联网）或 `HomeTint-v*-online.apk`（多了社区图标库，需要网络权限）。两个版本数据互通，可以随时覆盖安装另一个。
 3. LSPosed → 模块 → 启用 HomeTint，作用域勾选正在使用的系统桌面（ColorOS 的「系统桌面」，或 Pixel Launcher / Launcher3）。
 4. 系统图标风格保持 ART+，然后在 HomeTint 首页点「重启桌面」，或重启手机。
 

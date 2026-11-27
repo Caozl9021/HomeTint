@@ -40,6 +40,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -52,21 +55,32 @@ import io.github.shiomimio.hometint.app.data.LibraryRef
 import io.github.shiomimio.hometint.app.data.Previews
 import io.github.shiomimio.hometint.app.data.Sources
 import io.github.shiomimio.hometint.app.data.Store
+import io.github.shiomimio.hometint.app.data.ColorShape
+import io.github.shiomimio.hometint.app.data.LibSource
+import io.github.shiomimio.hometint.format.Safe
+import io.github.shiomimio.hometint.format.Versions
 import io.github.shiomimio.hometint.core.Resolver
 import io.github.shiomimio.hometint.core.Rules
 
 /**
- * A new icon library to share: its info (name, author, description), where its icons come from (the apps' current
- * icons, or an installed icon pack), what it holds and the apps. It is built in the background like an install, and
- * the library page offers to share it. Converting an icon pack says whose icons they are.
+ * A new icon library to share, or a new version of one made here: its info (name, author, description, version, and
+ * under "advanced" licence, homepage and the suggested colour-icon shape), where its icons come from (the apps' current
+ * icons, or an installed icon pack, whose own name, author and the like are read in), what it holds and the apps. It is
+ * built in the background like an install, and the library page offers to share it. Converting an icon pack says whose
+ * icons they are; a monochrome pack's glyphs (Lawnicons, Arcticons…) become Monet icons as they are.
  */
 class CreateLibraryActivity : ComposeActivity() {
     @Composable
-    override fun Content() = CreateLibraryScreen(ActivityNav(this), intent.getBooleanExtra(EXTRA_FROM_PACK, false)) { finish() }
+    override fun Content() = CreateLibraryScreen(
+        ActivityNav(this), intent.getBooleanExtra(EXTRA_FROM_PACK, false), intent.getStringExtra(EXTRA_UPDATE),
+    ) { finish() }
 
     companion object {
         /** Start with an icon pack as the source (the library page's "Convert icon pack"). */
         const val EXTRA_FROM_PACK = "from_pack"
+
+        /** The library (id) to make a new version of: its info and choices filled in, its version raised. */
+        const val EXTRA_UPDATE = "update"
     }
 }
 
@@ -105,32 +119,49 @@ private fun loadPackCandidates(ctx: Context, pack: String): PackCandidates {
 private fun authorPrefs(ctx: Context) = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
 
 @Composable
-fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, done: () -> Unit) {
+fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, done: () -> Unit) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val tick = Store.tick.intValue
-    var source by rememberSaveable { mutableStateOf(if (fromPack) IconSource.PACK else IconSource.CURRENT) }
-    var pack by rememberSaveable { mutableStateOf<String?>(null) }
+    // A new version of a library made here: its info and how it was made, as the starting point.
+    val updating = remember(updateId) { updateId?.let { id -> Store.config.libraries.firstOrNull { it.id == id } } }
+    val made = updating?.source
+    var source by rememberSaveable { mutableStateOf(if (fromPack || made?.kind == LibSource.PACK) IconSource.PACK else IconSource.CURRENT) }
+    var pack by rememberSaveable { mutableStateOf(made?.pack) }
     var choosingPack by rememberSaveable { mutableStateOf(false) }
     // Opened from "Convert icon pack": the pack choice comes up once by itself.
     var packAsked by rememberSaveable { mutableStateOf(false) }
+    // A pack just chosen whose details (name, author…) are still to be filled in once they are read.
+    var fillFrom by rememberSaveable { mutableStateOf<String?>(null) }
     val packs by produceState<List<IconPacks.Pack>?>(null) {
         value = withContext(Dispatchers.IO) { runCatching { IconPacks.list(ctx) }.getOrDefault(emptyList()) }
     }
     val current by produceState<Candidates?>(null, tick, localeKey()) { value = withContext(Dispatchers.IO) { loadCandidates(ctx) } }
     val packData by produceState<PackCandidates?>(null, pack) { value = pack?.let { p -> withContext(Dispatchers.IO) { loadPackCandidates(ctx, p) } } }
+    val packMeta by produceState<IconPacks.Meta?>(null, pack) { value = pack?.let { p -> withContext(Dispatchers.IO) { IconPacks.meta(ctx, p) } } }
     // Picked apps (activity targets) for each source, kept across rotation; null until a first choice is made for it.
     var pickedCurrent by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var pickedPack by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    var contentCurrent by rememberSaveable { mutableStateOf(Libraries.Content.MONO) }
-    var contentPack by rememberSaveable { mutableStateOf(Libraries.Content.COLOR) }
+    val madeContent = made?.let { Libraries.Content.of(it.mono, it.color) }
+        ?: updating?.let { Libraries.Content.of(it.count > 0, it.color > 0) }
+    var contentCurrent by rememberSaveable { mutableStateOf(madeContent?.takeIf { made?.kind != LibSource.PACK } ?: Libraries.Content.MONO) }
+    var contentPack by rememberSaveable { mutableStateOf(madeContent?.takeIf { made?.kind == LibSource.PACK } ?: Libraries.Content.COLOR) }
+    // Every icon of the pack, or only this phone's apps (Monet icons only: colour icons of a whole pack would be huge).
+    var whole by rememberSaveable { mutableStateOf(made?.whole == true) }
     val defaultName = stringResource(R.string.default_library_name)
-    val name = rememberTextFieldState(defaultName)
-    val author = rememberTextFieldState(authorPrefs(ctx).getString("author", "").orEmpty())
-    val description = rememberTextFieldState()
+    val name = rememberTextFieldState(updating?.name ?: defaultName)
+    val author = rememberTextFieldState(updating?.author ?: authorPrefs(ctx).getString("author", "").orEmpty())
+    val description = rememberTextFieldState(updating?.description.orEmpty())
+    val version = rememberTextFieldState(updating?.let { Versions.next(it.version) } ?: "1.0")
+    val license = rememberTextFieldState(updating?.license.orEmpty())
+    val homepage = rememberTextFieldState(updating?.homepage.orEmpty())
+    var shape by rememberSaveable { mutableStateOf(updating?.shape ?: ColorShape.KEEP) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
     val packLabel = packs?.firstOrNull { it.pkg == pack }?.label
     val cur = current
     val pd = packData?.takeIf { it.pack == pack }
+    val meta = packMeta
+    val monoPack = source == IconSource.PACK && meta?.mono == true
 
     LaunchedEffect(packs) {
         if (fromPack && !packAsked && pack == null && !packs.isNullOrEmpty()) {
@@ -138,13 +169,37 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, done: () -> Unit) {
             choosingPack = true
         }
     }
-    LaunchedEffect(cur) { if (cur != null && pickedCurrent == null) pickedCurrent = cur.custom.map { it.entry.activityTarget } }
-    // A pack just chosen: all of its apps, and its name and where it came from as the library's info.
+    // The apps to start with: those set one by one, or for a new version the apps the library covers.
+    val covered = remember(updateId) { updating?.let { lib -> Store.libraryIcons(lib.id).mapNotNullTo(HashSet()) { it.target } }.orEmpty() }
+    fun coveredTarget(e: AppEntry) = e.activityTarget in covered || e.pkg in covered
+    LaunchedEffect(cur) {
+        if (cur != null && pickedCurrent == null) {
+            pickedCurrent = if (updating != null) (cur.custom + cur.other).filter { coveredTarget(it.entry) }.map { it.entry.activityTarget }
+            else cur.custom.map { it.entry.activityTarget }
+        }
+    }
     LaunchedEffect(pd) {
-        if (pd != null && pickedPack == null) pickedPack = pd.apps.map { it.activityTarget }
+        if (pd != null && pickedPack == null) {
+            pickedPack = pd.apps.filter { updating == null || made?.pack != pd.pack || coveredTarget(it) }.map { it.activityTarget }
+        }
+    }
+    // A pack just chosen: what it says about itself becomes the library's info (all of it can still be changed).
+    LaunchedEffect(meta, fillFrom) {
+        val m = meta ?: return@LaunchedEffect
+        if (fillFrom != pack) return@LaunchedEffect
+        fillFrom = null
+        name.setTextAndPlaceCursorAtEnd(m.name.ifEmpty { packLabel ?: pack.orEmpty() })
+        if (m.author.isNotEmpty()) author.setTextAndPlaceCursorAtEnd(m.author)
+        description.setTextAndPlaceCursorAtEnd(m.description.ifEmpty { resources.getString(R.string.pack_description, m.name) })
+        if (m.version.isNotEmpty()) version.setTextAndPlaceCursorAtEnd(m.version)
+        license.setTextAndPlaceCursorAtEnd(m.license)
+        homepage.setTextAndPlaceCursorAtEnd(m.homepage.orEmpty())
+        // A monochrome pack is a library of Monet icons.
+        contentPack = if (m.mono) Libraries.Content.MONO else Libraries.Content.COLOR
     }
 
     val content = if (source == IconSource.PACK) contentPack else contentCurrent
+    val allIcons = source == IconSource.PACK && whole && content == Libraries.Content.MONO
     // Current icons: a Monet icon needs a glyph (any source but the ART+ icon); a colour icon every app has.
     val currentApps = cur?.let { it.custom + it.other }.orEmpty().filter { content.color || it.source != Resolver.Source.ORIGINAL }
     val shownTargets = if (source == IconSource.PACK) pd?.apps.orEmpty().map { it.activityTarget } else currentApps.map { it.entry.activityTarget }
@@ -154,28 +209,39 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, done: () -> Unit) {
     fun setPicked(list: List<String>) = if (source == IconSource.PACK) pickedPack = list else pickedCurrent = list
     val busy = Libraries.Task.running
     val loading = stringResource(R.string.loading)
-    val create = stringResource(R.string.create)
+    val create = stringResource(if (updating != null) R.string.update else R.string.create)
     val nameText = name.text.toString().trim()
-    val ready = chosenShown > 0 && nameText.isNotEmpty() && !busy && (source == IconSource.CURRENT || pd != null)
+    val homepageText = homepage.text.toString().trim()
+    val homepageOk = homepageText.isEmpty() || Safe.https(homepageText) != null
+    val ready = (allIcons || chosenShown > 0) && nameText.isNotEmpty() && homepageOk && !busy &&
+        (source == IconSource.CURRENT || (pd != null && meta != null))
 
     Page(
-        title = stringResource(R.string.new_library),
+        title = stringResource(if (updating != null) R.string.update_library else R.string.new_library),
         onBack = nav.back,
         fabSpace = true,
         fab = {
             // Once it has a name and an app; one library job at a time (an install may be running).
             if (ready) SmallExtendedFloatingActionButton(
                 text = { Text(create) },
-                icon = { Icon(painterResource(R.drawable.ic_library_add), contentDescription = create) },
+                icon = { Icon(painterResource(if (updating != null) R.drawable.ic_refresh else R.drawable.ic_library_add), contentDescription = create) },
                 onClick = {
                     val a = author.text.toString().trim()
                     authorPrefs(ctx).edit { putString("author", a) }
-                    val info = Libraries.NewLibrary(nameText.take(LibraryRef.NAME_MAX), a.take(LibraryRef.AUTHOR_MAX),
-                        description.text.toString().trim().take(LibraryRef.DESCRIPTION_MAX))
+                    val info = Libraries.NewLibrary(
+                        nameText.take(LibraryRef.NAME_MAX), a.take(LibraryRef.AUTHOR_MAX),
+                        description.text.toString().trim().take(LibraryRef.DESCRIPTION_MAX),
+                        version = Safe.text(version.text.toString(), LibraryRef.VERSION_MAX),
+                        license = Safe.text(license.text.toString(), LibraryRef.LICENSE_MAX),
+                        homepage = Safe.https(homepageText),
+                        shape = if (content.color) shape else ColorShape.KEEP,
+                        libId = updating?.libId,
+                    )
                     if (source == IconSource.PACK && pd != null) {
-                        Libraries.Task.create(ctx, info, content, pd.apps.filter { it.activityTarget in chosen }, pd.pack)
+                        val options = Libraries.PackOptions(pd.pack, whole = allIcons, direct = meta?.mono == true && content.mono)
+                        Libraries.Task.create(ctx, info, content, pd.apps.filter { it.activityTarget in chosen }, options, replace = updating?.id)
                     } else {
-                        Libraries.Task.create(ctx, info, content, currentApps.filter { it.entry.activityTarget in chosen }.map { it.entry })
+                        Libraries.Task.create(ctx, info, content, currentApps.filter { it.entry.activityTarget in chosen }.map { it.entry }, replace = updating?.id)
                     }
                     done()
                 },
@@ -202,6 +268,15 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, done: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
             )
         }
+        item(contentType = "field", key = "version") {
+            OutlinedTextField(
+                state = version,
+                label = { Text(stringResource(R.string.library_version)) },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
+            )
+        }
         item(contentType = "field", key = "description") {
             OutlinedTextField(
                 state = description,
@@ -210,10 +285,61 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, done: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
             )
         }
-        // Where the icons come from (with the pack, when it is one), and what the library holds.
-        val sourceRows = if (source == IconSource.PACK) 3 else 2
-        group(null, sourceRows, id = "source") { i, shapes ->
+        // Less used fields, folded away: licence, homepage, the colour icons' suggested shape (the rest of the format,
+        // such as translations and aliases, is for authors writing the info file themselves).
+        group(null, 1, id = "advanced") { _, shapes ->
+            val label = stringResource(R.string.advanced_options)
+            val state = stringResource(if (advanced) R.string.state_expanded else R.string.state_collapsed)
+            SegmentedListItem(
+                onClick = { advanced = !advanced },
+                shapes = shapes,
+                colors = segmentedColors(),
+                verticalAlignment = listItemAlignment(),
+                modifier = Modifier.semantics { stateDescription = state },
+                trailingContent = { IconRes(if (advanced) R.drawable.ic_expand_less else R.drawable.ic_expand_more) },
+            ) { Text(label) }
+        }
+        if (advanced) {
+            item(contentType = "field", key = "license") {
+                OutlinedTextField(
+                    state = license,
+                    label = { Text(stringResource(R.string.library_license)) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
+                )
+            }
+            item(contentType = "field", key = "homepage") {
+                OutlinedTextField(
+                    state = homepage,
+                    label = { Text(stringResource(R.string.library_homepage)) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    isError = !homepageOk,
+                    supportingText = if (!homepageOk) ({ Text(stringResource(R.string.homepage_invalid)) }) else null,
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
+                )
+            }
+            if (content.color) group(null, 1, id = "shape") { _, shapes ->
+                ChoiceRow(
+                    stringResource(R.string.color_shape), shapes,
+                    listOf(ColorShape.KEEP to stringResource(R.string.shape_keep), ColorShape.SYSTEM to stringResource(R.string.shape_system)),
+                    shape,
+                ) { shape = it }
+            }
+        }
+        // Where the icons come from (with the pack, when it is one), what the library holds, and for Monet icons from a
+        // pack how many of them.
+        val packRows = if (source == IconSource.PACK) (if (contentPack == Libraries.Content.MONO) 4 else 3) else 2
+        group(null, packRows, id = "source") { i, shapes ->
             when {
+                // (A new version is made the way the library was: shown, not chosen.)
+                i == 0 && updating != null -> SegmentedListItem(
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    verticalAlignment = listItemAlignment(),
+                    supportingContent = { Text(stringResource(if (source == IconSource.PACK) R.string.source_pack else R.string.source_current)) },
+                ) { Text(stringResource(R.string.library_source)) }
                 i == 0 -> ChoiceRow(
                     stringResource(R.string.library_source), shapes,
                     listOf(IconSource.CURRENT to stringResource(R.string.source_current), IconSource.PACK to stringResource(R.string.source_pack)),
@@ -223,7 +349,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, done: () -> Unit) {
                     val none = packs?.isEmpty() == true
                     SegmentedListItem(
                         onClick = { if (!none) choosingPack = true },
-                        enabled = !none,
+                        enabled = !none && updating == null,
                         shapes = shapes,
                         colors = segmentedColors(),
                         verticalAlignment = listItemAlignment(),
@@ -232,39 +358,53 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, done: () -> Unit) {
                         },
                     ) { Text(stringResource(R.string.source_pack)) }
                 }
-                else -> if (source == IconSource.PACK) {
-                    ChoiceRow(
-                        stringResource(R.string.library_content), shapes,
-                        listOf(
-                            Libraries.Content.COLOR to stringResource(R.string.section_color),
-                            Libraries.Content.BOTH to stringResource(R.string.content_color_and_mono),
-                        ),
-                        contentPack,
-                    ) { contentPack = it }
-                } else {
-                    ChoiceRow(
-                        stringResource(R.string.library_content), shapes,
-                        listOf(
-                            Libraries.Content.MONO to stringResource(R.string.section_mono),
-                            Libraries.Content.COLOR to stringResource(R.string.section_color),
-                            Libraries.Content.BOTH to stringResource(R.string.content_both),
-                        ),
-                        contentCurrent,
-                    ) { contentCurrent = it }
-                }
+                i == 2 && source == IconSource.PACK -> ChoiceRow(
+                    stringResource(R.string.library_content), shapes,
+                    listOf(
+                        Libraries.Content.MONO to stringResource(R.string.section_mono),
+                        Libraries.Content.COLOR to stringResource(R.string.section_color),
+                        Libraries.Content.BOTH to stringResource(R.string.content_both),
+                    ),
+                    contentPack,
+                ) { contentPack = it }
+                i == 3 -> ChoiceRow(
+                    stringResource(R.string.pack_range), shapes,
+                    listOf(false to stringResource(R.string.range_installed), true to stringResource(R.string.range_all)),
+                    whole,
+                ) { whole = it }
+                else -> ChoiceRow(
+                    stringResource(R.string.library_content), shapes,
+                    listOf(
+                        Libraries.Content.MONO to stringResource(R.string.section_mono),
+                        Libraries.Content.COLOR to stringResource(R.string.section_color),
+                        Libraries.Content.BOTH to stringResource(R.string.content_both),
+                    ),
+                    contentCurrent,
+                ) { contentCurrent = it }
             }
         }
         if (source == IconSource.PACK) {
-            // Whose icons they are, before any is taken (shown as long as a pack is the source).
+            // Whose icons they are, before any is taken (shown as long as a pack is the source): for an open-source
+            // library its author and licence, otherwise that they belong to the pack's author.
+            if (pack != null && meta == null) {
+                item(contentType = "loading") {
+                    Box(Modifier.fillMaxWidth().padding(top = Spacing.Space700), contentAlignment = Alignment.Center) {
+                        LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                    }
+                }
+                return@Page
+            }
             item(contentType = "notice", key = "copyright") {
                 Text(
-                    stringResource(R.string.pack_copyright),
+                    if (meta != null && meta.license.isNotEmpty()) {
+                        stringResource(R.string.pack_license_notice, meta.author.ifEmpty { meta.name }, meta.license)
+                    } else stringResource(R.string.pack_copyright),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Spacing.Space200),
                 )
             }
-            if (pack == null) return@Page
+            if (pack == null || allIcons) return@Page
         }
         val waiting = if (source == IconSource.PACK) pd == null else cur == null
         if (waiting) {
@@ -358,10 +498,8 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, done: () -> Unit) {
             if (chosenPack != pack) {
                 pack = chosenPack
                 pickedPack = null
-                // Its name, and where it came from, as the library's info (both can still be changed).
-                val label = list.firstOrNull { it.pkg == chosenPack }?.label ?: chosenPack
-                name.setTextAndPlaceCursorAtEnd(label)
-                description.setTextAndPlaceCursorAtEnd(resources.getString(R.string.pack_description, label))
+                // Its details are read off the main thread; filled in when they arrive.
+                fillFrom = chosenPack
             }
         }
     }

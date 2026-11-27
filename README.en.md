@@ -58,7 +58,7 @@ Download: [GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases), or 
 (`io.github.shiomimio.hometint`).
 
 1. Install LSPosed (API 102 or newer).
-2. Install `HomeTint-v*-offline.apk` (no network, no permissions at all) or `HomeTint-v*-online.apk` (adds the
+2. Install `HomeTint-v*-offline.apk` (no network) or `HomeTint-v*-online.apk` (adds the
    community libraries and needs network access). Both share the same data; install either over the other at any time.
 3. LSPosed → Modules → enable HomeTint with the launcher you use in scope (ColorOS' System Launcher, or Pixel
    Launcher / Launcher3).

@@ -27,6 +27,8 @@ object Limits {
 data class LibraryInfo(
     val format: Int,
     val name: String?,
+    /** The library's own id: a newer version carries the same one (§4.4). */
+    val id: String? = null,
     val author: String = "",
     val description: String = "",
     val version: String = "",
@@ -63,6 +65,7 @@ data class LibraryInfo(
             return LibraryInfo(
                 format = o.int("format", 1),
                 name = text("name", Limits.NAME_MAX).ifEmpty { null },
+                id = Safe.libraryId(o.str("id")),
                 author = text("author", Limits.AUTHOR_MAX),
                 description = text("description", Limits.DESCRIPTION_MAX, multiline = true),
                 version = text("version", Limits.VERSION_MAX),
@@ -88,6 +91,43 @@ data class LibraryInfo(
             }
             return out
         }
+    }
+}
+
+/**
+ * Library versions (docs/LIBRARY_FORMAT.md §4.4): the leading numbers are compared one by one ("1.10" is newer than
+ * "1.9", "2" equals "2.0"); with the same numbers, one without a suffix is newer than one with ("1.2" > "1.2-beta"), two
+ * suffixes compare as text. A leading "v" is ignored.
+ */
+object Versions {
+    private val LEADING = Regex("^[vV]?(\\d{1,9}(?:\\.\\d{1,9})*)(.*)$")
+
+    /** Negative when [a] is older than [b], 0 when the same, positive when newer; null when either has no numbers. */
+    fun compare(a: String, b: String): Int? {
+        val x = LEADING.matchEntire(a.trim()) ?: return null
+        val y = LEADING.matchEntire(b.trim()) ?: return null
+        val nx = x.groupValues[1].split('.').map(String::toLong)
+        val ny = y.groupValues[1].split('.').map(String::toLong)
+        for (i in 0 until maxOf(nx.size, ny.size)) {
+            val c = nx.getOrElse(i) { 0L }.compareTo(ny.getOrElse(i) { 0L })
+            if (c != 0) return c
+        }
+        val sx = x.groupValues[2].trim()
+        val sy = y.groupValues[2].trim()
+        return when {
+            sx == sy -> 0
+            sx.isEmpty() -> 1
+            sy.isEmpty() -> -1
+            else -> sx.compareTo(sy).coerceIn(-1, 1)
+        }
+    }
+
+    /** The version after [v] for an update the user makes: its last number plus one ("1.2" -> "1.3"); "1.1" for none. */
+    fun next(v: String): String {
+        val m = LEADING.matchEntire(v.trim()) ?: return if (v.isBlank()) "1.1" else v
+        val nums = m.groupValues[1].split('.').toMutableList()
+        nums[nums.lastIndex] = (nums.last().toLong() + 1).toString()
+        return (if (v.trim().startsWith("v", ignoreCase = true)) v.trim().take(1) else "") + nums.joinToString(".")
     }
 }
 

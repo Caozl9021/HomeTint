@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+//
+// ":iconpack": the template every icon pack HomeTint exports is made from: one Material 3 Expressive dialog (MDC Views,
+// the stock MaterialSwitch) with the pack's name, whether it shows in the launcher, and a way back to HomeTint. The app
+// ships this build's APK (see app/build.gradle.kts); on the phone it keeps its code and resources, writes each pack's
+// own manifest, renames the resource table to the pack's package and adds the icons (app/data/IconPackExport.kt).
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "io.github.shiomimio.hometint.iconpack"
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+
+    defaultConfig {
+        applicationId = "io.github.shiomimio.hometint.iconpack.template"
+        minSdk = 31
+        targetSdk = 37
+        versionCode = 1
+        versionName = "1"
+    }
+
+    // The languages HomeTint has (the libraries bring many more).
+    androidResources {
+        localeFilters += listOf("en", "en-rGB", "ja", "zh-rCN", "zh-rTW", "zh-rHK")
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// The old split stdlib artifacts are empty since Kotlin 1.8 (merged into kotlin-stdlib); the library BOM still names them.
+configurations.configureEach {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
+}
+
+dependencies {
+    // Material Components (Material 3 Expressive themes and components for Views).
+    implementation("com.google.android.material:material:1.14.0")
+}
