@@ -36,6 +36,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ import io.github.shiomimio.hometint.app.SchemeStyle
 import io.github.shiomimio.hometint.app.UiPrefs
 import io.github.shiomimio.hometint.app.data.Backup
 import io.github.shiomimio.hometint.app.data.Store
+import io.github.shiomimio.hometint.app.data.SystemIcons
 
 class SettingsActivity : ComposeActivity() {
     override val dest get() = Dest.Settings
@@ -107,6 +109,8 @@ fun SettingsScreen(nav: Nav) {
     val locale = localeKey()
     var hidden by remember(resumed) { mutableStateOf(UiPrefs.iconHidden(ctx)) }
     var language by remember(resumed, locale) { mutableStateOf(UiPrefs.language(ctx)) }
+    // Back on this page: root may have been granted in the meantime (nothing happens while there's nothing to do).
+    LaunchedEffect(resumed) { Store.syncSystemIcons() }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -173,12 +177,35 @@ fun SettingsScreen(nav: Nav) {
     val iconsHeader = stringResource(R.string.section_icons)
     Page(title = stringResource(R.string.settings), onBack = nav.back, snackbar = snackbar) {
         // Where Monet icons show: HomeTint's home screen only, or wherever the system's themed-icon switch says.
-        group(iconsHeader, 1, id = "scope") { _, shapes ->
-            ChoiceRow(
-                stringResource(R.string.themed_scope), shapes,
-                listOf(ThemedScope.HOME to stringResource(R.string.scope_home), ThemedScope.SYSTEM to stringResource(R.string.scope_system)),
-                c.scope,
-            ) { v -> Store.update { it.copy(scope = v) } }
+        group(iconsHeader, 2, id = "scope") { i, shapes ->
+            if (i == 0) {
+                ChoiceRow(
+                    stringResource(R.string.themed_scope), shapes,
+                    listOf(ThemedScope.HOME to stringResource(R.string.scope_home), ThemedScope.SYSTEM to stringResource(R.string.scope_system)),
+                    c.scope,
+                ) { v -> Store.update { it.copy(scope = v) } }
+            } else {
+                // Colour icons outside the launcher (ColorOS' icon files, root): what it does, or why it doesn't.
+                val problem = if (c.systemIcons) SystemIcons.problem else null
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = { Store.update { it.copy(systemIcons = !c.systemIcons) } },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    modifier = Modifier.switchRow(c.systemIcons),
+                    leadingContent = { IconRes(R.drawable.ic_apps) },
+                    supportingContent = {
+                        Text(stringResource(when (problem) {
+                            null -> R.string.system_icons_summary
+                            SystemIcons.Problem.NO_ROOT -> R.string.system_icons_no_root
+                            SystemIcons.Problem.ART_PLUS_OFF -> R.string.system_icons_art_off
+                            SystemIcons.Problem.THEME -> R.string.system_icons_theme
+                            SystemIcons.Problem.FAILED -> R.string.system_icons_failed
+                        }))
+                    },
+                    trailingContent = { SettingSwitch(c.systemIcons) },
+                ) { Text(stringResource(R.string.system_icons)) }
+            }
         }
         // The palette style only applies to generated colours; hidden while the system colours are used.
         val appearance = buildList {

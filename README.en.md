@@ -20,6 +20,14 @@ For the ColorOS / OxygenOS system launcher (`com.android.launcher`). LSPosed mod
   `<package>/<Activity>_monochrome.png`, `<package>.png`), the rest can be picked by hand. No third-party icons are
   bundled. An app's page can add its own, redraw, generated or current icon to the "Saved icons" library; icons
   borrowed from another app or redraw are saved there automatically and keep working if the source goes away.
+- **Colour icons**: colour icons from libraries (like an icon pack) or chosen per app (from a library, an icon pack or
+  an image), in the drawer, search, recents and on the home screen where an app has no Monet icon; drawn as made or
+  cut to the system shape.
+- **Colour icons in system screens** (optional, needs root): written as ColorOS' own icon files
+  (`/data/oplus/uxicons`), so Settings, the share sheet and other system screens show them too, always cut to the
+  system icon shape. Files that were there are backed up and come back when the switch is turned off. Needs ART+
+  icons on; not used with a third-party theme or icon pack; preinstalled apps whose system theme has an icon keep it;
+  other apps show them after they restart.
 - **Make and share libraries**: build a library from your apps' current icons (customized apps picked already) and
   share it or export it as a zip; on the other phone it matches apps by package name and keeps its name.
 - **Live**: settings reach the launcher through LSPosed remote preferences and the icons refresh in place, without a
@@ -46,7 +54,8 @@ Download: [GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases), or 
 3. LSPosed → Modules → enable HomeTint with the System Launcher in scope.
 4. Keep the system icon style on ART+, then tap "Restart launcher" on HomeTint's start page, or reboot.
 
-Uninstall: uninstall the app, then restart the launcher or reboot; the icons go back to how they were.
+Uninstall: uninstall the app, then restart the launcher or reboot; the icons go back to how they were. If "Colour
+icons in system screens" was on, turn it off first (it puts the system's icon files back).
 
 ## Build
 

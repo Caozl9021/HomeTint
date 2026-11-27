@@ -310,7 +310,12 @@ object Store {
 
     // ---- publishing -----------------------------------------------------------------------------------------------
 
-    private val publishTask = Runnable { io.execute { publish(force = false) } }
+    private val publishTask = Runnable {
+        io.execute {
+            publish(force = false)
+            SystemIcons.request(app, config)
+        }
+    }
 
     fun schedulePublish() {
         main.removeCallbacks(publishTask)
@@ -323,9 +328,13 @@ object Store {
 
     fun onServiceBound() = io.execute {
         publish(force = pendingRefresh)
+        SystemIcons.request(app, config)
         pendingRefresh = false
         if (pendingRearm) rearmNow()
     }
+
+    /** The system icon files once more where the last run didn't go through (root may have been granted since). */
+    fun syncSystemIcons() = io.execute { SystemIcons.request(app, config) }
 
     /** Republishes with a new stamp, so the launcher rebuilds its icons even if nothing changed. */
     fun refreshLauncher() = io.execute {

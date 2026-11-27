@@ -153,6 +153,12 @@
     <string name="themed_scope">莫奈图标显示位置</string>
     <string name="scope_home">仅主屏幕</string>
     <string name="scope_system">跟随系统</string>
+    <string name="system_icons">系统界面也用彩色图标</string>
+    <string name="system_icons_summary">设置、分享菜单等系统界面；裁成系统图标形状</string>
+    <string name="system_icons_no_root">需要 root：请在 root 管理器中授权 HomeTint</string>
+    <string name="system_icons_art_off">需要在系统的图标设置中开启 ART+</string>
+    <string name="system_icons_theme">使用第三方主题或图标包时不生效</string>
+    <string name="system_icons_failed">无法写入系统图标文件</string>
     <string name="color_icon_system">系统图标</string>
     <string name="color_from">来自“%1$s”</string>
     <string name="color_image">图片</string>

@@ -153,6 +153,12 @@
     <string name="themed_scope">Monet アイコンの表示場所</string>
     <string name="scope_home">ホーム画面のみ</string>
     <string name="scope_system">システムに従う</string>
+    <string name="system_icons">システム画面にもカラーアイコン</string>
+    <string name="system_icons_summary">設定や共有メニューなどのシステム画面。システムのアイコン形状に切り抜きます</string>
+    <string name="system_icons_no_root">root が必要です。root 管理アプリで HomeTint を許可してください</string>
+    <string name="system_icons_art_off">システムのアイコン設定で ART+ をオンにしてください</string>
+    <string name="system_icons_theme">サードパーティのテーマやアイコンパックの使用中は反映されません</string>
+    <string name="system_icons_failed">システムのアイコンファイルを書き込めませんでした</string>
     <string name="color_icon_system">システムのアイコン</string>
     <string name="color_from">「%1$s」から</string>
     <string name="color_image">画像</string>

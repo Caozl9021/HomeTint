@@ -144,7 +144,7 @@ public final class IconRender {
     }
 
     /** Average colour of the opaque pixels along the image's edge (white when there are none). */
-    private static int edgeColor(Bitmap b) {
+    public static int edgeColor(Bitmap b) {
         int w = b.getWidth(), h = b.getHeight();
         long r = 0, g = 0, bl = 0, n = 0;
         int step = Math.max(1, Math.min(w, h) / 48);

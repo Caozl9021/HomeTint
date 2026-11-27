@@ -11,7 +11,16 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   Monet icons, colour icons or both. Zips without the info import as before.
 - Colour icons in the launcher: from applied libraries, or chosen per app (from a library, an icon pack or an image),
   in the drawer, search, recents, and on the home screen where an app has no Monet icon.
+- Colour icons in system screens (Settings › Icons, needs root): the colour icons are also written as ColorOS' own icon
+  files (/data/oplus/uxicons), which Settings, the share sheet and other system screens draw, cut to the system icon
+  shape. Files that were there are backed up to /data/adb/hometint and put back (with their owner, mode and label)
+  when the switch is turned off or an app no longer has a colour icon; every step is journalled, so a run that stops
+  half-way is still undone. The row says when root is missing, ART+ is off or a third-party theme or icon pack is in
+  use. Not tested on ColorOS yet.
 - Monet icons can follow the system's themed-icon switch instead of showing on the home screen only.
+- Library rows show the library's cover when it has one.
+- Themed bitmaps for open/close animations are drawn on a background thread instead of where the launcher binds its
+  icons (the UI thread at start).
 - Make and share icon libraries: "New icon library" (next to Import) builds one from the apps' current icons, the
   customized ones already picked; Share and Export in a library's menu give a zip that matches the apps on the other
   phone by itself and carries the library's name. A zip shared while the library page is open is asked about too.

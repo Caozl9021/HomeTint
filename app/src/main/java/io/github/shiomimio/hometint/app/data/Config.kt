@@ -116,6 +116,8 @@ data class Config(
     val libraries: List<LibraryRef> = emptyList(),
     val scope: ThemedScope = ThemedScope.HOME,
     val colorRules: Map<String, ColorRule> = emptyMap(),
+    /** Colour icons also in system screens, through ColorOS' icon files (SystemIcons; needs root). */
+    val systemIcons: Boolean = false,
 ) {
     fun chainText() = chain.filter { it.enabled }.joinToString(",") { it.stage.id }
 
@@ -130,6 +132,7 @@ data class Config(
         put("gen_mode", genMode.id)
         put("debug", debug)
         put("scope", scope.id)
+        if (systemIcons) put("system_icons", true)
         put("color_rules", JSONObject().apply {
             colorRules.forEach { (k, v) ->
                 put(k, JSONObject().put("s", v.shape.id).put("from", v.from).put("n", v.label).apply { v.file?.let { put("f", it) } })
@@ -196,6 +199,7 @@ data class Config(
                 rules = rules,
                 libraries = libs,
                 scope = ThemedScope.of(o.optString("scope")),
+                systemIcons = o.optBoolean("system_icons", false),
                 colorRules = LinkedHashMap<String, ColorRule>().apply {
                     o.optJSONObject("color_rules")?.let { r ->
                         r.keys().forEach { k ->

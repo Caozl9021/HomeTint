@@ -47,6 +47,11 @@ android {
         }
     }
 
+    // JVM unit tests of logic that needs no device (the system icon files' manifest and script).
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -99,4 +104,5 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     // Fold / hinge position, so two panes split at a separating hinge.
     implementation("androidx.window:window:1.5.1")
+    testImplementation("junit:junit:4.13.2")
 }

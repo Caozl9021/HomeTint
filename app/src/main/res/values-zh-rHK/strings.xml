@@ -153,6 +153,12 @@
     <string name="themed_scope">Monet 圖示顯示位置</string>
     <string name="scope_home">只限主畫面</string>
     <string name="scope_system">跟隨系統</string>
+    <string name="system_icons">系統介面也用彩色圖示</string>
+    <string name="system_icons_summary">設定、分享選單等系統介面；裁成系統圖示形狀</string>
+    <string name="system_icons_no_root">需要 root：請在 root 管理器中授權 HomeTint</string>
+    <string name="system_icons_art_off">需要在系統的圖示設定中開啟 ART+</string>
+    <string name="system_icons_theme">使用第三方主題或圖示包時不會生效</string>
+    <string name="system_icons_failed">無法寫入系統圖示檔案</string>
     <string name="color_icon_system">系統圖示</string>
     <string name="color_from">來自「%1$s」</string>
     <string name="color_image">圖片</string>

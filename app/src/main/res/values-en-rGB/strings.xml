@@ -4,6 +4,7 @@
     <string name="color_mode_summary">Material colour spec version</string>
     <string name="section_color">Colour icons</string>
     <string name="color_shape">Colour icon shape</string>
+    <string name="system_icons">Colour icons in system screens</string>
     <string name="license">Licence</string>
     <string name="open_source">Open source licences</string>
     <plurals name="custom_count">
