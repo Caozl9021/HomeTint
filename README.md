@@ -4,7 +4,7 @@
 
 仅在**主屏幕、主屏幕文件夹和底栏**显示莫奈（主题）图标；应用抽屉、搜索、最近任务和系统其他位置保持 ART+ 原图标。
 
-适用于 ColorOS / OxygenOS 系统桌面（`com.android.launcher`），LSPosed 模块（libxposed API 102）。
+适用于 ColorOS / OxygenOS 系统桌面（`com.android.launcher`），LSPosed 模块（libxposed API 102）。也支持基于 Launcher3 的桌面：Pixel Launcher（`com.google.android.apps.nexuslauncher`）和 AOSP Launcher3（`com.android.launcher3`），在这些桌面上提供莫奈图标（按 HomeTint 的规则、图标库和来源顺序）和彩色图标；莫奈图标在哪里显示由系统的主题图标开关决定，“仅主屏幕”和“系统界面也用彩色图标”只在 ColorOS 上可用。
 
 ## 功能
 
@@ -30,7 +30,7 @@
 
 1. 安装 LSPosed（API 102 或更新）。
 2. 安装 `HomeTint-v*-offline.apk`（不联网，不申请任何权限）或 `HomeTint-v*-online.apk`（多了社区图标库，需要网络权限）。两个版本数据互通，可以随时覆盖安装另一个。
-3. LSPosed → 模块 → 启用 HomeTint，作用域勾选「系统桌面」。
+3. LSPosed → 模块 → 启用 HomeTint，作用域勾选正在使用的系统桌面（ColorOS 的「系统桌面」，或 Pixel Launcher / Launcher3）。
 4. 系统图标风格保持 ART+，然后在 HomeTint 首页点「重启桌面」，或重启手机。
 
 卸载：卸载应用后重启桌面或重启手机，图标随即恢复原样。开启过「系统界面也用彩色图标」的话，先关闭它（还原系统的图标文件）再卸载。
@@ -51,7 +51,7 @@
 
 ## 工作原理
 
-- `hook/`：桌面进程内的钩子。只为桌面缓存的图标附加单色图层和 ART+ 形状的底板，并且只在主屏幕、文件夹和底栏使用桌面自带的主题图标绘制。
+- `hook/`：桌面进程内的钩子。ColorOS 桌面（`Hooks`）：为桌面缓存的图标附加单色图层和 ART+ 形状的底板，并且只在主屏幕、文件夹和底栏使用桌面自带的主题图标绘制。Launcher3 系桌面（`Launcher3Hooks`）：在桌面向图标提供者取图标时，给出 HomeTint 的单色图层或彩色图标，并把配置写进图标缓存的状态，配置一变图标就重建。
 - `core/`：桌面和设置应用共用的来源解析与渲染，预览与实际效果一致。
 - `app/`：设置应用。配置保存在应用内，通过 LSPosed 的远程偏好和远程文件发布给桌面。
 

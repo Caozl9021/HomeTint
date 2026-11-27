@@ -20,10 +20,26 @@ object Xposed {
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
     private val main = Handler(Looper.getMainLooper())
 
+    /** Time left of the first [BIND_WAIT_MS] of this process, in which the service binds if the module is enabled. */
+    private fun bindWaitLeft(): Long =
+        (BIND_WAIT_MS - (android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime())).coerceAtLeast(0)
+
+    /**
+     * True while the service may still bind: "not enabled" is only said once the wait is over, so an enabled module
+     * never shows as inactive first. (Counted from the process start, as NavTint does.)
+     */
+    fun waiting(): Boolean = service == null && bindWaitLeft() > 0
+
+    private const val BIND_WAIT_MS = 3000L
+
     fun init() {
+        // Asked again once the wait is over, so the page settles on "not enabled" when nothing binds.
+        main.postDelayed({ if (service == null) changed() }, bindWaitLeft())
         XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
             override fun onServiceBind(s: XposedService) {
                 service = s
+                android.util.Log.i("HomeTint", "framework service after " +
+                    (android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()) + " ms")
                 Store.onServiceBound()
                 changed()
             }
@@ -67,8 +83,8 @@ object Xposed {
             Status(
                 framework = "${s.frameworkName} ${s.frameworkVersion}",
                 api = s.apiVersion,
-                scoped = s.scope.contains(Keys.LAUNCHER),
-                target = s.runningTargets.firstOrNull { it.processName == Keys.LAUNCHER },
+                scoped = s.scope.contains(Launchers.current()),
+                target = s.runningTargets.firstOrNull { it.processName == Launchers.current() },
             )
         } catch (t: Throwable) {
             null
@@ -79,7 +95,7 @@ object Xposed {
     fun requestScope(done: (String?) -> Unit) {
         val s = service ?: return done("")
         try {
-            s.requestScope(listOf(Keys.LAUNCHER), object : XposedService.OnScopeEventListener {
+            s.requestScope(listOf(Launchers.current()), object : XposedService.OnScopeEventListener {
                 override fun onScopeRequestApproved(approved: List<String>) {
                     main.post { done(null); changed() }
                 }

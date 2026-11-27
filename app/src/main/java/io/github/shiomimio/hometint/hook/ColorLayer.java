@@ -110,7 +110,7 @@ final class ColorLayer {
     }
 
     /** Where the app's own icon is painted in its bitmap (the launcher leaves room for faint shadows around it). */
-    private static Rect contentOf(Bitmap b) {
+    static Rect contentOf(Bitmap b) {
         int w = b.getWidth(), h = b.getHeight();
         int minX = w, minY = h, maxX = -1, maxY = -1;
         int step = Math.max(1, w / 96);

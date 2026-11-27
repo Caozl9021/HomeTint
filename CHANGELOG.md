@@ -44,6 +44,16 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - The import preview counts only icons that will install (images too large or too small are left out up front).
 - App page: App info shows the package name and, for apps with several entries, the launcher activity; tap to copy.
 - Wording reviewed in every language: formal, plain, and the same terms throughout.
+- Pixel Launcher and AOSP Launcher3 (Launcher3Hooks; scope now also com.google.android.apps.nexuslauncher and
+  com.android.launcher3): HomeTint's glyph becomes an app's monochrome layer through the launcher's own themed icons
+  (AdaptiveIconDrawable.getMonochrome answers for that drawable, so the icon is otherwise untouched), colour icons
+  replace the icon on an opaque plate, and the config stamp plus the module build join the icon cache's state, so
+  changes rebuild icons live (cache memory cleared, model reloaded). Verified on an Android 17 Pixel Launcher emulator
+  with Vector (LSPosed): rules, library glyphs and colour icons, live refresh. The settings page hides ColorOS-only
+  options there; the start page counts LSPosed's "loaded" as active where the launcher's provider isn't reachable.
+- Start page: no red "not enabled" while LSPosed's service is still binding. The last active state is cached and shown
+  from the first frame (the same text the live answer gives), "checking" only the very first time; "not enabled" only
+  after 3 s of the process without a service (as NavTint).
 - Two builds with the same package, signature and data: **offline** (no network code, no permissions at all, so a
   hidden launcher entry leaves nothing behind) and **online** (adds the community libraries). Installing one over the
   other keeps every setting and library. distApk writes HomeTint-v<version>-offline.apk and -online.apk.

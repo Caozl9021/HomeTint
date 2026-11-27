@@ -25,10 +25,11 @@ object LauncherBridge {
         val launcherVersion: String?,
     )
 
-    private val uri: Uri = "content://${Keys.BRIDGE_AUTHORITY}".toUri()
+    /** The settings provider of the launcher HomeTint works with (see Keys.bridgeAuthority). */
+    private fun uri(ctx: Context): Uri = "content://${Keys.bridgeAuthority(Launchers.current(ctx))}".toUri()
 
     private fun call(ctx: Context, method: String, arg: String?): Bundle? =
-        runCatching { ctx.contentResolver.call(uri, method, arg, null) }.getOrNull()
+        runCatching { ctx.contentResolver.call(uri(ctx), method, arg, null) }.getOrNull()
 
     @WorkerThread
     fun query(ctx: Context, plateSize: Int = 192): State? {

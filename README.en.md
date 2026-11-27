@@ -5,7 +5,11 @@ English · [简体中文](README.md)
 Themed (Monet) icons on the **home screen, home-screen folders and the dock only**. The app drawer, search, recents
 and the rest of the system keep the ART+ icons.
 
-For the ColorOS / OxygenOS system launcher (`com.android.launcher`). LSPosed module (libxposed API 102).
+For the ColorOS / OxygenOS system launcher (`com.android.launcher`). LSPosed module (libxposed API 102). Also works
+with Launcher3-based launchers: Pixel Launcher (`com.google.android.apps.nexuslauncher`) and AOSP Launcher3
+(`com.android.launcher3`), with Monet icons (HomeTint's rules, libraries and source order) and colour icons; there the
+system's themed-icon switch decides where Monet icons show, and "home screen only" and colour icons in system screens
+are ColorOS only.
 
 ## Features
 
@@ -56,7 +60,8 @@ Download: [GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases), or 
 1. Install LSPosed (API 102 or newer).
 2. Install `HomeTint-v*-offline.apk` (no network, no permissions at all) or `HomeTint-v*-online.apk` (adds the
    community libraries and needs network access). Both share the same data; install either over the other at any time.
-3. LSPosed → Modules → enable HomeTint with the System Launcher in scope.
+3. LSPosed → Modules → enable HomeTint with the launcher you use in scope (ColorOS' System Launcher, or Pixel
+   Launcher / Launcher3).
 4. Keep the system icon style on ART+, then tap "Restart launcher" on HomeTint's start page, or reboot.
 
 Uninstall: uninstall the app, then restart the launcher or reboot; the icons go back to how they were. If "Colour

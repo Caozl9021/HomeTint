@@ -35,7 +35,7 @@ object LauncherControl {
             if (asked && restarted(target.pid)) return Result.VIA_MODULE
         }
         return try {
-            val p = ProcessBuilder("su", "-c", "am force-stop ${Keys.LAUNCHER}").redirectErrorStream(true).start()
+            val p = ProcessBuilder("su", "-c", "am force-stop ${Launchers.current(ctx)}").redirectErrorStream(true).start()
             if (p.waitFor(15, TimeUnit.SECONDS) && p.exitValue() == 0) Result.VIA_ROOT else Result.FAILED
         } catch (t: Throwable) {
             Log.w("HomeTint", "root restart failed", t)

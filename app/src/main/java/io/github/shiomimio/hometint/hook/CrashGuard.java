@@ -117,7 +117,7 @@ final class CrashGuard {
     static void init(ApplicationInfo info) {
         String base = info != null && info.deviceProtectedDataDir != null
                 ? info.deviceProtectedDataDir
-                : "/data/user_de/" + android.os.Process.myUid() / 100000 + "/" + Keys.LAUNCHER;
+                : "/data/user_de/" + android.os.Process.myUid() / 100000 + "/" + ModuleMain.launcher;
         dir = new File(base, "files/hometint");
     }
 
@@ -224,7 +224,7 @@ final class CrashGuard {
             Object am = Ref.callStatic(cAm, "getService");
             Method m = Ref.method(am.getClass(), "getHistoricalProcessExitReasons",
                     String.class, int.class, int.class, int.class);
-            Object slice = m.invoke(am, Keys.LAUNCHER, pid, 0, android.os.Process.myUid() / 100000);
+            Object slice = m.invoke(am, ModuleMain.launcher, pid, 0, android.os.Process.myUid() / 100000);
             for (Object info : (List<?>) Ref.call(slice, "getList")) {
                 int reason = (Integer) Ref.call(info, "getReason");
                 long when = (Long) Ref.call(info, "getTimestamp");

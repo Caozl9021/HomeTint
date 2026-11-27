@@ -43,8 +43,8 @@ object LogExport {
             .append(ctx.resources.configuration.screenHeightDp).append(" dp\n")
 
         section("Launcher")
-        runCatching { ctx.packageManager.getPackageInfo(Keys.LAUNCHER, 0) }.getOrNull()?.let {
-            append(Keys.LAUNCHER).append(' ').append(it.versionName).append(" (").append(it.longVersionCode).append(")\n")
+        runCatching { ctx.packageManager.getPackageInfo(Launchers.current(ctx), 0) }.getOrNull()?.let {
+            append(Launchers.current(ctx)).append(' ').append(it.versionName).append(" (").append(it.longVersionCode).append(")\n")
         } ?: append("not found\n")
 
         section("LSPosed")

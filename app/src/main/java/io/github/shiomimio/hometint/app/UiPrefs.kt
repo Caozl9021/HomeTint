@@ -81,6 +81,16 @@ object UiPrefs {
 
     private fun launcherEntry(ctx: Context) = ComponentName(ctx, "io.github.shiomimio.hometint.app.ui.LauncherEntry")
 
+    /**
+     * The status line from the last time the module was active, shown at once on the next start until the service
+     * answers (then replaced, or cleared if it isn't active any more).
+     */
+    fun lastActive(ctx: Context): String? = p(ctx).getString("last_active", null)
+
+    fun setLastActive(ctx: Context, line: String?) {
+        if (lastActive(ctx) != line) p(ctx).edit { if (line == null) remove("last_active") else putString("last_active", line) }
+    }
+
     fun iconHidden(ctx: Context): Boolean =
         ctx.packageManager.getComponentEnabledSetting(launcherEntry(ctx)) ==
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED

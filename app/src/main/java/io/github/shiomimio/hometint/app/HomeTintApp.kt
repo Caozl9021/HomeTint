@@ -11,6 +11,7 @@ class HomeTintApp : Application() {
         super.onCreate()
         UiPrefs.load(this)
         Store.init(this)
+        Launchers.init(this)
         Xposed.init()
         Embedding.setUp(this)
     }

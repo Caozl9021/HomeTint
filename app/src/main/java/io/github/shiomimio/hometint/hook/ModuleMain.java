@@ -26,8 +26,10 @@ public final class ModuleMain extends XposedModule {
 
     @Override
     public void onPackageReady(PackageReadyParam param) {
-        if (!Keys.LAUNCHER.equals(param.getPackageName()) || !param.isFirstPackage()) return;
-        if (process != null && !process.equals(Keys.LAUNCHER)) return;
+        String pkg = param.getPackageName();
+        if (!Keys.LAUNCHERS.contains(pkg) || !param.isFirstPackage()) return;
+        if (process != null && !process.equals(pkg)) return;
+        launcher = pkg;
         long t0 = SystemClock.elapsedRealtimeNanos();
         CrashGuard.init(param.getApplicationInfo());
         synchronized (this) {
@@ -38,6 +40,14 @@ public final class ModuleMain extends XposedModule {
         Bridge.install(this);
         install(false);
         startupMs = (SystemClock.elapsedRealtimeNanos() - t0) / 1_000_000f;
+    }
+
+    /** The launcher package this process runs (one of Keys.LAUNCHERS). */
+    static volatile String launcher = Keys.LAUNCHER;
+
+    /** OplusLauncher (ColorOS): the full hooks; any other launcher is Launcher3-based. */
+    static boolean oplus() {
+        return Keys.LAUNCHER.equals(launcher);
     }
 
     /** Time the module added to the launcher's start (crash guard, bridge, hooks), for the log export. */
@@ -68,10 +78,12 @@ public final class ModuleMain extends XposedModule {
         }
         guardDisabled = false;
         try {
-            Hooks.install(this, launcherCl);
+            if (oplus()) Hooks.install(this, launcherCl);
+            else Launcher3Hooks.install(this, launcherCl);
             installed = true;
             installError = null;
-            log("hooks installed" + (live ? " (re-armed)" : "") + ", v" + BuildConfig.VERSION_NAME + " (API "
+            log("hooks installed" + (live ? " (re-armed)" : "") + " for " + launcher + ", v" + BuildConfig.VERSION_NAME
+                    + " (" + BuildConfig.VERSION_CODE + "; API "
                     + getApiVersion() + ", " + getFrameworkName() + " " + getFrameworkVersion() + ")");
             if (live) LiveConfig.refreshSoon();
         } catch (Throwable t) {

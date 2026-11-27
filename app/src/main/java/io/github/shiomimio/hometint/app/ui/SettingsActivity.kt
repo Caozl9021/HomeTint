@@ -183,9 +183,11 @@ fun SettingsScreen(nav: Nav) {
     val advancedHeader = stringResource(R.string.section_advanced)
 
     val iconsHeader = stringResource(R.string.section_icons)
+    val oplus = remember { io.github.shiomimio.hometint.app.Launchers.isOplus(ctx) }
     Page(title = stringResource(R.string.settings), onBack = nav.back, snackbar = snackbar) {
         // Where Monet icons show: HomeTint's home screen only, or wherever the system's themed-icon switch says.
-        group(iconsHeader, 2, id = "scope") { i, shapes ->
+        // (ColorOS launcher only: others follow the system switch, and system icon files are ColorOS' own.)
+        if (oplus) group(iconsHeader, 2, id = "scope") { i, shapes ->
             if (i == 0) {
                 ChoiceRow(
                     stringResource(R.string.themed_scope), shapes,

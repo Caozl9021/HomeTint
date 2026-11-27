@@ -26,7 +26,7 @@ import io.github.shiomimio.hometint.core.Rules;
 
 /**
  * Answers the settings app's status queries inside the launcher: the app calls the launcher's exported settings
- * provider ({@link Keys#BRIDGE_AUTHORITY}) with a {@link Keys#BRIDGE_PREFIX} method; everything else passes through.
+ * provider ({@link Keys#bridgeAuthority}) with a {@link Keys#BRIDGE_PREFIX} method; everything else passes through.
  * Hooked at the binder entry (ContentProvider$Transport.call) so it doesn't depend on the provider class.
  */
 final class Bridge {
@@ -55,7 +55,7 @@ final class Bridge {
                 x.hook(m).intercept(chain -> {
                     Object method = chain.getArg(me);
                     if (!(method instanceof String) || !((String) method).startsWith(Keys.BRIDGE_PREFIX)
-                            || !Keys.BRIDGE_AUTHORITY.equals(chain.getArg(a)) || !fromSettingsApp()) {
+                            || !Keys.bridgeAuthority(ModuleMain.launcher).equals(chain.getArg(a)) || !fromSettingsApp()) {
                         return chain.proceed();
                     }
                     return answer((String) method, (String) chain.getArg(arg));
@@ -158,7 +158,7 @@ final class Bridge {
         Context ctx = StatusReport.application();
         if (ctx != null) {
             try {
-                b.putString(Keys.B_LAUNCHER_VERSION, ctx.getPackageManager().getPackageInfo(Keys.LAUNCHER, 0).versionName);
+                b.putString(Keys.B_LAUNCHER_VERSION, ctx.getPackageManager().getPackageInfo(ModuleMain.launcher, 0).versionName);
             } catch (Throwable ignored) {
             }
         }

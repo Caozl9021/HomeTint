@@ -9,7 +9,14 @@ package io.github.shiomimio.hometint.core;
 public final class Keys {
     private Keys() {}
 
+    /** ColorOS / OxygenOS launcher (OplusLauncher): the full feature set. */
     public static final String LAUNCHER = "com.android.launcher";
+    /** Pixel Launcher and AOSP-based launchers (Launcher3): Monet and colour icons through the icon provider. */
+    public static final String PIXEL_LAUNCHER = "com.google.android.apps.nexuslauncher";
+    public static final String AOSP_LAUNCHER = "com.android.launcher3";
+
+    /** Every launcher the module hooks (also its static scope, META-INF/xposed/scope.list). */
+    public static final java.util.List<String> LAUNCHERS = java.util.List.of(LAUNCHER, PIXEL_LAUNCHER, AOSP_LAUNCHER);
     public static final String GROUP = "hometint";
 
     /** long; changes on every applied edit. Part of the launcher icon-cache state, so a change rebuilds icons. */
@@ -42,7 +49,10 @@ public final class Keys {
      * methods starting with {@link #BRIDGE_PREFIX} for the settings app only. (The other direction can't work on
      * ColorOS: the launcher may not start the app's process.)
      */
-    public static final String BRIDGE_AUTHORITY = "com.android.launcher.settings";
+    /** The launcher's own settings provider the bridge answers on: "<launcher package>.settings" (Launcher3's too). */
+    public static String bridgeAuthority(String launcher) {
+        return launcher + ".settings";
+    }
     public static final String BRIDGE_PREFIX = "hometint:";
     /** arg: icon size in px for the plate. Answer: the B_* fields. */
     public static final String BRIDGE_STATUS = "hometint:status";

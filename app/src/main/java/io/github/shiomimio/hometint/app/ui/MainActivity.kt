@@ -57,8 +57,10 @@ fun MainScreen(nav: Nav) {
     val tick = Store.tick.intValue
     val xTick = Xposed.tick.intValue
     val resumed = LocalResumeCount.current
-    val status by produceState<Status?>(null, tick, xTick, resumed, localeKey()) {
-        value = withContext(Dispatchers.IO) { status(ctx) }
+    // Until the service answers: the last active state (cached), else "checking"; never a red "inactive" first.
+    val cached = remember { UiPrefs.lastActive(ctx)?.let { Status(Tone.GOOD, R.string.status_active, it, null) } }
+    val status by produceState(cached, tick, xTick, resumed, localeKey()) {
+        value = withContext(Dispatchers.IO) { status(ctx) } ?: value
     }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -176,8 +178,16 @@ private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusActio
  * The card says what is wrong and what to do (the button does it); the framework and launcher details only show
  * once everything works.
  */
-private fun status(ctx: Context): Status {
-    val s = Xposed.status() ?: return Status(Tone.BAD, R.string.status_inactive, ctx.getString(R.string.status_inactive_body), null)
+private fun status(ctx: Context): Status? {
+    // (Null while the service may still bind: the page keeps what it shows.)
+    val s = Xposed.status() ?: return if (Xposed.waiting()) null else {
+        UiPrefs.setLastActive(ctx, null)
+        Status(Tone.BAD, R.string.status_inactive, ctx.getString(R.string.status_inactive_body), null)
+    }
+    return liveStatus(ctx, s).also { UiPrefs.setLastActive(ctx, if (it.tone == Tone.GOOD) it.body else null) }
+}
+
+private fun liveStatus(ctx: Context, s: Xposed.Status): Status {
     // Live answer from the module inside the launcher (null if it isn't loaded there, or predates the bridge).
     val live = LauncherBridge.query(ctx, ctx.resources.getDimensionPixelSize(R.dimen.list_icon))
     val target = s.target
@@ -190,9 +200,12 @@ private fun status(ctx: Context): Status {
             Status(Tone.BAD, R.string.status_failed, ctx.getString(R.string.status_failed_body), StatusAction.RESTART)
         target?.state == HookedTarget.State.STALE || (live != null && live.version < BuildConfig.VERSION_CODE) ->
             Status(Tone.WARN, R.string.status_restart, ctx.getString(R.string.status_stale_body), StatusAction.RESTART)
-        live == null -> Status(Tone.WARN, R.string.status_restart, ctx.getString(R.string.status_waiting_body), StatusAction.RESTART)
+        // (A launcher whose settings provider the app may not call, such as Launcher3's: LSPosed's word that the
+        // current build is loaded there is enough.)
+        live == null && target?.state != HookedTarget.State.UP_TO_DATE ->
+            Status(Tone.WARN, R.string.status_restart, ctx.getString(R.string.status_waiting_body), StatusAction.RESTART)
         else -> Status(Tone.GOOD, R.string.status_active,
             ctx.getString(R.string.status_framework, s.framework) + " · API ${s.api}" +
-                (live.launcherVersion?.let { " · " + ctx.getString(R.string.launcher_version, it) } ?: ""), null)
+                (live?.launcherVersion?.let { " · " + ctx.getString(R.string.launcher_version, it) } ?: ""), null)
     }
 }

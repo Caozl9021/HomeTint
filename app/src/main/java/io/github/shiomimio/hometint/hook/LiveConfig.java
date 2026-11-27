@@ -310,6 +310,10 @@ final class LiveConfig {
 
     /** Same path the launcher takes when the icon theme changes: drop cached icons, reload the model. */
     private static void refreshLauncher() {
+        if (Launcher3Hooks.active()) {
+            Launcher3Hooks.refresh();
+            return;
+        }
         try {
             ClassLoader cl = launcherCl;
             Class<?> cApp = Ref.find("com.android.launcher3.LauncherAppState", cl);
