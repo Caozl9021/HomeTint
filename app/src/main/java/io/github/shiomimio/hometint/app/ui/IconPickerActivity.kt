@@ -288,6 +288,7 @@ class IconPickerActivity : ComposeActivity() {
                 val lib = libs.firstOrNull { it.id == selected } ?: libs.firstOrNull() ?: return Groups(emptyList(), emptyList())
                 // A matched icon is named after its app ("Phone", not com.google.android.dialer); search finds both.
                 val pm = ctx.packageManager
+                val locale = ctx.resources.configuration.locales[0]
                 val appLabels = HashMap<String, String?>()
                 fun appLabel(target: String?): String? = target?.substringBefore('/')?.let { p ->
                     appLabels.getOrPut(p) { runCatching { pm.getApplicationInfo(p, 0).loadLabel(pm).toString() }.getOrNull() }
@@ -312,7 +313,7 @@ class IconPickerActivity : ComposeActivity() {
                         else Store.mask(icon.file)?.let { Previews.themed(ctx, it.toDrawable(ctx.resources), size) }
                     }
                 }
-                Groups(libs.map { it.id to it.name }, cells)
+                Groups(libs.map { it.id to it.title(locale) }, cells)
             }
         }
     }

@@ -4,7 +4,6 @@
 
 package io.github.shiomimio.hometint.app.ui
 
-import android.graphics.BitmapFactory
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import io.github.shiomimio.hometint.app.data.ColorShape
@@ -262,6 +261,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
 
     // Drag and drop: an image dropped on the page becomes this app's icon, like "From an image".
     DropTarget(accept = { it.startsWith("image/") }, onDrop = { uri -> scope.launch { if (!editor.fromImage(uri, mono = false)) fail() } }) {
+    val appInfoHeader = stringResource(R.string.section_app_info)
     Page(title = entry.label, onBack = nav.back, snackbar = snackbar) {
         group(null, 2, id = "preview") { i, shapes ->
             val size = resources.getDimensionPixelSize(R.dimen.list_icon)
@@ -377,6 +377,28 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
                 }
             }
         }
+        // The names an icon library's folders and files use (docs/CREATING_LIBRARIES.md): a tap copies one.
+        val ids = buildList {
+            add(R.string.app_package to entry.pkg)
+            if (Apps.targetOf(entry) != entry.pkg) add(R.string.app_entry to entry.component.className)
+        }
+        group(appInfoHeader, ids.size, id = "ids") { i, shapes ->
+            val (label, value) = ids[i]
+            SegmentedListItem(
+                onClick = {
+                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    cm?.setPrimaryClip(android.content.ClipData.newPlainText(resources.getString(label), value))
+                    // (Android 13 and later confirm a copy themselves.)
+                    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+                        scope.launch { snackbar.showSnackbar(resources.getString(R.string.copied)) }
+                    }
+                },
+                shapes = shapes,
+                colors = segmentedColors(),
+                verticalAlignment = listItemAlignment(),
+                supportingContent = { Text(value) },
+            ) { Text(stringResource(label)) }
+        }
     }
 
     }
@@ -458,22 +480,11 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
     /** An image as this app's colour icon: square (centred on transparency), at most 512 px. */
     suspend fun colorFromImage(uri: android.net.Uri, shape: ColorShape): Boolean = withContext(Dispatchers.IO) {
         runCatching {
-            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching false
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            val big = maxOf(bounds.outWidth, bounds.outHeight)
-            if (big < 16) return@runCatching false
-            val o = BitmapFactory.Options().apply { inSampleSize = 1 }
-            while (big / (o.inSampleSize * 2) >= 512) o.inSampleSize *= 2
-            val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o) ?: return@runCatching false
-            val side = minOf(512, maxOf(src.width, src.height))
-            val out = createBitmap(side, side)
-            val k = side / maxOf(src.width, src.height).toFloat()
-            val w = src.width * k
-            val h = src.height * k
-            Canvas(out).drawBitmap(src, null, android.graphics.RectF((side - w) / 2, (side - h) / 2, (side + w) / 2, (side + h) / 2),
-                android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
-            setColor(ColorRule(Store.saveColor(Store.png(out)), shape, "image"))
+            // Read within limits, decoded within limits and drawn again, as a library's colour icons are.
+            val bytes = ctx.contentResolver.openInputStream(uri)?.use { Libraries.readLimited(it, Libraries.MAX_IMAGE_BYTES) }
+                ?: return@runCatching false
+            val png = Libraries.normalizeColor(bytes) ?: return@runCatching false
+            setColor(ColorRule(Store.saveColor(png), shape, "image"))
             true
         }.getOrDefault(false)
     }
@@ -587,6 +598,8 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
                 val bmp = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
                     d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                     val max = maxOf(info.size.width, info.size.height)
+                    // (A small file can declare an enormous picture: refused before it is decoded.)
+                    require(max <= Libraries.MAX_IMAGE_SIDE) { "image too large" }
                     if (max > 1024) d.setTargetSampleSize((max + 1023) / 1024)
                 }
                 if (mono) {

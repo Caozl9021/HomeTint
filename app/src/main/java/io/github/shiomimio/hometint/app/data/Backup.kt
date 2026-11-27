@@ -8,7 +8,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -17,12 +16,22 @@ import io.github.shiomimio.hometint.core.Rules
 import org.json.JSONObject
 
 /**
- * Backup zip: config.json, libraries/<id>.json, icons/<id>.png, colors/<id>.png, sources/<id>.png. File names are content hashes,
- * checked on import.
+ * Backup zip: config.json, libraries/<id>.json, icons/<id>.png, colors/<id>.png, sources/<id>.png. File names are
+ * content hashes.
+ *
+ * A backup may come from anywhere, so a restore trusts none of it: the configuration goes through the same checks as
+ * any loaded one (Config.fromJson: plain targets, cleaned text), every image is decoded within limits and drawn again
+ * as a PNG of our own (the references follow the new ids), entries and sizes are capped, and it never switches on
+ * what needs root (system icon files): that stays as it is here. Old backups read the same way; fields a newer
+ * HomeTint adds are ignored by an older one.
  */
 object Backup {
     private const val CONFIG = "config.json"
     private const val MAX_ENTRY = 4 shl 20
+    private const val MAX_ENTRIES = 50_000
+    private const val MAX_TOTAL = 512L shl 20
+    /** Largest side of a restored source image (they are only re-read to make a mask again). */
+    private const val SOURCE_MAX = 1024
     private val SOURCE_ID = Regex("s[0-9a-f]{40}")
 
     @WorkerThread
@@ -58,54 +67,80 @@ object Backup {
     /** The file has no HomeTint configuration in it. */
     class NotABackupException : IOException("not a HomeTint backup")
 
-    /** Replaces the whole configuration with the backup's. */
+    /** Restores a backup, replacing the whole configuration; returns how many custom apps and libraries it brought. */
     @WorkerThread
-    /** Restores a backup; returns how many custom apps and libraries it brought. */
     fun import(input: InputStream): Int {
         var config: Config? = null
         val libraries = HashMap<String, List<LibIcon>>()
+        val masks = HashMap<String, ByteArray>()
+        val colors = HashMap<String, ByteArray>()
+        val sources = HashMap<String, ByteArray>()
+        var entries = 0
+        var total = 0L
         ZipInputStream(input).use { z ->
             while (true) {
-                val e = z.nextEntry ?: break
+                val e = (try { z.nextEntry } catch (x: java.util.zip.ZipException) { throw Safe.zipError(x) }) ?: break
+                if (Safe.escapes(e.name)) throw Safe.UnsafeZipException()
                 if (e.isDirectory) continue
+                if (++entries > MAX_ENTRIES) break
                 val name = e.name
                 val bytes = read(z) ?: continue
+                total += bytes.size
+                if (total > MAX_TOTAL) break
                 when {
-                    name == CONFIG -> config = Config.fromJson(JSONObject(String(bytes)))
+                    name == CONFIG -> config = Config.fromJson(JSONObject(String(bytes, Charsets.UTF_8)))
                     name.startsWith("libraries/") && name.endsWith(".json") -> {
                         val id = name.removePrefix("libraries/").removeSuffix(".json")
-                        if (Config.isLibraryId(id)) libraries[id] = Config.libIconsFromJson(JSONObject(String(bytes)))
+                        if (Config.isLibraryId(id)) libraries[id] = Config.libIconsFromJson(JSONObject(String(bytes, Charsets.UTF_8)))
                     }
                     name.startsWith("icons/") && name.endsWith(".png") -> {
                         val id = name.removePrefix("icons/").removeSuffix(".png")
-                        if (Keys.isFileId(id) && sha1('i', bytes) == id) Store.saveMask(bytes)
+                        if (Keys.isFileId(id)) masks[id] = bytes
                     }
                     name.startsWith("colors/") && name.endsWith(".png") -> {
                         val id = name.removePrefix("colors/").removeSuffix(".png")
-                        if (Config.isColorId(id) && sha1('c', bytes) == id) {
-                            val f = File(Store.colorsDir, "$id.png")
-                            if (!f.isFile) f.writeBytes(bytes)
-                        }
+                        if (Config.isColorId(id)) colors[id] = bytes
                     }
                     name.startsWith("sources/") && name.endsWith(".png") -> {
                         val id = name.removePrefix("sources/").removeSuffix(".png")
-                        if (SOURCE_ID.matches(id) && sha1('s', bytes) == id) {
-                            val f = File(Store.sourcesDir, "$id.png")
-                            if (!f.isFile) f.writeBytes(bytes)
-                        }
+                        if (SOURCE_ID.matches(id)) sources[id] = bytes
                     }
                 }
             }
         }
         val c = config ?: throw NotABackupException()
-        libraries.forEach { (id, icons) -> Store.writeLibrary(id, icons) }
-        val kept = c.libraries.filter { it.id in libraries }
-        Store.replaceAll(c.copy(libraries = kept))
-        return c.rules.size + kept.size
+
+        // Every image decoded within limits and stored as a PNG of our own: old id -> new id (the same for HomeTint's
+        // own files, which come out byte for byte the same).
+        val ids = HashMap<String, String>()
+        masks.forEach { (id, b) -> Libraries.decodeSampled(b, Keys.MASK_MAX)?.let { ids[id] = Store.saveMask(it) } }
+        colors.forEach { (id, b) -> Libraries.normalizeColor(b)?.let { ids[id] = Store.saveColor(it) } }
+        sources.forEach { (id, b) -> Libraries.decodeSampled(b, SOURCE_MAX)?.let { ids[id] = Store.saveSource(it) } }
+        // A file the backup doesn't carry may already be here (the backup was made on this phone).
+        fun id(old: String?): String? = old?.let { ids[it] ?: it.takeIf(::isHere) }
+
+        val rules = LinkedHashMap<String, AppRule>()
+        c.rules.forEach { (target, r) ->
+            val arg = if (r.kind == Rules.Kind.FILE) id(r.arg) ?: return@forEach else r.arg
+            rules[target] = r.copy(arg = arg, origin = r.origin?.let { o -> o.copy(src = id(o.src)) })
+        }
+        libraries.forEach { (lib, icons) -> Store.writeLibrary(lib, icons.mapNotNull { i -> id(i.file)?.let { i.copy(file = it) } }) }
+        val kept = c.libraries.filter { it.id in libraries }.map { it.copy(cover = id(it.cover)) }
+        val colorRules = LinkedHashMap<String, ColorRule>()
+        c.colorRules.forEach { (target, r) ->
+            if (r.file == null) colorRules[target] = r else id(r.file)?.let { colorRules[target] = r.copy(file = it) }
+        }
+        // (System icon files need root and write outside the app: only the user turns them on, never a restore.)
+        Store.replaceAll(c.copy(rules = rules, libraries = kept, colorRules = colorRules, systemIcons = Store.config.systemIcons))
+        return rules.size + kept.size
     }
 
-    private fun sha1(prefix: Char, bytes: ByteArray) =
-        prefix + MessageDigest.getInstance("SHA-1").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun isHere(id: String): Boolean = when {
+        Keys.isFileId(id) -> File(Store.iconsDir, "$id.png").isFile
+        Config.isColorId(id) -> File(Store.colorsDir, "$id.png").isFile
+        SOURCE_ID.matches(id) -> File(Store.sourcesDir, "$id.png").isFile
+        else -> false
+    }
 
     private fun read(input: InputStream): ByteArray? {
         val out = ByteArrayOutputStream()

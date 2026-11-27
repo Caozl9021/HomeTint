@@ -58,6 +58,7 @@ import io.github.shiomimio.hometint.app.NightMode
 import io.github.shiomimio.hometint.app.SchemeStyle
 import io.github.shiomimio.hometint.app.UiPrefs
 import io.github.shiomimio.hometint.app.data.Backup
+import io.github.shiomimio.hometint.app.data.Safe
 import io.github.shiomimio.hometint.app.data.Store
 import io.github.shiomimio.hometint.app.data.SystemIcons
 
@@ -135,7 +136,15 @@ fun SettingsScreen(nav: Nav) {
             if (a == SnackbarResult.ActionPerformed) Store.io.execute { Store.restore(before) }
         }.onFailure { e ->
             val cause = (e as? java.util.concurrent.ExecutionException)?.cause ?: e
-            snackbar.showSnackbar(resources.getString(if (cause is Backup.NotABackupException) R.string.not_a_backup else R.string.restore_failed))
+            snackbar.showSnackbar(
+                resources.getString(
+                    when (cause) {
+                        is Backup.NotABackupException -> R.string.not_a_backup
+                        is Safe.UnsafeZipException -> R.string.unsafe_zip
+                        else -> R.string.restore_failed
+                    },
+                ),
+            )
         }
     }
 

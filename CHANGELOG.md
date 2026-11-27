@@ -23,7 +23,27 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   Settings' app list and the share sheet; turning it off left all 4389 files exactly as before (contents, owner,
   mode, label).
 - Monet icons can follow the system's themed-icon switch instead of showing on the home screen only.
-- Library rows show the library's cover when it has one.
+- Library rows show the library's cover, or one made from its first icons (colour icons first, Monet icons themed).
+- Library format 2, extended without breaking older readers (docs/LIBRARY_FORMAT.md): optional license, homepage
+  (https only, opened only when tapped), suggested colour-icon shape (preselected when the library is turned on),
+  names and descriptions per language (picked by the app language, with Simplified/Traditional Chinese fallbacks) and
+  aliases (an app using another app's folder). Unknown fields are ignored and a higher format is read as far as it is
+  understood; a library zipped together with its folder is read the same; an unreadable info file is still read as
+  format 2 and the preview says so. Guides for icon creators: docs/CREATING_LIBRARIES.md (Chinese) and
+  docs/CREATING_LIBRARIES.en.md.
+- Convert an icon pack into a library (Icon libraries › + › Convert icon pack): the pack's colour icons, optionally
+  with Monet icons generated from them. The screen says the icons belong to the pack's author, and the new library
+  is not offered for sharing.
+- Imports are treated as untrusted (libraries, backups, images, zips shared from other apps): every image is decoded
+  within limits (4096 px, 2 MB per file) and stored as HomeTint's own PNG, so nothing else in the file is kept; names
+  that reach the launcher's configuration (packages, activities, rule arguments, file ids) are checked, so a crafted
+  name cannot add lines to it; text loses control and invisible direction characters and is cut to length; a zip
+  with an entry pointing outside it is refused with a message on every Android version (Android 14 and later refuse
+  it anyway); other apps can hand over content:// files only; restoring a backup never turns on system icons, and
+  restored images get new ids.
+- The import preview counts only icons that will install (images too large or too small are left out up front).
+- App page: App info shows the package name and, for apps with several entries, the launcher activity; tap to copy.
+- Wording reviewed in every language: formal, plain, and the same terms throughout.
 - Android 12 / 12L: an app's own monochrome layer is no longer asked for there (the call exists from Android 13).
 - Build: compileSdk 37.2, AGP 9.5.3, Kotlin 2.4.21, Gradle 9.9.2 (wrapper checksum pinned), Compose BOM 2026.11.01,
   core-ktx 1.19.1; no compiler or lint warnings left; the vendored material-color-utilities is its own Gradle module (its

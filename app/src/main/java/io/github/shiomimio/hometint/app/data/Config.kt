@@ -5,6 +5,7 @@ package io.github.shiomimio.hometint.app.data
 import io.github.shiomimio.hometint.core.GenMode
 import io.github.shiomimio.hometint.core.Keys
 import io.github.shiomimio.hometint.core.Rules
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -75,10 +76,14 @@ enum class ThemedScope(val id: String) {
     }
 }
 
+/** A library's name and description in one language (its info's "translations"); null: the main text. */
+data class LocalText(val name: String? = null, val description: String? = null)
+
 /**
  * An icon library; [saved] marks the one HomeTint fills itself (icons saved from an app page, borrowed icons).
- * [count] is its Monet icons, [color] its colour icons; [author], [description], [version] and [cover] come from a
- * library's info (format 2). [shape] is how its colour icons are drawn, chosen when it is applied.
+ * [count] is its Monet icons, [color] its colour icons; [author], [description], [version], [license], [homepage],
+ * [translations] and [cover] come from a library's info (format 2). [shape] is how its colour icons are drawn: the
+ * author's suggestion until it is chosen when the library is applied.
  */
 data class LibraryRef(
     val id: String,
@@ -93,7 +98,53 @@ data class LibraryRef(
     val color: Int = 0,
     val cover: String? = null,
     val shape: ColorShape = ColorShape.KEEP,
-)
+    val translations: Map<String, LocalText> = emptyMap(),
+    val license: String = "",
+    val homepage: String? = null,
+) {
+    /** The name to show in [locale]: its translation if the library has one, else [name]. */
+    fun title(locale: Locale): String = local(locale)?.name ?: name
+
+    /** The description to show in [locale]. */
+    fun about(locale: Locale): String = local(locale)?.description ?: description
+
+    private fun local(locale: Locale) = Safe.pickLanguage(translations.keys, locale)?.let { translations[it] }
+
+    companion object {
+        const val NAME_MAX = 80
+        const val AUTHOR_MAX = 80
+        const val DESCRIPTION_MAX = 500
+        const val VERSION_MAX = 20
+        const val LICENSE_MAX = 80
+        const val LANGUAGES_MAX = 40
+
+        /** "translations" as a library's info or the configuration writes it: {"zh-CN": {"name": …, "description": …}}. */
+        fun translationsJson(t: Map<String, LocalText>, name: String = "name", description: String = "description") =
+            JSONObject().apply {
+                t.forEach { (tag, text) ->
+                    put(tag, JSONObject().apply {
+                        text.name?.let { put(name, it) }
+                        text.description?.let { put(description, it) }
+                    })
+                }
+            }
+
+        /** Reads "translations": valid language tags, cleaned non-empty text, at most [LANGUAGES_MAX] languages. */
+        fun translationsFrom(o: JSONObject?, name: String = "name", description: String = "description"): Map<String, LocalText> {
+            if (o == null) return emptyMap()
+            val out = LinkedHashMap<String, LocalText>()
+            for (key in o.keys()) {
+                if (out.size >= LANGUAGES_MAX) break
+                val tag = Safe.languageTag(key) ?: continue
+                val e = o.optJSONObject(key) ?: continue
+                val n = Safe.text(e.optString(name), NAME_MAX).ifEmpty { null }
+                val d = Safe.text(e.optString(description), DESCRIPTION_MAX, multiline = true).ifEmpty { null }
+                if (n != null || d != null) out.putIfAbsent(tag, LocalText(n, d))
+            }
+            return out
+        }
+    }
+}
 
 /**
  * An icon in a library; [target] is the app it is matched to, if any. [source] is set on a copy of a borrowed icon:
@@ -150,6 +201,9 @@ data class Config(
                         if (it.color > 0) put("color", it.color)
                         it.cover?.let { c -> put("cover", c) }
                         if (it.shape != ColorShape.KEEP) put("shape", it.shape.id)
+                        if (it.translations.isNotEmpty()) put("tr", LibraryRef.translationsJson(it.translations, "n", "d"))
+                        if (it.license.isNotEmpty()) put("license", it.license)
+                        it.homepage?.let { h -> put("homepage", h) }
                     })
             }
         })
@@ -176,7 +230,11 @@ data class Config(
             Rules.Stage.entries.filter { s -> chain.none { it.stage == s } }.forEach { chain += StageEntry(it, false) }
             val rules = LinkedHashMap<String, AppRule>()
             o.optJSONObject("rules")?.let { r ->
-                r.keys().forEach { k -> parseRule(r.optJSONObject(k))?.let { rules[Rules.normalizeTarget(k)] = it } }
+                // (Keys and arguments end up in the lines published to the launcher: plain targets only.)
+                r.keys().forEach { k ->
+                    val target = Safe.target(k) ?: return@forEach
+                    parseRule(r.optJSONObject(k))?.let { rules[target] = it }
+                }
             }
             val libs = mutableListOf<LibraryRef>()
             o.optJSONArray("libraries")?.let { a ->
@@ -184,11 +242,17 @@ data class Config(
                     val e = a.optJSONObject(i) ?: continue
                     val id = e.optString("id")
                     if (!isLibraryId(id)) continue
-                    libs += LibraryRef(id, e.optString("name", id), e.optBoolean("on", true), e.optInt("count"), e.optInt("matched"),
+                    libs += LibraryRef(id, Safe.text(e.optString("name"), LibraryRef.NAME_MAX).ifEmpty { id }, e.optBoolean("on", true),
+                        e.optInt("count").coerceAtLeast(0), e.optInt("matched").coerceAtLeast(0),
                         saved = e.optBoolean("saved", false) && libs.none { it.saved },
-                        author = e.optString("author"), description = e.optString("description"),
-                        version = e.optString("lib_version"), color = e.optInt("color"),
-                        cover = e.optString("cover").takeIf(::isColorId), shape = ColorShape.of(e.optString("shape")))
+                        author = Safe.text(e.optString("author"), LibraryRef.AUTHOR_MAX),
+                        description = Safe.text(e.optString("description"), LibraryRef.DESCRIPTION_MAX, multiline = true),
+                        version = Safe.text(e.optString("lib_version"), LibraryRef.VERSION_MAX),
+                        color = e.optInt("color").coerceAtLeast(0),
+                        cover = e.optString("cover").takeIf(::isColorId), shape = ColorShape.of(e.optString("shape")),
+                        translations = LibraryRef.translationsFrom(e.optJSONObject("tr"), "n", "d"),
+                        license = Safe.text(e.optString("license"), LibraryRef.LICENSE_MAX),
+                        homepage = Safe.https(e.optString("homepage")))
                 }
             }
             return Config(
@@ -203,13 +267,30 @@ data class Config(
                 colorRules = LinkedHashMap<String, ColorRule>().apply {
                     o.optJSONObject("color_rules")?.let { r ->
                         r.keys().forEach { k ->
+                            val target = Safe.target(k) ?: return@forEach
                             val e = r.optJSONObject(k) ?: return@forEach
                             val f = e.optString("f").takeIf(::isColorId)
-                            put(Rules.normalizeTarget(k), ColorRule(f, ColorShape.of(e.optString("s")), e.optString("from"), e.optString("n")))
+                            val from = e.optString("from").takeIf { it in COLOR_FROM }.orEmpty()
+                            put(target, ColorRule(f, ColorShape.of(e.optString("s")), from, Safe.text(e.optString("n"), LibraryRef.NAME_MAX)))
                         }
                     }
                 },
             )
+        }
+
+        private val ORIGIN_KINDS = setOf(Origin.KIND_IMAGE, Origin.KIND_PACK, Origin.KIND_MONO, Origin.KIND_LIBRARY)
+        private val COLOR_FROM = setOf("library", "pack", "image")
+        private val SOURCE_ID = Regex("^s[0-9a-f]{40}$")
+
+        /** More icons than any library holds; a longer list is cut. */
+        const val MAX_LIBRARY_ICONS = 20_000
+
+        /** A borrowed icon's rule ("redraw:<package>" or "pkg:<target>"), or null. */
+        private fun sourceOf(s: String?): String? = when {
+            s.isNullOrEmpty() -> null
+            s.startsWith("redraw:") -> s.takeIf { Safe.isPackage(it.removePrefix("redraw:")) }
+            s.startsWith("pkg:") -> Safe.target(s.removePrefix("pkg:"))?.let { "pkg:$it" }
+            else -> null
         }
 
         /** A colour icon's file id: "c" + SHA-1 of its PNG. */
@@ -236,20 +317,22 @@ data class Config(
         private fun parseRule(o: JSONObject?): AppRule? {
             if (o == null) return null
             val kind = Rules.Kind.entries.firstOrNull { it.name.equals(o.optString("kind"), true) } ?: return null
-            val arg = o.optString("arg").ifEmpty { null }
-            val valid = when (kind) {
-                Rules.Kind.PKG, Rules.Kind.REDRAW -> !arg.isNullOrBlank()
-                Rules.Kind.FILE -> Keys.isFileId(arg)
-                else -> true
+            val raw = o.optString("arg").ifEmpty { null }
+            val arg = when (kind) {
+                Rules.Kind.PKG -> Safe.target(raw) ?: return null
+                Rules.Kind.REDRAW -> raw?.takeIf(Safe::isPackage) ?: return null
+                Rules.Kind.FILE -> raw?.takeIf(Keys::isFileId) ?: return null
+                else -> null
             }
-            if (!valid) return null
             val origin = o.optJSONObject("origin")?.let {
+                val kindOf = it.optString("kind")
+                if (kindOf !in ORIGIN_KINDS) return@let null
                 Origin(
-                    kind = it.optString("kind"),
-                    src = it.optString("src").ifEmpty { null },
-                    pack = it.optString("pack").ifEmpty { null },
-                    library = it.optString("library").ifEmpty { null },
-                    name = it.optString("name").ifEmpty { null },
+                    kind = kindOf,
+                    src = it.optString("src").takeIf { s -> SOURCE_ID.matches(s) },
+                    pack = it.optString("pack").takeIf(Safe::isPackage),
+                    library = it.optString("library").takeIf(::isLibraryId),
+                    name = Safe.text(it.optString("name"), LibraryRef.NAME_MAX).ifEmpty { null },
                 )
             }
             return AppRule(
@@ -274,12 +357,13 @@ data class Config(
         fun libIconsFromJson(o: JSONObject): List<LibIcon> {
             val a = o.optJSONArray("icons") ?: return emptyList()
             val out = ArrayList<LibIcon>(a.length())
-            for (i in 0 until a.length()) {
+            for (i in 0 until minOf(a.length(), MAX_LIBRARY_ICONS)) {
                 val e = a.optJSONObject(i) ?: continue
                 val f = e.optString("f")
                 val color = e.optString("k") == "c"
                 if (if (color) isColorId(f) else Keys.isFileId(f)) {
-                    out += LibIcon(e.optString("n"), f, e.optString("t").ifEmpty { null }, e.optString("s").ifEmpty { null }, color)
+                    // (An invalid target leaves the icon unmatched; it can still be picked by hand.)
+                    out += LibIcon(Safe.text(e.optString("n"), 120), f, Safe.target(e.optString("t")), sourceOf(e.optString("s")), color)
                 }
             }
             return out

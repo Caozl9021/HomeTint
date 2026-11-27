@@ -4,9 +4,14 @@
 
 package io.github.shiomimio.hometint.app.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.core.net.toUri
+import io.github.shiomimio.hometint.app.data.Covers
+import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -39,6 +44,7 @@ import kotlinx.coroutines.withContext
 import io.github.shiomimio.hometint.R
 import io.github.shiomimio.hometint.app.data.Libraries
 import io.github.shiomimio.hometint.app.data.Previews
+import io.github.shiomimio.hometint.app.data.Safe
 
 /**
  * A library zip before it is installed: its info, how many apps here it covers, and every icon (Monet icons drawn
@@ -86,6 +92,7 @@ private object Inspections {
         val r = runCatching { Libraries.inspect(ctx, uri, name) }
         // (A failure isn't kept: opening the same file again tries again.)
         if (r.isSuccess) map[uri.toString()] = r
+        else r.exceptionOrNull()?.takeIf { it !is Libraries.NoIconsException }?.let { Log.w("HomeTint", "import: zip refused", it) }
         return r
     }
 
@@ -109,6 +116,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () 
         value = withContext(Dispatchers.IO) { Inspections.get(ctx.applicationContext, uri, fallbackName) }
     }
     val s = result?.getOrNull()
+    val locale = LocalConfiguration.current.locales[0]
     val busy = Libraries.Task.running
     val loading = stringResource(R.string.loading)
     val install = stringResource(R.string.install)
@@ -117,7 +125,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () 
     val columns = maxOf(4, (width + 8) / 72)
 
     Page(
-        title = s?.name ?: stringResource(R.string.import_title),
+        title = s?.title(locale) ?: stringResource(R.string.import_title),
         onBack = nav.back,
         fabSpace = true,
         fab = {
@@ -144,20 +152,52 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () 
         if (s == null) {
             val e = r.exceptionOrNull()
             item(contentType = "empty") {
-                NoResults(stringResource(if (e is Libraries.NoIconsException) R.string.import_no_icons else R.string.import_failed))
+                // (Nothing usable is not an error: the search icon; anything else is.)
+                NoResults(
+                    stringResource(
+                        when (e) {
+                            is Libraries.NoIconsException -> R.string.import_no_icons
+                            is Safe.UnsafeZipException -> R.string.unsafe_zip
+                            else -> R.string.import_failed
+                        },
+                    ),
+                    icon = if (e is Libraries.NoIconsException) R.drawable.ic_search_off else R.drawable.ic_error,
+                )
             }
             return@Page
         }
+        // An info file that couldn't be read: said first, so its author sees why the name and details are missing.
+        if (s.meta.broken) {
+            item(contentType = "notice", key = "broken") {
+                Text(
+                    stringResource(R.string.library_info_unreadable),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = Spacing.Space200),
+                )
+            }
+        }
         // Info: what it is and who made it, what it holds, what it covers here.
+        val about = s.about(locale)
         val rows = buildList<Pair<Int, String>> {
             if (s.meta.author.isNotEmpty()) add(R.string.library_author to s.meta.author)
             if (s.meta.version.isNotEmpty()) add(R.string.library_version to s.meta.version)
-            if (s.meta.description.isNotEmpty()) add(R.string.library_description to s.meta.description)
+            if (about.isNotEmpty()) add(R.string.library_description to about)
+            if (s.meta.license.isNotEmpty()) add(R.string.library_license to s.meta.license)
         }
-        group(null, rows.size + 1, id = "info") { i, shapes ->
+        val homepage = s.meta.homepage
+        val count = rows.size + (if (homepage != null) 1 else 0) + 1
+        group(null, count, id = "info") { i, shapes ->
             if (i < rows.size) {
                 SegmentedListItem(shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
                     supportingContent = { Text(rows[i].second) }) { Text(stringResource(rows[i].first)) }
+            } else if (homepage != null && i == rows.size) {
+                // The whole address is shown before it is opened (https only, see Safe.https).
+                SegmentedListItem(
+                    onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, homepage.toUri())) } },
+                    shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                    supportingContent = { Text(homepage) },
+                ) { Text(stringResource(R.string.library_homepage)) }
             } else {
                 val parts = buildList {
                     if (s.mono.isNotEmpty()) add(pluralStringResource(R.plurals.mono_count, s.mono.size, s.mono.size))
@@ -165,10 +205,12 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () 
                 }
                 SegmentedListItem(
                     shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
-                    leadingContent = s.cover?.let { path ->
-                        {
-                            PreviewImage("zipc:${s.file.name}:$path", Spacing.Space700) { Libraries.thumbnail(s.file, path, 256) }
-                        }
+                    leadingContent = {
+                        // The author's cover, else one made of its first icons.
+                        val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
+                        val cover = s.cover
+                        if (cover != null) PreviewImage("zipc:${s.file.name}:$cover", Spacing.Space700) { Libraries.thumbnail(s.file, cover, 256) }
+                        else PreviewImage("zipauto:${s.file.name}:$px", Spacing.Space700) { Covers.forInspection(ctx, s, px) }
                     },
                     supportingContent = { Text(pluralStringResource(R.plurals.covers_apps, s.matched, s.matched)) },
                 ) { Text(parts.joinToString(" · ")) }
@@ -177,7 +219,8 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () 
         fun grid(header: Int, list: List<Libraries.Entry>, color: Boolean) {
             if (list.isEmpty()) return
             item(contentType = "header", key = "h$header") { GroupHeader(resources.getString(header)) }
-            items(list.chunked(columns), contentType = { "row" }, key = { "r$header:" + it.first().path }) { row ->
+            // (Keyed by row number: an alias shows the same file twice.)
+            items(list.chunked(columns).withIndex().toList(), contentType = { "row" }, key = { "r$header:${it.index}" }) { (_, row) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.Space50), horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                     row.forEach { e -> Cell(s, e, color) }
                 }

@@ -71,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -83,6 +84,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.shiomimio.hometint.R
+import io.github.shiomimio.hometint.app.data.Covers
 import io.github.shiomimio.hometint.app.data.Libraries
 import io.github.shiomimio.hometint.app.data.LibraryRef
 import io.github.shiomimio.hometint.app.data.Store
@@ -130,11 +132,15 @@ class LibraryActivity : ComposeActivity() {
         const val KEY_AT = "incoming_at"
     }
 
+    /**
+     * A zip another app hands over. Only content addresses: a file path would have this app open a file the sender may
+     * not be able to read itself.
+     */
     private fun incomingZip(i: Intent?): Uri? = when (i?.action) {
         Intent.ACTION_VIEW -> i.data
         Intent.ACTION_SEND -> androidx.core.content.IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)
         else -> null
-    }
+    }?.takeIf { it.scheme == android.content.ContentResolver.SCHEME_CONTENT }
 }
 
 /** A zip handed to the page and when it arrived. */
@@ -169,6 +175,8 @@ private val libDialogSaver = listSaver<LibDialog?, Any?>(
 fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
+    // Library names and descriptions in the app's language, where their authors translated them.
+    val locale = LocalConfiguration.current.locales[0]
     val tick = Store.tick.intValue
     val libs = remember(tick) { Store.config.libraries }
     var dialog by rememberSaveable(stateSaver = libDialogSaver) { mutableStateOf<LibDialog?>(null) }
@@ -250,15 +258,24 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         if (done == null) return@LaunchedEffect
         // Cleared only after it is shown: clearing first changes the key and cancels this effect mid-message.
         done.onSuccess { ref ->
-            if (Libraries.Task.creating) {
-                // Made to be shared: offer it at once.
-                val r = snackbar.showSnackbar(resources.getString(R.string.library_created, ref.name), actionLabel = shareText,
-                    duration = SnackbarDuration.Long)
-                if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { share(it) }
-                return@onSuccess
+            val title = ref.title(resources.configuration.locales[0])
+            when (Libraries.Task.kind) {
+                Libraries.Task.Kind.CREATE -> {
+                    // Made to be shared: offer it at once.
+                    val r = snackbar.showSnackbar(resources.getString(R.string.library_created, title), actionLabel = shareText,
+                        duration = SnackbarDuration.Long)
+                    if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { share(it) }
+                    return@onSuccess
+                }
+                // Someone else's icons: not offered for sharing (the screen said why).
+                Libraries.Task.Kind.CONVERT -> {
+                    snackbar.showSnackbar(resources.getString(R.string.library_created, title))
+                    return@onSuccess
+                }
+                Libraries.Task.Kind.INSTALL -> Unit
             }
             // Installed (switched off, like a downloaded theme): offer to apply it.
-            val r = snackbar.showSnackbar(resources.getString(R.string.library_installed, ref.name), actionLabel = applyText,
+            val r = snackbar.showSnackbar(resources.getString(R.string.library_installed, title), actionLabel = applyText,
                 duration = SnackbarDuration.Long)
             if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { apply(it) }
         }.onFailure { e ->
@@ -273,7 +290,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         val removed = Store.deleteLibrary(lib.id) ?: return
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            val r = snackbar.showSnackbar(resources.getString(R.string.library_deleted, lib.name), actionLabel = undoText, duration = SnackbarDuration.Long)
+            val r = snackbar.showSnackbar(resources.getString(R.string.library_deleted, lib.title(resources.configuration.locales[0])), actionLabel = undoText, duration = SnackbarDuration.Long)
             if (r == SnackbarResult.ActionPerformed) Store.restoreLibrary(removed)
         }
     }
@@ -291,6 +308,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         title = stringResource(R.string.libraries),
         onBack = nav.back,
         snackbar = snackbar,
+        // (Room under the last row: its switch stays clear of the FAB.)
+        fabSpace = true,
         fab = {
             // Two ways to add a library: the Expressive FAB menu (official sample). One job at a time: the button
             // returns when the running import or creation ends.
@@ -325,6 +344,14 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     FloatingActionButtonMenuItem(
                         onClick = {
                             fabMenu = false
+                            ctx.startActivity(Intent(ctx, CreateLibraryActivity::class.java).putExtra(CreateLibraryActivity.EXTRA_FROM_PACK, true))
+                        },
+                        icon = { Icon(painterResource(R.drawable.ic_grid_view), contentDescription = null) },
+                        text = { Text(stringResource(R.string.convert_pack)) },
+                    )
+                    FloatingActionButtonMenuItem(
+                        onClick = {
+                            fabMenu = false
                             pickZip.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                         },
                         icon = { Icon(painterResource(R.drawable.ic_file_open), contentDescription = null) },
@@ -345,7 +372,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 ) {
                     Text(when {
                         imported > 0 -> pluralStringResource(R.plurals.icon_count, imported, imported)
-                        Libraries.Task.creating -> stringResource(R.string.creating)
+                        Libraries.Task.kind != Libraries.Task.Kind.INSTALL -> stringResource(R.string.creating)
                         else -> stringResource(R.string.importing)
                     })
                 }
@@ -375,13 +402,16 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     shapes = shapes,
                     colors = segmentedColors(),
                     leadingContent = {
-                        // The author's cover where the library has one (56 dp, as in the import preview).
+                        // The author's cover (56 dp, as in the import preview), else one made of its icons.
                         val cover = lib.cover
                         val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
-                        if (cover != null) PreviewImage("color:$cover:$px", Spacing.Space700) {
-                            Store.color(cover)?.scale(px, px)
+                        when {
+                            cover != null -> PreviewImage("color:$cover:$px", Spacing.Space700) { Store.color(cover)?.scale(px, px) }
+                            lib.count + lib.color > 0 -> PreviewImage("auto:${lib.id}:$px:${lib.count}:${lib.color}", Spacing.Space700) {
+                                Covers.forLibrary(ctx, lib, px)
+                            }
+                            else -> IconRes(if (lib.saved) R.drawable.ic_library_add else R.drawable.ic_collections)
                         }
-                        else IconRes(if (lib.saved) R.drawable.ic_library_add else R.drawable.ic_collections)
                     },
                     supportingContent = {
                         // Who made it, what it holds, what it covers here.
@@ -394,12 +424,12 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         Text(parts.joinToString(" · "))
                     },
                     trailingContent = {
-                        SettingSwitch(lib.enabled, label = lib.name) { on ->
+                        SettingSwitch(lib.enabled, label = lib.title(locale)) { on ->
                             if (on) apply(lib)
                             else Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == lib.id) it.copy(enabled = false) else it }) }
                         }
                     },
-                ) { Text(lib.name) }
+                ) { Text(lib.title(locale)) }
                 // Expressive menu: DropdownMenuPopup + DropdownMenuGroup + position-shaped items (official sample).
                 // (label, icon, action); every item carries its icon (owner's choice, as in NavTint).
                 val actions = buildList<Triple<Int, Int, () -> Unit>> {
@@ -408,11 +438,11 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                             .putExtra(IconPickerActivity.EXTRA_MODE, IconPickerActivity.MODE_BROWSE)
                             .putExtra(IconPickerActivity.EXTRA_LIBRARY, lib.id))
                     })
-                    add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(null, lib.id, lib.name) })
+                    add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(null, lib.id, lib.title(locale)) })
                     add(Triple(R.string.share, R.drawable.ic_share) { share(lib) })
                     add(Triple(R.string.export, R.drawable.ic_download) {
                         exporting = lib.id
-                        exportZip.launch(Libraries.fileName(lib.name))
+                        exportZip.launch(Libraries.fileName(lib.title(locale)))
                     })
                     if (i > 0) add(Triple(R.string.move_up, R.drawable.ic_arrow_upward) { reorder(lib, -1) })
                     if (i < libs.lastIndex) add(Triple(R.string.move_down, R.drawable.ic_arrow_downward) { reorder(lib, 1) })
@@ -451,7 +481,13 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
             val name = field.text.toString().trim()
             fun confirm() {
                 if (name.isEmpty()) return
-                Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == d.libId) it.copy(name = name) else it }) }
+                // (A name the user gives wins over the author's translations of the old one.)
+                Store.update { c ->
+                    c.copy(libraries = c.libraries.map {
+                        if (it.id != d.libId) it
+                        else it.copy(name = name, translations = it.translations.mapValues { (_, t) -> t.copy(name = null) }.filterValues { t -> t.description != null })
+                    })
+                }
                 dialog = null
             }
             AlertDialog(
@@ -489,7 +525,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
             var keep by rememberSaveable { mutableStateOf(true) }
             AlertDialog(
                 onDismissRequest = { dialog = null },
-                title = { Text(stringResource(R.string.apply_library, lib.name)) },
+                title = { Text(stringResource(R.string.apply_library, lib.title(locale))) },
                 text = {
                     Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
                         if (lib.color > 0) {
@@ -522,7 +558,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         // Settings replaced: Undo brings them back.
                         if (replacing) scope.launch {
                             snackbar.currentSnackbarData?.dismiss()
-                            val r = snackbar.showSnackbar(resources.getString(R.string.library_applied, lib.name), actionLabel = undoText,
+                            val r = snackbar.showSnackbar(resources.getString(R.string.library_applied, lib.title(resources.configuration.locales[0])), actionLabel = undoText,
                                 duration = SnackbarDuration.Long)
                             if (r == SnackbarResult.ActionPerformed) {
                                 Store.update { cfg -> cfg.copy(rules = cfg.rules + beforeMono, colorRules = cfg.colorRules + beforeColor) }

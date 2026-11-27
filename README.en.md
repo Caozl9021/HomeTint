@@ -28,8 +28,9 @@ For the ColorOS / OxygenOS system launcher (`com.android.launcher`). LSPosed mod
   system icon shape. Files that were there are backed up and come back when the switch is turned off. Needs ART+
   icons on; not used with a third-party theme or icon pack; preinstalled apps whose system theme has an icon keep it;
   other apps show them after they restart.
-- **Make and share libraries**: build a library from your apps' current icons (customized apps picked already) and
-  share it or export it as a zip; on the other phone it matches apps by package name and keeps its name.
+- **Make and share libraries**: build a library from your apps' current icons (customized apps picked already) or
+  convert an installed icon pack (for personal use), and share it or export it as a zip; on the other device it
+  matches apps by package name. To make one by hand, see [Creating icon libraries](docs/CREATING_LIBRARIES.en.md).
 - **Live**: settings reach the launcher through LSPosed remote preferences and the icons refresh in place, without a
   restart; the settings app needs no root.
 - **Crash guard**: the module turns itself off if the launcher keeps crashing; one tap in the app turns it back on.

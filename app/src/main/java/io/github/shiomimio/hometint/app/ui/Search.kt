@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.shiomimio.hometint.R
 import kotlinx.coroutines.launch
@@ -107,17 +108,18 @@ fun searchTrailing(text: TextFieldState): (@Composable () -> Unit)? =
 
 /** A search that found nothing: the search-off symbol (48 dp, space600) and one line saying so, as NavTint does. */
 @Composable
-fun NoResults(text: String) {
+fun NoResults(text: String, icon: Int = R.drawable.ic_search_off) {
     Column(
         Modifier.fillMaxWidth().padding(top = Spacing.Space700, start = Spacing.Space200, end = Spacing.Space200),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            painterResource(R.drawable.ic_search_off), contentDescription = null,
+            painterResource(icon), contentDescription = null,
             modifier = Modifier.size(Spacing.Space600), tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = Spacing.Space200).semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
