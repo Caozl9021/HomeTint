@@ -91,8 +91,11 @@ private class Candidate(val entry: AppEntry, val source: Resolver.Source)
 
 private class Candidates(val custom: List<Candidate>, val other: List<Candidate>, val rules: Rules, val revision: Long)
 
-/** The apps on this phone an icon pack has an icon for, and the pack's items (read once). */
-private class PackCandidates(val pack: String, val items: List<IconPacks.Item>, val apps: List<AppEntry>)
+/**
+ * The apps on this phone an icon pack has an icon for, the pack's items (read once), and how many icons "every icon"
+ * brings ([whole]).
+ */
+private class PackCandidates(val pack: String, val items: List<IconPacks.Item>, val apps: List<AppEntry>, val whole: Int)
 
 /** Every app; the ones set one by one apart. (Colour icons exist for every app, Monet icons for most.) */
 @WorkerThread
@@ -113,7 +116,8 @@ private fun loadCandidates(ctx: Context): Candidates {
 private fun loadPackCandidates(ctx: Context, pack: String): PackCandidates {
     val items = runCatching { IconPacks.items(ctx, pack) }.getOrDefault(emptyList())
     val apps = Apps.load(ctx).filter { e -> items.any { IconPacks.matches(it, e.pkg, e.component.className) } }
-    return PackCandidates(pack, items, apps)
+    val whole = Libraries.wholeTargets(items, IconPacks.themed(ctx, pack).associateBy { it.pkg }).size
+    return PackCandidates(pack, items, apps, whole)
 }
 
 private fun authorPrefs(ctx: Context) = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
@@ -138,7 +142,10 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, done: ()
     }
     val current by produceState<Candidates?>(null, tick, localeKey()) { value = withContext(Dispatchers.IO) { loadCandidates(ctx) } }
     val packData by produceState<PackCandidates?>(null, pack) { value = pack?.let { p -> withContext(Dispatchers.IO) { loadPackCandidates(ctx, p) } } }
-    val packMeta by produceState<IconPacks.Meta?>(null, pack) { value = pack?.let { p -> withContext(Dispatchers.IO) { IconPacks.meta(ctx, p) } } }
+    // (Kept with the pack it was read for: the previous pack's stays until the new one's is read.)
+    val packMeta by produceState<Pair<String, IconPacks.Meta?>?>(null, pack) {
+        value = pack?.let { p -> p to withContext(Dispatchers.IO) { IconPacks.meta(ctx, p) } }
+    }
     // Picked apps (activity targets) for each source, kept across rotation; null until a first choice is made for it.
     var pickedCurrent by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var pickedPack by rememberSaveable { mutableStateOf<List<String>?>(null) }
@@ -160,7 +167,8 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, done: ()
     val packLabel = packs?.firstOrNull { it.pkg == pack }?.label
     val cur = current
     val pd = packData?.takeIf { it.pack == pack }
-    val meta = packMeta
+    val metaRead = pack != null && packMeta?.first == pack
+    val meta = packMeta?.takeIf { metaRead }?.second
     val monoPack = source == IconSource.PACK && meta?.mono == true
 
     LaunchedEffect(packs) {
@@ -170,17 +178,28 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, done: ()
         }
     }
     // The apps to start with: those set one by one, or for a new version the apps the library covers.
-    val covered = remember(updateId) { updating?.let { lib -> Store.libraryIcons(lib.id).mapNotNullTo(HashSet()) { it.target } }.orEmpty() }
-    fun coveredTarget(e: AppEntry) = e.activityTarget in covered || e.pkg in covered
-    LaunchedEffect(cur) {
-        if (cur != null && pickedCurrent == null) {
+    val covered by produceState<Set<String>?>(if (updating == null) emptySet() else null, updateId) {
+        if (updating != null) value = withContext(Dispatchers.IO) { Store.libraryIcons(updating.id).mapNotNullTo(HashSet()) { it.target } }
+    }
+    fun coveredTarget(e: AppEntry) = covered.orEmpty().let { e.activityTarget in it || e.pkg in it }
+    LaunchedEffect(cur, covered) {
+        if (cur != null && covered != null && pickedCurrent == null) {
             pickedCurrent = if (updating != null) (cur.custom + cur.other).filter { coveredTarget(it.entry) }.map { it.entry.activityTarget }
             else cur.custom.map { it.entry.activityTarget }
         }
     }
-    LaunchedEffect(pd) {
-        if (pd != null && pickedPack == null) {
+    LaunchedEffect(pd, covered) {
+        if (pd != null && covered != null && pickedPack == null) {
             pickedPack = pd.apps.filter { updating == null || made?.pack != pd.pack || coveredTarget(it) }.map { it.activityTarget }
+        }
+    }
+    // A new version of a converted pack takes the pack's own version (the pack may have been updated since).
+    var versionFromPack by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(meta) {
+        val m = meta ?: return@LaunchedEffect
+        if (updating != null && made?.kind == LibSource.PACK && m.version.isNotEmpty() && !versionFromPack) {
+            versionFromPack = true
+            version.setTextAndPlaceCursorAtEnd(m.version)
         }
     }
     // A pack just chosen: what it says about itself becomes the library's info (all of it can still be changed).
@@ -369,7 +388,10 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, done: ()
                 ) { contentPack = it }
                 i == 3 -> ChoiceRow(
                     stringResource(R.string.pack_range), shapes,
-                    listOf(false to stringResource(R.string.range_installed), true to stringResource(R.string.range_all)),
+                    listOf(
+                        false to stringResource(R.string.range_installed),
+                        true to (pd?.whole?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.range_all_count, it, it) } ?: stringResource(R.string.range_all)),
+                    ),
                     whole,
                 ) { whole = it }
                 else -> ChoiceRow(
@@ -386,12 +408,17 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, done: ()
         if (source == IconSource.PACK) {
             // Whose icons they are, before any is taken (shown as long as a pack is the source): for an open-source
             // library its author and licence, otherwise that they belong to the pack's author.
-            if (pack != null && meta == null) {
+            if (pack != null && !metaRead) {
                 item(contentType = "loading") {
                     Box(Modifier.fillMaxWidth().padding(top = Spacing.Space700), contentAlignment = Alignment.Center) {
                         LoadingIndicator(Modifier.semantics { contentDescription = loading })
                     }
                 }
+                return@Page
+            }
+            // (The pack a library was converted from has been uninstalled since.)
+            if (pack != null && meta == null) {
+                item(contentType = "empty") { NoResults(stringResource(R.string.pack_missing), icon = R.drawable.ic_error) }
                 return@Page
             }
             item(contentType = "notice", key = "copyright") {

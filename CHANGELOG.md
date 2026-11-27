@@ -84,6 +84,23 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   library icons, and its night colours; both keep icons they have loaded until they restart, so a dark-mode switch shows
   after the launcher reloads (Monet packs declare org.icontheme.CHANGES_WITH_DARK_MODE / _MATERIAL_YOU_COLORS, as
   Lawnicons does, for launchers that refresh on it).
+- Icon packs update themselves: each pack has "Update automatically" (on by default); ten seconds after HomeTint's
+  icons last changed, and when HomeTint starts (apps installed or removed meanwhile), a pack that no longer matches is
+  made again and installed without the system asking (UPDATE_PACKAGES_WITHOUT_USER_ACTION; only packs HomeTint installed
+  itself). Launchers pick up a new pack version by themselves (seen in Kvaesitso). The first install's confirmation is
+  started by the icon pack page when it is in front; a pack's record changes only once the system has installed it;
+  each build has its own folder; rows keep their place; a new pack gets a name the others don't have; editing a pack no
+  longer offers the launcher-entry switch (the pack switches that itself).
+- Library updates, hardened after a review: a same-id zip from another author (or another community entry) is only
+  offered, with the authors shown; an update bringing colour icons switches the library off until it is applied again;
+  per-app settings follow their own app's new icon when several apps shared a file; Undo puts back only what the update
+  changed; an update is published even when the library's entry looks the same; a zip update drops how a library was made
+  here; a new version of a converted pack takes the pack's version, and says so when the pack is gone; switching packs on
+  the create page no longer fills in the previous pack's details. "All icons" says how many; a whole-pack library counts
+  only this phone's apps.
+- Tested on the emulator: the real Lawnicons 2.19.0 (name, author, version, Apache-2.0 read; all 14,379 icons as Monet
+  icons in 87 s), a community library updated in place through a local server, packs installed and updated through the
+  system installer, two panes and dark theme of the new pages.
 - Start page: no red "not enabled" while LSPosed's service is still binding. The last active state is cached and shown
   from the first frame (the same text the live answer gives), "checking" only the very first time; "not enabled" only
   after 3 s of the process without a service (as NavTint).

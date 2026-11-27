@@ -158,6 +158,9 @@
     <string name="library_license">ライセンス</string>
     <string name="library_homepage">ウェブサイト</string>
     <string name="update">更新</string>
+    <string name="pack_missing">このアイコンパックはインストールされていません。</string>
+    <string name="update_author">作者：%1$s → %2$s</string>
+    <string name="pack_auto_update">自動で更新</string>
     <string name="icon_packs">アイコンパック</string>
     <string name="new_icon_pack">新しいアイコンパック</string>
     <string name="default_pack_name">HomeTint アイコン</string>
@@ -249,6 +252,9 @@
     </plurals>
     <plurals name="pack_count">
         <item quantity="other">%d 個のアイコンパック</item>
+    </plurals>
+    <plurals name="range_all_count">
+        <item quantity="other">%d 個すべて</item>
     </plurals>
     <plurals name="library_count">
         <item quantity="other">%d 個のライブラリ</item>

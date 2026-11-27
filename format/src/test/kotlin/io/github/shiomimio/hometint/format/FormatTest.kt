@@ -98,6 +98,8 @@ class FormatTest {
         assertEquals("1.3", Versions.next("1.2"))
         assertEquals("v2.10", Versions.next("v2.9"))
         assertEquals("1.1", Versions.next(""))
+        // Long numbers stay numbers (no "suffix" split off).
+        assertEquals(1, Versions.compare(Versions.next("1.999999999"), "1.999999999"))
         assertEquals("io.github.someone.sea-salt", Safe.libraryId(" io.github.someone.sea-salt "))
         assertNull(Safe.libraryId("ab"))
         assertNull(Safe.libraryId("-abc"))

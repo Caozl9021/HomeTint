@@ -3,6 +3,7 @@
 package io.github.shiomimio.hometint.app
 
 import android.app.Application
+import io.github.shiomimio.hometint.app.data.IconPackExport
 import io.github.shiomimio.hometint.app.data.Store
 import io.github.shiomimio.hometint.app.ui.Embedding
 
@@ -14,5 +15,6 @@ class HomeTintApp : Application() {
         Launchers.init(this)
         Xposed.init()
         Embedding.setUp(this)
+        IconPackExport.startAuto(this)
     }
 }

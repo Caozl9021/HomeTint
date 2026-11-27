@@ -90,6 +90,12 @@ object Store {
         }
     }
 
+    /** Something the configuration refers to changed (a library's icons): previews and the launcher read it again. */
+    fun touched() {
+        changed()
+        main.post { schedulePublish() }
+    }
+
     fun update(f: (Config) -> Config) {
         val c: Config
         synchronized(this) {

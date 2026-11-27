@@ -201,10 +201,13 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                         cmp == 0 -> stringResource(R.string.update_notice_same, title)
                         else -> stringResource(R.string.update_notice_older, title, lib.version)
                     }
-                    // (An older version than the installed one is worth a second look: in the error colour.)
+                    // (An older version than the installed one is worth a second look: in the error colour. Another author
+                    // is said: anyone can give a zip another library's id.)
+                    val otherAuthor = lib.author.isNotEmpty() && s.meta.author.isNotEmpty() && !lib.author.equals(s.meta.author, ignoreCase = true)
                     SegmentedListItem(
                         shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
                         leadingContent = { IconRes(R.drawable.ic_refresh) },
+                        supportingContent = if (otherAuthor) ({ Text(stringResource(R.string.update_author, lib.author, s.meta.author)) }) else null,
                     ) { Text(text, color = if (cmp != null && cmp < 0) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified) }
                 } else {
                     SegmentedListItem(

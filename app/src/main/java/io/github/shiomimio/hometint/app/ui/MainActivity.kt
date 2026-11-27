@@ -137,7 +137,10 @@ fun MainScreen(nav: Nav) {
     val moreHeader = stringResource(R.string.section_more)
     val rulesSummary = if (c.rules.isEmpty()) null else pluralStringResource(R.plurals.custom_count, c.rules.size, c.rules.size)
     val libSummary = if (c.libraries.isEmpty()) null else pluralStringResource(R.plurals.library_count, c.libraries.size, c.libraries.size)
-    val packCount = remember(tick) { io.github.shiomimio.hometint.app.data.IconPackExport.records(ctx).size }
+    val packTick = io.github.shiomimio.hometint.app.data.IconPackExport.recordsTick.intValue
+    val packCount by produceState(0, packTick) {
+        value = withContext(Dispatchers.IO) { io.github.shiomimio.hometint.app.data.IconPackExport.records(ctx).size }
+    }
     val packSummary = if (packCount == 0) null else pluralStringResource(R.plurals.pack_count, packCount, packCount)
     val listing = LocalPane.current == Embedding.Pane.LIST
     val task = LocalTaskId.current

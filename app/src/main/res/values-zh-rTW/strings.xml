@@ -158,6 +158,9 @@
     <string name="library_license">授權條款</string>
     <string name="library_homepage">網站</string>
     <string name="update">更新</string>
+    <string name="pack_missing">這個圖示包已不在本機。</string>
+    <string name="update_author">作者：%1$s → %2$s</string>
+    <string name="pack_auto_update">自動更新</string>
     <string name="icon_packs">圖示包</string>
     <string name="new_icon_pack">新增圖示包</string>
     <string name="default_pack_name">HomeTint 圖示包</string>
@@ -249,6 +252,9 @@
     </plurals>
     <plurals name="pack_count">
         <item quantity="other">%d 個圖示包</item>
+    </plurals>
+    <plurals name="range_all_count">
+        <item quantity="other">全部 %d 個圖示</item>
     </plurals>
     <plurals name="library_count">
         <item quantity="other">%d 個圖示庫</item>

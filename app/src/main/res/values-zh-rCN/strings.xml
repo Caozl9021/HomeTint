@@ -158,6 +158,9 @@
     <string name="library_license">许可协议</string>
     <string name="library_homepage">主页</string>
     <string name="update">更新</string>
+    <string name="pack_missing">该图标包已不在本机。</string>
+    <string name="update_author">作者：%1$s → %2$s</string>
+    <string name="pack_auto_update">自动更新</string>
     <string name="icon_packs">图标包</string>
     <string name="new_icon_pack">新建图标包</string>
     <string name="default_pack_name">HomeTint 图标包</string>
@@ -249,6 +252,9 @@
     </plurals>
     <plurals name="pack_count">
         <item quantity="other">%d 个图标包</item>
+    </plurals>
+    <plurals name="range_all_count">
+        <item quantity="other">全部 %d 个图标</item>
     </plurals>
     <plurals name="library_count">
         <item quantity="other">%d 个图标库</item>

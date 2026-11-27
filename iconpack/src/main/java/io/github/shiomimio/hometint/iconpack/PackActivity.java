@@ -44,7 +44,7 @@ public final class PackActivity extends Activity {
                 .setPositiveButton(android.R.string.ok, null)
                 .setOnDismissListener(x -> finish());
         Intent open = new Intent(Intent.ACTION_MAIN).setClassName(HOMETINT, HOMETINT + ".app.ui.MainActivity")
-                .putExtra(EXTRA_OPEN, "icon_packs");
+                .putExtra(EXTRA_OPEN, "icon_packs").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (pm.resolveActivity(open, 0) != null) {
             d.setNeutralButton(R.string.hometint_manage, (x, w) -> {
                 try {

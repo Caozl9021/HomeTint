@@ -30,6 +30,7 @@ import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,8 @@ import io.github.shiomimio.hometint.core.Keys
  * (its own screen hides its launcher entry), removed.
  */
 class IconPacksActivity : ComposeActivity() {
+    override val dest get() = Dest.IconPacks
+
     @Composable
     override fun Content() = IconPacksScreen(ActivityNav(this))
 }
@@ -81,13 +84,25 @@ fun IconPacksScreen(nav: Nav) {
     var reload by remember { mutableIntStateOf(0) }
     // What is installed and whether each pack still matches HomeTint's icons, read off the main thread (again after
     // returning from the installer, or when a make-and-install ends).
-    val rows by produceState<List<PackRow>?>(null, tick, resumed, running, reload, states.values.toList()) {
+    val recordsTick = IconPackExport.recordsTick.intValue
+    val rows by produceState<List<PackRow>?>(null, tick, resumed, running, reload, recordsTick, states.values.toList()) {
         value = withContext(Dispatchers.IO) {
             val records = IconPackExport.records(ctx)
             val stamps = HashMap<Style, String>()
             records.map { r ->
                 PackRow(r.pkg, r, IconPackExport.installed(ctx, r.pkg), stamps.getOrPut(r.style) { IconPackExport.stamp(ctx, r.style) } != r.stamp)
-            } + IconPackExport.unmanaged(ctx).map { PackRow(it, null, IconPackExport.installed(ctx, it), false) }
+            } +
+                // A new pack still being installed.
+                IconPackExport.pending(ctx).filter { p -> records.none { it.pkg == p.pkg } }.map { PackRow(it.pkg, it, null, false) } +
+                IconPackExport.unmanaged(ctx).filter { p -> records.none { it.pkg == p } }.map { PackRow(it, null, IconPackExport.installed(ctx, it), false) }
+        }
+    }
+    // The system's confirmation of a first install, started here when the page is in front.
+    LaunchedEffect(resumed, states.values.toList()) {
+        states.entries.filter { it.value is State.Confirm }.map { it.key to it.value as State.Confirm }.forEach { (pkg, s) ->
+            states[pkg] = State.Installing
+            runCatching { ctx.startActivity(s.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure { states[pkg] = State.Failed(it.message ?: it.toString(), false) }
         }
     }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -144,7 +159,7 @@ fun IconPacksScreen(nav: Nav) {
                         val parts = buildList {
                             when (state) {
                                 State.Building -> add(if (running == row.pkg && IconPackExport.Task.progress > 0) pluralStringResource(R.plurals.icon_count, IconPackExport.Task.progress, IconPackExport.Task.progress) else stringResource(R.string.creating))
-                                State.Installing -> add(stringResource(R.string.pack_installing))
+                                State.Installing, is State.Confirm -> add(stringResource(R.string.pack_installing))
                                 is State.Failed -> add(if (state.conflict) stringResource(R.string.pack_conflict) else stringResource(R.string.pack_failed, state.message.ifEmpty { "—" }))
                                 else -> {
                                     if (r != null) add(stringResource(R.string.pack_version, r.versionCode.toInt()))
@@ -204,11 +219,12 @@ fun IconPacksScreen(nav: Nav) {
     // A new pack, or another name, style or launcher entry for one (made again at once, as its next version).
     val edited = editing?.let { pkg -> rows?.firstOrNull { it.pkg == pkg }?.record }
     if (creating || edited != null) {
-        PackDialog(edited, onDismiss = { creating = false; editing = null }) { name, style, hidden ->
+        val names = rows.orEmpty().mapNotNull { it.record?.name }.toSet()
+        PackDialog(edited, names, onDismiss = { creating = false; editing = null }) { name, style, hidden, auto ->
             creating = false
             editing = null
-            val r = edited?.let { it.copy(name = name, style = style, hidden = hidden, versionCode = it.versionCode + 1) }
-                ?: Record(IconPackExport.newPackage(), name, 1, style, hidden, 0, "", 0)
+            val r = edited?.let { it.copy(name = name, style = style, hidden = hidden, auto = auto, versionCode = it.versionCode + 1) }
+                ?: Record(IconPackExport.newPackage(), name, 1, style, hidden, 0, "", 0, auto)
             IconPackExport.Task.export(ctx, r)
         }
     }
@@ -216,11 +232,14 @@ fun IconPacksScreen(nav: Nav) {
 
 /** Name, style and launcher entry of a pack. */
 @Composable
-private fun PackDialog(r: Record?, onDismiss: () -> Unit, confirm: (String, Style, Boolean) -> Unit) {
-    val defaultName = stringResource(R.string.default_pack_name)
+private fun PackDialog(r: Record?, names: Set<String>, onDismiss: () -> Unit, confirm: (String, Style, Boolean, Boolean) -> Unit) {
+    // A new pack gets a name none of the others has ("… 2", "… 3"), so launchers' lists tell them apart.
+    val base = stringResource(R.string.default_pack_name)
+    val defaultName = remember(names) { generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base $it" }.first { it !in names } }
     val name = rememberTextFieldState(r?.name ?: defaultName)
     var style by rememberSaveable { mutableStateOf(r?.style ?: Style.MONET) }
     var hidden by rememberSaveable { mutableStateOf(r?.hidden ?: true) }
+    var auto by rememberSaveable { mutableStateOf(r?.auto ?: true) }
     val text = name.text.toString().trim()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -239,8 +258,8 @@ private fun PackDialog(r: Record?, onDismiss: () -> Unit, confirm: (String, Styl
                     RadioRow(stringResource(R.string.section_mono), style == Style.MONET) { style = Style.MONET }
                     RadioRow(stringResource(R.string.section_color), style == Style.COLOR) { style = Style.COLOR }
                 }
-                // The pack's own launcher entry (the pack can switch it later itself).
-                Row(
+                // The pack's own launcher entry, when it is made: afterwards the pack switches it itself (HomeTint can't).
+                if (r == null) Row(
                     Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
                         .toggleable(value = hidden, role = Role.Switch, onValueChange = { hidden = it }),
                     verticalAlignment = Alignment.CenterVertically,
@@ -249,11 +268,20 @@ private fun PackDialog(r: Record?, onDismiss: () -> Unit, confirm: (String, Styl
                     // The app's one switch (icon in the thumb), as on every other page.
                     SettingSwitch(hidden)
                 }
+                // Made again by itself when HomeTint's icons change.
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
+                        .toggleable(value = auto, role = Role.Switch, onValueChange = { auto = it }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.pack_auto_update), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    SettingSwitch(auto)
+                }
             }
         },
         confirmButton = {
             TextButton(shapes = ButtonDefaults.shapes(), enabled = text.isNotEmpty(), onClick = {
-                confirm(text.take(LibraryRef.NAME_MAX), style, hidden)
+                confirm(text.take(LibraryRef.NAME_MAX), style, hidden, auto)
             }) { Text(stringResource(if (r == null) R.string.create else R.string.update)) }
         },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },

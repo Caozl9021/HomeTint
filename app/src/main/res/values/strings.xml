@@ -162,6 +162,9 @@
     <string name="library_license">License</string>
     <string name="library_homepage">Website</string>
     <string name="update">Update</string>
+    <string name="pack_missing">This icon pack is no longer installed.</string>
+    <string name="update_author">Author: %1$s → %2$s</string>
+    <string name="pack_auto_update">Update automatically</string>
     <string name="icon_packs">Icon packs</string>
     <string name="new_icon_pack">New icon pack</string>
     <string name="default_pack_name">HomeTint icons</string>
@@ -255,6 +258,10 @@
     <plurals name="pack_count">
         <item quantity="one">%d icon pack</item>
         <item quantity="other">%d icon packs</item>
+    </plurals>
+    <plurals name="range_all_count">
+        <item quantity="one">All %d icon</item>
+        <item quantity="other">All %d icons</item>
     </plurals>
     <plurals name="library_count">
         <item quantity="one">%d library</item>

@@ -40,6 +40,32 @@ class LibraryUpdateTest {
     }
 
     @Test
+    fun mergeRules() {
+        val old = LibraryRef("Lold", "Mine", true, 3, 2, renamed = true, shape = ColorShape.SYSTEM,
+            source = LibSource(LibSource.PACK, pack = "com.pack"))
+        // New colour icons: switched off, so turning it on asks how they are drawn.
+        assertFalse(Libraries.merged(old, LibraryRef("Lnew", "Theirs", false, 3, 2, color = 4)).enabled)
+        // From a zip: how it was made here no longer applies.
+        assertEquals(null, Libraries.merged(old, LibraryRef("Lnew", "Theirs", false, 3, 2), zip = true).source)
+        // Made on the create page: its name and shape win.
+        val edited = Libraries.merged(old, LibraryRef("Lnew", "Typed", false, 3, 2, shape = ColorShape.KEEP), edited = true)
+        assertEquals("Typed", edited.name)
+        assertFalse(edited.renamed)
+        assertEquals(ColorShape.KEEP, edited.shape)
+    }
+
+    @Test
+    fun remapPrefersTheRulesOwnApp() {
+        // Two apps share one drawable (one file): each rule follows its own app's icon.
+        val old = listOf(LibIcon("A", mask('a'), "com.a"), LibIcon("B", mask('a'), "com.b"))
+        val new = listOf(LibIcon("A", mask('x'), "com.a"), LibIcon("B", mask('y'), "com.b"))
+        val rule = AppRule(Rules.Kind.FILE, mask('a'), origin = Origin(Origin.KIND_LIBRARY, library = "Lx", name = "B"))
+        val r = Libraries.remap(Config(rules = mapOf("com.b" to rule)), "Lx", old, new)
+        assertEquals(mask('y'), r.rules["com.b"]?.arg)
+        assertEquals("B", r.rules["com.b"]?.origin?.name)
+    }
+
+    @Test
     fun remapMovesSettingsToTheNewIcons() {
         val old = listOf(
             LibIcon("Chrome", mask('a'), "com.android.chrome"),

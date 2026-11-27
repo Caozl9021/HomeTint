@@ -289,12 +289,13 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 }
                 // Updated in place: Undo brings back the library and the settings as they were.
                 Libraries.Task.Kind.UPDATE -> {
+                    // (Cleared once the message is gone: shown again after a rotation, Undo is still there.)
                     val before = Libraries.Task.undo
-                    Libraries.Task.undo = null
                     val text = if (ref.version.isNotEmpty()) resources.getString(R.string.library_updated_to, title, ref.version)
                     else resources.getString(R.string.library_updated, title)
                     val r = snackbar.showSnackbar(text, actionLabel = if (before != null) resources.getString(R.string.undo) else null, duration = SnackbarDuration.Long)
-                    if (r == SnackbarResult.ActionPerformed && before != null) withContext(Dispatchers.IO) { Store.restore(before) }
+                    if (Libraries.Task.undo === before) Libraries.Task.undo = null
+                    if (r == SnackbarResult.ActionPerformed && before != null) withContext(Dispatchers.IO) { Libraries.undo(before) }
                     return@onSuccess
                 }
                 Libraries.Task.Kind.INSTALL -> Unit

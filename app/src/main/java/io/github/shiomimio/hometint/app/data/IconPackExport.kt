@@ -87,40 +87,70 @@ object IconPackExport {
         val icons: Int,
         val stamp: String,
         val at: Long,
+        /** Made again by itself when HomeTint's icons change (see [startAuto]). */
+        val auto: Boolean = true,
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
 
     private fun file(ctx: Context) = File(ctx.filesDir, "icon_packs.json")
 
+    /** Bumped whenever the records change (Compose reads it to count packs again). */
+    val recordsTick = mutableIntStateOf(0)
+
+    /** The packs made here, as installed. */
     @Synchronized
-    fun records(ctx: Context): List<Record> = runCatching {
-        val a = JSONObject(file(ctx).readText()).optJSONArray("packs") ?: return emptyList()
+    fun records(ctx: Context): List<Record> = read(ctx, "packs")
+
+    /** Packs made but not installed yet (the system is installing them or waits for the user). */
+    @Synchronized
+    fun pending(ctx: Context): List<Record> = read(ctx, "pending")
+
+    private fun read(ctx: Context, key: String): List<Record> = runCatching {
+        val a = JSONObject(file(ctx).readText()).optJSONArray(key) ?: return emptyList()
         (0 until minOf(a.length(), 50)).mapNotNull { i ->
             val o = a.optJSONObject(i) ?: return@mapNotNull null
             val pkg = o.optString("pkg").takeIf { it.startsWith(PACKAGE_PREFIX) && Safe.isPackage(it) } ?: return@mapNotNull null
             Record(pkg, Safe.text(o.optString("name"), LibraryRef.NAME_MAX).ifEmpty { pkg }, o.optLong("vc").coerceAtLeast(1),
                 Style.of(o.optString("style")), o.optBoolean("hidden", true), o.optInt("icons").coerceAtLeast(0),
-                o.optString("stamp"), o.optLong("at"))
+                o.optString("stamp"), o.optLong("at"), o.optBoolean("auto", true))
         }
     }.getOrElse { emptyList() }
 
     @Synchronized
-    private fun save(ctx: Context, list: List<Record>) {
-        val a = JSONArray()
-        list.forEach {
-            a.put(JSONObject().put("pkg", it.pkg).put("name", it.name).put("vc", it.versionCode).put("style", it.style.id)
-                .put("hidden", it.hidden).put("icons", it.icons).put("stamp", it.stamp).put("at", it.at))
+    private fun save(ctx: Context, packs: List<Record>, pending: List<Record>) {
+        fun json(list: List<Record>) = JSONArray().apply {
+            list.forEach {
+                put(JSONObject().put("pkg", it.pkg).put("name", it.name).put("vc", it.versionCode).put("style", it.style.id)
+                    .put("hidden", it.hidden).put("icons", it.icons).put("stamp", it.stamp).put("at", it.at).put("auto", it.auto))
+            }
         }
         val f = file(ctx)
         val tmp = File(f.path + ".tmp")
-        tmp.writeText(JSONObject().put("packs", a).toString())
+        tmp.writeText(JSONObject().put("packs", json(packs)).put("pending", json(pending)).toString())
         tmp.renameTo(f)
+        main.post { recordsTick.intValue++ }
     }
 
-    private fun put(ctx: Context, r: Record) = save(ctx, records(ctx).filter { it.pkg != r.pkg } + r)
+    /** Pack [r] is being installed: kept aside, so a cancelled or failed install leaves its record as it was. */
+    @Synchronized
+    private fun savePending(ctx: Context, r: Record) = save(ctx, records(ctx), pending(ctx).filter { it.pkg != r.pkg } + r)
 
-    fun forget(ctx: Context, pkg: String) = save(ctx, records(ctx).filter { it.pkg != pkg })
+    /** Pack [pkg] was installed: its pending record becomes its record. */
+    @Synchronized
+    fun commitPending(ctx: Context, pkg: String) {
+        val p = pending(ctx).firstOrNull { it.pkg == pkg } ?: return
+        // (In its place in the list: rows don't move when a pack is updated.)
+        val records = records(ctx)
+        val next = if (records.any { it.pkg == pkg }) records.map { if (it.pkg == pkg) p else it } else records + p
+        save(ctx, next, pending(ctx).filter { it.pkg != pkg })
+    }
+
+    @Synchronized
+    fun dropPending(ctx: Context, pkg: String) = save(ctx, records(ctx), pending(ctx).filter { it.pkg != pkg })
+
+    @Synchronized
+    fun forget(ctx: Context, pkg: String) = save(ctx, records(ctx).filter { it.pkg != pkg }, pending(ctx).filter { it.pkg != pkg })
 
     fun newPackage(): String = PACKAGE_PREFIX + "p" + ByteArray(4).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
@@ -147,14 +177,23 @@ object IconPackExport {
             states[r.pkg] = State.Building
             Thread({
                 val result = runCatching { build(app, r) { n -> main.post { progress = n } } }
-                main.post {
-                    running = null
-                    result.onSuccess { (apk, made) ->
-                        put(app, made)
+                result.onSuccess { (apk, made) ->
+                    savePending(app, made)
+                    main.post {
+                        running = null
                         states[r.pkg] = State.Installing
-                        Thread({ runCatching { Installer.install(app, apk, r.pkg) }.onFailure { e -> main.post { states[r.pkg] = State.Failed(e.toString(), false) } } }, "HomeTintPackInstall").start()
-                    }.onFailure { e ->
-                        Log.w(TAG, "icon pack: build failed", e)
+                    }
+                    try {
+                        Installer.install(app, apk, r.pkg)
+                    } catch (e: Throwable) {
+                        Log.w(TAG, "icon pack: install failed", e)
+                        dropPending(app, r.pkg)
+                        main.post { states[r.pkg] = State.Failed(e.message ?: e.toString(), false) }
+                    }
+                }.onFailure { e ->
+                    Log.w(TAG, "icon pack: build failed", e)
+                    main.post {
+                        running = null
                         states[r.pkg] = State.Failed(e.message ?: e.toString(), false)
                     }
                 }
@@ -165,10 +204,61 @@ object IconPackExport {
     sealed interface State {
         data object Building : State
         data object Installing : State
+        /** The system asks the user first: [intent] is its confirmation, shown when the page is in front. */
+        data class Confirm(val intent: Intent) : State
         data object Done : State
         /** [conflict]: a package of that name signed with another key is installed (it must be removed first). */
         data class Failed(val message: String, val conflict: Boolean) : State
     }
+
+    // ---- automatic updates ------------------------------------------------------------------------------------------
+
+    /** Changes come in bursts (several settings in a row): a pack is made again this long after the last one. */
+    private const val AUTO_DELAY_MS = 10_000L
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile
+    private var appContext: Context? = null
+    private val autoTask = Runnable { autoRun() }
+
+    /**
+     * Keeps packs set to update automatically in step with HomeTint's icons: after configuration changes, and once at
+     * start (apps installed or removed meanwhile). Only packs HomeTint installed itself and signed with this phone's key
+     * are made again, since only those update without the system asking; the others say that their icons changed.
+     */
+    fun startAuto(ctx: Context) {
+        appContext = ctx.applicationContext
+        Store.observe { scheduleAuto() }
+        scheduleAuto()
+    }
+
+    fun scheduleAuto() {
+        main.removeCallbacks(autoTask)
+        main.postDelayed(autoTask, AUTO_DELAY_MS)
+    }
+
+    private fun autoRun() {
+        val ctx = appContext ?: return
+        if (Task.running != null) {
+            scheduleAuto()
+            return
+        }
+        Thread({
+            val next = runCatching {
+                records(ctx).firstNotNullOfOrNull { r ->
+                    if (!r.auto || Task.states[r.pkg].let { it != null && it !is State.Done && it !is State.Failed }) return@firstNotNullOfOrNull null
+                    val inst = installed(ctx, r.pkg) ?: return@firstNotNullOfOrNull null
+                    if (!inst.ours || !installedByUs(ctx, r.pkg) || stamp(ctx, r.style) == r.stamp) null
+                    else r.copy(versionCode = maxOf(r.versionCode, inst.versionCode) + 1)
+                }
+            }.getOrNull() ?: return@Thread
+            // (The next stale pack, if any, follows when this one is installed: see PackInstallReceiver.)
+            main.post { Task.export(ctx, next) }
+        }, "HomeTintPackAuto").start()
+    }
+
+    /** HomeTint is the pack's installer of record (so a new version installs without asking). */
+    fun installedByUs(ctx: Context, pkg: String): Boolean =
+        runCatching { ctx.packageManager.getInstallSourceInfo(pkg).installingPackageName == ctx.packageName }.getOrDefault(false)
 
     // ---- what is installed ----------------------------------------------------------------------------------------
 
@@ -219,7 +309,11 @@ object IconPackExport {
     /** Builds pack [r] as a signed APK in the cache; returns it and the record with what it holds. */
     @WorkerThread
     fun build(ctx: Context, r: Record, progress: (Int) -> Unit): Pair<File, Record> {
-        val dir = File(ctx.cacheDir, "iconpack").apply {
+        // A folder of its own (another pack may be installing from its folder); folders left by a stopped build go.
+        val root = File(ctx.cacheDir, "iconpack")
+        val now = System.currentTimeMillis()
+        root.listFiles()?.forEach { if (now - it.lastModified() > 3_600_000L) it.deleteRecursively() }
+        val dir = File(root, "${r.pkg}-${r.versionCode}").apply {
             deleteRecursively()
             mkdirs()
         }
@@ -326,7 +420,8 @@ object IconPackExport {
         table.file("xml", "appfilter", appfilterPath)
         val text = buildString {
             append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n")
-            for ((cn, d) in map) append("    <item component=\"ComponentInfo{").append(cn.packageName).append('/').append(cn.className)
+            // (Class names may hold any character: escaped.)
+            for ((cn, d) in map) append("    <item component=\"ComponentInfo{").append(xml(cn.packageName)).append('/').append(xml(cn.className))
                 .append("}\" drawable=\"").append(d).append("\" />\n")
             append("</resources>\n")
         }
@@ -384,6 +479,8 @@ object IconPackExport {
 
     private val DEX = Regex("classes\\d*\\.dex")
 
+    private fun xml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
+
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
 
     // ---- signing key --------------------------------------------------------------------------------------------
@@ -439,15 +536,23 @@ object IconPackExport {
                 setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             }
             val id = installer.createSession(params)
-            installer.openSession(id).use { s ->
-                s.openWrite("base.apk", 0, apk.length()).use { out ->
-                    apk.inputStream().use { it.copyTo(out) }
-                    s.fsync(out)
+            try {
+                installer.openSession(id).use { s ->
+                    s.openWrite("base.apk", 0, apk.length()).use { out ->
+                        apk.inputStream().use { it.copyTo(out) }
+                        s.fsync(out)
+                    }
+                    // (Mutable: the installer adds the result; the target is our own receiver.)
+                    val intent = Intent(ctx, PackInstallReceiver::class.java).putExtra(EXTRA_PACKAGE, pkg)
+                    val pi = PendingIntent.getBroadcast(ctx, id, intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    s.commit(pi.intentSender)
                 }
-                // (Mutable: the installer adds the result; the target is our own receiver.)
-                val intent = Intent(ctx, PackInstallReceiver::class.java).putExtra(EXTRA_PACKAGE, pkg)
-                val pi = PendingIntent.getBroadcast(ctx, id, intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                s.commit(pi.intentSender)
+            } catch (t: Throwable) {
+                runCatching { installer.abandonSession(id) }
+                throw t
+            } finally {
+                // (The session holds its own copy.)
+                apk.parentFile?.deleteRecursively()
             }
         }
 
@@ -470,16 +575,32 @@ class PackInstallReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val pkg = intent.getStringExtra(IconPackExport.Installer.EXTRA_PACKAGE) ?: return
         if (!pkg.startsWith(IconPackExport.PACKAGE_PREFIX)) return
+        val app = ctx.applicationContext
         val states = IconPackExport.Task.states
-        when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                // The system's confirmation (and, the first time, its "install unknown apps" setting).
-                val confirm = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java) ?: return
-                runCatching { ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            // The system's confirmation (and, the first time, its "install unknown apps" setting): started by the icon
+            // pack page when it is in front (an app in the background may not start it).
+            val confirm = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java) ?: return
+            states[pkg] = IconPackExport.State.Confirm(confirm)
+            return
+        }
+        val done = goAsync()
+        Thread({
+            try {
+                when (status) {
+                    PackageInstaller.STATUS_SUCCESS -> IconPackExport.commitPending(app, pkg)
+                    else -> IconPackExport.dropPending(app, pkg)
+                }
+            } finally {
+                done.finish()
             }
+        }, "HomeTintPackResult").start()
+        when (status) {
             PackageInstaller.STATUS_SUCCESS -> {
                 states[pkg] = IconPackExport.State.Done
-                File(ctx.cacheDir, "iconpack").deleteRecursively()
+                // Another pack may be waiting for its automatic update.
+                IconPackExport.scheduleAuto()
             }
             // Cancelled by the user: nothing to report.
             PackageInstaller.STATUS_FAILURE_ABORTED -> states.remove(pkg)

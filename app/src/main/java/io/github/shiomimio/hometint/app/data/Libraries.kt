@@ -79,9 +79,9 @@ object Libraries {
             private set
         var result by mutableStateOf<Result<LibraryRef>?>(null)
 
-        /** The configuration and libraries before the last update, for its Undo. */
+        /** What the last update changed, for its Undo. */
         @Volatile
-        var undo: Store.Snapshot? = null
+        var undo: UpdateUndo? = null
 
         private val main = Handler(Looper.getMainLooper())
 
@@ -92,27 +92,16 @@ object Libraries {
         fun install(ctx: Context, inspection: Inspection, community: String? = null, replace: String? = null) {
             val app = ctx.applicationContext
             val id = Safe.communityId(community)
-            run(if (replace != null) Kind.UPDATE else Kind.INSTALL, replace) { p -> fromZip(app, inspection, id, p) }
+            run(if (replace != null) Kind.UPDATE else Kind.INSTALL, replace) { p -> fromZip(app, inspection, id, p).copy(zip = true) }
         }
 
         /** A library of [apps]' icons: as HomeTint shows them now, or from icon pack [pack]; [replace]: updates that library. */
         fun create(ctx: Context, info: NewLibrary, content: Content, apps: List<AppEntry>, pack: PackOptions? = null, replace: String? = null) {
             val app = ctx.applicationContext
             val what = if (replace != null) Kind.UPDATE else if (pack == null) Kind.CREATE else Kind.CONVERT
-            if (pack == null) run(what, replace) { p -> Libraries.create(app, info, content, apps, p) }
-            else run(what, replace) { p -> createFromPack(app, info, content, pack, apps, p) }
-        }
-
-        /** Makes [lib] again from the installed icon pack it was converted from (its newer version), keeping its info. */
-        fun refresh(ctx: Context, lib: LibraryRef) {
-            val s = lib.source?.takeIf { it.kind == LibSource.PACK } ?: return
-            val pack = s.pack ?: return
-            val app = ctx.applicationContext
-            run(Kind.UPDATE, lib.id) { p ->
-                val apps = Apps.load(app)
-                val info = NewLibrary.of(lib).let { i -> PackInfo.of(app, pack)?.let { i.copy(version = it.version.ifEmpty { i.version }) } ?: i }
-                createFromPack(app, info, Content.of(s.mono, s.color), PackOptions(pack, s.whole, s.direct), apps, p)
-            }
+            // (A new version made on the create page: its name and shape are what the user left there.)
+            if (pack == null) run(what, replace) { p -> Libraries.create(app, info, content, apps, p).copy(edited = true) }
+            else run(what, replace) { p -> createFromPack(app, info, content, pack, apps, p).copy(edited = true) }
         }
 
         private fun run(what: Kind, replace: String?, job: ((Int) -> Unit) -> Made) {
@@ -139,44 +128,94 @@ object Libraries {
         }
     }
 
-    /** What a job made: its icons, and the library entry for them ([old]: the library it updates, or null). */
-    class Made(val icons: List<LibIcon>, val entry: (id: String, old: LibraryRef?) -> LibraryRef)
+    /**
+     * What a job made: its icons, and the library entry for them ([old]: the library it updates, or null). [zip]: from a
+     * zip (an update drops how the library was made here); [edited]: made on the create page, whose name and shape win.
+     */
+    data class Made(
+        val icons: List<LibIcon>,
+        val zip: Boolean = false,
+        val edited: Boolean = false,
+        val entry: (id: String, old: LibraryRef?) -> LibraryRef,
+    )
+
+    /** Undo of an update: the entry and icons before, and per-app settings it moved (key -> before and after). */
+    class UpdateUndo(
+        val lib: LibraryRef,
+        val icons: List<LibIcon>,
+        val rules: Map<String, Pair<AppRule?, AppRule?>>,
+        val colorRules: Map<String, Pair<ColorRule?, ColorRule?>>,
+    )
 
     /**
      * Replaces library [id]'s icons with [made]'s: its place in the list, its switch, the shape chosen when it was applied
-     * and a name the user gave stay; per-app settings that use its icons move to the same app's (or name's) new icon.
-     * The state before is kept for [Task.undo].
+     * and a name the user gave stay (see [merged]); per-app settings that use its icons move to the same app's (or
+     * name's) new icon. What changed is kept for [Task.undo].
      */
     @WorkerThread
     private fun replaceLibrary(id: String, made: Made): LibraryRef {
-        val old = Store.config.libraries.firstOrNull { it.id == id } ?: throw IllegalStateException("library removed")
-        val before = Store.snapshot()
+        if (Store.config.libraries.none { it.id == id }) throw IllegalStateException("library removed")
         val oldIcons = Store.libraryIcons(id)
+        Store.keepFilesForUndo()
         Store.writeLibrary(id, made.icons)
-        val ref = merged(old, made.entry(id, old))
+        var ref: LibraryRef? = null
+        var undo: UpdateUndo? = null
         Store.update { c ->
-            if (c.libraries.none { it.id == id }) c
-            else remap(c, id, oldIcons, made.icons).copy(libraries = c.libraries.map { if (it.id == id) ref else it })
+            val old = c.libraries.firstOrNull { it.id == id } ?: return@update c
+            val r = merged(old, made.entry(id, old), made.zip, made.edited)
+            val m = remap(c, id, oldIcons, made.icons)
+            ref = r
+            undo = UpdateUndo(old, oldIcons, diff(c.rules, m.rules), diff(c.colorRules, m.colorRules))
+            m.copy(libraries = c.libraries.map { if (it.id == id) r else it })
         }
-        Task.undo = before
-        return ref
+        // The icons changed even when the entry didn't: previews and the launcher read them again.
+        Store.touched()
+        val result = ref ?: throw IllegalStateException("library removed")
+        Task.undo = undo
+        return result
     }
 
-    /** [new] (an update's entry) with what belongs to the user from [old]. */
-    internal fun merged(old: LibraryRef, new: LibraryRef): LibraryRef = new.copy(
-        id = old.id,
-        enabled = old.enabled,
-        saved = old.saved,
-        // The shape chosen when it was applied; the author's (new) suggestion while it hasn't been.
-        shape = if (old.enabled) old.shape else new.shape,
-        name = if (old.renamed) old.name else new.name,
-        renamed = old.renamed,
-        translations = if (old.renamed) new.translations.mapValues { (_, t) -> t.copy(name = null) }.filterValues { it.description != null }
-        else new.translations,
-        community = new.community ?: old.community,
-        libId = new.libId ?: old.libId,
-        source = new.source ?: old.source,
-    )
+    private fun <V> diff(before: Map<String, V>, after: Map<String, V>): Map<String, Pair<V?, V?>> =
+        (before.keys + after.keys).filter { before[it] != after[it] }.associateWith { before[it] to after[it] }
+
+    /** Puts back what update [u] changed; per-app settings changed again since stay as they are now. */
+    @WorkerThread
+    fun undo(u: UpdateUndo) {
+        Store.keepFilesForUndo()
+        Store.writeLibrary(u.lib.id, u.icons)
+        Store.update { c ->
+            if (c.libraries.none { it.id == u.lib.id }) return@update c
+            val rules = LinkedHashMap(c.rules)
+            for ((k, v) in u.rules) if (rules[k] == v.second) { if (v.first == null) rules.remove(k) else rules[k] = v.first!! }
+            val colors = LinkedHashMap(c.colorRules)
+            for ((k, v) in u.colorRules) if (colors[k] == v.second) { if (v.first == null) colors.remove(k) else colors[k] = v.first!! }
+            c.copy(libraries = c.libraries.map { if (it.id == u.lib.id) u.lib else it }, rules = rules, colorRules = colors)
+        }
+        Store.touched()
+    }
+
+    /**
+     * [new] (an update's entry) with what belongs to the user from [old]: its place and switch, the shape chosen when it
+     * was applied and a name the user gave (unless [edited]: made on the create page, where both were shown). An update
+     * bringing colour icons the library didn't have is switched off, so turning it on asks how they are drawn. From a
+     * [zip], how it was made here no longer applies.
+     */
+    internal fun merged(old: LibraryRef, new: LibraryRef, zip: Boolean = false, edited: Boolean = false): LibraryRef {
+        val keepName = old.renamed && !edited
+        return new.copy(
+            id = old.id,
+            enabled = old.enabled && !(old.color == 0 && new.color > 0),
+            saved = old.saved,
+            shape = if (edited || !old.enabled) new.shape else old.shape,
+            name = if (keepName) old.name else new.name,
+            renamed = keepName,
+            translations = if (keepName) new.translations.mapValues { (_, t) -> t.copy(name = null) }.filterValues { it.description != null }
+            else new.translations,
+            community = new.community ?: old.community,
+            libId = new.libId ?: old.libId,
+            source = if (zip) null else new.source ?: old.source,
+        )
+    }
 
     /**
      * Per-app settings that use [old] icons of library [libId] (Monet rules made from it, colour icons picked from it)
@@ -185,16 +224,22 @@ object Libraries {
     internal fun remap(c: Config, libId: String, old: List<LibIcon>, new: List<LibIcon>): Config {
         fun match(o: LibIcon) = new.firstOrNull { it.color == o.color && o.target != null && it.target == o.target }
             ?: new.firstOrNull { it.color == o.color && it.name == o.name }
-        val rules = c.rules.mapValues { (_, r) ->
+        // The old icon a setting of [key] used: the file is a content hash, so several apps may share it; the one for
+        // that app (or its package) first.
+        fun oldIcon(key: String, file: String?, color: Boolean): LibIcon? {
+            val same = old.filter { it.color == color && it.file == file }
+            return same.firstOrNull { it.target == key } ?: same.firstOrNull { it.target == key.substringBefore('/') } ?: same.firstOrNull()
+        }
+        val rules = c.rules.mapValues { (key, r) ->
             val origin = r.origin
             if (r.kind != Rules.Kind.FILE || origin?.kind != Origin.KIND_LIBRARY || origin.library != libId) return@mapValues r
-            val o = old.firstOrNull { !it.color && it.file == r.arg } ?: return@mapValues r
+            val o = oldIcon(key, r.arg, false) ?: return@mapValues r
             val n = match(o) ?: return@mapValues r
             r.copy(arg = n.file, origin = origin.copy(name = n.name))
         }
-        val colors = c.colorRules.mapValues { (_, r) ->
+        val colors = c.colorRules.mapValues { (key, r) ->
             if (r.from != "library" || r.file == null) return@mapValues r
-            val o = old.firstOrNull { it.color && it.file == r.file } ?: return@mapValues r
+            val o = oldIcon(key, r.file, true) ?: return@mapValues r
             val n = match(o) ?: return@mapValues r
             r.copy(file = n.file)
         }
@@ -207,8 +252,16 @@ object Libraries {
      */
     fun existing(meta: Meta, name: String, community: String?): Pair<LibraryRef, Boolean>? {
         val libs = Store.config.libraries.filter { !it.saved }
-        meta.id?.let { id -> libs.firstOrNull { it.libId == id }?.let { return it to true } }
+        // The same community entry: the server lets only its uploader replace it.
         community?.let { c -> libs.firstOrNull { it.community == c }?.let { return it to true } }
+        meta.id?.let { id ->
+            libs.firstOrNull { it.libId == id }?.let { lib ->
+                // Anyone can write an id: another author, or another community entry, makes it a guess.
+                val sameAuthor = lib.author.isEmpty() || meta.author.isEmpty() || lib.author.equals(meta.author, ignoreCase = true)
+                val sameEntry = community == null || lib.community == null || lib.community == community
+                return lib to (sameAuthor && sameEntry)
+            }
+        }
         if (meta.id != null) return null
         val guess = libs.firstOrNull { it.libId == null && it.name.equals(name, ignoreCase = true) && it.author.equals(meta.author, ignoreCase = true) }
         return guess?.let { it to false }
@@ -442,9 +495,9 @@ object Libraries {
         }
     }
 
-    /** The library entry for icons made here (created or converted). */
-    private fun madeEntry(id: String, info: NewLibrary, icons: List<LibIcon>, source: LibSource, cover: String? = null) = LibraryRef(
-        id, info.name, false, icons.count { !it.color }, icons.mapTo(HashSet()) { it.target }.size,
+    /** The library entry for icons made here (created or converted); [installed]: this phone's apps. */
+    private fun madeEntry(id: String, info: NewLibrary, icons: List<LibIcon>, source: LibSource, installed: Set<String>, cover: String? = null) = LibraryRef(
+        id, info.name, false, icons.count { !it.color }, icons.mapNotNullTo(HashSet()) { it.target?.substringBefore('/')?.takeIf(installed::contains) }.size,
         author = info.author, description = info.description, version = info.version, color = icons.count { it.color },
         license = info.license, homepage = info.homepage, shape = info.shape, cover = cover,
         libId = info.libId ?: newLibId(), source = source,
@@ -472,7 +525,8 @@ object Libraries {
             }
             if (icons.size % 10 == 0) progress(icons.size)
         }
-        return Made(icons) { id, _ -> madeEntry(id, info, icons, LibSource(LibSource.CREATED, mono = content.mono, color = content.color)) }
+        val installed = launcherActivities(ctx).keys
+        return Made(icons) { id, _ -> madeEntry(id, info, icons, LibSource(LibSource.CREATED, mono = content.mono, color = content.color), installed) }
     }
 
     /**
@@ -507,18 +561,7 @@ object Libraries {
             mask?.let { icons += LibIcon(label, Store.saveMask(it), target) }
         }
         if (o.whole) {
-            // Every icon of the pack: the first drawable named for a package covers the package (so apps installed
-            // later are covered too); another one for one of its activities covers that activity.
-            val todo = LinkedHashMap<String, Pair<String, IconPacks.Item?>>()
-            for (item in items) {
-                for (t in item.components.mapNotNull { packTarget(it) }) {
-                    val pkg = t.substringBefore('/')
-                    val label = item.name ?: Safe.text(item.drawable, 120)
-                    if (pkg !in todo) todo[pkg] = label to item
-                    else if ('/' in t && t !in todo && todo[pkg]?.second?.drawable != item.drawable) todo[t] = label to item
-                }
-            }
-            for ((pkg, t) in themed) if (pkg !in todo) todo[pkg] = (t.name ?: pkg) to null
+            val todo = wholeTargets(items, themed)
             var n = 0
             for ((target, v) in todo) {
                 make(target, v.first, v.second, useThemed = '/' !in target)
@@ -535,7 +578,8 @@ object Libraries {
         }
         val versionCode = PackInfo.of(ctx, pack)?.versionCode ?: 0
         val source = LibSource(LibSource.PACK, pack, versionCode, content.mono, content.color, o.whole, o.direct)
-        return Made(icons) { id, _ -> madeEntry(id, info, icons, source) }
+        val installed = launcherActivities(ctx).keys
+        return Made(icons) { id, _ -> madeEntry(id, info, icons, source, installed) }
     }
 
     /** The glyph in a monochrome pack's drawable: an adaptive icon's monochrome layer, else its foreground; else itself. */
@@ -550,6 +594,25 @@ object Libraries {
         d.draw(Canvas(b))
         b
     }.getOrNull()
+
+    /**
+     * Every icon of a pack as target -> (label, item): the first drawable named for a package covers the package (so
+     * apps installed later are covered too); another one for one of its activities covers that activity; packages only
+     * in the themed-icon map ([themed]) come last, without an item.
+     */
+    internal fun wholeTargets(items: List<IconPacks.Item>, themed: Map<String, IconPacks.Themed>): LinkedHashMap<String, Pair<String, IconPacks.Item?>> {
+        val todo = LinkedHashMap<String, Pair<String, IconPacks.Item?>>()
+        for (item in items) {
+            for (t in item.components.mapNotNull { packTarget(it) }) {
+                val pkg = t.substringBefore('/')
+                val label = item.name ?: Safe.text(item.drawable, 120)
+                if (pkg !in todo) todo[pkg] = label to item
+                else if ('/' in t && t !in todo && todo[pkg]?.second?.drawable != item.drawable) todo[t] = label to item
+            }
+        }
+        for ((pkg, t) in themed) if (pkg !in todo) todo[pkg] = (t.name ?: pkg) to null
+        return todo
+    }
 
     /** "ComponentInfo{pkg/act}" (an icon pack's appfilter entry) as a target "pkg/act" (".act" made full); null if invalid. */
     internal fun packTarget(component: String): String? {

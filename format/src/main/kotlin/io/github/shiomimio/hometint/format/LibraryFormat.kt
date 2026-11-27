@@ -100,7 +100,7 @@ data class LibraryInfo(
  * suffixes compare as text. A leading "v" is ignored.
  */
 object Versions {
-    private val LEADING = Regex("^[vV]?(\\d{1,9}(?:\\.\\d{1,9})*)(.*)$")
+    private val LEADING = Regex("^[vV]?(\\d{1,18}(?:\\.\\d{1,18})*)(.*)$")
 
     /** Negative when [a] is older than [b], 0 when the same, positive when newer; null when either has no numbers. */
     fun compare(a: String, b: String): Int? {
