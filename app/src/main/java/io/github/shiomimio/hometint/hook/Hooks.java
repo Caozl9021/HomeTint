@@ -127,7 +127,7 @@ final class Hooks {
                 args[flagsArg] = home ? flags | FLAG_THEMED : flags & ~FLAG_THEMED;
                 d = chain.proceed(args);
             }
-            if (themed != null && themed.isInstance(d)) applyComposite(d);
+            if (themed != null && themed.isInstance(d)) applyComposite(d, false);
             return d;
         });
 
@@ -179,7 +179,7 @@ final class Hooks {
         // themed mBitmap here, and drawables returned by BitmapInfo.newIcon in its hook above.
         optional(plan, Ref.declared(themed, "newConstantState"), chain -> {
             Object state = chain.proceed();
-            if (state != null && applyComposite(chain.getThisObject())) {
+            if (state != null && applyComposite(chain.getThisObject(), true)) {
                 Ref.set(state, "mBitmap", Ref.get(chain.getThisObject(), "mBitmap"));
             }
             return state;
@@ -213,9 +213,9 @@ final class Hooks {
         return false;
     }
 
-    private static boolean applyComposite(Object themedDrawable) {
+    private static boolean applyComposite(Object themedDrawable, boolean now) {
         try {
-            ThemedComposite.apply(themedDrawable);
+            ThemedComposite.apply(themedDrawable, now);
             return true;
         } catch (Throwable t) {
             ModuleMain.log("themed bitmap failed: " + t);

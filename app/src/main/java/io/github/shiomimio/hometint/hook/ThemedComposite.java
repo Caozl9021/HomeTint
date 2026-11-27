@@ -14,54 +14,113 @@ import io.github.shiomimio.hometint.core.IconRender;
 final class ThemedComposite {
     private ThemedComposite() {}
 
+    /** One composite: built once on the worker, then put into every drawable of that icon that asked for it. */
     private static final class Entry {
         final int bg;
         final int fg;
         final Bitmap plate;
-        final Bitmap bitmap;
+        /** (Weak: the mask is this entry's key in the cache, which a strong reference would keep forever.) */
+        final java.lang.ref.WeakReference<Bitmap> mono;
+        final java.util.concurrent.FutureTask<Bitmap> task;
+        /** Drawables still showing the plain bitmap; filled in on the UI thread once the task is done. */
+        final java.util.ArrayList<java.lang.ref.WeakReference<Object>> waiting = new java.util.ArrayList<>();
 
-        Entry(int bg, int fg, Bitmap plate, Bitmap bitmap) {
+        Entry(int bg, int fg, Bitmap plate, Bitmap mono) {
             this.bg = bg;
             this.fg = fg;
             this.plate = plate;
-            this.bitmap = bitmap;
+            this.mono = new java.lang.ref.WeakReference<>(mono);
+            // (The task lets go of its callable, and with it the mask, once it has run.)
+            this.task = new java.util.concurrent.FutureTask<Bitmap>(() -> {
+                long t0 = System.nanoTime();
+                Bitmap b = IconRender.compose(software(plate), software(mono), bg, fg);
+                composeNanos.addAndGet(System.nanoTime() - t0);
+                composed.incrementAndGet();
+                return b;
+            }) {
+                @Override
+                protected void done() {
+                    main.post(() -> fillWaiting(Entry.this));
+                }
+            };
         }
     }
 
     /** Keyed by the mono mask, which is shared by all drawables of one cached icon. */
     private static final WeakHashMap<Bitmap, Entry> cache = new WeakHashMap<>();
+    private static final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** Composites are built here, not on the thread that binds the icons (the UI thread at start). */
+    private static final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "HomeTint-themed");
+        t.setDaemon(true);
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        return t;
+    });
     private static volatile boolean announced;
-    /** Composites built on the UI thread and the time they took, logged once ~20 s after the first. */
+    /** Composites built and the time they took (on the worker), logged once ~20 s after the first. */
     private static final java.util.concurrent.atomic.AtomicLong composeNanos = new java.util.concurrent.atomic.AtomicLong();
     private static final java.util.concurrent.atomic.AtomicInteger composed = new java.util.concurrent.atomic.AtomicInteger();
     private static volatile boolean plateDumped;
 
-    static void apply(Object themedDrawable) {
+    /**
+     * Gives the drawable its themed mBitmap: at once when it is built already or [now] (a constant state is being
+     * taken from it, so it must be there), otherwise as soon as the worker has built it.
+     */
+    static void apply(Object themedDrawable, boolean now) throws Exception {
         Bitmap plate = (Bitmap) Ref.get(themedDrawable, "mBgBitmap");
         Bitmap mono = (Bitmap) Ref.get(themedDrawable, "mMonoIcon");
         if (plate == null || mono == null) return;
         plate = usePlate(themedDrawable, plate, mono);
         int bg = Ref.getInt(themedDrawable, "mColorBg", 0);
         int fg = Ref.getInt(themedDrawable, "mColorFg", 0);
-        Bitmap composite;
+        Entry e;
+        boolean start = false;
         synchronized (cache) {
-            Entry e = cache.get(mono);
-            if (e != null && e.bg == bg && e.fg == fg && e.plate == plate) {
-                composite = e.bitmap;
-            } else {
-                long t0 = System.nanoTime();
-                composite = IconRender.compose(software(plate), software(mono), bg, fg);
-                composeNanos.addAndGet(System.nanoTime() - t0);
-                composed.incrementAndGet();
-                cache.put(mono, new Entry(bg, fg, plate, composite));
+            e = cache.get(mono);
+            if (e == null || e.bg != bg || e.fg != fg || e.plate != plate) {
+                e = new Entry(bg, fg, plate, mono);
+                cache.put(mono, e);
+                start = true;
             }
+            if (!now && !e.task.isDone()) e.waiting.add(new java.lang.ref.WeakReference<>(themedDrawable));
         }
-        Ref.set(themedDrawable, "mBitmap", composite);
+        if (start && !now) worker.execute(e.task);
+        if (now) {
+            // (Runs it here unless the worker has it already; then waits for the worker.)
+            e.task.run();
+            Ref.set(themedDrawable, "mBitmap", e.task.get());
+        } else if (e.task.isDone()) {
+            Ref.set(themedDrawable, "mBitmap", e.task.get());
+        }
         if (!announced) {
             announced = true;
             ModuleMain.log("themed bitmaps active for animations");
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> ModuleMain.log(
+            main.postDelayed(() -> ModuleMain.log(
                     "themed bitmaps: " + composed.get() + " built in " + composeNanos.get() / 1_000_000 + " ms"), 20_000);
+        }
+    }
+
+    /** UI thread: the drawables that asked before the composite was ready get it, unless they show another icon now. */
+    private static void fillWaiting(Entry e) {
+        java.util.ArrayList<java.lang.ref.WeakReference<Object>> list;
+        synchronized (cache) {
+            list = new java.util.ArrayList<>(e.waiting);
+            e.waiting.clear();
+        }
+        Bitmap mono = e.mono.get();
+        if (list.isEmpty() || mono == null) return;
+        Bitmap b;
+        try {
+            b = e.task.get();
+        } catch (Throwable t) {
+            ModuleMain.log("themed bitmap failed: " + t);
+            return;
+        }
+        for (java.lang.ref.WeakReference<Object> r : list) {
+            Object d = r.get();
+            if (d == null || Ref.get(d, "mMonoIcon") != mono || Ref.get(d, "mBgBitmap") != e.plate) continue;
+            if (Ref.getInt(d, "mColorBg", 0) != e.bg || Ref.getInt(d, "mColorFg", 0) != e.fg) continue;
+            Ref.set(d, "mBitmap", b);
         }
     }
 
