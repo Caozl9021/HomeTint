@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+// List building blocks: segmented groups and items, switch rows, the size slider, icon previews.
+package io.github.shiomimio.hometint.app.ui
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.shiomimio.hometint.R
+import io.github.shiomimio.hometint.app.data.Previews
+import io.github.shiomimio.hometint.core.Keys
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Switch with the check / close handle icons the switch guidelines recommend to show on and off. */
+@Composable
+fun SettingSwitch(checked: Boolean, label: String? = null, onCheckedChange: ((Boolean) -> Unit)? = null) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        // A switch that is its own control (not the whole row) says what it switches.
+        modifier = if (label != null) Modifier.semantics { contentDescription = label } else Modifier,
+        thumbContent = {
+            Icon(
+                painterResource(if (checked) R.drawable.ic_check else R.drawable.ic_close),
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+            )
+        },
+    )
+}
+
+/**
+ * Vertical alignment of a list item's leading and trailing content, per the m3 lists spec: centred, and top-aligned
+ * once the item is as tall as a three-line item (88 dp, padding included). The component's default switches halfway
+ * between two and three lines (80 dp), so a two-line item with larger text could already jump to the top.
+ */
+@Composable
+fun listItemAlignment(): Alignment.Vertical {
+    val density = LocalDensity.current
+    val padding = ListItemDefaults.ContentPadding
+    return remember(density, padding) {
+        val threshold = with(density) { (THREE_LINE_ITEM - padding.calculateTopPadding() - padding.calculateBottomPadding()).roundToPx() }
+        Alignment.Vertical { size, space -> if (space < threshold) (space - size) / 2 else 0 }
+    }
+}
+
+/** m3 lists: three-line item height (ListTokens.ItemThreeLineContainerHeight), padding included. */
+private val THREE_LINE_ITEM = 88.dp
+
+/** Segmented item colours: Surface bright on the Surface container page (lighter than the page in light and dark). */
+@Composable
+fun segmentedColors(): ListItemColors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
+
+/**
+ * A list group: optional header, then [count] segmented items separated by the segmented gap. [item] receives the
+ * item's index and its position-based shapes. Item keys are "[id]:key": groups without a header on the same page
+ * need their own [id] (LazyColumn throws on a repeated key).
+ */
+fun LazyListScope.group(
+    header: String?,
+    count: Int,
+    key: (Int) -> Any = { it },
+    id: String = header ?: "",
+    row: @Composable (index: Int, shapes: ListItemShapes) -> Unit,
+) {
+    if (count == 0) return
+    if (header != null) item(contentType = "header") { GroupHeader(header) } else item(contentType = "gap") { Spacer(Modifier.size(GROUP_GAP)) }
+    items(count, key = { "g:$id:${key(it)}" }) { i ->
+        Box(Modifier.padding(bottom = if (i < count - 1) ListItemDefaults.SegmentedGap else 0.dp)) {
+            row(i, ListItemDefaults.segmentedShapes(index = i, count = count))
+        }
+    }
+}
+
+/** Between list groups: space200 (the segmented gap separates items inside a group). */
+private val GROUP_GAP = Spacing.Space200
+
+@Composable
+fun GroupHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        // Aligned with the item text (list item leading padding, space200); space300 above, space100 below (as NavTint).
+        modifier = Modifier.padding(start = Spacing.Space200, end = Spacing.Space200, top = Spacing.Space300, bottom = Spacing.Space100)
+            .semantics { heading() },
+    )
+}
+
+/** A list item that opens another page; [selected] marks the page shown in the other pane (two-pane layout). */
+@Composable
+fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes, selected: Boolean? = null, onClick: () -> Unit) {
+    val leading: (@Composable () -> Unit)? = icon?.let { { IconRes(it) } }
+    val supporting: (@Composable () -> Unit)? = summary?.takeIf { it.isNotEmpty() }?.let { { Text(it) } }
+    if (selected != null) {
+        SegmentedListItem(
+            verticalAlignment = listItemAlignment(),
+            selected = selected,
+            onClick = onClick,
+            shapes = shapes,
+            colors = segmentedColors(),
+            leadingContent = leading,
+            supportingContent = supporting,
+        ) { Text(title) }
+    } else {
+        SegmentedListItem(
+            verticalAlignment = listItemAlignment(),
+            onClick = onClick,
+            shapes = shapes,
+            colors = segmentedColors(),
+            leadingContent = leading,
+            supportingContent = supporting,
+        ) { Text(title) }
+    }
+}
+
+/**
+ * Behind a row being swiped away: its action as a stock filled button at the end (m3 Lists › Swipe: "list items can
+ * reveal buttons on swipe … The primary action must be the final end-aligned option. A full swipe triggers this
+ * action"). Draw it only while swiping: pressed segmented items take a rounder shape and would show it at the corners.
+ */
+@Composable
+fun SwipeAction(icon: Int, label: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(horizontal = Spacing.Space200), contentAlignment = Alignment.CenterEnd) {
+        Button(onClick = onClick, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text(label)
+        }
+    }
+}
+
+@Composable
+fun IconRes(id: Int, modifier: Modifier = Modifier) = Icon(painterResource(id), contentDescription = null, modifier = modifier)
+
+/**
+ * A row whose trailing switch mirrors a setting: the row is the single tap target, announced as a switch. (The
+ * checked/selectable list item overloads are for selection lists; they'd highlight every enabled row.)
+ */
+fun Modifier.switchRow(on: Boolean): Modifier = semantics(mergeDescendants = true) {
+    role = Role.Switch
+    toggleableState = androidx.compose.ui.state.ToggleableState(on)
+}
+
+/**
+ * Glyph size: the value as the item's headline with the slider under it (the value-above-slider layout of the
+ * official slider sample, in a list item), a reset button once it differs from 100 %. [onChange] gets the new
+ * scale when a drag or tap ends.
+ */
+@Composable
+fun ScaleItem(scale: Float, label: String, shapes: ListItemShapes, onChange: (Float) -> Unit) {
+    // Whole percents only: the slider's own steps would draw a tick for each.
+    val state = remember(scale) { SliderState(scale * 100f, 0, Keys.MIN_SCALE * 100f..Keys.MAX_SCALE * 100f) }
+    SegmentedListItem(
+        verticalAlignment = listItemAlignment(),
+        shapes = shapes,
+        colors = segmentedColors(),
+        leadingContent = { IconRes(R.drawable.ic_zoom_in) },
+        trailingContent = if (scale != 1f) ({ TooltipIconButton(R.drawable.ic_reset_settings, stringResource(R.string.reset)) { onChange(1f) } }) else null,
+        supportingContent = {
+            Slider(
+                state = state,
+                onValueChange = { state.value = Math.round(it).toFloat() },
+                onValueChangeFinished = { onChange(state.value / 100f) },
+                modifier = Modifier.semantics {
+                    contentDescription = label
+                    stateDescription = Labels.percent(state.value / 100f)
+                },
+            )
+        },
+    ) {
+        // The slider announces the value itself.
+        Text(Labels.percent(state.value / 100f), modifier = Modifier.clearAndSetSemantics {})
+    }
+}
+
+/**
+ * A preview bitmap rendered off the main thread and cached by [key]. Decorative by default: the row it sits in
+ * names it.
+ */
+@Composable
+fun PreviewImage(key: String, size: Dp, fallback: (() -> Bitmap?)? = null, description: String? = null, task: () -> Bitmap?) {
+    val image by produceState<ImageBitmap?>(Previews.cached(key)?.asImageBitmap(), key) {
+        // The fallback runs outside Previews.load's error handling: an exception here would end the app.
+        value = withContext(Dispatchers.IO) { (Previews.load(key, task) ?: runCatching { fallback?.invoke() }.getOrNull())?.asImageBitmap() }
+    }
+    val img = image
+    if (img != null) Image(img, contentDescription = description, modifier = Modifier.size(size)) else Spacer(Modifier.size(size))
+}

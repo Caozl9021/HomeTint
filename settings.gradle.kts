@@ -18,3 +18,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "HomeTint"
 include(":app")
+// Vendored material-color-utilities (Apache-2.0), compiled as its own module; see third_party/.
+include(":mcu")
+project(":mcu").projectDir = file("third_party/material-color-utilities")

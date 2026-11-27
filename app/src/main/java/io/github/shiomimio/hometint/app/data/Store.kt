@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.app.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -19,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import io.github.libxposed.service.XposedService
 import io.github.shiomimio.hometint.app.Xposed
 import io.github.shiomimio.hometint.core.IconRender
 import io.github.shiomimio.hometint.core.Keys
@@ -30,6 +32,8 @@ import org.json.JSONObject
  * The module configuration: kept in this app's files, published to the launcher through LSPosed (remote
  * preferences for the rules, remote files for the icon masks). Every edit is saved and published, debounced.
  */
+// [app] is the Application context (see init), which lives as long as the process: no Activity is ever kept here.
+@SuppressLint("StaticFieldLeak")
 object Store {
     private const val TAG = "HomeTint"
     private const val PUBLISH_DELAY_MS = 500L
@@ -350,7 +354,7 @@ object Store {
         pendingRearm = s == null
         if (s == null) return
         runCatching {
-            s.getRemotePreferences(Keys.GROUP).edit().putLong(Keys.GUARD_RESET, System.currentTimeMillis()).commit()
+            s.getRemotePreferences(Keys.GROUP).edit(commit = true) { putLong(Keys.GUARD_RESET, System.currentTimeMillis()) }
         }.onFailure { Log.w(TAG, "re-arm failed", it) }
     }
 
@@ -386,40 +390,21 @@ object Store {
             if (published && !force) return true
 
             val remote = s.listRemoteFiles().toHashSet()
-            for (id in files) {
-                if (id in remote) continue
-                val f = File(iconsDir, "$id.png")
-                if (!f.isFile) continue
-                s.openRemoteFile(id).use { pfd ->
-                    FileOutputStream(pfd.fileDescriptor).use { out ->
-                        out.channel.truncate(0)
-                        out.write(f.readBytes())
-                    }
-                }
-            }
-            for (id in colorFiles) {
-                if (id in remote) continue
-                val f = File(colorsDir, "$id.png")
-                if (!f.isFile) continue
-                s.openRemoteFile(id).use { pfd ->
-                    FileOutputStream(pfd.fileDescriptor).use { out ->
-                        out.channel.truncate(0)
-                        out.write(f.readBytes())
-                    }
-                }
-            }
+            upload(s, files - remote, iconsDir)
+            upload(s, colorFiles - remote, colorsDir)
             val stamp = System.currentTimeMillis()
-            prefs.edit()
-                .putString(Keys.RULES, rulesText)
-                .putString(Keys.LIBRARY, libraryText)
-                .putString(Keys.CHAIN, chain)
-                .putFloat(Keys.SCALE, c.scale)
-                .putString(Keys.GEN_MODE, c.genMode.id)
-                .putString(Keys.SCOPE, c.scope.id)
-                .putString(Keys.COLORS, colorsText)
-                .putBoolean(Keys.DEBUG, c.debug)
-                .putLong(Keys.STAMP, stamp)
-                .commit()
+            // (Committed, not applied: LSPosed passes it on to the launcher when written.)
+            prefs.edit(commit = true) {
+                putString(Keys.RULES, rulesText)
+                putString(Keys.LIBRARY, libraryText)
+                putString(Keys.CHAIN, chain)
+                putFloat(Keys.SCALE, c.scale)
+                putString(Keys.GEN_MODE, c.genMode.id)
+                putString(Keys.SCOPE, c.scope.id)
+                putString(Keys.COLORS, colorsText)
+                putBoolean(Keys.DEBUG, c.debug)
+                putLong(Keys.STAMP, stamp)
+            }
             st.edit {
                 putString("digest", digest)
                 putLong("stamp", stamp)
@@ -433,6 +418,20 @@ object Store {
         } catch (t: Throwable) {
             Log.w(TAG, "publish failed", t)
             false
+        }
+    }
+
+    /** Copies the files [ids] from [dir] ("<id>.png") to LSPosed's remote files, where the launcher reads them. */
+    private fun upload(s: XposedService, ids: Set<String>, dir: File) {
+        for (id in ids) {
+            val f = File(dir, "$id.png")
+            if (!f.isFile) continue
+            s.openRemoteFile(id).use { pfd ->
+                FileOutputStream(pfd.fileDescriptor).use { out ->
+                    out.channel.truncate(0)
+                    out.write(f.readBytes())
+                }
+            }
         }
     }
 

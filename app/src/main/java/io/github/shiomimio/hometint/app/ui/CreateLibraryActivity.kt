@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -84,6 +85,7 @@ private fun authorPrefs(ctx: Context) = ctx.getSharedPreferences("ui", Context.M
 @Composable
 fun CreateLibraryScreen(nav: Nav, done: () -> Unit) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val tick = Store.tick.intValue
     val data by produceState<Candidates?>(null, tick, localeKey()) { value = withContext(Dispatchers.IO) { loadCandidates(ctx) } }
     // Picked apps (activity targets), kept across rotation; null until the customized ones are picked for a start.
@@ -196,11 +198,11 @@ fun CreateLibraryScreen(nav: Nav, done: () -> Unit) {
         val other = all.filter { c -> d.other.any { it === c } }
         for ((header, list) in listOf(R.string.filter_custom to custom, R.string.section_other to other)) {
             if (list.isEmpty()) continue
-            group(ctx.getString(header), list.size, key = { list[it].entry.activityTarget }, id = "h$header") { i, shapes ->
+            group(resources.getString(header), list.size, key = { list[it].entry.activityTarget }, id = "h$header") { i, shapes ->
                 val cand = list[i]
                 val target = cand.entry.activityTarget
                 val on = target in chosen
-                val size = ctx.resources.getDimensionPixelSize(R.dimen.list_icon)
+                val size = resources.getDimensionPixelSize(R.dimen.list_icon)
                 SegmentedListItem(
                     checked = on,
                     onCheckedChange = { now -> picked = if (now) picked.orEmpty() + target else picked.orEmpty() - target },

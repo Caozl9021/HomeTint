@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.WorkerThread
+import androidx.core.content.edit
 import io.github.libxposed.service.HookedTarget
 import java.util.concurrent.TimeUnit
 import io.github.shiomimio.hometint.core.Keys
@@ -29,7 +30,7 @@ object LauncherControl {
         if (target != null && LauncherBridge.restart(ctx) && restarted(target.pid)) return Result.VIA_MODULE
         if (s != null && target != null && target.state == HookedTarget.State.UP_TO_DATE) {
             val asked = runCatching {
-                s.getRemotePreferences(Keys.GROUP).edit().putLong(Keys.RESTART, System.currentTimeMillis()).commit()
+                s.getRemotePreferences(Keys.GROUP).edit(commit = true) { putLong(Keys.RESTART, System.currentTimeMillis()) }
             }.isSuccess
             if (asked && restarted(target.pid)) return Result.VIA_MODULE
         }

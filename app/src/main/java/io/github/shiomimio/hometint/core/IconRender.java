@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.core;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -253,6 +254,8 @@ public final class IconRender {
         }
     }
 
+    // ColorOS' own icon builder: the same ART+ result the launcher gets has no public API.
+    @SuppressLint("PrivateApi")
     private static Drawable buildFramework(Context ctx, Drawable fg, Drawable bg) {
         if (unavailable) return null;
         synchronized (BUILD_LOCK) {

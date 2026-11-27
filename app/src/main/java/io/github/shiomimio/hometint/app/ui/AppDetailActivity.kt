@@ -5,6 +5,8 @@
 package io.github.shiomimio.hometint.app.ui
 
 import android.graphics.BitmapFactory
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import io.github.shiomimio.hometint.app.data.ColorShape
 import io.github.shiomimio.hometint.app.data.ColorRule
 import android.app.Activity
@@ -21,10 +23,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -32,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -41,11 +40,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,7 +57,6 @@ import io.github.shiomimio.hometint.app.data.Previews
 import io.github.shiomimio.hometint.app.data.Sources
 import io.github.shiomimio.hometint.app.data.Store
 import io.github.shiomimio.hometint.core.GenMode
-import io.github.shiomimio.hometint.core.Keys
 import io.github.shiomimio.hometint.core.MonoGenerator
 import io.github.shiomimio.hometint.core.Resolver
 import io.github.shiomimio.hometint.core.Rules
@@ -138,6 +133,7 @@ fun AppDetailScreen(component: String, nav: Nav) {
 @Composable
 private fun AppDetailContent(entry: AppEntry, nav: Nav) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val editor = remember(entry) { AppEditor(ctx.applicationContext, entry) }
     val tick = Store.tick.intValue
     val rule = remember(tick) { Apps.ruleFor(Store.config, entry).second }
@@ -268,7 +264,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
     DropTarget(accept = { it.startsWith("image/") }, onDrop = { uri -> scope.launch { if (!editor.fromImage(uri, mono = false)) fail() } }) {
     Page(title = entry.label, onBack = nav.back, snackbar = snackbar) {
         group(null, 2, id = "preview") { i, shapes ->
-            val size = ctx.resources.getDimensionPixelSize(R.dimen.list_icon)
+            val size = resources.getDimensionPixelSize(R.dimen.list_icon)
             if (i == 0) {
                 SegmentedListItem(
                     verticalAlignment = listItemAlignment(),
@@ -374,7 +370,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
                     val before = editor.reset()
                     scope.launch {
                         snackbar.currentSnackbarData?.dismiss()
-                        val r = snackbar.showSnackbar(ctx.getString(R.string.app_reset_done, entry.label), actionLabel = undoText,
+                        val r = snackbar.showSnackbar(resources.getString(R.string.app_reset_done, entry.label), actionLabel = undoText,
                             duration = SnackbarDuration.Long)
                         if (r == SnackbarResult.ActionPerformed) editor.restore(before)
                     }
@@ -395,8 +391,8 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
         ) { kind ->
             saving = false
             scope.launch {
-                val lib = editor.save(kind, rule, ctx.getString(kind.label), savedName)
-                snackbar.showSnackbar(if (lib != null) ctx.getString(R.string.added_to_library, lib) else unusable)
+                val lib = editor.save(kind, rule, resources.getString(kind.label), savedName)
+                snackbar.showSnackbar(if (lib != null) resources.getString(R.string.added_to_library, lib) else unusable)
             }
         }
     }
@@ -450,7 +446,7 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
         runCatching {
             val d = IconPacks.drawable(ctx, pack, drawable) ?: return@runCatching false
             val size = 512
-            val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val b = createBitmap(size, size)
             d.setBounds(0, 0, size, size)
             d.draw(Canvas(b))
             val label = runCatching { ctx.packageManager.getApplicationInfo(pack, 0).loadLabel(ctx.packageManager).toString() }.getOrDefault(pack)
@@ -471,7 +467,7 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
             while (big / (o.inSampleSize * 2) >= 512) o.inSampleSize *= 2
             val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o) ?: return@runCatching false
             val side = minOf(512, maxOf(src.width, src.height))
-            val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val out = createBitmap(side, side)
             val k = side / maxOf(src.width, src.height).toFloat()
             val w = src.width * k
             val h = src.height * k
@@ -614,7 +610,7 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
         val newRule = withContext(Dispatchers.IO) {
             runCatching {
                 val d = IconPacks.drawable(ctx, pack, drawable) ?: return@runCatching null
-                val b = Bitmap.createBitmap(SOURCE_SIZE, SOURCE_SIZE, Bitmap.Config.ARGB_8888)
+                val b = createBitmap(SOURCE_SIZE, SOURCE_SIZE)
                 d.setBounds(0, 0, SOURCE_SIZE, SOURCE_SIZE)
                 d.draw(Canvas(b))
                 MonoGenerator.fromBitmap(b, mode)?.let {
@@ -630,7 +626,7 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
         val max = maxOf(b.width, b.height)
         if (max <= SOURCE_SIZE * 2) return b
         val f = SOURCE_SIZE * 2f / max
-        return Bitmap.createScaledBitmap(b, (b.width * f).toInt().coerceAtLeast(1), (b.height * f).toInt().coerceAtLeast(1), true)
+        return b.scale((b.width * f).toInt().coerceAtLeast(1), (b.height * f).toInt().coerceAtLeast(1))
     }
 
     companion object {

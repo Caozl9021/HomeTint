@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+// A setting with a few choices as a connected button group (the same row as NavTint's).
+package io.github.shiomimio.hometint.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonGroupMenuState
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
+import io.github.shiomimio.hometint.R
+
+/**
+ * A setting with one choice among a few: its title (and what it means, when that needs saying) in a list item, the
+ * choices under it as a connected button group. The same row as NavTint's.
+ */
+@Composable
+fun <T> ChoiceRow(
+    title: String,
+    shapes: ListItemShapes,
+    options: List<Pair<T, String>>,
+    selected: T,
+    supporting: String? = null,
+    onSelect: (T) -> Unit,
+) {
+    SegmentedListItem(
+        verticalAlignment = listItemAlignment(),
+        shapes = shapes,
+        colors = segmentedColors(),
+        supportingContent = {
+            Column {
+                if (supporting != null) Text(supporting)
+                Spacer(Modifier.height(Spacing.Space100))
+                ChoiceGroup(title, options, selected, onSelect)
+            }
+        },
+    ) { Text(title) }
+}
+
+/**
+ * One single choice as a connected button group (toggle buttons with the connected shapes, the replacement of
+ * segmented buttons), widths following the labels. Standard toggle buttons (selected = primary), unselected in Surface
+ * container on the Surface bright list item. Small buttons, extra-small when the labels don't fit
+ * ("consider using smaller buttons" in compact windows); when even those don't fit, the trailing options collapse into
+ * an overflow menu at the trailing end (m3 Button groups > Adaptive design: groups stay on one line, never wrap).
+ * Each button reads "Title: Option". Ported from NavTint's ChoiceGroup so both apps behave the same.
+ */
+@Composable
+private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    val labelledFormat = stringResource(R.string.labelled_choice)
+    fun labelled(t: String, l: String) = String.format(labelledFormat, t, l)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.labelLarge
+        val density = LocalDensity.current
+        val dir = LocalLayoutDirection.current
+        val names = options.map { it.second }
+        val labels = remember(names, style, density) { names.map { measurer.measure(it, style, maxLines = 1).size.width.toFloat() } }
+        val gap = with(density) { ButtonGroupDefaults.ConnectedSpaceBetween.toPx() }
+        fun padding(size: ToggleButtonSize): Float {
+            val p: PaddingValues = ToggleButtonDefaults.contentPaddingFor(size)
+            return with(density) { (p.calculateLeftPadding(dir) + p.calculateRightPadding(dir)).toPx() }
+        }
+
+        @Composable
+        fun RowScope.Choice(i: Int, size: ToggleButtonSize, pad: Float, trailing: Boolean) {
+            val (value, label) = options[i]
+            ToggleButton(
+                checked = value == selected,
+                onCheckedChange = { onSelect(value) },
+                modifier = Modifier.weight(labels[i] + pad).semantics {
+                    role = Role.RadioButton
+                    contentDescription = labelled(title, label)
+                },
+                buttonSize = size,
+                shapes = when {
+                    i == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+            ) { Text(label, maxLines = 1, softWrap = false) }
+        }
+
+        val fits = listOf(ToggleButtonSize.Small, ToggleButtonSize.ExtraSmall).firstOrNull { s ->
+            labels.sum() + options.size * padding(s) + gap * (options.size - 1) <= constraints.maxWidth
+        }
+        if (fits != null) {
+            val pad = padding(fits)
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                options.indices.forEach { Choice(it, fits, pad, trailing = it == options.lastIndex) }
+            }
+        } else {
+            val xs = ToggleButtonSize.ExtraSmall
+            val pad = padding(xs)
+            val moreSize = IconButtonDefaults.extraSmallContainerSize()
+            val more = with(density) { moreSize.width.toPx() }
+            var visible = options.size - 1
+            while (visible > 1 && labels.take(visible).sum() + visible * pad + gap * visible + more > constraints.maxWidth) visible--
+            val hidden = options.drop(visible)
+            val hiddenPick = hidden.firstOrNull { it.first == selected }
+            val menu = remember { ButtonGroupMenuState() }
+            // The group shares one height: buttons grow with the font size, so the indicator follows them.
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // The overflow indicator ends the group, so no visible button takes the trailing shape.
+                (0 until visible).forEach { Choice(it, xs, pad, trailing = false) }
+                Box(Modifier.fillMaxHeight()) {
+                    // In the checked colours while the current choice is one of the collapsed ones, so it is never out
+                    // of sight.
+                    val shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    val tc = ToggleButtonDefaults.colors()
+                    val moreLabel = stringResource(R.string.more_choices)
+                    ButtonGroupDefaults.OverflowIndicator(
+                        menuState = menu,
+                        // Replaces the indicator's own "More options" so TalkBack reads one name, not two.
+                        modifier = Modifier.width(moreSize.width).fillMaxHeight().clearAndSetSemantics {
+                            role = Role.Button
+                            contentDescription = labelled(title, moreLabel)
+                            hiddenPick?.let { stateDescription = it.second }
+                            onClick {
+                                menu.show()
+                                true
+                            }
+                        },
+                        shape = if (hiddenPick != null) shapes.checkedShape else shapes.shape,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = if (hiddenPick != null) tc.checkedContainerColor else tc.containerColor,
+                            contentColor = if (hiddenPick != null) tc.checkedContentColor else tc.contentColor,
+                        ),
+                    )
+                    DropdownMenuPopup(expanded = menu.isShowing, onDismissRequest = { menu.dismiss() }) {
+                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                            hidden.forEachIndexed { i, (value, label) ->
+                                SelectableDropdownMenuItem(
+                                    selected = value == selected,
+                                    onClick = {
+                                        menu.dismiss()
+                                        onSelect(value)
+                                    },
+                                    text = { Text(label) },
+                                    shapes = MenuDefaults.itemShape(i, hidden.size),
+                                    selectedLeadingIcon = {
+                                        Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(MenuDefaults.LeadingIconSize))
+                                    },
+                                    modifier = Modifier.semantics { role = Role.RadioButton },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

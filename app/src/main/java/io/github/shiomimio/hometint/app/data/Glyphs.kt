@@ -3,13 +3,13 @@
 package io.github.shiomimio.hometint.app.data
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.Drawable
 import androidx.annotation.WorkerThread
+import androidx.core.graphics.createBitmap
 import java.io.File
 import io.github.shiomimio.hometint.core.GenMode
 import io.github.shiomimio.hometint.core.MonoGenerator
@@ -39,7 +39,7 @@ object Glyphs {
     /** [d] as a white mask on the 108 dp canvas (PNG). */
     fun render(d: Drawable): ByteArray {
         val size = MonoGenerator.CANVAS
-        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val b = createBitmap(size, size)
         d.mutate().colorFilter = PorterDuffColorFilter(0xFFFFFFFF.toInt(), PorterDuff.Mode.SRC_IN)
         d.setBounds(0, 0, size, size)
         d.draw(Canvas(b))

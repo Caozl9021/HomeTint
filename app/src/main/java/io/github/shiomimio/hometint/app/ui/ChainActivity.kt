@@ -7,12 +7,8 @@ package io.github.shiomimio.hometint.app.ui
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,18 +37,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.shiomimio.hometint.R
 import io.github.shiomimio.hometint.app.data.Config
 import io.github.shiomimio.hometint.app.data.StageEntry
 import io.github.shiomimio.hometint.app.data.Store
 import io.github.shiomimio.hometint.core.GenMode
-import io.github.shiomimio.hometint.core.Keys
 import io.github.shiomimio.hometint.core.Rules
 
 /** Default source order for apps without a rule, global glyph size and generation method. */

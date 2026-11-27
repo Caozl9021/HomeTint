@@ -4,8 +4,8 @@
 
 package io.github.shiomimio.hometint.app.ui
 
-import android.graphics.Bitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.core.graphics.scale
 import io.github.shiomimio.hometint.app.data.ColorShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.RadioButton
@@ -29,7 +29,6 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -48,7 +47,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -56,13 +54,12 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
@@ -75,6 +72,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -170,6 +168,7 @@ private val libDialogSaver = listSaver<LibDialog?, Any?>(
 @Composable
 fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val tick = Store.tick.intValue
     val libs = remember(tick) { Store.config.libraries }
     var dialog by rememberSaveable(stateSaver = libDialogSaver) { mutableStateOf<LibDialog?>(null) }
@@ -181,14 +180,14 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     // The name a shared library carries, else the file's name (both read off the main thread).
     // A zip to import: shown first (its info and icons); installed only when confirmed there.
     fun askName(uri: Uri) = scope.launch {
-        val name = withContext(Dispatchers.IO) { displayName(ctx, uri) } ?: ctx.getString(R.string.libraries)
+        val name = withContext(Dispatchers.IO) { displayName(ctx, uri) } ?: resources.getString(R.string.libraries)
         ImportPreviewActivity.open(ctx, uri, name)
     }
     val pickZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) askName(uri)
     }
     // A zip opened or shared from another app: asked about once (not again after rotating).
-    var asked by rememberSaveable { mutableStateOf(0L) }
+    var asked by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(incoming) {
         if (incoming != null && asked != incoming.at) {
             asked = incoming.at
@@ -222,7 +221,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 runCatching { ctx.contentResolver.openOutputStream(uri)?.use { Libraries.writeZip(lib, it) } ?: error("no stream") }.isSuccess
             }
             snackbar.currentSnackbarData?.dismiss()
-            if (ok) snackbar.showSnackbar(ctx.getString(R.string.log_exported))
+            if (ok) snackbar.showSnackbar(resources.getString(R.string.log_exported))
             else snackbar.showSnackbar(exportFailed, withDismissAction = true, duration = SnackbarDuration.Long)
         }
     }
@@ -253,17 +252,17 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         done.onSuccess { ref ->
             if (Libraries.Task.creating) {
                 // Made to be shared: offer it at once.
-                val r = snackbar.showSnackbar(ctx.getString(R.string.library_created, ref.name), actionLabel = shareText,
+                val r = snackbar.showSnackbar(resources.getString(R.string.library_created, ref.name), actionLabel = shareText,
                     duration = SnackbarDuration.Long)
                 if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { share(it) }
                 return@onSuccess
             }
             // Installed (switched off, like a downloaded theme): offer to apply it.
-            val r = snackbar.showSnackbar(ctx.getString(R.string.library_installed, ref.name), actionLabel = applyText,
+            val r = snackbar.showSnackbar(resources.getString(R.string.library_installed, ref.name), actionLabel = applyText,
                 duration = SnackbarDuration.Long)
             if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { apply(it) }
         }.onFailure { e ->
-            snackbar.showSnackbar(if (e is Libraries.NoIconsException) ctx.getString(R.string.import_no_icons) else failedText)
+            snackbar.showSnackbar(if (e is Libraries.NoIconsException) resources.getString(R.string.import_no_icons) else failedText)
         }
         if (Libraries.Task.result == done) Libraries.Task.result = null
     }
@@ -274,7 +273,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         val removed = Store.deleteLibrary(lib.id) ?: return
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            val r = snackbar.showSnackbar(ctx.getString(R.string.library_deleted, lib.name), actionLabel = undoText, duration = SnackbarDuration.Long)
+            val r = snackbar.showSnackbar(resources.getString(R.string.library_deleted, lib.name), actionLabel = undoText, duration = SnackbarDuration.Long)
             if (r == SnackbarResult.ActionPerformed) Store.restoreLibrary(removed)
         }
     }
@@ -380,7 +379,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         val cover = lib.cover
                         val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
                         if (cover != null) PreviewImage("color:$cover:$px", Spacing.Space700) {
-                            Store.color(cover)?.let { Bitmap.createScaledBitmap(it, px, px, true) }
+                            Store.color(cover)?.scale(px, px)
                         }
                         else IconRes(if (lib.saved) R.drawable.ic_library_add else R.drawable.ic_collections)
                     },
@@ -523,7 +522,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         // Settings replaced: Undo brings them back.
                         if (replacing) scope.launch {
                             snackbar.currentSnackbarData?.dismiss()
-                            val r = snackbar.showSnackbar(ctx.getString(R.string.library_applied, lib.name), actionLabel = undoText,
+                            val r = snackbar.showSnackbar(resources.getString(R.string.library_applied, lib.name), actionLabel = undoText,
                                 duration = SnackbarDuration.Long)
                             if (r == SnackbarResult.ActionPerformed) {
                                 Store.update { cfg -> cfg.copy(rules = cfg.rules + beforeMono, colorRules = cfg.colorRules + beforeColor) }

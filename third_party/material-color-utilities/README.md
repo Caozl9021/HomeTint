@@ -17,4 +17,5 @@ Changes made (all mechanical, no behaviour changes):
 
 - A modification notice after the original licence header of every file (Apache License 2.0, section 4(b)).
 
-The files are regenerated, not edited by hand.
+The files are regenerated, not edited by hand. `build.gradle.kts` is HomeTint's: it compiles them as the
+`:mcu` module, with upstream's own warnings kept out of HomeTint's build.

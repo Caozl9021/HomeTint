@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.app.ui
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
 import android.content.ComponentName
@@ -56,6 +57,8 @@ internal object Embedding {
     @Volatile var divider = false
         private set
 
+    // Each WindowManager extension call below is behind its own extension-level check (ext >= 2 / 6 / 7).
+    @SuppressLint("RequiresWindowSdk")
     fun setUp(app: Application) {
         runCatching {
             val split = SplitController.getInstance(app)
@@ -139,6 +142,8 @@ internal object Embedding {
     }
 
     /** The theme changed in Settings: the divider takes the new page colour. */
+    // [divider] is only set at extension level 6 and up (invalidating needs 3).
+    @SuppressLint("RequiresWindowSdk")
     fun themeChanged(ctx: Context) {
         // Runs the attributes calculator again for the splits on screen.
         if (divider) runCatching { ActivityEmbeddingController.getInstance(ctx).invalidateVisibleActivityStacks() }

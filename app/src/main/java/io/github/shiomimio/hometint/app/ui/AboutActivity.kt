@@ -5,12 +5,12 @@
 package io.github.shiomimio.hometint.app.ui
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
 import io.github.shiomimio.hometint.BuildConfig
 import io.github.shiomimio.hometint.R
 
@@ -41,7 +41,7 @@ fun AboutScreen(nav: Nav) {
                     supportingContent = { Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · " + stringResource(R.string.copyright)) },
                 ) { Text(stringResource(R.string.app_name)) }
                 "source" -> NavItem(R.drawable.ic_code, stringResource(R.string.source_code), BuildConfig.REPO_URL, shapes) {
-                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.REPO_URL))) }
+                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, BuildConfig.REPO_URL.toUri())) }
                 }
                 // GPL "appropriate legal notices" (GPL-3.0-or-later): copyright (above), no warranty, may be shared, how to read it.
                 else -> NavItem(R.drawable.ic_gavel, stringResource(R.string.license), stringResource(R.string.license_summary), shapes) {

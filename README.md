@@ -42,7 +42,9 @@
 ./gradlew distApk
 ```
 
-产物在 `dist/`：`HomeTint-v<版本>.apk`。
+产物在 `dist/`：`HomeTint-v<版本>.apk`。`./gradlew testDebugUnitTest` 运行单元测试。
+
+界面文字：6 种语言都写在 `tools/strings_gen.py` 里，改完运行 `python tools/strings_gen.py`；`strings.xml` 是生成的，不要直接改。
 
 发布签名：在项目根目录放 `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`），或设置环境变量 `HOMETINT_STORE_FILE`、`HOMETINT_STORE_PASSWORD`、`HOMETINT_KEY_ALIAS`、`HOMETINT_KEY_PASSWORD`。都没有时使用调试签名。
 

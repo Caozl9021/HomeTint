@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.graphics.createBitmap
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -301,7 +302,7 @@ object Libraries {
     private fun currentColor(ctx: Context, e: AppEntry): ByteArray? {
         val d = Resolver.rawIcon(ctx.packageManager, e.info) ?: return null
         val size = 256
-        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val b = createBitmap(size, size)
         d.setBounds(0, 0, size, size)
         d.draw(Canvas(b))
         return Store.png(b)
@@ -470,7 +471,7 @@ object Libraries {
         if (b.width < 16 || b.height < 16) return null
         val side = minOf(COLOR_MAX, maxOf(b.width, b.height))
         if (ow == oh && ow <= COLOR_MAX && isPng(bytes)) return bytes
-        val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(side, side)
         val k = side / maxOf(b.width, b.height).toFloat()
         val w = b.width * k
         val h = b.height * k

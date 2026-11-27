@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.hook;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.LauncherActivityInfo;
 import android.content.res.Resources;
@@ -129,6 +130,8 @@ final class MonoLayer {
         }
     }
 
+    // The launcher's Application, from inside its process (hook code has no Context of its own).
+    @SuppressLint("PrivateApi")
     private static Context context() {
         Context c = appContext;
         if (c != null) return c;

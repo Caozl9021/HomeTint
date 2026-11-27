@@ -109,16 +109,16 @@ final class LiveConfig {
         }
     }
 
+    /** Restarts the launcher (see restartLauncher) after the current binder call or preference change has been answered. */
+    static void restartSoon() {
+        main.postDelayed(LiveConfig::restartLauncher, 300);
+    }
+
     /**
      * Requested from the settings app: end the process; the system restarts the launcher (an exit by signal, which
      * the crash guard doesn't count as a crash). The icon cache stays: its entries carry the config stamp, so stale
      * ones rebuild by themselves, while deleting it would make the launcher rebuild every ART+ icon at once.
      */
-    /** After the current binder call or preference change has been answered. */
-    static void restartSoon() {
-        main.postDelayed(LiveConfig::restartLauncher, 300);
-    }
-
     private static void restartLauncher() {
         ModuleMain.log("restart requested by the settings app");
         android.os.Process.killProcess(android.os.Process.myPid());

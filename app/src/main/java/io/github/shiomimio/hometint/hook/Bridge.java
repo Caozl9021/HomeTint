@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.hook;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -35,6 +36,8 @@ final class Bridge {
     private static volatile float glyphScale;
     private static volatile int glyphScaleSize;
 
+    // Hooks the launcher's provider transport (framework internal) to answer the settings app; that is the module's job.
+    @SuppressLint("PrivateApi")
     static void install(XposedInterface x) {
         try {
             Class<?> transport = Class.forName("android.content.ContentProvider$Transport");

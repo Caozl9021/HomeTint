@@ -65,7 +65,10 @@ JDK 17+ and the Android SDK (compileSdk 37).
 ./gradlew distApk
 ```
 
-The APK goes to `dist/`: `HomeTint-v<version>.apk`.
+The APK goes to `dist/`: `HomeTint-v<version>.apk`. `./gradlew testDebugUnitTest` runs the unit tests.
+
+UI text: all six languages live in `tools/strings_gen.py`; edit it and run `python tools/strings_gen.py`. The
+`strings.xml` files are generated, don't edit them directly.
 
 Release signing: `keystore.properties` in the project root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
 or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `HOMETINT_KEY_ALIAS`,

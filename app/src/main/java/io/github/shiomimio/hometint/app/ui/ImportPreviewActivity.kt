@@ -6,21 +6,16 @@ package io.github.shiomimio.hometint.app.ui
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
@@ -29,16 +24,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toDrawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.github.shiomimio.hometint.R
@@ -109,6 +104,7 @@ private object Inspections {
 @Composable
 fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () -> Unit) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val result by produceState<Result<Libraries.Inspection>?>(null, uri) {
         value = withContext(Dispatchers.IO) { Inspections.get(ctx.applicationContext, uri, fallbackName) }
     }
@@ -117,7 +113,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () 
     val loading = stringResource(R.string.loading)
     val install = stringResource(R.string.install)
     // Cells per row from the pane's width: 64 dp images with 8 dp between them inside the margins.
-    val width = LocalConfiguration.current.screenWidthDp - 2 * windowMargin().value.toInt()
+    val width = (windowWidthDp() - windowMargin() * 2).value.toInt()
     val columns = maxOf(4, (width + 8) / 72)
 
     Page(
@@ -180,7 +176,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () 
         }
         fun grid(header: Int, list: List<Libraries.Entry>, color: Boolean) {
             if (list.isEmpty()) return
-            item(contentType = "header", key = "h$header") { GroupHeader(ctx.getString(header)) }
+            item(contentType = "header", key = "h$header") { GroupHeader(resources.getString(header)) }
             items(list.chunked(columns), contentType = { "row" }, key = { "r$header:" + it.first().path }) { row ->
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.Space50), horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                     row.forEach { e -> Cell(s, e, color) }
@@ -195,12 +191,13 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, installed: () 
 @Composable
 private fun Cell(s: Libraries.Inspection, e: Libraries.Entry, color: Boolean) {
     val ctx = LocalContext.current
-    val px = (64 * ctx.resources.displayMetrics.density).toInt()
+    val resources = LocalResources.current
+    val px = with(LocalDensity.current) { 64.dp.roundToPx() }
     // (Named for screen readers: the app or file it is for.)
     Box(Modifier.size(64.dp)) {
         PreviewImage("zip:${s.file.name}:${e.path}", 64.dp, description = e.name) {
             val b = Libraries.thumbnail(s.file, e.path, if (color) px else 432) ?: return@PreviewImage null
-            if (color) b else Previews.themed(ctx, BitmapDrawable(ctx.resources, b), px)
+            if (color) b else Previews.themed(ctx, b.toDrawable(resources), px)
         }
     }
 }

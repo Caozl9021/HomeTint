@@ -14,6 +14,8 @@ import android.graphics.drawable.Drawable
 import android.os.Process
 import android.util.LruCache
 import androidx.annotation.WorkerThread
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import java.text.Collator
 import io.github.shiomimio.hometint.app.LauncherBridge
 import io.github.shiomimio.hometint.app.LauncherShape
@@ -87,7 +89,7 @@ object Previews {
         val reported = LauncherShape.plate(ctx)
         val key = "$size/${reported?.generationId}"
         synchronized(plates) { plates[key]?.let { return it } }
-        val argb = if (reported != null) Bitmap.createScaledBitmap(reported, size, size, true) else IconRender.render(ctx, null, size)
+        val argb = if (reported != null) reported.scale(size, size) else IconRender.render(ctx, null, size)
         val p = IconRender.toAlpha8(argb) ?: return null
         synchronized(plates) { plates[key] = p }
         return p
@@ -117,10 +119,10 @@ object Previews {
     @WorkerThread
     fun drawerIcon(ctx: Context, entry: AppEntry, size: Int): Bitmap? {
         LauncherBridge.drawerIcon(ctx, entry.activityTarget)?.let {
-            return if (it.width == size && it.height == size) it else Bitmap.createScaledBitmap(it, size, size, true)
+            return if (it.width == size && it.height == size) it else it.scale(size, size)
         }
         val d = runCatching { entry.lai.getIcon(ctx.resources.displayMetrics.densityDpi) }.getOrNull() ?: return null
-        return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { b ->
+        return createBitmap(size, size).also { b ->
             d.setBounds(0, 0, size, size)
             d.draw(Canvas(b))
         }

@@ -62,13 +62,6 @@ android {
         }
     }
 
-    sourceSets {
-        getByName("main") {
-            // Vendored material-color-utilities (Apache-2.0), repackaged; see third_party/.
-            java.srcDir(rootProject.file("third_party/material-color-utilities/src"))
-        }
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -83,6 +76,11 @@ android {
         resources {
             excludes += setOf("META-INF/*.version", "META-INF/**/LICENSE*", "kotlin/**", "DebugProbesKt.bin")
         }
+        jniLibs {
+            // androidx.graphics:graphics-path's prebuilt library is packaged as shipped (stripping needs the NDK,
+            // and without it AGP only reports that it packaged it as is).
+            keepDebugSymbols += "**/libandroidx.graphics.path.so"
+        }
     }
 
     lint {
@@ -94,9 +92,11 @@ android {
 dependencies {
     compileOnly("io.github.libxposed:api:102.0.0")
     implementation("io.github.libxposed:service:102.0.0")
-    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.core:core-ktx:1.19.0")
     // Settings UI: Compose Material 3 Expressive. The BOM pins Compose core; material3 1.5 carries the
     // Expressive components (SegmentedListItem, AppBarWithSearch, flexible app bars, ButtonGroup).
+    // Kept at NavTint's: the next BOM brings Compose 1.13, which needs compileSdk 37.1.
+    //noinspection GradleDependency
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.foundation:foundation")
@@ -104,5 +104,13 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     // Fold / hinge position, so two panes split at a separating hinge.
     implementation("androidx.window:window:1.5.1")
+    // Colour specs 2021/2025/2026 (vendored material-color-utilities, Apache-2.0).
+    implementation(project(":mcu"))
     testImplementation("junit:junit:4.13.2")
+}
+
+// The hook and its shared core are Java: all of javac's checks, except "classfile" (libxposed's API jar refers to an
+// annotation it doesn't ship) and detached doc comments (AGP's generated BuildConfig starts with one).
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-Xlint:all,-classfile,-dangling-doc-comments")
 }

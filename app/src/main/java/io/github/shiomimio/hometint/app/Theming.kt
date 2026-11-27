@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.app
 
+import android.annotation.SuppressLint
 import android.app.UiModeManager
 import android.app.WallpaperManager
 import android.content.Context
@@ -172,6 +173,9 @@ object Theming {
         return v
     }
 
+    // The system's published colours by name: which of them exist depends on the Android version, so there is no
+    // R.color constant to use.
+    @SuppressLint("DiscouragedApi")
     private fun measure(ctx: Context): ColorMode? {
         val res = ctx.resources
         fun published(name: String): Int? {

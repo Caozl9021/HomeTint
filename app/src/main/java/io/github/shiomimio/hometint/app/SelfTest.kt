@@ -2,9 +2,11 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.app
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
+import androidx.core.graphics.createBitmap
 import java.io.File
 import io.github.shiomimio.hometint.app.data.Apps
 import io.github.shiomimio.hometint.app.data.Previews
@@ -12,6 +14,8 @@ import io.github.shiomimio.hometint.app.data.Store
 import io.github.shiomimio.hometint.core.IconRender
 
 /** Off-screen check of the preview pipeline (called from adb through StatusProvider; writes PNGs to cache/selftest). */
+// Reads ColorOS' icon loader (framework internal) for the diagnostic report.
+@SuppressLint("PrivateApi")
 object SelfTest {
     fun run(ctx: Context, count: Int): String {
         val out = StringBuilder()
@@ -29,7 +33,7 @@ object SelfTest {
         save(plate, "plate")
         fun drawn(d: android.graphics.drawable.Drawable?, name: String) {
             if (d == null) return out.append(name).append(" null\n").let { }
-            val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val b = createBitmap(size, size)
             d.setBounds(0, 0, size, size)
             d.draw(android.graphics.Canvas(b))
             out.append(name).append(' ').append(d.javaClass.name).append(" cov=%.2f".format(IconRender.coverage(b))).append('\n')

@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.core.graphics.createBitmap
 import io.github.shiomimio.hometint.app.Root
 import io.github.shiomimio.hometint.core.IconRender
 import java.io.File
@@ -129,15 +130,15 @@ object SystemIcons {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         // 1. What HomeTint did so far, and the system's icon settings.
         val read = Root.run(
-            """
-            [ -d $UX ] || { echo "noux"; exit 0; }
-            echo "cfg=${'$'}(settings get system key_ux_icon_config 2>/dev/null)"
-            echo "flag=${'$'}(getprop persist.sys.themeflag)"
-            echo "flag=${'$'}(getprop persist.sys.themeflag.0)"
+            $$"""
+            [ -d $$UX ] || { echo "noux"; exit 0; }
+            echo "cfg=$(settings get system key_ux_icon_config 2>/dev/null)"
+            echo "flag=$(getprop persist.sys.themeflag)"
+            echo "flag=$(getprop persist.sys.themeflag.0)"
             echo "--manifest--"
-            cat $HOME/manifest 2>/dev/null
+            cat $$HOME/manifest 2>/dev/null
             echo "--journal--"
-            cat $HOME/journal 2>/dev/null
+            cat $$HOME/journal 2>/dev/null
             true
             """.trimIndent(),
         )
@@ -226,99 +227,99 @@ object SystemIcons {
      * file in it); new files are prepared in HomeTint's private folder and renamed into place, so a link someone put
      * in the (world-writable) folder is replaced, never followed.
      */
-    private val PRELUDE = """
+    private val PRELUDE = $$"""
         set -e
-        U=$UX
-        H=$HOME
-        J=${'$'}H/journal
+        U=$$UX
+        H=$$HOME
+        J=$H/journal
         umask 077
-        mkdir -p "${'$'}H/backup" "${'$'}H/tmp"
-        chmod 700 /data/adb/hometint "${'$'}H" 2>/dev/null || true
+        mkdir -p "$H/backup" "$H/tmp"
+        chmod 700 /data/adb/hometint "$H" 2>/dev/null || true
         RD=""
-        for d in "${'$'}U"/*; do
-          if [ -d "${'$'}d" ] && [ ! -L "${'$'}d" ] && [ "${'$'}d" != "${'$'}U/choose" ]; then RD="${'$'}d"; break; fi
+        for d in "$U"/*; do
+          if [ -d "$d" ] && [ ! -L "$d" ] && [ "$d" != "$U/choose" ]; then RD="$d"; break; fi
         done
         RF=""
-        if [ -n "${'$'}RD" ]; then
-          for f in "${'$'}RD"/*.png; do if [ -f "${'$'}f" ] && [ ! -L "${'$'}f" ]; then RF="${'$'}f"; break; fi; done
+        if [ -n "$RD" ]; then
+          for f in "$RD"/*.png; do if [ -f "$f" ] && [ ! -L "$f" ]; then RF="$f"; break; fi; done
         fi
-        label() { stat -c %C "${'$'}1" 2>/dev/null || ls -Zd "${'$'}1" | cut -d' ' -f1; }
+        label() { stat -c %C "$1" 2>/dev/null || ls -Zd "$1" | cut -d' ' -f1; }
         same() { # reference target
-          chown "${'$'}(stat -c %u:%g "${'$'}1")" "${'$'}2"
-          chmod "${'$'}(stat -c %a "${'$'}1")" "${'$'}2"
-          chcon "${'$'}(label "${'$'}1")" "${'$'}2" 2>/dev/null || restorecon "${'$'}2"
+          chown "$(stat -c %u:%g "$1")" "$2"
+          chmod "$(stat -c %a "$1")" "$2"
+          chcon "$(label "$1")" "$2" 2>/dev/null || restorecon "$2"
         }
-        dattrs() { if [ -n "${'$'}RD" ]; then same "${'$'}RD" "${'$'}1"; else chmod 755 "${'$'}1"; restorecon "${'$'}1"; fi; }
-        fattrs() { if [ -n "${'$'}RF" ]; then same "${'$'}RF" "${'$'}1"; else chmod 644 "${'$'}1"; chcon "${'$'}(label "${'$'}U")" "${'$'}1" 2>/dev/null || true; fi; }
+        dattrs() { if [ -n "$RD" ]; then same "$RD" "$1"; else chmod 755 "$1"; restorecon "$1"; fi; }
+        fattrs() { if [ -n "$RF" ]; then same "$RF" "$1"; else chmod 644 "$1"; chcon "$(label "$U")" "$1" 2>/dev/null || true; fi; }
         SKIP=" "
-        continue_pkg() { SKIP="${'$'}SKIP${'$'}1 "; echo "warn skip ${'$'}1"; }
-        skipped() { case "${'$'}SKIP" in *" ${'$'}1 "*) return 0;; esac; return 1; }
+        continue_pkg() { SKIP="$SKIP$1 "; echo "warn skip $1"; }
+        skipped() { case "$SKIP" in *" $1 "*) return 0;; esac; return 1; }
         folder() { # pkg
-          d="${'$'}U/${'$'}1"
-          [ -L "${'$'}d" ] && return 1
-          if [ ! -d "${'$'}d" ]; then
-            mkdir "${'$'}d" || return 1
-            echo "+dir|${'$'}1" >> "${'$'}J"
-            dattrs "${'$'}d" || return 1
+          d="$U/$1"
+          [ -L "$d" ] && return 1
+          if [ ! -d "$d" ]; then
+            mkdir "$d" || return 1
+            echo "+dir|$1" >> "$J"
+            dattrs "$d" || return 1
           fi
           return 0
         }
         keep_attr() { # file -> file.attr: owner, mode and label of what was there (a link has none of its own)
-          [ -L "${'$'}1" ] && return 0
-          echo "${'$'}(stat -c '%u:%g %a' "${'$'}1") ${'$'}(label "${'$'}1")" > "${'$'}2.attr"
+          [ -L "$1" ] && return 0
+          echo "$(stat -c '%u:%g %a' "$1") $(label "$1")" > "$2.attr"
         }
         put_attr() { # file attrfile
-          [ -f "${'$'}2" ] || return 0
-          if [ ! -L "${'$'}1" ]; then
-            read -r o m c < "${'$'}2"
-            chown "${'$'}o" "${'$'}1" 2>/dev/null || true
-            chmod "${'$'}m" "${'$'}1" 2>/dev/null || true
-            chcon "${'$'}c" "${'$'}1" 2>/dev/null || true
+          [ -f "$2" ] || return 0
+          if [ ! -L "$1" ]; then
+            read -r o m c < "$2"
+            chown "$o" "$1" 2>/dev/null || true
+            chmod "$m" "$1" 2>/dev/null || true
+            chcon "$c" "$1" 2>/dev/null || true
           fi
-          rm -f "${'$'}2"
+          rm -f "$2"
         }
         put() { # pkg name source state
-          skipped "${'$'}1" && return 0
-          t="${'$'}U/${'$'}1/${'$'}2"
-          if [ -z "${'$'}4" ]; then
-            if [ -e "${'$'}t" ] || [ -L "${'$'}t" ]; then
-              mkdir -p "${'$'}H/backup/${'$'}1"
-              cp -P "${'$'}t" "${'$'}H/backup/${'$'}1/${'$'}2"
-              keep_attr "${'$'}t" "${'$'}H/backup/${'$'}1/${'$'}2"
-              echo "+bak|${'$'}1|${'$'}2" >> "${'$'}J"
+          skipped "$1" && return 0
+          t="$U/$1/$2"
+          if [ -z "$4" ]; then
+            if [ -e "$t" ] || [ -L "$t" ]; then
+              mkdir -p "$H/backup/$1"
+              cp -P "$t" "$H/backup/$1/$2"
+              keep_attr "$t" "$H/backup/$1/$2"
+              echo "+bak|$1|$2" >> "$J"
             else
-              echo "+new|${'$'}1|${'$'}2" >> "${'$'}J"
+              echo "+new|$1|$2" >> "$J"
             fi
           fi
-          n="${'$'}H/tmp/n.png"
-          rm -f "${'$'}n"
-          cp "${'$'}3" "${'$'}n"
-          fattrs "${'$'}n"
-          mv -f "${'$'}n" "${'$'}t"
+          n="$H/tmp/n.png"
+          rm -f "$n"
+          cp "$3" "$n"
+          fattrs "$n"
+          mv -f "$n" "$t"
         }
         hide() { # pkg name
-          skipped "${'$'}1" && return 0
-          t="${'$'}U/${'$'}1/${'$'}2"
-          if [ -e "${'$'}t" ] || [ -L "${'$'}t" ]; then
-            mkdir -p "${'$'}H/backup/${'$'}1"
-            keep_attr "${'$'}t" "${'$'}H/backup/${'$'}1/${'$'}2"
-            mv -f "${'$'}t" "${'$'}H/backup/${'$'}1/${'$'}2"
-            echo "+hid|${'$'}1|${'$'}2" >> "${'$'}J"
+          skipped "$1" && return 0
+          t="$U/$1/$2"
+          if [ -e "$t" ] || [ -L "$t" ]; then
+            mkdir -p "$H/backup/$1"
+            keep_attr "$t" "$H/backup/$1/$2"
+            mv -f "$t" "$H/backup/$1/$2"
+            echo "+hid|$1|$2" >> "$J"
           fi
         }
-        undo_new() { rm -f "${'$'}U/${'$'}1/${'$'}2" 2>/dev/null || echo "warn rm ${'$'}1/${'$'}2"; echo "-|${'$'}1|${'$'}2" >> "${'$'}J"; }
+        undo_new() { rm -f "$U/$1/$2" 2>/dev/null || echo "warn rm $1/$2"; echo "-|$1|$2" >> "$J"; }
         undo_bak() {
-          b="${'$'}H/backup/${'$'}1/${'$'}2"
-          t="${'$'}U/${'$'}1/${'$'}2"
-          if [ -e "${'$'}b" ] || [ -L "${'$'}b" ]; then
-            if mv -f "${'$'}b" "${'$'}t" 2>/dev/null; then put_attr "${'$'}t" "${'$'}b.attr"; else echo "warn restore ${'$'}1/${'$'}2"; fi
+          b="$H/backup/$1/$2"
+          t="$U/$1/$2"
+          if [ -e "$b" ] || [ -L "$b" ]; then
+            if mv -f "$b" "$t" 2>/dev/null; then put_attr "$t" "$b.attr"; else echo "warn restore $1/$2"; fi
           else
-            rm -f "${'$'}t" 2>/dev/null || true
+            rm -f "$t" 2>/dev/null || true
           fi
-          rm -f "${'$'}b.attr"
-          echo "-|${'$'}1|${'$'}2" >> "${'$'}J"
+          rm -f "$b.attr"
+          echo "-|$1|$2" >> "$J"
         }
-        undo_dir() { [ -L "${'$'}U/${'$'}1" ] || rmdir "${'$'}U/${'$'}1" 2>/dev/null || true; echo "-dir|${'$'}1" >> "${'$'}J"; }
+        undo_dir() { [ -L "$U/$1" ] || rmdir "$U/$1" 2>/dev/null || true; echo "-dir|$1" >> "$J"; }
 
     """.trimIndent() + "\n"
 
@@ -378,7 +379,7 @@ object SystemIcons {
     private fun square(b: Bitmap): Bitmap {
         val side = minOf(SIZE, maxOf(b.width, b.height))
         if (b.width == side && b.height == side && b.config == Bitmap.Config.ARGB_8888) return b
-        val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(side, side)
         val scale = side.toFloat() / maxOf(b.width, b.height)
         val w = (b.width * scale).toInt()
         val h = (b.height * scale).toInt()
@@ -387,5 +388,5 @@ object SystemIcons {
         return out
     }
 
-    private fun plate(color: Int): Bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+    private fun plate(color: Int): Bitmap = createBitmap(64, 64).apply { eraseColor(color) }
 }

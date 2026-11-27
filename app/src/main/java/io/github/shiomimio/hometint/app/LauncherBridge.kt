@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.WorkerThread
+import androidx.core.net.toUri
 import io.github.shiomimio.hometint.core.Keys
 
 /**
@@ -24,7 +25,7 @@ object LauncherBridge {
         val launcherVersion: String?,
     )
 
-    private val uri: Uri = Uri.parse("content://" + Keys.BRIDGE_AUTHORITY)
+    private val uri: Uri = "content://${Keys.BRIDGE_AUTHORITY}".toUri()
 
     private fun call(ctx: Context, method: String, arg: String?): Bundle? =
         runCatching { ctx.contentResolver.call(uri, method, arg, null) }.getOrNull()

@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.core;
 
+import android.os.Build;
 import android.annotation.SuppressLint;
 import android.content.ComponentName;
 import android.content.Context;
@@ -261,7 +262,9 @@ public final class Resolver {
         return id;
     }
 
+    /** The monochrome layer of an adaptive icon (Android 13 and later; before that there is none). */
     private static Drawable mono(Drawable d) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null;
         return d instanceof AdaptiveIconDrawable ? ((AdaptiveIconDrawable) d).getMonochrome() : null;
     }
 

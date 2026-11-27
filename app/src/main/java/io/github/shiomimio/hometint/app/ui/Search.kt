@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+// Search bar pieces shared by the searchable pages, and their empty and filter states.
+package io.github.shiomimio.hometint.app.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material3.AppBarWithSearchColors
+import androidx.compose.material3.ExpandedDockedSearchBarWithGap
+import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SearchBarColors
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.shiomimio.hometint.R
+import kotlinx.coroutines.launch
+
+/**
+ * The expanded search view: full screen on compact windows, docked under the bar (with a gap) from medium up, as
+ * the search bar docs recommend.
+ */
+@Composable
+fun ExpandedSearch(state: SearchBarState, inputField: @Composable () -> Unit, colors: SearchBarColors, content: @Composable () -> Unit) {
+    if (windowWidthDp() >= MEDIUM_WIDTH) {
+        ExpandedDockedSearchBarWithGap(state = state, inputField = inputField, colors = colors) { content() }
+    } else {
+        ExpandedFullScreenContainedSearchBar(state = state, inputField = inputField, colors = colors) { content() }
+    }
+}
+
+/**
+ * Search app bar colours on the Surface container page: the collapsed search bar uses Surface bright like the list
+ * items, and the bar keeps the page colour on scroll like the other app bars.
+ */
+@Composable
+fun searchBarColors(state: SearchBarState): Pair<AppBarWithSearchColors, SearchBarColors> {
+    val page = pageColor()
+    val contained = SearchBarDefaults.containedColors(state = state)
+    val collapsed = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright)
+    val bar = SearchBarDefaults.appBarWithSearchColors(
+        searchBarColors = if (state.currentValue == SearchBarValue.Expanded) contained else collapsed,
+        appBarContainerColor = page,
+        scrolledAppBarContainerColor = page,
+    )
+    return bar to contained
+}
+
+/**
+ * An icon button inside the search field (Back, Clear): named on hover and long press like every icon-only button,
+ * the tooltip below it as at the top of the window (m3 Tooltips › Placement).
+ */
+@Composable
+fun SearchFieldButton(icon: Int, label: String, onClick: () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState(),
+    ) {
+        IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) { Icon(painterResource(icon), contentDescription = label) }
+    }
+}
+
+/** The search field's leading element: the search symbol, Back while the search view is open (m3 Search view). */
+@Composable
+fun SearchLeading(state: SearchBarState) {
+    if (state.currentValue == SearchBarValue.Expanded) {
+        val scope = rememberCoroutineScope()
+        SearchFieldButton(R.drawable.ic_arrow_back, stringResource(R.string.back)) { scope.launch { state.animateToCollapsed() } }
+    } else {
+        IconRes(R.drawable.ic_search)
+    }
+}
+
+/** The search field's trailing Clear button, while there is text. */
+@Composable
+fun searchTrailing(text: TextFieldState): (@Composable () -> Unit)? =
+    if (text.text.isEmpty()) null else ({ SearchFieldButton(R.drawable.ic_close, stringResource(R.string.clear)) { text.clearText() } })
+
+/** A search that found nothing: the search-off symbol (48 dp, space600) and one line saying so, as NavTint does. */
+@Composable
+fun NoResults(text: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(top = Spacing.Space700, start = Spacing.Space200, end = Spacing.Space200),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_search_off), contentDescription = null,
+            modifier = Modifier.size(Spacing.Space600), tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = Spacing.Space200).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+/** Filter chip content per m3 Chips: a selected filter chip gets a leading check mark. */
+@Composable
+fun filterCheck(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
+    { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+} else null

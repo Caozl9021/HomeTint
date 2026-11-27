@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -52,6 +53,7 @@ private class Status(val tone: Tone, val title: Int, val body: String?, val acti
 @Composable
 fun MainScreen(nav: Nav) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val tick = Store.tick.intValue
     val xTick = Xposed.tick.intValue
     val resumed = LocalResumeCount.current
@@ -85,7 +87,7 @@ fun MainScreen(nav: Nav) {
                         snackbar.currentSnackbarData?.dismiss()
                         if (failure != null) {
                             snackbar.showSnackbar(
-                                ctx.getString(R.string.scope_failed, failure.ifBlank { "—" }),
+                                resources.getString(R.string.scope_failed, failure.ifBlank { "—" }),
                                 withDismissAction = true, duration = SnackbarDuration.Long,
                             )
                         }

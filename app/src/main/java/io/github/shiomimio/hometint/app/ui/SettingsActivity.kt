@@ -20,19 +20,16 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ButtonDefaults
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -101,6 +99,7 @@ private fun nearestLanguage(tag: String): String {
 @Composable
 fun SettingsScreen(nav: Nav) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val tick = Store.tick.intValue
     val c = remember(tick) { Store.config }
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
@@ -117,7 +116,7 @@ fun SettingsScreen(nav: Nav) {
     val undoText = stringResource(R.string.undo)
     fun say(id: Int) = scope.launch {
         snackbar.currentSnackbarData?.dismiss()
-        snackbar.showSnackbar(ctx.getString(id))
+        snackbar.showSnackbar(resources.getString(id))
     }
     fun io(ok: Int, fail: Int, block: () -> Unit) = scope.launch {
         val r = withContext(Dispatchers.IO) { runCatching(block).isSuccess }
@@ -136,7 +135,7 @@ fun SettingsScreen(nav: Nav) {
             if (a == SnackbarResult.ActionPerformed) Store.io.execute { Store.restore(before) }
         }.onFailure { e ->
             val cause = (e as? java.util.concurrent.ExecutionException)?.cause ?: e
-            snackbar.showSnackbar(ctx.getString(if (cause is Backup.NotABackupException) R.string.not_a_backup else R.string.restore_failed))
+            snackbar.showSnackbar(resources.getString(if (cause is Backup.NotABackupException) R.string.not_a_backup else R.string.restore_failed))
         }
     }
 
@@ -154,7 +153,7 @@ fun SettingsScreen(nav: Nav) {
         // How much came back (custom apps and libraries), so a restore that brought nothing shows it.
         var count = 0
         if (uri != null) replace({
-            if (count > 0) ctx.resources.getQuantityString(R.plurals.restored_count, count, count) else ctx.getString(R.string.restored)
+            if (count > 0) resources.getQuantityString(R.plurals.restored_count, count, count) else resources.getString(R.string.restored)
         }) {
             val before = Store.snapshot()
             count = ctx.contentResolver.openInputStream(uri)?.use { Backup.import(it) } ?: error("no stream")
@@ -272,7 +271,7 @@ fun SettingsScreen(nav: Nav) {
                 1 -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes) {
                     importDoc.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                 }
-                else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes) { replace({ ctx.getString(R.string.reset_done) }) { Store.reset() } }
+                else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes) { replace({ resources.getString(R.string.reset_done) }) { Store.reset() } }
             }
         }
 
@@ -283,7 +282,7 @@ fun SettingsScreen(nav: Nav) {
                         val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
                         if (r == LauncherControl.Result.FAILED) {
                             snackbar.currentSnackbarData?.dismiss()
-                            snackbar.showSnackbar(ctx.getString(R.string.restart_failed), withDismissAction = true, duration = SnackbarDuration.Long)
+                            snackbar.showSnackbar(resources.getString(R.string.restart_failed), withDismissAction = true, duration = SnackbarDuration.Long)
                         } else {
                             say(R.string.restarting)
                         }

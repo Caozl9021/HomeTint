@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.hook;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.os.Handler;
@@ -252,6 +253,9 @@ final class CrashGuard {
      * trace for the log export. Hooked at Thread.dispatchUncaughtException because the launcher installs its own
      * handlers, which skip the default one.
      */
+    // Hooked through LSPosed inside the launcher, whose own target SDK applies there (and LSPosed lifts the hidden-API
+    // checks for modules), not this app's.
+    @SuppressLint({"SoonBlockedPrivateApi", "DiscouragedPrivateApi"})
     private static void markUncaughtCrashes(int pid) {
         if (markerHooked) return;
         markerHooked = true;

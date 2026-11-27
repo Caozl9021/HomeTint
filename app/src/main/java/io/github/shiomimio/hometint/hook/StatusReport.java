@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.hook;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 
 /**
@@ -11,6 +12,8 @@ import android.content.Context;
 final class StatusReport {
     private StatusReport() {}
 
+    // The launcher's Application, from inside its process (hook code has no Context of its own).
+    @SuppressLint("PrivateApi")
     static Context application() {
         try {
             return (Context) Ref.callStatic(Class.forName("android.app.ActivityThread"), "currentApplication");

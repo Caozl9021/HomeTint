@@ -11,14 +11,11 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -59,6 +55,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.graphics.scale
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -159,7 +158,7 @@ class IconPickerActivity : ComposeActivity() {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                             items(d.options) { (key, label) ->
                                 FilterChip(shapes = FilterChipDefaults.shapes(), selected = key == selected, onClick = { group = key }, label = { Text(label) },
-                                    leadingIcon = FilterCheck(key == selected))
+                                    leadingIcon = filterCheck(key == selected))
                             }
                         }
                     }
@@ -250,7 +249,7 @@ class IconPickerActivity : ComposeActivity() {
                     Cell("pack:$pkg:${item.drawable}", label, cn != null && IconPacks.matches(item, cn.packageName, cn.className),
                         Intent().putExtra(EXTRA_PACK, pkg).putExtra(EXTRA_DRAWABLE, item.drawable), terms = label + " " + item.drawable) {
                         IconPacks.drawable(ctx, pkg, item.drawable)?.let { d ->
-                            Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { b ->
+                            createBitmap(size, size).also { b ->
                                 d.setBounds(0, 0, size, size)
                                 d.draw(Canvas(b))
                             }
@@ -271,7 +270,7 @@ class IconPickerActivity : ComposeActivity() {
                     val label = runCatching { pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }.getOrDefault(pkg)
                     Cell("redraw:$pkg", label, pkg == target?.packageName, Intent().putExtra(EXTRA_PKG, pkg)) {
                         Resolver.systemRedrawFile(pkg, null)?.let { BitmapFactory.decodeFile(it.path) }?.let {
-                            Previews.themed(ctx, BitmapDrawable(ctx.resources, it), size)
+                            Previews.themed(ctx, it.toDrawable(ctx.resources), size)
                         }
                     }
                 }
@@ -309,8 +308,8 @@ class IconPickerActivity : ComposeActivity() {
                     }
                     val label = appLabel(icon.target) ?: icon.name
                     Cell("lib:${icon.file}", label, suggestedFor(icon.target), res, terms = label + " " + icon.name) {
-                        if (icon.color) Store.color(icon.file)?.let { Bitmap.createScaledBitmap(it, size, size, true) }
-                        else Store.mask(icon.file)?.let { Previews.themed(ctx, BitmapDrawable(ctx.resources, it), size) }
+                        if (icon.color) Store.color(icon.file)?.scale(size, size)
+                        else Store.mask(icon.file)?.let { Previews.themed(ctx, it.toDrawable(ctx.resources), size) }
                     }
                 }
                 Groups(libs.map { it.id to it.name }, cells)

@@ -22,7 +22,6 @@ import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SearchBarDefaults
@@ -40,11 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -163,7 +162,7 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                         items(filters) { f ->
                             FilterChip(shapes = FilterChipDefaults.shapes(), selected = f == filter, onClick = { filter = f }, label = { Text(stringResource(f.label)) },
-                                leadingIcon = FilterCheck(f == filter))
+                                leadingIcon = filterCheck(f == filter))
                         }
                     }
                 }
@@ -180,6 +179,7 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
     group(null, list.size, key = { list[it].entry.activityTarget }) { i, shapes ->
         val item = list[i]
         val ctx = LocalContext.current
+        val resources = LocalResources.current
         val selected = !pick && openBeside(Dest.AppDetail(item.entry.component.flattenToString())) == true
         val parts = mutableListOf(Labels.source(ctx, item.source))
         if (item.scale != 1f && item.source != Resolver.Source.ORIGINAL) parts += Labels.percent(item.scale)
@@ -191,7 +191,7 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
             shapes = shapes,
             colors = segmentedColors(),
             leadingContent = {
-                val size = ctx.resources.getDimensionPixelSize(R.dimen.list_icon)
+                val size = resources.getDimensionPixelSize(R.dimen.list_icon)
                 PreviewImage("app:${item.entry.activityTarget}:${d.revision}:$pick", Spacing.Space700, { Previews.drawerIcon(ctx, item.entry, size) }) {
                     if (pick) Previews.themed(ctx, Resolver.nativeMono(ctx.packageManager, item.entry.info), size)
                     else Previews.forApp(ctx, item.entry, d.rules, size).bitmap

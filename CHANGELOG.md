@@ -19,6 +19,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   use. Not tested on ColorOS yet.
 - Monet icons can follow the system's themed-icon switch instead of showing on the home screen only.
 - Library rows show the library's cover when it has one.
+- Android 12 / 12L: an app's own monochrome layer is no longer asked for there (the call exists from Android 13).
+- Build: no compiler or lint warnings left; the vendored material-color-utilities is its own Gradle module (its
+  sources untouched), UI text is generated from tools/strings_gen.py, and the shared UI pieces live in files by topic.
 - Themed bitmaps for open/close animations are drawn on a background thread instead of where the launcher binds its
   icons (the UI thread at start).
 - Make and share icon libraries: "New icon library" (next to Import) builds one from the apps' current icons, the
