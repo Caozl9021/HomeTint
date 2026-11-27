@@ -79,7 +79,11 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   Packs are listed with their version, whether they still match HomeTint's icons, and can be updated, opened, edited,
   uninstalled. A pack's own screen (a Material 3 Expressive dialog from the :iconpack template) has a switch that hides
   its launcher entry, done by the pack itself; a hidden pack requests no permission, so Android adds no stand-in icon.
-  HomeTint now requests REQUEST_INSTALL_PACKAGES and REQUEST_DELETE_PACKAGES (both builds).
+  HomeTint now requests REQUEST_INSTALL_PACKAGES and REQUEST_DELETE_PACKAGES (both builds). Tested in Kvaesitso
+  1.41.0 and Lawnchair 15 Beta 3 on the Android 17 emulator: both list and apply the pack, show HomeTint's rules and
+  library icons, and its night colours; both keep icons they have loaded until they restart, so a dark-mode switch shows
+  after the launcher reloads (Monet packs declare org.icontheme.CHANGES_WITH_DARK_MODE / _MATERIAL_YOU_COLORS, as
+  Lawnicons does, for launchers that refresh on it).
 - Start page: no red "not enabled" while LSPosed's service is still binding. The last active state is cached and shown
   from the first frame (the same text the live answer gives), "checking" only the very first time; "not enabled" only
   after 3 s of the process without a service (as NavTint).
