@@ -599,6 +599,8 @@ object IconPackExport {
             roundIcon = icon,
             hasCode = true,
             allowBackup = false,
+            // (MDC's Expressive buttons take their padding as paddingStart/End: ignored without RTL support.)
+            supportsRtl = true,
             queries = listOf(ctx.packageName),
             // The page names the apps in the phone's language, lists the apps the pack has no icon for, and the
             // launchers it can be chosen in: it sees launchable apps and launchers (no other package visibility).

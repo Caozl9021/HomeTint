@@ -21,6 +21,7 @@
     <application
         android:allowBackup="false"
         android:label="HomeTint icon pack"
+        android:supportsRtl="true"
         tools:ignore="DataExtractionRules,MissingApplicationIcon">
         <activity
             android:name=".PackDialogActivity"

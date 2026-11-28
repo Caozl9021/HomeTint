@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The pack's page on wide windows: the large-title app bar over two panes, the pack (fixed) and its icons. -->
+<!--
+    The pack's page on wide windows: the large flexible app bar over two panes, the pack (fixed) and its icons, with the
+    icons' search bar at the top of their pane (m3 Search: a search bar stays in its pane, close to what it searches).
+-->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -13,11 +16,7 @@
         android:background="?attr/colorSurfaceContainer"
         android:fitsSystemWindows="true">
 
-        <!--
-            The title on the window margin, expanded and collapsed (m3: 16 dp from the edge without a leading button, as
-            Compose's TopAppBar places it; MDC's toolbar adds a 4 dp title margin of its own, removed here); 24 dp from
-            600 dp, where the content's margin is 24 dp.
-        -->
+        <!-- (As layout/pack_page.xml.) -->
         <com.google.android.material.appbar.CollapsingToolbarLayout
             style="?attr/collapsingToolbarLayoutLargeStyle"
             android:id="@+id/collapsing"
@@ -26,6 +25,7 @@
             app:contentScrim="?attr/colorSurfaceContainer"
             app:expandedTitleMarginEnd="@dimen/pack_margin"
             app:expandedTitleMarginStart="@dimen/pack_margin"
+            app:expandedTitleMarginTop="56dp"
             app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
             <com.google.android.material.appbar.MaterialToolbar
@@ -34,7 +34,19 @@
                 android:layout_height="?attr/actionBarSize"
                 app:contentInsetStart="@dimen/pack_margin"
                 app:layout_collapseMode="pin"
-                app:titleMarginStart="0dp" />
+                app:titleMarginStart="0dp">
+
+                <Button
+                    android:id="@+id/back"
+                    style="?attr/materialIconButtonFilledTonalStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start|center_vertical"
+                    android:contentDescription="@string/hometint_back"
+                    android:tooltipText="@string/hometint_back"
+                    android:visibility="gone"
+                    app:icon="@drawable/pack_ic_arrow_back" />
+            </com.google.android.material.appbar.MaterialToolbar>
         </com.google.android.material.appbar.CollapsingToolbarLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -53,53 +65,46 @@
             android:paddingEnd="0dp"
             android:paddingBottom="16dp" />
 
-        <!-- (Only here: on narrower windows the icons follow the rest in one list.) -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/icons"
+        <!-- (Only here: on narrower windows the icons follow the rest in one list, the search bar is in the app bar.) -->
+        <RelativeLayout
+            android:id="@+id/icons_pane"
             tools:ignore="InconsistentLayout"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:paddingStart="@dimen/pack_spacer"
-            android:paddingEnd="@dimen/pack_margin"
-            android:paddingBottom="16dp" />
-    </LinearLayout>
+            android:layout_weight="1">
 
-    <!--
-        Search of the icons, from the app bar's search button: full screen (MDC's SearchView has no docked layout), the
-        apps whose name or package matches as a list, those without an icon in the pack after a gap.
-    -->
-    <com.google.android.material.search.SearchView
-        android:id="@+id/search"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:hint="@string/hometint_search">
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/results"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingStart="@dimen/pack_margin"
-                android:paddingEnd="@dimen/pack_margin"
-                android:paddingBottom="16dp" />
-
-            <TextView
-                android:id="@+id/no_results"
+            <!--
+                On the pane's edges (24 dp, as the window margin m3 gives the unfocused bar), 16 dp down like the other
+                pane's first card; 56 dp, at most 720 dp; surface bright as in layout/pack_page.xml.
+            -->
+            <com.google.android.material.search.SearchBar
+                android:id="@+id/search_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingStart="@dimen/pack_text_start"
-                android:paddingTop="16dp"
-                android:paddingEnd="@dimen/pack_text_start"
-                android:text="@string/hometint_no_results"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone" />
-        </FrameLayout>
-    </com.google.android.material.search.SearchView>
+                android:layout_alignParentTop="true"
+                android:layout_marginStart="@dimen/pack_spacer"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="@dimen/pack_margin"
+                android:hint="@string/hometint_search"
+                android:maxWidth="720dp"
+                android:visibility="gone"
+                app:backgroundTint="?attr/colorSurfaceBright"
+                app:defaultMarginsEnabled="false"
+                app:elevation="0dp"
+                app:defaultScrollFlagsEnabled="false"
+                app:liftOnScroll="false" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/icons"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_below="@id/search_bar"
+                android:clipToPadding="false"
+                android:paddingStart="@dimen/pack_spacer"
+                android:paddingEnd="@dimen/pack_margin"
+                android:paddingBottom="16dp" />
+        </RelativeLayout>
+    </LinearLayout>
+
+    <include layout="@layout/pack_search" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

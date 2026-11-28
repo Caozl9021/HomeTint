@@ -16,6 +16,7 @@ import android.text.Editable;
 import android.text.Layout;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -39,6 +40,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.listitem.ListItemLayout;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.search.SearchBar;
 import com.google.android.material.search.SearchView;
 import java.text.Collator;
 import java.util.ArrayList;
@@ -131,6 +133,14 @@ public final class PackActivity extends AppCompatActivity {
         CharSequence name = getApplicationInfo().loadLabel(getPackageManager());
         CollapsingToolbarLayout collapsing = findViewById(R.id.collapsing);
         collapsing.setTitle(name);
+        // m3: 12 dp below the expanded title's text; MDC measures a lone title's bottom margin to its baseline, so the
+        // descent of the title's type (display small, at the phone's font size) is added (see layout/pack_page.xml).
+        TypedValue appearance = new TypedValue();
+        getTheme().resolveAttribute(com.google.android.material.R.attr.textAppearanceDisplaySmall, appearance, true);
+        TextView probe = new TextView(this);
+        probe.setTextAppearance(appearance.resourceId);
+        collapsing.setExpandedTitleMarginBottom(Math.round(12 * getResources().getDisplayMetrics().density + probe.getPaint().descent()));
+        setUpBack();
 
         // The icons by day and at night, whatever the phone shows now (Monet icons take the theme's colours).
         int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -142,13 +152,14 @@ public final class PackActivity extends AppCompatActivity {
         RecyclerView list = findViewById(R.id.list);
         // On wide windows (layout-w840dp) the icons have a pane of their own beside the pack's.
         RecyclerView side = findViewById(R.id.icons);
+        View sidePane = findViewById(R.id.icons_pane);
         if (side != null && !icons.isEmpty()) {
             show(list, info);
             show(side, icons);
         } else {
             if (side != null) {
                 // Nothing to show beside it: the pack's pane takes the width.
-                side.setVisibility(View.GONE);
+                sidePane.setVisibility(View.GONE);
                 LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) list.getLayoutParams();
                 p.width = 0;
                 p.weight = 1;
@@ -168,16 +179,29 @@ public final class PackActivity extends AppCompatActivity {
     private Adapter resultsAdapter;
     private TextView noResults;
 
-    /** The app bar's search button and the search it opens (the icons by app name or package). */
-    private void setUpSearch() {
+    /**
+     * HomeTint's back button (a round tonal icon button, its 40 dp container from the content edge, the collapsed title
+     * 8 dp after it) when another app opened the page; none when it was opened from its launcher entry.
+     */
+    private void setUpBack() {
+        if (getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)) return;
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        View back = findViewById(R.id.back);
+        back.setVisibility(View.VISIBLE);
+        back.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        // (The small icon button is 48 dp with its 40 dp container inset 4 dp all round.)
+        int inset = Math.round(4 * getResources().getDisplayMetrics().density);
+        toolbar.setContentInsetsRelative(getResources().getDimensionPixelSize(R.dimen.pack_margin) - inset,
+                toolbar.getContentInsetEnd());
+        toolbar.setTitleMarginStart(inset);
+    }
+
+    /** The search bar and the search it opens (the icons by app name or package). */
+    private void setUpSearch() {
+        SearchBar bar = findViewById(R.id.search_bar);
         search = findViewById(R.id.search);
-        toolbar.inflateMenu(R.menu.pack_page);
-        toolbar.setOnMenuItemClickListener(m -> {
-            if (m.getItemId() != R.id.search) return false;
-            search.show();
-            return true;
-        });
+        bar.setVisibility(View.VISIBLE);
+        search.setupWithSearchBar(bar);
         RecyclerView list = findViewById(R.id.results);
         noResults = findViewById(R.id.no_results);
         list.setLayoutManager(new LinearLayoutManager(this));
@@ -374,7 +398,13 @@ public final class PackActivity extends AppCompatActivity {
                 Item header = new Item(SECTION);
                 header.label = getString(R.string.hometint_icons);
                 icons.add(header);
-                if (monet) icons.add(new Item(CHOICE));
+                if (monet) {
+                    // (HomeTint's choice row: the title, the choices under it as a connected button group.)
+                    Item choice = new Item(CHOICE);
+                    choice.label = getString(R.string.hometint_preview);
+                    choice.count = 1;
+                    icons.add(choice);
+                }
                 Set<ComponentName> covered = new HashSet<>();
                 for (Pack.Icon i : all) {
                     Item cell = new Item(ICON);
@@ -524,14 +554,15 @@ public final class PackActivity extends AppCompatActivity {
         return i;
     }
 
-    /** A group: its header (or the space before it), then its rows, each knowing its place for the segmented shapes. */
+    /**
+     * A group: its header, or the space before it (16 dp, HomeTint's gap between groups), then its rows, each knowing its
+     * place for the segmented shapes.
+     */
     private static void group(List<Item> lines, CharSequence header, List<Item> rows) {
         if (rows.isEmpty()) return;
-        if (header != null) {
-            Item h = new Item(SECTION);
-            h.label = header;
-            lines.add(h);
-        }
+        Item h = new Item(header != null ? SECTION : GAP);
+        h.label = header;
+        lines.add(h);
         for (int i = 0; i < rows.size(); i++) {
             rows.get(i).position = i;
             rows.get(i).count = rows.size();
@@ -595,13 +626,14 @@ public final class PackActivity extends AppCompatActivity {
             View v = holder.itemView;
             switch (item.type) {
                 case SECTION -> {
-                    // A pane's first line starts at its top (as the other pane's first card does).
-                    int top = position == 0 ? 0 : Math.round(24 * getResources().getDisplayMetrics().density);
-                    v.setPaddingRelative(v.getPaddingStart(), top, v.getPaddingEnd(), v.getPaddingBottom());
+                    // (The search results start with one, right under the search bar: 8 dp there, 24 dp elsewhere.)
+                    int top = lines == results && position == 0 ? 8 : 24;
+                    v.setPaddingRelative(v.getPaddingStart(), Math.round(top * getResources().getDisplayMetrics().density),
+                            v.getPaddingEnd(), v.getPaddingBottom());
                     ((TextView) v).setText(item.label);
                 }
                 case ICON -> bindIcon(v, item);
-                case CHOICE -> bindChoice(v);
+                case CHOICE -> bindChoice(v, item);
                 case ROW -> bindRow(v, item);
                 default -> { }
             }
@@ -614,7 +646,9 @@ public final class PackActivity extends AppCompatActivity {
             v.setContentDescription(name);
         }
 
-        private void bindChoice(View v) {
+        private void bindChoice(View v, Item item) {
+            ((ListItemLayout) v).updateAppearance(item.position, item.count);
+            ((TextView) v.findViewById(R.id.label)).setText(item.label);
             MaterialButtonToggleGroup group = v.findViewById(R.id.group);
             group.clearOnButtonCheckedListeners();
             group.check(night ? R.id.night : R.id.day);

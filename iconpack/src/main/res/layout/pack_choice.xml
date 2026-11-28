@@ -1,38 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The preview's icons by day or at night: a connected button group of two toggle buttons on its own above the grid, as
-    m3 button groups are used for a selection (a list item has no place for one). Tonal (stock style): the default
-    buttons' unselected container is surface container, the page's own colour, and would not show.
+    A choice among a few in a list item: its title, the choices under it as a connected button group (toggle buttons,
+    selected = primary), as HomeTint's ChoiceRow. Here: the preview's icons by day or at night.
 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.listitem.ListItemLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/group"
+    <com.google.android.material.listitem.ListItemCardView
+        android:id="@+id/card"
+        style="?attr/listItemCardViewSegmentedStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:contentDescription="@string/hometint_preview"
-        app:selectionRequired="true"
-        app:singleSelection="true">
+        app:cardBackgroundColor="?attr/colorSurfaceBright">
 
-        <Button
-            android:id="@+id/day"
-            style="?attr/materialButtonTonalStyle"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:checkable="true"
-            android:text="@string/hometint_light" />
+            android:orientation="vertical">
 
-        <Button
-            android:id="@+id/night"
-            style="?attr/materialButtonTonalStyle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:checkable="true"
-            android:text="@string/hometint_dark" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
-</FrameLayout>
+            <TextView
+                android:id="@+id/label"
+                style="@style/Widget.Material3.TextView.ListItem.LabelText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <Button
+                    android:id="@+id/day"
+                    style="?attr/materialButtonStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:text="@string/hometint_light" />
+
+                <Button
+                    android:id="@+id/night"
+                    style="?attr/materialButtonStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checkable="true"
+                    android:text="@string/hometint_dark" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+        </LinearLayout>
+    </com.google.android.material.listitem.ListItemCardView>
+</com.google.android.material.listitem.ListItemLayout>

@@ -40,6 +40,7 @@ object AndroidAttrs {
     val targetSdkVersion = Attr("targetSdkVersion", 0x01010270)
     val maxSdkVersion = Attr("maxSdkVersion", 0x01010271)
     val allowBackup = Attr("allowBackup", 0x01010280)
+    val supportsRtl = Attr("supportsRtl", 0x010103af)
     val roundIcon = Attr("roundIcon", 0x0101052c)
     val versionCodeMajor = Attr("versionCodeMajor", 0x01010576)
 
@@ -74,7 +75,8 @@ object AndroidAttrs {
     val all: List<Attr> = listOf(
         theme, label, icon, name, permission, hasCode, enabled, exported, process, taskAffinity, stateNotNeeded,
         excludeFromRecents, priority, launchMode, description, value, resource, targetActivity, minSdkVersion,
-        versionCode, versionName, noHistory, targetSdkVersion, maxSdkVersion, allowBackup, roundIcon, versionCodeMajor,
+        versionCode, versionName, noHistory, targetSdkVersion, maxSdkVersion, allowBackup, supportsRtl, roundIcon,
+        versionCodeMajor,
         compileSdkVersion, compileSdkVersionCodename,
         id, gravity, src, antialias, filter, dither, tint, height, width, drawable, color,
         insetLeft, insetRight, insetTop, insetBottom, tileMode, alpha, mipMap, autoMirrored, tintMode, inset,

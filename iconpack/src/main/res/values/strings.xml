@@ -27,6 +27,7 @@
     <string name="hometint_dark">Dark</string>
     <string name="hometint_expanded">Expanded</string>
     <string name="hometint_collapsed">Collapsed</string>
+    <string name="hometint_back">Back</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d icon · Made with HomeTint</item>
         <item quantity="other">%d icons · Made with HomeTint</item>

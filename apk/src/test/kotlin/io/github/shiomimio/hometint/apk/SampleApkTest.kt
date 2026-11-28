@@ -71,7 +71,7 @@ class SampleApkTest {
             val manifest = Manifests.iconPack(
                 packageName = PACKAGE, versionCode = 3, versionName = "0.3-test", minSdk = 31, targetSdk = 37,
                 label = label, icon = icon, roundIcon = icon, hasCode = hasCode, theme = THEME_DEVICE_DEFAULT,
-                allowBackup = false, queries = listOf("io.github.shiomimio.hometint"),
+                allowBackup = false, supportsRtl = true, queries = listOf("io.github.shiomimio.hometint"),
                 queryIntents = listOf(Manifests.IntentFilter(listOf("android.intent.action.MAIN"), listOf("android.intent.category.HOME"))),
                 activities = listOf(
                     Manifests.Activity(

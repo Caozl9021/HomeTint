@@ -8,5 +8,7 @@
     </style>
     <style name="Theme.HomeTintPackPage" parent="Theme.Material3Expressive.DynamicColors.DayNight.NoActionBar">
         <item name="android:windowBackground">?attr/colorSurfaceContainer</item>
+        <!-- The icons' search in the contained style (m3 Expressive; MDC's default SearchView is the divided one). -->
+        <item name="materialSearchViewStyle">@style/Widget.Material3Expressive.SearchView.AppBarWithSearch</item>
     </style>
 </resources>

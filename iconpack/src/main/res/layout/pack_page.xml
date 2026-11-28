@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The pack's page: large-title app bar over a list (header, launchers, settings, about, guide, the icons), and its search. -->
+<!--
+    The pack's page: a large flexible app bar (back button when opened from another app, the pack's name) with the icons'
+    search bar below the title (m3 Search: "a search bar below a title to search specific content"), over a list (header,
+    launchers, settings, about, guide, the icons); the search opens over everything (contained style).
+-->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -13,9 +17,12 @@
         android:fitsSystemWindows="true">
 
         <!--
-            The title on the window margin, expanded and collapsed (m3: 16 dp from the edge without a leading button, as
-            Compose's TopAppBar places it; MDC's toolbar adds a 4 dp title margin of its own, removed here); 24 dp from
-            600 dp, where the content's margin is 24 dp.
+            m3 large flexible app bar: 120 dp, the leading button 4 dp from the edge in an 8 + 48 dp row, the title
+            (display small) on the window margin, 12 dp below the title's text. MDC measures that bottom margin to the
+            baseline of a title alone (the text then sits a descent lower than m3 and Compose): the margin is set in
+            code to 12 dp plus the descent, and the title's top to 56 dp (the leading row) so the bar stays 120 dp
+            (MDC adds height when top margin + text + bottom margin exceed it). MDC's toolbar adds a 4 dp title margin
+            of its own, removed (Compose's TopAppBar has the collapsed title 16 dp from the edge).
         -->
         <com.google.android.material.appbar.CollapsingToolbarLayout
             style="?attr/collapsingToolbarLayoutLargeStyle"
@@ -25,6 +32,7 @@
             app:contentScrim="?attr/colorSurfaceContainer"
             app:expandedTitleMarginEnd="@dimen/pack_margin"
             app:expandedTitleMarginStart="@dimen/pack_margin"
+            app:expandedTitleMarginTop="56dp"
             app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
             <com.google.android.material.appbar.MaterialToolbar
@@ -33,8 +41,44 @@
                 android:layout_height="?attr/actionBarSize"
                 app:contentInsetStart="@dimen/pack_margin"
                 app:layout_collapseMode="pin"
-                app:titleMarginStart="0dp" />
+                app:titleMarginStart="0dp">
+
+                <!-- Back (HomeTint's: a round tonal icon button, its container on the content edge; set in code). -->
+                <Button
+                    android:id="@+id/back"
+                    style="?attr/materialIconButtonFilledTonalStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start|center_vertical"
+                    android:contentDescription="@string/hometint_back"
+                    android:tooltipText="@string/hometint_back"
+                    android:visibility="gone"
+                    app:icon="@drawable/pack_ic_arrow_back" />
+            </com.google.android.material.appbar.MaterialToolbar>
         </com.google.android.material.appbar.CollapsingToolbarLayout>
+
+        <!--
+            The icons' search bar: stays under the collapsed title. 24 dp from the edges (m3 Search, unfocused), 56 dp in a
+            64 dp row (as in the search app bar), at most 720 dp; surface bright on the page's surface container (m3 says
+            not surface container high on surface container; HomeTint's search bars), flat: at its 6 dp elevation the
+            M3 surface tint would turn it into surface container high.
+        -->
+        <com.google.android.material.search.SearchBar
+            android:id="@+id/search_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="4dp"
+            android:hint="@string/hometint_search"
+            android:maxWidth="720dp"
+            android:visibility="gone"
+            app:backgroundTint="?attr/colorSurfaceBright"
+            app:defaultMarginsEnabled="false"
+            app:elevation="0dp"
+            app:defaultScrollFlagsEnabled="false"
+            app:liftOnScroll="false" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.recyclerview.widget.RecyclerView
@@ -47,40 +91,5 @@
         android:paddingBottom="16dp"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
-    <!--
-        Search of the icons, from the app bar's search button: full screen (MDC's SearchView has no docked layout), the
-        apps whose name or package matches as a list, those without an icon in the pack after a gap.
-    -->
-    <com.google.android.material.search.SearchView
-        android:id="@+id/search"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:hint="@string/hometint_search">
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/results"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingStart="@dimen/pack_margin"
-                android:paddingEnd="@dimen/pack_margin"
-                android:paddingBottom="16dp" />
-
-            <TextView
-                android:id="@+id/no_results"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingStart="@dimen/pack_text_start"
-                android:paddingTop="16dp"
-                android:paddingEnd="@dimen/pack_text_start"
-                android:text="@string/hometint_no_results"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone" />
-        </FrameLayout>
-    </com.google.android.material.search.SearchView>
+    <include layout="@layout/pack_search" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

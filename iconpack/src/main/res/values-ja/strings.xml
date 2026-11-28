@@ -27,6 +27,7 @@
     <string name="hometint_dark">ダーク</string>
     <string name="hometint_expanded">展開済み</string>
     <string name="hometint_collapsed">折りたたみ済み</string>
+    <string name="hometint_back">戻る</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個のアイコン · HomeTint で作成</item>
     </plurals>

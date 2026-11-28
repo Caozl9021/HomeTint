@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The icons' search, opened from the search bar: MDC's SearchView in the contained style (the theme's
+    materialSearchViewStyle; m3 Expressive: the divided style is not recommended), full screen (MDC's SearchView has
+    no docked layout). The apps whose name or package matches, as a list; those without an icon in the pack after them.
+-->
+<com.google.android.material.search.SearchView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/search"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:hint="@string/hometint_search">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/results"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingStart="@dimen/pack_margin"
+            android:paddingEnd="@dimen/pack_margin"
+            android:paddingBottom="16dp" />
+
+        <TextView
+            android:id="@+id/no_results"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/pack_text_start"
+            android:paddingTop="16dp"
+            android:paddingEnd="@dimen/pack_text_start"
+            android:text="@string/hometint_no_results"
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+    </FrameLayout>
+</com.google.android.material.search.SearchView>

@@ -167,8 +167,25 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   day/night choice is a connected button group on its own above the grid (a list item has no place for one), tonal,
   since the default buttons' unselected colour is the page's own. Launcher rows no longer repeat "Open settings"; the
   current launcher says so.
-- Search in the icon pack page (app bar search button, MDC SearchView): apps by their name on the phone or HomeTint's,
-  or by package when the query has a dot; the pack's apps, then the phone's apps the pack has no icon for.
+- Search in the icon pack page: apps by their name on the phone or HomeTint's, or by package when the query has a dot;
+  the pack's apps, then the phone's apps the pack has no icon for.
+- Icon pack page, second pass against the m3 measurements and HomeTint's own pages:
+  - Packs now declare android:supportsRtl. Without it Android runs the app in RTL compatibility mode, where
+    paddingStart/End lose to a paddingLeft/Right from a parent style, so MDC's Expressive buttons had Material3's 24 dp
+    padding (the back button was a 72 dp pill).
+  - The large title sat about 10 dp low: MDC measures a lone title's bottom margin to its baseline, m3 and Compose to
+    the text. The margin is now 12 dp plus the type's descent (computed for the font size), and the title starts at
+    56 dp, so the bar is 120 dp as specified (MDC's 72 dp start made it 126 dp). The title baseline is now where
+    HomeTint's is (151 dp on the emulator).
+  - Headerless groups get HomeTint's 16 dp gap before them, including the first one.
+  - Back button: HomeTint's round tonal icon button on the content edge, with the collapsed title 8 dp after it. It
+    shows when another app opened the page, not from the pack's own launcher entry.
+  - Search is a search bar below the title (m3 Search: a search bar below a title for specific content). It is 24 dp
+    from the edges and 56 dp tall, flat surface bright (its 6 dp elevation would tint it to surface container high),
+    and stays under the collapsed title. On wide windows it sits at the top of the icons pane. It opens the contained
+    SearchView (m3 Expressive marks the divided style "not recommended").
+  - The day/night choice is back in HomeTint's choice row, a card with standard toggle buttons (checked = primary), as
+    the owner's settings look has it.
 - Monet packs are also a themed-icon source: res/xml/grayscale_icon_map (package, and component where an app has more
   than one entry) with each glyph drawn at its monochrome-layer size (an inset of -75 %: launchers inset the map's
   drawable by 20 % in the icon), and the app.lawnchair.icons.THEMED_ICON filter. Verified on the emulator: Lawnchair 15

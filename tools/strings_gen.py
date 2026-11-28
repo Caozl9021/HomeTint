@@ -40,7 +40,7 @@ TEMPLATE = {
     "pack_style": "hometint_icons", "pack_use_in": "hometint_use_in", "pack_current_launcher": "hometint_current_launcher",
     "pack_search": "hometint_search", "pack_no_results": "hometint_no_results", "pack_not_in_pack": "hometint_not_in_pack",
     "pack_page_preview": "hometint_preview", "theme_light": "hometint_light", "theme_dark": "hometint_dark",
-    "state_expanded": "hometint_expanded", "state_collapsed": "hometint_collapsed",
+    "state_expanded": "hometint_expanded", "state_collapsed": "hometint_collapsed", "back": "hometint_back",
 }
 TEMPLATE_PLURALS = {"pack_summary": "hometint_summary", "icon_count": "hometint_count", "pack_not_included": "hometint_not_included"}
 TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", "pack_made_at", "pack_guide_header",

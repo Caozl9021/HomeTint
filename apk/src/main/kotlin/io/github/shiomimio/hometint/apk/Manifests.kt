@@ -32,7 +32,9 @@ object Manifests {
      * [versionCode] above Int.MAX_VALUE is split into versionCodeMajor and versionCode, as the platform reads it.
      * [queries] are package names the pack may see (Android 11+ package visibility), written as
      * `<queries><package android:name=…/></queries>`; [queryIntents] the apps it may see by what they handle, as
-     * `<queries><intent><action …/><category …/></intent></queries>` (priority is not written there).
+     * `<queries><intent><action …/><category …/></intent></queries>` (priority is not written there). [supportsRtl]:
+     * without it the app runs in RTL compatibility mode, where a view's paddingStart/End are ignored whenever a
+     * paddingLeft/Right is set too (as MDC's Material3 button styles under the Expressive ones do).
      */
     fun iconPack(
         packageName: String,
@@ -46,6 +48,7 @@ object Manifests {
         roundIcon: Int? = null,
         theme: Int? = null,
         allowBackup: Boolean? = null,
+        supportsRtl: Boolean? = null,
         compileSdk: Int? = null,
         compileSdkCodename: String? = null,
         queries: List<String> = emptyList(),
@@ -79,6 +82,7 @@ object Manifests {
                     theme?.let { ref(AndroidAttrs.theme, it) }
                     attr(AndroidAttrs.hasCode, hasCode)
                     allowBackup?.let { attr(AndroidAttrs.allowBackup, it) }
+                    supportsRtl?.let { attr(AndroidAttrs.supportsRtl, it) }
                     for (a in activities) element(if (a.targetActivity != null) "activity-alias" else "activity") {
                         attr(AndroidAttrs.name, a.name)
                         a.targetActivity?.let { attr(AndroidAttrs.targetActivity, it) }
