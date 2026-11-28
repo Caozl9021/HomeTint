@@ -29,6 +29,7 @@
     <string name="hometint_collapsed">已收起</string>
     <string name="hometint_back">返回</string>
     <string name="hometint_pick_icon">选择图标</string>
+    <string name="hometint_hide_icon_lawnchair">隐藏后 Lawnchair 无法打开此图标包选图标</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 个图标 · 由 HomeTint 生成</item>
     </plurals>

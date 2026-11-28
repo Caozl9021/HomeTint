@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalDensity
@@ -192,7 +193,8 @@ fun MainScreen(nav: Nav) {
             }.getOrDefault(emptyList())
         }
     }
-    var updating by remember { mutableStateOf<String?>(null) }
+    // (Saved: the spinner and the failure message still name the library after a rotation.)
+    var updating by rememberSaveable { mutableStateOf<String?>(null) }
     val done = Libraries.Task.result.takeIf { Libraries.Task.owner == Libraries.Task.OWNER_START }
     LaunchedEffect(done) {
         if (done == null) return@LaunchedEffect

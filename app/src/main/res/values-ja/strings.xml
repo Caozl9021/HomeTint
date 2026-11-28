@@ -160,6 +160,7 @@
     <string name="pack_copyright">アイコンパックのアイコンの著作権は、その作者に帰属します。変換したライブラリは個人での利用にとどめ、共有する場合は事前に作者の許可を得てください。</string>
     <string name="migrate_header">他のアプリから移行</string>
     <string name="migrate_hint">%1$s から移行できます</string>
+    <string name="migrate_from_launcher">ランチャーから移行</string>
     <string name="migrate_launcher">個別に設定したアイコン</string>
     <string name="migrate_none">%1$s に個別に設定したアイコンはありません</string>
     <string name="migrate_failed">%1$s の設定を読み取れませんでした</string>

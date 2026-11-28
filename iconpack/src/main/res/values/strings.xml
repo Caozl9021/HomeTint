@@ -29,6 +29,7 @@
     <string name="hometint_collapsed">Collapsed</string>
     <string name="hometint_back">Back</string>
     <string name="hometint_pick_icon">Choose an icon</string>
+    <string name="hometint_hide_icon_lawnchair">Lawnchair then can\'t open this pack to pick an icon</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d icon · Made with HomeTint</item>
         <item quantity="other">%d icons · Made with HomeTint</item>

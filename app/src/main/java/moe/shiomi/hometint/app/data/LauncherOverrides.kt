@@ -85,6 +85,10 @@ object LauncherOverrides {
 
     private const val PREFS = "migrate"
 
+    /** Whether [launcher]'s icons were read once (then it is offered from the libraries page's menu, not as a row). */
+    fun isRead(ctx: Context, launcher: Launcher): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("read:" + launcher.pkg, false)
+
     sealed interface Outcome {
         data class Done(val read: Read) : Outcome
         data object NoRoot : Outcome
@@ -94,8 +98,8 @@ object LauncherOverrides {
     /** Reads [launcher]'s per-app icons (root: its database is private). */
     @WorkerThread
     fun read(ctx: Context, launcher: Launcher): Outcome = readDatabase(ctx, launcher).also { o ->
-        // (Asked about once: read, or root refused. A failed read is offered again.)
-        if (o != Outcome.Failed) ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean("read:" + launcher.pkg, true) }
+        // (Offered until read; root refused or a failed read is offered again.)
+        if (o is Outcome.Done) ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean("read:" + launcher.pkg, true) }
     }
 
     private fun readDatabase(ctx: Context, launcher: Launcher): Outcome {

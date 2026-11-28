@@ -253,6 +253,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Pack page: group headers are as tall as HomeTint's (52 dp: label large's 20 sp line, from the theme's text
   appearance, with the text centred in it as Compose sets it; a TextView's single line was only as tall as its font,
   1.4 dp less). Measured on the emulator: 182 px at 3.5x on both.
+- Lawnchair and Kvaesitso are listed under "From other apps" until their icons were read once; then Icon libraries › +
+  › Move over from a launcher reads them again. Root refused no longer counts as read. The start page's update keeps
+  its spinner and the library's name across a rotation. On a pack's page, where Lawnchair is installed, the switch that
+  hides the pack's launcher icon says Lawnchair then can't open the pack to pick an icon.
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a

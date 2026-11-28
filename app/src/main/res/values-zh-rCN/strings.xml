@@ -160,6 +160,7 @@
     <string name="pack_copyright">图标包中的图标版权归其作者所有。转换得到的图标库请仅供个人使用；如需分享，请先征得图标包作者的同意。</string>
     <string name="migrate_header">从其他应用迁移</string>
     <string name="migrate_hint">可从 %1$s 迁移</string>
+    <string name="migrate_from_launcher">从其他桌面迁移</string>
     <string name="migrate_launcher">单独设置的图标</string>
     <string name="migrate_none">%1$s 中没有单独设置的图标</string>
     <string name="migrate_failed">无法读取 %1$s 的设置</string>

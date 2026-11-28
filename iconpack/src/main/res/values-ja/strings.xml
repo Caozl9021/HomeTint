@@ -29,6 +29,7 @@
     <string name="hometint_collapsed">折りたたみ済み</string>
     <string name="hometint_back">戻る</string>
     <string name="hometint_pick_icon">アイコンを選択</string>
+    <string name="hometint_hide_icon_lawnchair">非表示にすると Lawnchair からこのパックを開いてアイコンを選べません</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個のアイコン · HomeTint で作成</item>
     </plurals>

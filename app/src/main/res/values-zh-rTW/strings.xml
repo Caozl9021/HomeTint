@@ -160,6 +160,7 @@
     <string name="pack_copyright">圖示包中的圖示版權歸其作者所有。轉換後的圖示庫請僅供個人使用；如需分享，請先取得圖示包作者的同意。</string>
     <string name="migrate_header">從其他應用程式遷移</string>
     <string name="migrate_hint">可從 %1$s 遷移</string>
+    <string name="migrate_from_launcher">從其他桌面遷移</string>
     <string name="migrate_launcher">個別設定的圖示</string>
     <string name="migrate_none">%1$s 中沒有個別設定的圖示</string>
     <string name="migrate_failed">無法讀取 %1$s 的設定</string>

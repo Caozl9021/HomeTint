@@ -41,13 +41,13 @@ TEMPLATE = {
     "pack_search": "hometint_search", "pack_no_results": "hometint_no_results", "pack_not_in_pack": "hometint_not_in_pack",
     "pack_page_preview": "hometint_preview", "theme_light": "hometint_light", "theme_dark": "hometint_dark",
     "state_expanded": "hometint_expanded", "state_collapsed": "hometint_collapsed", "back": "hometint_back",
-    "pack_pick_icon": "hometint_pick_icon",
+    "pack_pick_icon": "hometint_pick_icon", "pack_hide_icon_lawnchair": "hometint_hide_icon_lawnchair",
 }
 TEMPLATE_PLURALS = {"pack_summary": "hometint_summary", "icon_count": "hometint_count", "pack_not_included": "hometint_not_included"}
 TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", "pack_made_at", "pack_guide_header",
                  "pack_guide_apply_title", "pack_guide_apply", "pack_guide_monet_title", "pack_guide_monet",
                  "pack_guide_made_title", "pack_guide_made", "pack_use_in", "pack_current_launcher", "pack_search",
-                 "pack_no_results", "pack_not_in_pack", "pack_not_included", "pack_pick_icon"}
+                 "pack_no_results", "pack_not_in_pack", "pack_not_included", "pack_pick_icon", "pack_hide_icon_lawnchair"}
 
 # key -> (en-US, zh-CN, zh-TW, zh-HK, ja); plurals are handled separately.
 S = {
@@ -215,6 +215,8 @@ S = {
                        "アイコンパックのアイコンの著作権は、その作者に帰属します。変換したライブラリは個人での利用にとどめ、共有する場合は事前に作者の許可を得てください。"),
     "migrate_header": ("From other apps", "从其他应用迁移", "從其他應用程式遷移", "從其他應用程式遷移", "他のアプリから移行"),
     "migrate_hint": ("%1$s can be moved over", "可从 %1$s 迁移", "可從 %1$s 遷移", "可從 %1$s 遷移", "%1$s から移行できます"),
+    "migrate_from_launcher": ("Move over from a launcher", "从其他桌面迁移", "從其他桌面遷移", "從其他桌面遷移", "ランチャーから移行"),
+    "pack_hide_icon_lawnchair": ("Lawnchair then can't open this pack to pick an icon", "隐藏后 Lawnchair 无法打开此图标包选图标", "隱藏後 Lawnchair 無法開啟此圖示包選擇圖示", "隱藏後 Lawnchair 無法開啟此圖示包選擇圖示", "非表示にすると Lawnchair からこのパックを開いてアイコンを選べません"),
     "migrate_launcher": ("Icons set app by app", "单独设置的图标", "個別設定的圖示", "個別設定的圖示", "個別に設定したアイコン"),
     "migrate_none": ("%1$s has no icons set app by app", "%1$s 中没有单独设置的图标", "%1$s 中沒有個別設定的圖示", "%1$s 中沒有個別設定的圖示", "%1$s に個別に設定したアイコンはありません"),
     "migrate_failed": ("Couldn't read %1$s's settings", "无法读取 %1$s 的设置", "無法讀取 %1$s 的設定", "無法讀取 %1$s 的設定", "%1$s の設定を読み取れませんでした"),

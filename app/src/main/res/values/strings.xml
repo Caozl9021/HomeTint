@@ -164,6 +164,7 @@
     <string name="pack_copyright">The icons in an icon pack belong to its author. Use the converted library only for yourself, and obtain the author’s permission before sharing it.</string>
     <string name="migrate_header">From other apps</string>
     <string name="migrate_hint">%1$s can be moved over</string>
+    <string name="migrate_from_launcher">Move over from a launcher</string>
     <string name="migrate_launcher">Icons set app by app</string>
     <string name="migrate_none">%1$s has no icons set app by app</string>
     <string name="migrate_failed">Couldn\'t read %1$s\'s settings</string>

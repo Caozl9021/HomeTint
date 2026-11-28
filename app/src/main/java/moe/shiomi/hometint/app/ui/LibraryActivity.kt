@@ -62,6 +62,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
@@ -248,10 +249,17 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         }
     }
 
-    // Launchers with icons set app by app (Lawnchair, Kvaesitso): offered to move those settings over.
-    val launchers by produceState<List<LauncherOverrides.Launcher>>(emptyList(), tick) {
-        value = withContext(Dispatchers.IO) { runCatching { LauncherOverrides.installed(ctx) }.getOrDefault(emptyList()) }
+    // Launchers with icons set app by app (Lawnchair, Kvaesitso): offered as a row until read once, then from the
+    // menu (to read again after more were set there).
+    var readTick by remember { mutableIntStateOf(0) }
+    val installedLaunchers by produceState<List<Pair<LauncherOverrides.Launcher, Boolean>>>(emptyList(), tick, readTick) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { LauncherOverrides.installed(ctx).map { it to LauncherOverrides.isRead(ctx, it) } }.getOrDefault(emptyList())
+        }
     }
+    val launchers = installedLaunchers.filter { !it.second }.map { it.first }
+    val readLaunchers = installedLaunchers.filter { it.second }.map { it.first }
+    var choosingLauncher by rememberSaveable { mutableStateOf(false) }
     // The launcher being read (one at a time).
     var reading by remember { mutableStateOf<String?>(null) }
     fun moveOver(l: LauncherOverrides.Launcher) {
@@ -263,6 +271,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 o to (o as? LauncherOverrides.Outcome.Done)?.let { runCatching { LauncherOverrides.apply(ctx, it.read) }.getOrNull() }
             }
             reading = null
+            readTick++
             snackbar.currentSnackbarData?.dismiss()
             when {
                 outcome is LauncherOverrides.Outcome.NoRoot ->
@@ -375,6 +384,18 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     }
 
     val migrateHeader = stringResource(R.string.migrate_header)
+    if (choosingLauncher) {
+        ChoiceDialog(
+            title = stringResource(R.string.migrate_from_launcher),
+            options = readLaunchers.map { it.pkg to it.label },
+            selected = null,
+            confirm = stringResource(R.string.select),
+            onDismiss = { choosingLauncher = false },
+        ) { pkg ->
+            choosingLauncher = false
+            readLaunchers.firstOrNull { it.pkg == pkg }?.let { moveOver(it) }
+        }
+    }
     val librariesHeader = stringResource(R.string.libraries)
     // Drag and drop: a zip dropped on the page is imported like a picked one.
     DropTarget(accept = { it.endsWith("zip") || it == "application/octet-stream" }, onDrop = { uri -> askName(uri) }) {
@@ -439,6 +460,15 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         },
                         icon = { Icon(painterResource(R.drawable.ic_file_open), contentDescription = null) },
                         text = { Text(stringResource(R.string.import_zip)) },
+                    )
+                    // A launcher read before: its icons set app by app again (after more were set there).
+                    if (readLaunchers.isNotEmpty() && reading == null) FloatingActionButtonMenuItem(
+                        onClick = {
+                            fabMenu = false
+                            if (readLaunchers.size == 1) moveOver(readLaunchers[0]) else choosingLauncher = true
+                        },
+                        icon = { Icon(painterResource(R.drawable.ic_apps), contentDescription = null) },
+                        text = { Text(stringResource(R.string.migrate_from_launcher)) },
                     )
                 }
             }

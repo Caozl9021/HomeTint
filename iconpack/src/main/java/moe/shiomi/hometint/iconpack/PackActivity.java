@@ -122,6 +122,8 @@ public final class PackActivity extends AppCompatActivity {
     /** Work that reads other apps (names, the apps the pack has no icon for), off the main thread. */
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private boolean monet;
+    /** Lawnchair is installed (launchers() notes it). */
+    private boolean lawnchair;
     /** Another app asked for one of the icons (Pack.picking): only the icons, and a tap answers it. */
     private boolean picking;
     /** The preview shows the icons as at night. */
@@ -392,10 +394,12 @@ public final class PackActivity extends AppCompatActivity {
         head.add(card);
         group(info, null, head);
 
-        group(info, getString(R.string.hometint_use_in), launchers());
+        List<Item> launchers = launchers();
+        group(info, getString(R.string.hometint_use_in), launchers);
 
         List<Item> settings = new ArrayList<>();
-        Item hide = row(getString(R.string.hometint_hide_icon), null);
+        // (Lawnchair opens a pack to pick an icon through its launcher entry: hidden, it can't.)
+        Item hide = row(getString(R.string.hometint_hide_icon), lawnchair ? getString(R.string.hometint_hide_icon_lawnchair) : null);
         hide.toggle = !Pack.shown(this);
         hide.click = v -> {
             hide.toggle = !hide.toggle;
@@ -503,6 +507,7 @@ public final class PackActivity extends AppCompatActivity {
             String p = r.activityInfo.packageName;
             // (Settings' FallbackHome answers HOME as well.)
             if (!seen.add(p) || NO_ICON_PACKS.contains(p) || p.equals(getPackageName()) || p.equals("com.android.settings")) continue;
+            if (p.startsWith("app.lawnchair")) lawnchair = true;
             Intent settings = new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(p);
             ResolveInfo s = pm.resolveActivity(settings, 0);
             if (s == null) continue;
