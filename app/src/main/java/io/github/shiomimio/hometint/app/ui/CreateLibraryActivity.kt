@@ -102,7 +102,14 @@ private class Candidates(val custom: List<Candidate>, val other: List<Candidate>
  * The apps on this phone an icon pack has an icon for, the pack's items (read once), and how many icons "every icon"
  * brings ([whole]).
  */
-private class PackCandidates(val pack: String, val items: List<IconPacks.Item>, val apps: List<AppEntry>, val whole: Int)
+private class PackCandidates(
+    val pack: String,
+    val items: List<IconPacks.Item>,
+    val apps: List<AppEntry>,
+    val whole: Int,
+    /** Its themed-icon map by package (the first entry for a package counts, as the conversion takes it). */
+    val themed: Map<String, IconPacks.Themed>,
+)
 
 /** Every app; the ones set one by one apart. (Colour icons exist for every app, Monet icons for most.) */
 @WorkerThread
@@ -123,8 +130,9 @@ private fun loadCandidates(ctx: Context): Candidates {
 private fun loadPackCandidates(ctx: Context, pack: String): PackCandidates {
     val items = runCatching { IconPacks.items(ctx, pack) }.getOrDefault(emptyList())
     val apps = Apps.load(ctx).filter { e -> items.any { IconPacks.matches(it, e.pkg, e.component.className) } }
-    val whole = Libraries.wholeTargets(items, IconPacks.themed(ctx, pack).associateBy { it.pkg }).size
-    return PackCandidates(pack, items, apps, whole)
+    val themed = IconPacks.themed(ctx, pack)
+    val whole = Libraries.wholeTargets(items, themed.associateBy { it.pkg }).size
+    return PackCandidates(pack, items, apps, whole, themed.reversed().associateBy { it.pkg })
 }
 
 private fun authorPrefs(ctx: Context) = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
@@ -179,6 +187,8 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
     val metaRead = pack != null && packMeta?.first == pack
     val meta = packMeta?.takeIf { metaRead }?.second
     val monoPack = source == IconSource.PACK && meta?.mono == true
+    // A monochrome pack's glyphs are taken as they are for Monet icons (as the create button passes it on).
+    val direct = meta?.mono == true
 
     LaunchedEffect(packs) {
         if (fromPack && !packAsked && pack == null && !packs.isNullOrEmpty()) {
@@ -459,8 +469,11 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                     shapes = shapes,
                     colors = segmentedColors(),
                     verticalAlignment = listItemAlignment(),
+                    // The icon the library will hold for it (in the wallpaper's colours when it is a Monet icon).
                     leadingContent = {
-                        PreviewImage("pack:${pd.pack}:$target:$size", Spacing.Space700) { Libraries.packIcon(ctx, pd.pack, pd.items, e, size) }
+                        PreviewImage("pack:${pd.pack}:$target:$size:${content.name}:$direct", Spacing.Space700) {
+                            Libraries.packPreview(ctx, pd.pack, pd.items, pd.themed, e, content, direct, size)
+                        }
                     },
                     trailingContent = { Checkbox(checked = on, onCheckedChange = null) },
                 ) { Text(e.label) }
@@ -481,9 +494,14 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                         colors = segmentedColors(),
                         verticalAlignment = listItemAlignment(),
                         leadingContent = {
-                            // Same key as the apps list: the previews are shared.
-                            PreviewImage("app:$target:${cur.revision}:false", Spacing.Space700, { Previews.drawerIcon(ctx, cand.entry, size) }) {
-                                Previews.forApp(ctx, cand.entry, cur.rules, size).bitmap
+                            // The icon the library will hold for it: its Monet icon as shown now (same key as the apps
+                            // list: the previews are shared), or its own colour icon when the library takes only those.
+                            if (content.mono) {
+                                PreviewImage("app:$target:${cur.revision}:false", Spacing.Space700, { Previews.drawerIcon(ctx, cand.entry, size) }) {
+                                    Previews.forApp(ctx, cand.entry, cur.rules, size).bitmap
+                                }
+                            } else {
+                                PreviewImage("app-color:$target:$size", Spacing.Space700) { Libraries.colorPreview(ctx, cand.entry, size) }
                             }
                         },
                         supportingContent = { Text(Labels.source(ctx, cand.source)) },

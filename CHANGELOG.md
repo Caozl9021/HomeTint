@@ -242,6 +242,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   Undo (the libraries page no longer says it too when both are on screen). Verified on the emulator with a test pack's
   recorded version lowered: the row showed, Update made the library again in under a second with its choices
   unchanged, and the row went away. (Community libraries are not included: finding their updates needs the server.)
+- Create library: each app's icon on the page is the icon the library will hold. With Monet icons it is the Monet
+  icon made as the library makes it (a monochrome pack's glyph, or one generated from a colour pack's icon) in the
+  wallpaper's themed colours; with colour icons only, the pack's drawable or the app's own colour icon. Before, a pack
+  always showed its drawable and current icons always their Monet icon, whatever the library would take.
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a

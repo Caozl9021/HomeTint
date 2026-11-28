@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.scale
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
@@ -595,16 +596,8 @@ object Libraries {
             val full = item?.let { IconPacks.drawable(ctx, pack, it.drawable) }
             if (content.color && full != null) draw(full, PACK_SIZE)?.let { icons += LibIcon(label, Store.saveColor(Store.png(it)), target, color = true) }
             if (!content.mono) return
-            val mask = if (o.direct) {
-                // A monochrome pack's glyph: its shape (alpha) as it is, placed like every Monet icon (centred, the
-                // size HomeTint's glyphs have), since packs draw theirs on canvases of their own.
-                val glyph = themed[target.substringBefore('/')]?.takeIf { useThemed }?.let { IconPacks.drawable(ctx, pack, it.drawable) }
-                    ?: full?.let(::glyphOf)
-                glyph?.let { draw(it, GLYPH_SOURCE) }?.let { runCatching { MonoGenerator.fromBitmap(it, GenMode.SILHOUETTE) }.getOrNull() }
-            } else {
-                full?.let { draw(it, MONO_SOURCE) }?.let { runCatching { MonoGenerator.fromBitmap(it, mode) }.getOrNull() }
-            }
-            mask?.let { icons += LibIcon(label, Store.saveMask(it), target) }
+            val glyph = themed[target.substringBefore('/')]?.takeIf { useThemed }?.let { IconPacks.drawable(ctx, pack, it.drawable) }
+            packMask(full, glyph, o.direct, mode)?.let { icons += LibIcon(label, Store.saveMask(it), target) }
         }
         if (o.whole) {
             val todo = wholeTargets(items, themed)
@@ -627,6 +620,37 @@ object Libraries {
         val installed = launcherActivities(ctx).keys
         return Made(icons) { id, _ -> madeEntry(id, info, icons, source, installed) }
     }
+
+    /**
+     * A pack icon's Monet icon (mask): with [direct], a monochrome pack's glyph ([themedGlyph] from its themed-icon map,
+     * else the one in [full]), its shape (alpha) as it is, placed like every Monet icon (centred, the size HomeTint's
+     * glyphs have), since packs draw theirs on canvases of their own; otherwise generated from [full] ([mode]).
+     */
+    private fun packMask(full: Drawable?, themedGlyph: Drawable?, direct: Boolean, mode: GenMode): Bitmap? = if (direct) {
+        (themedGlyph ?: full?.let(::glyphOf))?.let { draw(it, GLYPH_SOURCE) }?.let { runCatching { MonoGenerator.fromBitmap(it, GenMode.SILHOUETTE) }.getOrNull() }
+    } else {
+        full?.let { draw(it, MONO_SOURCE) }?.let { runCatching { MonoGenerator.fromBitmap(it, mode) }.getOrNull() }
+    }
+
+    /**
+     * App [e]'s icon as a library converted from [pack] would hold it, at [size]: with Monet icons, the Monet icon made
+     * as the conversion makes it ([direct]: the pack's glyph; [themed]: its themed-icon map), drawn in the wallpaper's
+     * themed colours; colour icons only, the pack's drawable. Null when the pack has no icon for it.
+     */
+    @WorkerThread
+    fun packPreview(ctx: Context, pack: String, items: List<IconPacks.Item>, themed: Map<String, IconPacks.Themed>, e: AppEntry,
+                    content: Content, direct: Boolean, size: Int): Bitmap? {
+        val item = items.firstOrNull { IconPacks.matches(it, e.pkg, e.component.className) }
+        val full = item?.let { IconPacks.drawable(ctx, pack, it.drawable) }
+        if (!content.mono) return full?.let { draw(it, size) }
+        val glyph = themed[e.pkg]?.takeIf { direct }?.let { IconPacks.drawable(ctx, pack, it.drawable) }
+        val mask = packMask(full, glyph, direct, Store.config.genMode) ?: return null
+        return Previews.themed(ctx, mask.toDrawable(ctx.resources), size)
+    }
+
+    /** App [e]'s own icon in full colour, as a library's colour icon takes it, at [size]. */
+    @WorkerThread
+    fun colorPreview(ctx: Context, e: AppEntry, size: Int): Bitmap? = Resolver.rawIcon(ctx.packageManager, e.info)?.let { draw(it, size) }
 
     /** The glyph in a monochrome pack's drawable: an adaptive icon's monochrome layer, else its foreground; else itself. */
     private fun glyphOf(d: Drawable): Drawable =
@@ -667,18 +691,6 @@ object Libraries {
         if (!Safe.isPackage(pkg)) return null
         val act = inner.substringAfter('/', "").let { if (it.startsWith(".")) pkg + it else it }
         return if (act.isEmpty()) pkg else Safe.target("$pkg/$act") ?: pkg
-    }
-
-    /** Icon pack [pack]'s drawable for [e] (its activity's entry, else its package's), drawn at [size]; null if none. */
-    @WorkerThread
-    fun packIcon(ctx: Context, pack: String, items: List<IconPacks.Item>, e: AppEntry, size: Int): Bitmap? {
-        val act = e.component.className
-        val item = items.firstOrNull { IconPacks.matches(it, e.pkg, act) } ?: return null
-        val d = IconPacks.drawable(ctx, pack, item.drawable) ?: return null
-        val b = createBitmap(size, size)
-        d.setBounds(0, 0, size, size)
-        d.draw(Canvas(b))
-        return b
     }
 
     private const val PACK_SIZE = 512
