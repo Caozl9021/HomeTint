@@ -51,6 +51,13 @@ class IconStampsTest {
     }
 
     @Test
+    fun aForcedRebuildChangesEveryApp() {
+        val before = IconStamps.of(1, "com.a=generated", "", "", "native", 1f, "auto", "home", false, 1L)
+        val after = IconStamps.of(1, "com.a=generated", "", "", "native", 1f, "auto", "home", false, 2L)
+        for (pkg in listOf("com.a", "com.untouched")) assertNotEquals(before.forPackage(pkg), after.forPackage(pkg))
+    }
+
+    @Test
     fun lineOrderAndSpacesDontMatter() {
         assertEquals(
             stamps(rules = "com.a=generated\ncom.a/com.a.X=native").forPackage("com.a"),

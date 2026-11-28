@@ -33,8 +33,14 @@ public final class IconStamps {
      */
     public static IconStamps of(int version, String rules, String library, String colors, String chain, float scale,
                                 String genMode, String scope, boolean debug) {
+        return of(version, rules, library, colors, chain, scale, genMode, scope, debug, 0);
+    }
+
+    /** [rebuild]: Keys.REBUILD, raised to draw every icon again. */
+    public static IconStamps of(int version, String rules, String library, String colors, String chain, float scale,
+                                String genMode, String scope, boolean debug, long rebuild) {
         String global = "v" + version + "-" + Long.toHexString(hash(
-                String.valueOf(chain) + '|' + scale + '|' + genMode + '|' + scope + '|' + debug));
+                String.valueOf(chain) + '|' + scale + '|' + genMode + '|' + scope + '|' + debug + '|' + rebuild));
         Map<String, List<String>> lines = new HashMap<>();
         collect(lines, 'r', rules);
         collect(lines, 'l', library);

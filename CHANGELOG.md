@@ -261,6 +261,19 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   after each change HomeTint writes hometint-backup.zip there again (the same file as Back up settings, restored with
   Restore settings). If a backup fails (the folder is gone, the permission was taken back), the row says so. Verified on
   the emulator: the file appears when it is turned on and is written again 5 s after a change.
+- Fixes after a review of this version's changes:
+  - Refresh launcher icons draws every icon again (a forced republish raises Keys.REBUILD, part of every app's icon
+    state); it had stopped doing so with per-app states. It also heals apps that borrow another app's icon.
+  - ColorOS: the cache's per-package getter adds the app's part too when the IconProvider hook didn't (a provider
+    subclass that answers without the base class).
+  - An update from the start page runs whole on the library job's thread (rotating or leaving doesn't stop it or leave
+    a spinner behind); a job's outcome carries its kind, page and library, and a new job drops an outcome nobody saw.
+  - Moving over from a launcher runs outside the page (its message and Undo survive a rotation), one at a time, each
+    read in a folder of its own; the root copy follows no links and copies at most the limit, write-ahead log included.
+    A launcher counts as read only once its icons were applied.
+  - Pack icons are named per app (package, and a hash of the activity where an app has several), each app with its own
+    drawable, so a name keeps meaning the same app's icon in every version.
+  - Create page previews are made again when the generation mode or the pack's version changes.
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a

@@ -471,7 +471,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                     verticalAlignment = listItemAlignment(),
                     // The icon the library will hold for it (in the wallpaper's colours when it is a Monet icon).
                     leadingContent = {
-                        PreviewImage("pack:${pd.pack}:$target:$size:${content.name}:$direct", Spacing.Space700) {
+                        PreviewImage("pack:${pd.pack}:${meta?.versionCode}:$target:$size:${content.name}:$direct:${Store.config.genMode.id}", Spacing.Space700) {
                             Libraries.packPreview(ctx, pd.pack, pd.items, pd.themed, e, content, direct, size)
                         }
                     },

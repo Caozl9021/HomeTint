@@ -19,12 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.core.graphics.drawable.toBitmap
@@ -193,14 +190,11 @@ fun MainScreen(nav: Nav) {
             }.getOrDefault(emptyList())
         }
     }
-    // (Saved: the spinner and the failure message still name the library after a rotation.)
-    var updating by rememberSaveable { mutableStateOf<String?>(null) }
-    val done = Libraries.Task.result.takeIf { Libraries.Task.owner == Libraries.Task.OWNER_START }
+    val done = Libraries.Task.finished?.takeIf { it.owner == Libraries.Task.OWNER_START }
     LaunchedEffect(done) {
         if (done == null) return@LaunchedEffect
-        val name = Store.config.libraries.firstOrNull { it.id == updating }?.title(resources.configuration.locales[0])
-        updating = null
-        done.onSuccess { ref ->
+        val name = Store.config.libraries.firstOrNull { it.id == done.replace }?.title(resources.configuration.locales[0])
+        done.result.onSuccess { ref ->
             val title = ref.title(resources.configuration.locales[0])
             val before = Libraries.Task.undo
             val text = if (ref.version.isNotEmpty()) resources.getString(R.string.library_updated_to, title, ref.version)
@@ -212,22 +206,10 @@ fun MainScreen(nav: Nav) {
         }.onFailure {
             snackbar.showSnackbar(resources.getString(R.string.library_update_failed, name.orEmpty()), withDismissAction = true, duration = SnackbarDuration.Long)
         }
-        if (Libraries.Task.result == done) Libraries.Task.result = null
+        if (Libraries.Task.finished === done) Libraries.Task.finished = null
     }
-    fun update(lib: LibraryRef) {
-        if (Libraries.Task.running) return
-        updating = lib.id
-        scope.launch {
-            val plan = withContext(Dispatchers.IO) { runCatching { Libraries.packUpdate(ctx, lib) }.getOrNull() }
-            if (plan == null || Libraries.Task.running) {
-                updating = null
-                if (plan == null) snackbar.showSnackbar(resources.getString(R.string.library_update_failed, lib.title(resources.configuration.locales[0])),
-                    withDismissAction = true, duration = SnackbarDuration.Long)
-                return@launch
-            }
-            Libraries.Task.create(ctx, plan.info, plan.content, plan.apps, plan.options, replace = lib.id, from = Libraries.Task.OWNER_START)
-        }
-    }
+    // (On the job's own thread, so leaving or rotating the page doesn't stop it.)
+    fun update(lib: LibraryRef) = Libraries.Task.updateFromPack(ctx, lib, from = Libraries.Task.OWNER_START)
     val listing = LocalPane.current == Embedding.Pane.LIST
     val task = LocalTaskId.current
     fun sel(d: Dest): Boolean? = if (listing) Embedding.isOpen(task, d.key) else null
@@ -238,7 +220,8 @@ fun MainScreen(nav: Nav) {
         group(null, 1) { _, shapes -> StatusItem(status ?: Status(Tone.CHECKING, R.string.status_checking, null, null), shapes) { act(it) } }
         group(updateHeader, updates.size, key = { updates[it].first.id }, id = "updates") { i, shapes ->
             val (lib, version) = updates[i]
-            UpdateItem(lib, version, busy = updating == lib.id, enabled = updating == null && !Libraries.Task.running, shapes = shapes) { update(lib) }
+            UpdateItem(lib, version, busy = Libraries.Task.running && Libraries.Task.replacing == lib.id, enabled = !Libraries.Task.running,
+                shapes = shapes) { update(lib) }
         }
         group(iconsHeader, 4) { i, shapes ->
             when (i) {

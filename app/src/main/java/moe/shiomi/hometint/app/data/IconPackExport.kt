@@ -337,13 +337,18 @@ object IconPackExport {
     internal const val THEMED_ICON_ACTION = "app.lawnchair.icons.THEMED_ICON"
 
     /**
-     * An icon's name in the pack (after "ht_"): [prefix] ("a_" a Monet icon, "c_" a colour icon) and the package of the
-     * first app it is for, a number added when that is taken. Names stay the same from one version to the next
-     * (numbered in order, they moved when an app was added, and an icon picked app by app in a launcher, which keeps
-     * the name, became another one), and launchers' own pickers, which show and search the names, say whose icon it is.
+     * An app's icon's name in the pack (after "ht_"): [prefix] ("a_" a Monet icon, "c_" a colour icon), the package of
+     * [target] ("pkg" or "pkg/Activity") and, for an activity, a short hash of its class. Each app has its own, so names
+     * stay the same from one version to the next whatever other apps come and go or share a picture (numbered in order,
+     * they moved when an app was added, and an icon picked app by app in a launcher, which keeps the name, became
+     * another one), and launchers' own pickers, which show and search the names, say whose icon it is. (A number is
+     * added only when two packages read the same, "com.a_b" and "com_a.b".)
      */
-    internal fun drawableName(prefix: String, pkg: String, used: MutableSet<String>): String {
-        val base = prefix + pkg.lowercase(java.util.Locale.ROOT).map { if (it.isLetterOrDigit() && it.code < 128) it else '_' }.joinToString("")
+    internal fun drawableName(prefix: String, target: String, used: MutableSet<String>): String {
+        val pkg = target.substringBefore('/')
+        val act = target.substringAfter('/', "")
+        val base = prefix + pkg.lowercase(java.util.Locale.ROOT).map { if (it.isLetterOrDigit() && it.code < 128) it else '_' }.joinToString("") +
+            if (act.isEmpty()) "" else "_" + Integer.toHexString(act.hashCode())
         var name = base
         var n = 2
         while (!used.add(name)) name = base + "_" + n++
@@ -448,16 +453,18 @@ object IconPackExport {
         }
         // The first four different icons: the pack's own icon is made of them.
         val samples = ArrayList<ByteArray>()
+        val sampled = HashSet<String>()
         fun colorFor(e: AppEntry): String? {
             val v = colors[e.activityTarget] ?: colors[e.pkg] ?: return null
             if (v == "-") return null
             val id = v.substringBefore(':')
             val f = File(Store.colorsDir, "$id.png").takeIf { it.isFile } ?: return null
-            return colorDrawables.getOrPut(id) {
-                val name = drawableName("c_", e.pkg, usedNames)
+            // (Each app its own drawable, even where apps share a picture: see drawableName.)
+            return colorDrawables.getOrPut(Apps.targetOf(e)) {
+                val name = drawableName("c_", Apps.targetOf(e), usedNames)
                 val bytes = f.readBytes()
                 png(name, bytes)
-                if (r.style == Style.COLOR && samples.size < 4) samples += bytes
+                if (r.style == Style.COLOR && samples.size < 4 && sampled.add(id)) samples += bytes
                 "ht_$name"
             }
         }
@@ -482,11 +489,11 @@ object IconPackExport {
                 Style.MONET -> {
                     val mask = runCatching { rendered[n].get() }.getOrNull()
                     mask?.let { b ->
-                        val key = sha(b)
-                        val name = masks[key] ?: drawableName("a_", e.pkg, usedNames).also { name ->
+                        val target = Apps.targetOf(e)
+                        val name = masks[target] ?: drawableName("a_", target, usedNames).also { name ->
                             themed(name, b)
-                            if (samples.size < 4) samples += b
-                            masks[key] = name
+                            if (samples.size < 4 && sampled.add(sha(b))) samples += b
+                            masks[target] = name
                         }
                         glyphOf = name
                         "ht_$name"

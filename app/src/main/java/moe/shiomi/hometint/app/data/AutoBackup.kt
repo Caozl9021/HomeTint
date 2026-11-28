@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package moe.shiomi.hometint.app.data
 
+import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -29,7 +30,8 @@ object AutoBackup {
 
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
-    private var app: Context? = null
+    // (The application itself: it lives as long as the process.)
+    private var app: Application? = null
 
     /** The last write failed (the folder is gone, or its permission was taken back). */
     var failed by mutableStateOf(false)
@@ -44,7 +46,7 @@ object AutoBackup {
     fun folder(ctx: Context): Uri? = prefs(ctx).getString("tree", null)?.let(Uri::parse)
 
     fun start(ctx: Context) {
-        val c = ctx.applicationContext
+        val c = ctx.applicationContext as Application
         app = c
         failed = prefs(c).getBoolean("failed", false)
         folderName = prefs(c).getString("name", null)

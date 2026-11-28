@@ -19,8 +19,13 @@ public final class Keys {
     public static final java.util.List<String> LAUNCHERS = java.util.List.of(LAUNCHER, PIXEL_LAUNCHER, AOSP_LAUNCHER);
     public static final String GROUP = "hometint";
 
-    /** long; changes on every applied edit. Part of the launcher icon-cache state, so a change rebuilds icons. */
+    /** long; changes on every applied edit (the launcher reloads when it changes). */
     public static final String STAMP = "stamp";
+    /**
+     * long; raised only by a forced republish (Settings › Refresh launcher icons): part of every app's icon-cache state
+     * (IconStamps), so every icon is drawn again, which an edit only does for the apps it touches.
+     */
+    public static final String REBUILD = "rebuild";
     /** Stage order, comma separated names of {@link Rules.Stage}; disabled stages are left out. */
     public static final String CHAIN = "chain";
     /** Per-app rules, one "target = source [scale]" per line (see {@link Rules}). */

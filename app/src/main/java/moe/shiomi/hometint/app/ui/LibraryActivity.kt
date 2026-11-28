@@ -260,18 +260,17 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     val launchers = installedLaunchers.filter { !it.second }.map { it.first }
     val readLaunchers = installedLaunchers.filter { it.second }.map { it.first }
     var choosingLauncher by rememberSaveable { mutableStateOf(false) }
-    // The launcher being read (one at a time).
-    var reading by remember { mutableStateOf<String?>(null) }
-    fun moveOver(l: LauncherOverrides.Launcher) {
-        if (reading != null) return
-        reading = l.pkg
-        scope.launch {
-            val (outcome, applied) = withContext(Dispatchers.IO) {
-                val o = LauncherOverrides.read(ctx, l)
-                o to (o as? LauncherOverrides.Outcome.Done)?.let { runCatching { LauncherOverrides.apply(ctx, it.read) }.getOrNull() }
-            }
-            reading = null
-            readTick++
+    // The launcher being read (one at a time, outside the page: LauncherOverrides.Job), and what it gave.
+    val reading = LauncherOverrides.Job.running
+    fun moveOver(l: LauncherOverrides.Launcher) = LauncherOverrides.Job.start(ctx, l)
+    val moved = LauncherOverrides.Job.finished
+    LaunchedEffect(moved) {
+        if (moved == null) return@LaunchedEffect
+        val l = moved.launcher
+        val outcome = moved.outcome
+        val applied = moved.applied
+        readTick++
+        run {
             snackbar.currentSnackbarData?.dismiss()
             when {
                 outcome is LauncherOverrides.Outcome.NoRoot ->
@@ -291,6 +290,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 }
             }
         }
+        // (Cleared only after it is shown: clearing first changes the key and cancels this effect mid-message.)
+        if (LauncherOverrides.Job.finished === moved) LauncherOverrides.Job.finished = null
     }
 
     // Libraries converted from an icon pack that has been updated since: offered a new version (pack -> its version).
@@ -320,13 +321,13 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     }
 
     // (Not an update started on the start page: that page says how it went.)
-    val done = Libraries.Task.result.takeIf { Libraries.Task.owner == null }
+    val done = Libraries.Task.finished?.takeIf { it.owner == null }
     LaunchedEffect(done) {
         if (done == null) return@LaunchedEffect
         // Cleared only after it is shown: clearing first changes the key and cancels this effect mid-message.
-        done.onSuccess { ref ->
+        done.result.onSuccess { ref ->
             val title = ref.title(resources.configuration.locales[0])
-            when (Libraries.Task.kind) {
+            when (done.kind) {
                 Libraries.Task.Kind.CREATE -> {
                     // Made to be shared: offer it at once.
                     val r = snackbar.showSnackbar(resources.getString(R.string.library_created, title), actionLabel = shareText,
@@ -362,7 +363,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         }.onFailure { e ->
             snackbar.showSnackbar(if (e is Libraries.NoIconsException) resources.getString(R.string.import_no_icons) else failedText)
         }
-        if (Libraries.Task.result == done) Libraries.Task.result = null
+        if (Libraries.Task.finished === done) Libraries.Task.finished = null
     }
 
     val undoText = stringResource(R.string.undo)

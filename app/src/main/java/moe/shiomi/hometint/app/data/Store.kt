@@ -399,6 +399,8 @@ object Store {
             upload(s, files - remote, iconsDir)
             upload(s, colorFiles - remote, colorsDir)
             val stamp = System.currentTimeMillis()
+            // A forced republish draws every icon again (part of each app's icon-cache state); an edit keeps it.
+            val rebuild = if (force) stamp else st.getLong("rebuild", 0)
             // (Committed, not applied: LSPosed passes it on to the launcher when written.)
             prefs.edit(commit = true) {
                 putString(Keys.RULES, rulesText)
@@ -410,10 +412,12 @@ object Store {
                 putString(Keys.COLORS, colorsText)
                 putBoolean(Keys.DEBUG, c.debug)
                 putLong(Keys.STAMP, stamp)
+                putLong(Keys.REBUILD, rebuild)
             }
             st.edit {
                 putString("digest", digest)
                 putLong("stamp", stamp)
+                putLong("rebuild", rebuild)
             }
             // Masks the launcher no longer needs.
             for (id in remote) {

@@ -40,5 +40,9 @@ class PackTemplateNamesTest {
         assertEquals("a_com_a_b_2", IconPackExport.drawableName("a_", "com_a.b", used))
         assertEquals("c_com_android_chrome", IconPackExport.drawableName("c_", "com.android.chrome", used))
         assertEquals("a_com_example_app", IconPackExport.drawableName("a_", "Com.Example.App", used))
+        // An activity of a package with several: its own name, the same in every version.
+        val act = "com.x/com.x.Second"
+        assertEquals("a_com_x_" + Integer.toHexString("com.x.Second".hashCode()), IconPackExport.drawableName("a_", act, used))
+        assertEquals("a_com_x_" + Integer.toHexString("com.x.Second".hashCode()), IconPackExport.drawableName("a_", act, HashSet()))
     }
 }

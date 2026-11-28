@@ -330,7 +330,8 @@ final class LiveConfig {
             stamps = p == null ? moe.shiomi.hometint.core.IconStamps.EMPTY : moe.shiomi.hometint.core.IconStamps.of(
                     moe.shiomi.hometint.BuildConfig.VERSION_CODE, p.getString(Keys.RULES, ""), p.getString(Keys.LIBRARY, ""),
                     colorText, p.getString(Keys.CHAIN, Keys.DEFAULT_CHAIN), p.getFloat(Keys.SCALE, 1f),
-                    p.getString(Keys.GEN_MODE, ""), p.getString(Keys.SCOPE, "home"), p.getBoolean(Keys.DEBUG, false));
+                    p.getString(Keys.GEN_MODE, ""), p.getString(Keys.SCOPE, "home"), p.getBoolean(Keys.DEBUG, false),
+                    p.getLong(Keys.REBUILD, 0));
         } catch (Throwable t) {
             followSystem = false;
             colors = java.util.Collections.emptyMap();

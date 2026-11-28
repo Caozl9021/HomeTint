@@ -4,9 +4,14 @@ package moe.shiomi.hometint.app.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.util.Log
 import androidx.annotation.WorkerThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import moe.shiomi.hometint.app.Root
 import moe.shiomi.hometint.core.Rules
@@ -95,18 +100,51 @@ object LauncherOverrides {
         data object Failed : Outcome
     }
 
+    /**
+     * Reading and applying a launcher's icons, outside any screen (as Libraries.Task): leaving or rotating the page
+     * doesn't lose the outcome or its Undo. One at a time.
+     */
+    object Job {
+        /** The launcher being read. */
+        var running by mutableStateOf<String?>(null)
+            private set
+
+        /** What reading [launcher] gave ([applied]: null when it couldn't be applied), until the page has said it. */
+        class Finished(val launcher: Launcher, val outcome: Outcome, val applied: Applied?)
+
+        var finished by mutableStateOf<Finished?>(null)
+
+        private val main = Handler(Looper.getMainLooper())
+
+        fun start(ctx: Context, launcher: Launcher) {
+            if (running != null) return
+            running = launcher.pkg
+            val app = ctx.applicationContext
+            Thread({
+                val o = read(app, launcher)
+                val applied = (o as? Outcome.Done)?.let { runCatching { apply(app, it.read) }.getOrNull() }
+                // (Offered until its icons were read and applied; root refused or a failure is offered again.)
+                if (applied != null) app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean("read:" + launcher.pkg, true) }
+                main.post {
+                    running = null
+                    finished = Finished(launcher, o, applied)
+                }
+            }, "HomeTintMoveOver").start()
+        }
+    }
+
+    private val readLock = Any()
+
     /** Reads [launcher]'s per-app icons (root: its database is private). */
     @WorkerThread
-    fun read(ctx: Context, launcher: Launcher): Outcome = readDatabase(ctx, launcher).also { o ->
-        // (Offered until read; root refused or a failed read is offered again.)
-        if (o is Outcome.Done) ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean("read:" + launcher.pkg, true) }
-    }
+    fun read(ctx: Context, launcher: Launcher): Outcome = synchronized(readLock) { readDatabase(ctx, launcher) }
 
     private fun readDatabase(ctx: Context, launcher: Launcher): Outcome {
         val pkg = launcher.pkg
         if (PACKAGES[pkg] != launcher.kind) return Outcome.Failed
         val name = launcher.kind.database
-        val dir = File(ctx.cacheDir, "overrides").apply { deleteRecursively(); mkdirs() }
+        // (A folder of its own for each read.)
+        val dir = File(ctx.cacheDir, "overrides-" + System.nanoTime()).apply { mkdirs() }
         // Made here first, so the copies are HomeTint's own files (owner and SELinux label); root only fills them.
         val db = File(dir, "db").apply { createNewFile() }
         val wal = File(dir, "db-wal").apply { createNewFile() }
@@ -114,14 +152,19 @@ object LauncherOverrides {
             // The launcher's folder as the root shell sees it: the normal path in the global mount namespace, the
             // data mirror where the shell shares an app's namespace (per-app data isolation hides other apps there).
             val user = Process.myUserHandle().hashCode()
+            // Links are not followed (the folder is the other app's to arrange), the sizes are those of the files
+            // themselves, and no more than the limit is copied whatever they say.
             val script = """
                 for d in /data/user/$user/$pkg /data_mirror/data_ce/null/$user/$pkg /data/data/$pkg; do
                   f="${'$'}d/databases/$name"
+                  [ -L "${'$'}d/databases" ] && continue
                   [ -f "${'$'}f" ] || continue
-                  s=${'$'}(stat -c %s "${'$'}f" 2>/dev/null || echo 0)
-                  [ "${'$'}s" -le $MAX_DB_BYTES ] || { echo "large"; exit 0; }
-                  cat "${'$'}f" > '${db.path}' || exit 3
-                  if [ -f "${'$'}f-wal" ]; then cat "${'$'}f-wal" > '${wal.path}' || exit 3; fi
+                  { [ -L "${'$'}f" ] || [ -L "${'$'}f-wal" ]; } && { echo "link"; exit 0; }
+                  s=${'$'}(stat -L -c %s "${'$'}f" 2>/dev/null || echo 0)
+                  w=0; [ -f "${'$'}f-wal" ] && w=${'$'}(stat -L -c %s "${'$'}f-wal" 2>/dev/null || echo 0)
+                  [ ${'$'}((s + w)) -le $MAX_DB_BYTES ] || { echo "large"; exit 0; }
+                  head -c $MAX_DB_BYTES "${'$'}f" > '${db.path}' || exit 3
+                  if [ -f "${'$'}f-wal" ]; then head -c $MAX_DB_BYTES "${'$'}f-wal" > '${wal.path}' || exit 3; fi
                   echo "found"; exit 0
                 done
                 echo "none"

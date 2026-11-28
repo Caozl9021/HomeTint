@@ -63,7 +63,8 @@ object Libraries {
 
     /**
      * The running job, outside any screen: leaving the page, rotating or switching panes doesn't cancel it. Compose
-     * reads the state; [result] holds the last outcome until a screen has shown it.
+     * reads the state; [finished] holds the last outcome, with what it was and which page says it, until that page has
+     * shown it (a new job drops an outcome nobody saw).
      */
     object Task {
         var running by mutableStateOf(false)
@@ -78,14 +79,19 @@ object Libraries {
          */
         var kind by mutableStateOf(Kind.INSTALL)
             private set
-        var result by mutableStateOf<Result<LibraryRef>?>(null)
+
+        /** The installed library the running job updates, if it updates one. */
+        var replacing by mutableStateOf<String?>(null)
+            private set
 
         /**
-         * The page that says how the job went: [OWNER_START] for an update started on the start page, else (null) the
-         * libraries page, which says it for every other job (both can be on screen side by side).
+         * A job's outcome: [kind], the library it updated ([replace]) and the page that says how it went ([owner]:
+         * [OWNER_START] for an update started on the start page, else null: the libraries page, which says it for every
+         * other job; both can be on screen side by side).
          */
-        var owner by mutableStateOf<String?>(null)
-            private set
+        class Finished(val result: Result<LibraryRef>, val kind: Kind, val owner: String?, val replace: String?)
+
+        var finished by mutableStateOf<Finished?>(null)
         const val OWNER_START = "start"
 
         /** What the last update changed, for its Undo. */
@@ -114,11 +120,24 @@ object Libraries {
             else run(what, replace, from) { p -> createFromPack(app, info, content, pack, apps, p).copy(edited = true) }
         }
 
+        /**
+         * A new version of converted library [lib], made at once from its pack as it is now with the choices it was made
+         * with (packUpdate, worked out on the job's thread). [from]: the page that says how it went.
+         */
+        fun updateFromPack(ctx: Context, lib: LibraryRef, from: String? = null) {
+            val app = ctx.applicationContext
+            run(Kind.UPDATE, lib.id, from) { p ->
+                val plan = packUpdate(app, lib) ?: throw NoIconsException()
+                createFromPack(app, plan.info, plan.content, plan.options, plan.apps, p).copy(edited = true)
+            }
+        }
+
         private fun run(what: Kind, replace: String?, from: String? = null, job: ((Int) -> Unit) -> Made) {
             if (running) return
             running = true
             kind = what
-            owner = from
+            replacing = replace
+            finished = null
             progress = 0
             Thread({
                 val r = runCatching {
@@ -133,7 +152,8 @@ object Libraries {
                 }
                 main.post {
                     running = false
-                    result = r
+                    replacing = null
+                    finished = Finished(r, what, from, replace)
                 }
             }, "HomeTintLibrary").start()
         }

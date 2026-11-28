@@ -155,13 +155,20 @@ final class Hooks {
             }
             return r;
         }, "BaseIconCache.updateSystemState");
-        // (Fallback: the getter entries are compared with, per package.)
-        if (!stamped && !optional(plan, Ref.declared(cCache, "getIconSystemState", String.class), chain -> {
+        // The getter entries are compared with, per package: the whole state when the system state couldn't carry the
+        // global part; else the app's part when the provider hook didn't add it (a launcher whose IconProvider subclass
+        // answers getSystemStateForPackage without the base class).
+        boolean getter = optional(plan, Ref.declared(cCache, "getIconSystemState", String.class), chain -> {
             Object s = chain.proceed();
             Object pkg = chain.getArg(0);
-            return s instanceof String && !((String) s).contains(STATE_TAG)
-                    ? s + STATE_TAG + LiveConfig.stamps().forPackage(pkg instanceof String ? (String) pkg : null) : s;
-        }, "BaseIconCache.getIconSystemState")) {
+            if (!(s instanceof String)) return s;
+            String state = (String) s;
+            String name = pkg instanceof String ? (String) pkg : null;
+            if (!state.contains(STATE_TAG)) return state + STATE_TAG + LiveConfig.stamps().forPackage(name);
+            String app = perApp ? LiveConfig.stamps().appPart(name) : "";
+            return app.isEmpty() || state.endsWith(app) ? state : state + app;
+        }, "BaseIconCache.getIconSystemState");
+        if (!stamped && !getter) {
             ModuleMain.log("no config stamp in the icon cache: changes reach cached icons only on a live refresh");
         }
 
