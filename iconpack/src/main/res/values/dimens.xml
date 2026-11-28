@@ -5,6 +5,8 @@
     <dimen name="pack_margin">16dp</dimen>
     <!-- Space between the panes. -->
     <dimen name="pack_spacer">24dp</dimen>
+    <!-- Where list items' text starts: the margin and the list item's own 16 dp padding (the search's empty text). -->
+    <dimen name="pack_text_start">32dp</dimen>
     <!-- The fixed pane with its outer margin (layout-w840dp only): 360 dp (expanded) + 24 dp. -->
     <dimen name="pack_pane">384dp</dimen>
 </resources>

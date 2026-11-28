@@ -159,6 +159,23 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   switch only shows the state, the row is the switch for touch and TalkBack (RowCard: MaterialCardView overwrites an
   accessibility delegate's class). Packs with a page declare package visibility for launchable apps and launchers
   (<queries> intents, :apk Manifests.queryIntents). Template javac warnings on (-Xlint:all), clean.
+- Icon pack page, checked against M3 Expressive: the guide is one list item per point (how to choose it, colours,
+  updates) instead of one item with three paragraphs (m3 Lists: one to three lines of supporting text); supporting text
+  stops at three lines, and a row cut short shows the whole text in a dialog (a long description, large font). The
+  collapsed title sits 16 dp from the edge like the expanded one (MDC's toolbar adds a 4 dp title margin; Compose's
+  TopAppBar puts it at 16 dp) and both follow the 24 dp margin from 600 dp; the two panes start at the same height. The
+  day/night choice is a connected button group on its own above the grid (a list item has no place for one), tonal,
+  since the default buttons' unselected colour is the page's own. Launcher rows no longer repeat "Open settings"; the
+  current launcher says so.
+- Search in the icon pack page (app bar search button, MDC SearchView): apps by their name on the phone or HomeTint's,
+  or by package when the query has a dot; the pack's apps, then the phone's apps the pack has no icon for.
+- Monet packs are also a themed-icon source: res/xml/grayscale_icon_map (package, and component where an app has more
+  than one entry) with each glyph drawn at its monochrome-layer size (an inset of -75 %: launchers inset the map's
+  drawable by 20 % in the icon), and the app.lawnchair.icons.THEMED_ICON filter. Verified on the emulator: Lawnchair 15
+  lists the pack under Icon style › Themed icon source and draws its glyphs as themed icons on the home screen.
+  Kvaesitso reads themed maps only from Lawnicons and its own packages. Monet packs also say
+  org.icontheme.FALLBACK_TO_THEMED_ICON (apps without an icon in the pack get the launcher's themed icon), as
+  Lawnicons does.
 - Library updates, hardened after a review: a same-id zip from another author (or another community entry) is only
   offered, with the authors shown; an update bringing colour icons switches the library off until it is applied again;
   per-app settings follow their own app's new icon when several apps shared a file; Undo puts back only what the update

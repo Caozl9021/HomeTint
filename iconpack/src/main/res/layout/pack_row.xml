@@ -47,11 +47,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
 
+                <!-- (m3 Lists: supporting text up to three lines, truncated beyond.) -->
                 <TextView
                     android:id="@+id/supporting"
                     style="@style/Widget.Material3.TextView.ListItem.SupportingText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="3"
                     android:visibility="gone" />
             </LinearLayout>
 

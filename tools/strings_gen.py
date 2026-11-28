@@ -33,17 +33,20 @@ TEMPLATE = {
     "hide_icon": "hometint_hide_icon", "pack_manage": "hometint_manage", "settings": "hometint_settings",
     "pack_about": "hometint_about", "library_author": "hometint_label_author",
     "library_homepage": "hometint_label_homepage", "pack_made_with": "hometint_label_made_with", "pack_made_at": "hometint_label_made_at",
-    "pack_guide_header": "hometint_guide_header", "pack_guide_title": "hometint_guide_title",
-    "pack_guide_apply": "hometint_guide_apply", "pack_guide_monet": "hometint_guide_monet",
-    "pack_guide_made": "hometint_guide_made", "pack_style": "hometint_icons",
-    "pack_use_in": "hometint_use_in", "pack_open_settings": "hometint_open_settings",
+    "pack_guide_header": "hometint_guide_header",
+    "pack_guide_apply_title": "hometint_guide_apply_title", "pack_guide_apply": "hometint_guide_apply",
+    "pack_guide_monet_title": "hometint_guide_monet_title", "pack_guide_monet": "hometint_guide_monet",
+    "pack_guide_made_title": "hometint_guide_made_title", "pack_guide_made": "hometint_guide_made",
+    "pack_style": "hometint_icons", "pack_use_in": "hometint_use_in", "pack_current_launcher": "hometint_current_launcher",
+    "pack_search": "hometint_search", "pack_no_results": "hometint_no_results", "pack_not_in_pack": "hometint_not_in_pack",
     "pack_page_preview": "hometint_preview", "theme_light": "hometint_light", "theme_dark": "hometint_dark",
     "state_expanded": "hometint_expanded", "state_collapsed": "hometint_collapsed",
 }
 TEMPLATE_PLURALS = {"pack_summary": "hometint_summary", "icon_count": "hometint_count", "pack_not_included": "hometint_not_included"}
 TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", "pack_made_at", "pack_guide_header",
-                 "pack_guide_title", "pack_guide_apply", "pack_guide_monet", "pack_guide_made", "pack_use_in",
-                 "pack_open_settings", "pack_not_included"}
+                 "pack_guide_apply_title", "pack_guide_apply", "pack_guide_monet_title", "pack_guide_monet",
+                 "pack_guide_made_title", "pack_guide_made", "pack_use_in", "pack_current_launcher", "pack_search",
+                 "pack_no_results", "pack_not_in_pack", "pack_not_included"}
 
 # key -> (en-US, zh-CN, zh-TW, zh-HK, ja); plurals are handled separately.
 S = {
@@ -222,12 +225,18 @@ S = {
     "pack_made_with": ("Made with", "生成工具", "產生工具", "產生工具", "作成ツール"),
     "pack_made_at": ("Made on", "生成日期", "產生日期", "產生日期", "作成日"),
     "pack_guide_header": ("Guide", "说明", "說明", "說明", "説明"),
-    "pack_guide_title": ("How to use", "使用方法", "使用方法", "使用方法", "使い方"),
-    "pack_guide_apply": ("Choose this icon pack in the settings of a launcher that supports icon packs, such as Lawnchair, Nova or Kvaesitso.", "在支持图标包的桌面（例如 Lawnchair、Nova、Kvaesitso）的设置中选择这个图标包即可。", "在支援圖示包的桌面（例如 Lawnchair、Nova、Kvaesitso）的設定中選擇這個圖示包即可。", "在支援圖示包的桌面（例如 Lawnchair、Nova、Kvaesitso）的設定中選擇此圖示包即可。", "アイコンパックに対応したランチャー（Lawnchair、Nova、Kvaesitso など）の設定で、このアイコンパックを選んでください。"),
-    "pack_guide_monet": ("The icons follow the wallpaper colors and dark mode; some launchers show new colors only after they restart.", "图标跟随壁纸颜色和深色模式；有些桌面在重新启动后才显示新的颜色。", "圖示會跟隨桌布顏色和深色模式；有些桌面在重新啟動後才會顯示新的顏色。", "圖示會跟隨桌布顏色及深色模式；部分桌面在重新啟動後才會顯示新的顏色。", "アイコンは壁紙の色とダークモードに合わせて変わります。ランチャーによっては再起動後に新しい色になります。"),
-    "pack_guide_made": ("HomeTint made this icon pack from the icons set on this phone. When they change, HomeTint can update it.", "这个图标包由 HomeTint 根据本机的图标设置生成；图标有变化时，可以在 HomeTint 中更新。", "這個圖示包由 HomeTint 依本機的圖示設定產生；圖示有變更時，可以在 HomeTint 中更新。", "此圖示包由 HomeTint 按本機的圖示設定產生；圖示有變更時，可以在 HomeTint 中更新。", "このアイコンパックは、この端末のアイコン設定をもとに HomeTint で作成されました。アイコンが変わったときは HomeTint で更新できます。"),
+    # (The guide's rows: list items, so each text fits m3's one to three lines of supporting text.)
+    "pack_guide_apply_title": ("Choose it in a launcher", "在桌面中选择", "在桌面中選擇", "在桌面中選擇", "ランチャーで選ぶ"),
+    "pack_guide_apply": ("In the settings of a launcher with icon pack support, such as Lawnchair, Nova or Kvaesitso.", "在支持图标包的桌面（如 Lawnchair、Nova、Kvaesitso）的设置中选择。", "在支援圖示包的桌面（如 Lawnchair、Nova、Kvaesitso）的設定中選擇。", "在支援圖示包的桌面（如 Lawnchair、Nova、Kvaesitso）的設定中選擇。", "Lawnchair、Nova、Kvaesitso などアイコンパック対応ランチャーの設定で選びます。"),
+    "pack_guide_monet_title": ("Colors", "颜色", "顏色", "顏色", "色"),
+    "pack_guide_monet": ("They follow the wallpaper and dark mode. Some launchers show new colors after a restart.", "跟随壁纸颜色和深色模式；有些桌面重新启动后才显示新颜色。", "跟隨桌布顏色和深色模式；有些桌面重新啟動後才會顯示新顏色。", "跟隨桌布顏色及深色模式；部分桌面重新啟動後才會顯示新顏色。", "壁紙の色とダークモードに合わせて変わります。ランチャーによっては再起動後に反映されます。"),
+    "pack_guide_made_title": ("Updates", "更新", "更新", "更新", "更新"),
+    "pack_guide_made": ("Made from the icons set in HomeTint on this phone. When they change, update it in HomeTint.", "根据本机 HomeTint 的图标设置生成；图标有变化时，可在 HomeTint 中更新。", "依本機 HomeTint 的圖示設定產生；圖示有變更時，可在 HomeTint 中更新。", "按本機 HomeTint 的圖示設定產生；圖示有變更時，可在 HomeTint 中更新。", "この端末の HomeTint のアイコン設定から作成されています。アイコンが変わったら HomeTint で更新できます。"),
     "pack_use_in": ("Use in a launcher", "在桌面中使用", "在桌面中使用", "在桌面中使用", "ホームアプリで使う"),
-    "pack_open_settings": ("Open settings", "打开设置", "開啟設定", "開啟設定", "設定を開く"),
+    "pack_current_launcher": ("Current launcher", "当前桌面", "目前的桌面", "目前的桌面", "現在のホームアプリ"),
+    "pack_search": ("Search icons", "搜索图标", "搜尋圖示", "搜尋圖示", "アイコンを検索"),
+    "pack_no_results": ("No matching apps", "没有匹配的应用", "沒有相符的應用程式", "沒有相符的應用程式", "一致するアプリはありません"),
+    "pack_not_in_pack": ("Not in this icon pack", "不在此图标包中", "不在此圖示包中", "不在此圖示包中", "このアイコンパックにないアプリ"),
     "pack_missing": ("This icon pack is no longer installed.", "该图标包已不在本机。", "這個圖示包已不在本機。", "此圖示包已不在本機。", "このアイコンパックはインストールされていません。"),
     "update_author": ("Author: %1$s → %2$s", "作者：%1$s → %2$s", "作者：%1$s → %2$s", "作者：%1$s → %2$s", "作者：%1$s → %2$s"),
     "pack_auto_update": ("Update automatically", "自动更新", "自動更新", "自動更新", "自動で更新"),
@@ -399,7 +408,7 @@ P = {
 }
 
 # British English differs only here.
-GB = {"status_themed_off_body": "Monet icons show once you choose Minimal in Wallpaper and style › Icons.", "pack_guide_monet": "The icons follow the wallpaper colours and dark mode; some launchers show new colours only after they restart.", "system_icons": "Use colour icons in system screens", "section_color": "Colour icons", "color_shape": "Colour icon shape", "color_mode": "Colour spec", "color_mode_summary": "Material colour spec version", "license": "Licence", "library_license": "Licence", "community_notice": "Libraries are submitted by community members and belong to their authors. Check each library's licence before you share or modify it.", "open_source": "Open source licences", "content_both": "Monet and colour", "xposed_description": "Shows themed (Monet) icons on the home screen, with icon libraries and colour icons"}
+GB = {"status_themed_off_body": "Monet icons show once you choose Minimal in Wallpaper and style › Icons.", "pack_guide_monet_title": "Colours", "pack_guide_monet": "They follow the wallpaper and dark mode. Some launchers show new colours after a restart.", "system_icons": "Use colour icons in system screens", "section_color": "Colour icons", "color_shape": "Colour icon shape", "color_mode": "Colour spec", "color_mode_summary": "Material colour spec version", "license": "Licence", "library_license": "Licence", "community_notice": "Libraries are submitted by community members and belong to their authors. Check each library's licence before you share or modify it.", "open_source": "Open source licences", "content_both": "Monet and colour", "xposed_description": "Shows themed (Monet) icons on the home screen, with icon libraries and colour icons"}
 GB_PLURALS = {"custom_count": ("%d customised", "%d customised"), "color_count": ("%d colour icon", "%d colour icons")}
 
 NON_TRANSLATABLE = [

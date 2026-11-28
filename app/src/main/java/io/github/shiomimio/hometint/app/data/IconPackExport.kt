@@ -30,6 +30,7 @@ import io.github.shiomimio.hometint.apk.Manifests
 import io.github.shiomimio.hometint.apk.RawZip
 import io.github.shiomimio.hometint.apk.ResConfig
 import io.github.shiomimio.hometint.apk.ResTable
+import io.github.shiomimio.hometint.apk.ResValue
 import io.github.shiomimio.hometint.core.Resolver
 import io.github.shiomimio.hometint.format.Safe
 import java.io.File
@@ -328,6 +329,16 @@ object IconPackExport {
         "com.dlto.atom.launcher.THEME",
     )
 
+    internal val MONET_CATEGORIES = listOf(
+        "org.icontheme.CHANGES_WITH_MATERIAL_YOU_COLORS", "org.icontheme.CHANGES_WITH_DARK_MODE", "org.icontheme.FALLBACK_TO_THEMED_ICON",
+    )
+
+    /** What Lawnchair lists themed-icon sources by (Lawnicons' filter). */
+    internal const val THEMED_ICON_ACTION = "app.lawnchair.icons.THEMED_ICON"
+
+    /** The themed-icon map's resource name (res/xml), as launchers look it up. */
+    internal const val GRAYSCALE_MAP = "grayscale_icon_map"
+
     /** Builds pack [r] as a signed APK in the cache; returns it and the record with what it holds. */
     @WorkerThread
     fun build(ctx: Context, r: Record, progress: (Int) -> Unit): Pair<File, Record> {
@@ -366,9 +377,12 @@ object IconPackExport {
         table.colorRef("ht_bg", android.R.color.system_neutral1_800, ResConfig(night = true))
         val fg = table.colorRef("ht_fg", android.R.color.system_neutral2_700)
         table.colorRef("ht_fg", android.R.color.system_accent1_100, ResConfig(night = true))
+        // Each Monet icon's glyph (its mask image), by the icon's name.
+        val maskIds = HashMap<String, Int>()
         /** A Monet icon: the glyph tinted on the theme colour, the glyph again as the monochrome layer. */
         fun themed(name: String, mask: ByteArray): Int {
             val m = png("m$name", mask)
+            maskIds[name] = m
             val xml = Axml.document {
                 element("adaptive-icon") {
                     element("background") { ref(AndroidAttrs.drawable, bg) }
@@ -389,6 +403,25 @@ object IconPackExport {
         val masks = HashMap<String, String>()
         val colorDrawables = HashMap<String, String>()
         val map = ArrayList<Triple<ComponentName, String, String>>()
+        // The apps with a Monet icon, for the themed-icon map: component, glyph drawable, name.
+        val themedIcons = ArrayList<Triple<ComponentName, Int, String>>()
+        val glyphIds = HashMap<String, Int>()
+        /**
+         * Icon [name]'s glyph as launchers' themed-icon maps take one (Android 12's grayscale_icon_map, which Lawnchair
+         * reads): the drawable is the glyph's own area, which they inset by 20 % within the icon, so the 108 dp mask is
+         * drawn 2.5 times the drawable's size (an inset of -75 %), at the size it has in the icon's monochrome layer.
+         */
+        fun glyph(name: String): Int = glyphIds.getOrPut(name) {
+            val xml = Axml.document {
+                element("inset") {
+                    ref(AndroidAttrs.drawable, maskIds.getValue(name))
+                    attr(AndroidAttrs.inset, ResValue.fraction(-75f))
+                }
+            }
+            val path = "res/drawable/ht_g$name.xml"
+            files[path] = xml
+            table.file("drawable", "ht_g$name", path)
+        }
         // The first four different icons: the pack's own icon is made of them.
         val samples = ArrayList<ByteArray>()
         fun colorFor(e: AppEntry): String? {
@@ -420,21 +453,25 @@ object IconPackExport {
             }
         }
         for ((n, e) in apps.withIndex()) {
+            var glyphOf: String? = null
             val drawable = when (r.style) {
                 Style.MONET -> {
                     val mask = runCatching { rendered[n].get() }.getOrNull()
                     mask?.let { b ->
                         val key = sha(b)
-                        masks[key] ?: "t${masks.size + 1}".let { name ->
+                        val name = masks[key] ?: "t${masks.size + 1}".also { name ->
                             themed(name, b)
                             if (samples.size < 4) samples += b
-                            "ht_$name".also { masks[key] = it }
+                            masks[key] = name
                         }
+                        glyphOf = name
+                        "ht_$name"
                     } ?: colorFor(e)
                 }
                 Style.COLOR -> colorFor(e)
             }
             if (drawable != null) map += Triple(e.component, drawable, e.label)
+            glyphOf?.let { themedIcons += Triple(e.component, glyph(it), e.label) }
             if (n % 10 == 0) progress(map.size)
         }
         if (map.isEmpty()) throw Libraries.NoIconsException()
@@ -506,6 +543,30 @@ object IconPackExport {
         val appfilterPath = "res/xml/ht_appfilter.xml"
         files[appfilterPath] = appfilter
         table.file("xml", "appfilter", appfilterPath)
+        // Monet packs are a themed-icon source too: package (and, where an app has more than one entry, component) ->
+        // glyph, as Lawnicons writes it; launchers look a component up first, then its package.
+        if (themedIcons.isNotEmpty()) {
+            val grayscale = Axml.document {
+                element("icons") {
+                    for ((pkg, entries) in themedIcons.groupBy { it.first.packageName }) {
+                        element("icon") {
+                            attr("drawable", ResValue.reference(entries[0].second))
+                            attr("package", pkg)
+                            attr("name", entries[0].third)
+                        }
+                        if (entries.size > 1) for ((cn, id, name) in entries) element("icon") {
+                            attr("drawable", ResValue.reference(id))
+                            attr("package", pkg)
+                            attr("component", cn.className)
+                            attr("name", name)
+                        }
+                    }
+                }
+            }
+            val path = "res/xml/ht_grayscale_icon_map.xml"
+            files[path] = grayscale
+            table.file("xml", GRAYSCALE_MAP, path)
+        }
         val text = buildString {
             append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n")
             // (Class names may hold any character: escaped.)
@@ -516,12 +577,16 @@ object IconPackExport {
 
         val versionCode = r.versionCode
         val launcher = Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf(Intent.CATEGORY_LAUNCHER))
-        // Monet icons change with the wallpaper colours and dark mode: said on the ADW filter, as Lawnicons does, so
-        // launchers that read it load the icons again then.
-        val changes = if (r.style == Style.MONET) listOf("org.icontheme.CHANGES_WITH_MATERIAL_YOU_COLORS", "org.icontheme.CHANGES_WITH_DARK_MODE") else emptyList()
+        // Monet icons change with the wallpaper colours and dark mode, and apps the pack has no icon for are best shown
+        // with the launcher's own themed icon: said on the ADW filter, as Lawnicons does (the "M3 icon pack" categories),
+        // so launchers that read it act on it.
+        val changes = if (r.style == Style.MONET) MONET_CATEGORIES else emptyList()
         val filters = THEME_ACTIONS.map { Manifests.IntentFilter(listOf(it), listOf(Intent.CATEGORY_DEFAULT) + if (it == THEME_ACTIONS[0]) changes else emptyList()) } + listOf(
             Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf("com.anddoes.launcher.THEME")),
             Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf("com.teslacoilsw.launcher.THEME")),
+        ) + if (themedIcons.isEmpty()) emptyList() else listOf(
+            // Listed as a themed-icon source (Lawnchair's "Themed icon pack"), which reads the map above.
+            Manifests.IntentFilter(listOf(THEMED_ICON_ACTION), listOf(Intent.CATEGORY_DEFAULT)),
         )
         val manifest = Manifests.iconPack(
             packageName = r.pkg,

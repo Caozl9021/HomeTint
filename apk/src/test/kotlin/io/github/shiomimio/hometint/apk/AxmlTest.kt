@@ -130,6 +130,8 @@ class AxmlTest {
         assertEquals(0x00000801, ResValue.dimension(8f, ResValue.UNIT_DIP).data)
         assertEquals(0, ResValue.fraction(0f).data)
         assertEquals(0x40000030, ResValue.fraction(50f).data) // 0.5 = mantissa 0x400000 at radix 0p23
+        // -0.75 (the themed-icon glyph's inset): the mantissa negated in 24 bits, as TypedValue reads it back signed.
+        assertEquals(0xA0000030.toInt(), ResValue.fraction(-75f).data)
         assertEquals(0x00006401, ResValue.dimension(100f, ResValue.UNIT_DIP).data)
         assertNotEquals(ResValue.fraction(10f).data, ResValue.fraction(10f, parent = true).data)
         assertEquals(-1, ResValue.bool(true).data)

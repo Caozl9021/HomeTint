@@ -13,19 +13,28 @@
         android:background="?attr/colorSurfaceContainer"
         android:fitsSystemWindows="true">
 
+        <!--
+            The title on the window margin, expanded and collapsed (m3: 16 dp from the edge without a leading button, as
+            Compose's TopAppBar places it; MDC's toolbar adds a 4 dp title margin of its own, removed here); 24 dp from
+            600 dp, where the content's margin is 24 dp.
+        -->
         <com.google.android.material.appbar.CollapsingToolbarLayout
             style="?attr/collapsingToolbarLayoutLargeStyle"
             android:id="@+id/collapsing"
             android:layout_width="match_parent"
             android:layout_height="?attr/collapsingToolbarLayoutLargeSize"
             app:contentScrim="?attr/colorSurfaceContainer"
+            app:expandedTitleMarginEnd="@dimen/pack_margin"
+            app:expandedTitleMarginStart="@dimen/pack_margin"
             app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
             <com.google.android.material.appbar.MaterialToolbar
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:layout_collapseMode="pin" />
+                app:contentInsetStart="@dimen/pack_margin"
+                app:layout_collapseMode="pin"
+                app:titleMarginStart="0dp" />
         </com.google.android.material.appbar.CollapsingToolbarLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -56,4 +65,41 @@
             android:paddingEnd="@dimen/pack_margin"
             android:paddingBottom="16dp" />
     </LinearLayout>
+
+    <!--
+        Search of the icons, from the app bar's search button: full screen (MDC's SearchView has no docked layout), the
+        apps whose name or package matches as a list, those without an icon in the pack after a gap.
+    -->
+    <com.google.android.material.search.SearchView
+        android:id="@+id/search"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:hint="@string/hometint_search">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/results"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingStart="@dimen/pack_margin"
+                android:paddingEnd="@dimen/pack_margin"
+                android:paddingBottom="16dp" />
+
+            <TextView
+                android:id="@+id/no_results"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/pack_text_start"
+                android:paddingTop="16dp"
+                android:paddingEnd="@dimen/pack_text_start"
+                android:text="@string/hometint_no_results"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+        </FrameLayout>
+    </com.google.android.material.search.SearchView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
