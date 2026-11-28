@@ -58,6 +58,7 @@ import moe.shiomi.hometint.app.NightMode
 import moe.shiomi.hometint.app.SchemeStyle
 import moe.shiomi.hometint.app.UiPrefs
 import moe.shiomi.hometint.app.data.Backup
+import moe.shiomi.hometint.app.data.AutoBackup
 import moe.shiomi.hometint.app.data.Store
 import moe.shiomi.hometint.app.data.SystemIcons
 import moe.shiomi.hometint.format.Safe
@@ -148,6 +149,14 @@ fun SettingsScreen(nav: Nav) {
         }
     }
 
+    // Automatic backup: the folder it keeps the backup in, chosen in the system's folder picker.
+    var autoFolder by remember { mutableStateOf(AutoBackup.folder(ctx)) }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) {
+            AutoBackup.enable(ctx, tree)
+            autoFolder = tree
+        }
+    }
     val exportDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) io(R.string.backed_up, R.string.backup_failed) {
             ctx.contentResolver.openOutputStream(uri)?.use { Backup.export(it) } ?: error("no stream")
@@ -279,12 +288,35 @@ fun SettingsScreen(nav: Nav) {
             }
         }
 
-        group(backupHeader, 3) { i, shapes ->
+        group(backupHeader, 4) { i, shapes ->
             when (i) {
                 0 -> NavItem(R.drawable.ic_backup, stringResource(R.string.export_backup), null, shapes) {
                     exportDoc.launch("hometint-backup-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date()) + ".zip")
                 }
-                1 -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes) {
+                // On: the folder it backs up to (or that the last backup failed); turning it on asks for the folder.
+                1 -> {
+                    val on = autoFolder != null
+                    SegmentedListItem(
+                        verticalAlignment = listItemAlignment(),
+                        onClick = {
+                            if (on) {
+                                AutoBackup.disable(ctx)
+                                autoFolder = null
+                            } else pickFolder.launch(null)
+                        },
+                        shapes = shapes,
+                        colors = segmentedColors(),
+                        modifier = Modifier.switchRow(on),
+                        leadingContent = { IconRes(R.drawable.ic_settings_backup_restore) },
+                        supportingContent = when {
+                            on && AutoBackup.failed -> ({ Text(stringResource(R.string.auto_backup_failed), color = MaterialTheme.colorScheme.error) })
+                            on -> AutoBackup.folderName?.let { name -> { Text(stringResource(R.string.auto_backup_to, name)) } }
+                            else -> null
+                        },
+                        trailingContent = { SettingSwitch(on) },
+                    ) { Text(stringResource(R.string.auto_backup)) }
+                }
+                2 -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes) {
                     importDoc.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                 }
                 else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes) { replace({ resources.getString(R.string.reset_done) }) { Store.reset() } }

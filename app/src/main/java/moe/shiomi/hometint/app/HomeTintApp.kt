@@ -3,6 +3,7 @@
 package moe.shiomi.hometint.app
 
 import android.app.Application
+import moe.shiomi.hometint.app.data.AutoBackup
 import moe.shiomi.hometint.app.data.IconPackExport
 import moe.shiomi.hometint.app.data.Store
 import moe.shiomi.hometint.app.ui.Embedding
@@ -16,5 +17,6 @@ class HomeTintApp : Application() {
         Xposed.init()
         Embedding.setUp(this)
         IconPackExport.startAuto(this)
+        AutoBackup.start(this)
     }
 }

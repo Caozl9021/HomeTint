@@ -257,6 +257,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   › Move over from a launcher reads them again. Root refused no longer counts as read. The start page's update keeps
   its spinner and the library's name across a rotation. On a pack's page, where Lawnchair is installed, the switch that
   hides the pack's launcher icon says Lawnchair then can't open the pack to pick an icon.
+- Settings › Back up automatically: choose a folder once (the system's folder picker; the permission is kept) and
+  after each change HomeTint writes hometint-backup.zip there again (the same file as Back up settings, restored with
+  Restore settings). If a backup fails (the folder is gone, the permission was taken back), the row says so. Verified on
+  the emulator: the file appears when it is turned on and is written again 5 s after a change.
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a
