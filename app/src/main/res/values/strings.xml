@@ -164,6 +164,9 @@
     <string name="pack_copyright">The icons in an icon pack belong to its author. Use the converted library only for yourself, and obtain the author’s permission before sharing it.</string>
     <string name="migrate_header">From other apps</string>
     <string name="migrate_hint">%1$s can be moved over</string>
+    <string name="migrate_launcher">Icons set app by app</string>
+    <string name="migrate_none">%1$s has no icons set app by app</string>
+    <string name="migrate_failed">Couldn\'t read %1$s\'s settings</string>
     <string name="convert_pack">Convert icon pack</string>
     <string name="library_license">License</string>
     <string name="library_homepage">Website</string>
@@ -311,5 +314,13 @@
     <plurals name="app_count">
         <item quantity="one">%d app</item>
         <item quantity="other">%d apps</item>
+    </plurals>
+    <plurals name="migrated_count">
+        <item quantity="one">Moved over %d icon</item>
+        <item quantity="other">Moved over %d icons</item>
+    </plurals>
+    <plurals name="migrate_skipped">
+        <item quantity="one">; %d couldn\'t be moved</item>
+        <item quantity="other">; %d couldn\'t be moved</item>
     </plurals>
 </resources>

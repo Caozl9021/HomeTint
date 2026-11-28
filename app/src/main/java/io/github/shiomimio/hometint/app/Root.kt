@@ -57,8 +57,9 @@ object Root {
         if (code == 0) return@runCatching Result(synchronized(out) { out.toString() })
         val first = synchronized(err) { err.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty() }.take(160)
         Log.w(TAG, "su exited $code: $first")
-        // Root managers answer a refused request with exit 1 and a "denied"/"permission" line before running anything.
-        val denied = code == 1 && synchronized(out) { out.isEmpty() } &&
+        // Root managers answer a refused request before running anything, with a "denied"/"permission" line and exit 1
+        // (older ones) or 13, EACCES (Magisk's su).
+        val denied = (code == 1 || code == 13) && synchronized(out) { out.isEmpty() } &&
             (first.contains("denied", true) || first.contains("permission", true) || first.contains("not allowed", true))
         Result(null, "exit $code" + if (first.isNotEmpty()) ": $first" else "", denied)
     }.getOrElse { t ->

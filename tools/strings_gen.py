@@ -214,6 +214,9 @@ S = {
                        "アイコンパックのアイコンの著作権は、その作者に帰属します。変換したライブラリは個人での利用にとどめ、共有する場合は事前に作者の許可を得てください。"),
     "migrate_header": ("From other apps", "从其他应用迁移", "從其他應用程式遷移", "從其他應用程式遷移", "他のアプリから移行"),
     "migrate_hint": ("%1$s can be moved over", "可从 %1$s 迁移", "可從 %1$s 遷移", "可從 %1$s 遷移", "%1$s から移行できます"),
+    "migrate_launcher": ("Icons set app by app", "单独设置的图标", "個別設定的圖示", "個別設定的圖示", "個別に設定したアイコン"),
+    "migrate_none": ("%1$s has no icons set app by app", "%1$s 中没有单独设置的图标", "%1$s 中沒有個別設定的圖示", "%1$s 中沒有個別設定的圖示", "%1$s に個別に設定したアイコンはありません"),
+    "migrate_failed": ("Couldn't read %1$s's settings", "无法读取 %1$s 的设置", "無法讀取 %1$s 的設定", "無法讀取 %1$s 的設定", "%1$s の設定を読み取れませんでした"),
     "convert_pack": ("Convert icon pack", "转换图标包", "轉換圖示包", "轉換圖示包", "アイコンパックを変換"),
     "library_license": ("License", "许可协议", "授權條款", "授權條款", "ライセンス"),
     "library_homepage": ("Website", "主页", "網站", "網站", "ウェブサイト"),
@@ -407,6 +410,8 @@ P = {
     "covers_apps": ("Works with %d app on this device", "Works with %d apps on this device", "可用于本机 %d 个应用", "可用於本機 %d 個應用程式", "可用於本機 %d 個應用程式", "この端末の %d 個のアプリに対応"),
     "set_apps": ("%d app with individual settings", "%d apps with individual settings", "%d 个应用已单独设置", "%d 個應用程式已個別設定", "%d 個應用程式已個別設定", "個別に設定したアプリ %d 個"),
     "app_count": ("%d app", "%d apps", "%d 个应用", "%d 個應用程式", "%d 個應用程式", "%d 個のアプリ"),
+    "migrated_count": ("Moved over %d icon", "Moved over %d icons", "已迁移 %d 个图标", "已遷移 %d 個圖示", "已遷移 %d 個圖示", "%d 個のアイコンを移行しました"),
+    "migrate_skipped": ("; %d couldn't be moved", "; %d couldn't be moved", "，%d 个无法迁移", "，%d 個無法遷移", "，%d 個無法遷移", "（%d 個は移行できませんでした）"),
 }
 
 # British English differs only here.

@@ -160,6 +160,9 @@
     <string name="pack_copyright">图标包中的图标版权归其作者所有。转换得到的图标库请仅供个人使用；如需分享，请先征得图标包作者的同意。</string>
     <string name="migrate_header">从其他应用迁移</string>
     <string name="migrate_hint">可从 %1$s 迁移</string>
+    <string name="migrate_launcher">单独设置的图标</string>
+    <string name="migrate_none">%1$s 中没有单独设置的图标</string>
+    <string name="migrate_failed">无法读取 %1$s 的设置</string>
     <string name="convert_pack">转换图标包</string>
     <string name="library_license">许可协议</string>
     <string name="library_homepage">主页</string>
@@ -295,5 +298,11 @@
     </plurals>
     <plurals name="app_count">
         <item quantity="other">%d 个应用</item>
+    </plurals>
+    <plurals name="migrated_count">
+        <item quantity="other">已迁移 %d 个图标</item>
+    </plurals>
+    <plurals name="migrate_skipped">
+        <item quantity="other">，%d 个无法迁移</item>
     </plurals>
 </resources>

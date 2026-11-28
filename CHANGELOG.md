@@ -213,6 +213,21 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   - Without that hook it falls back to the old way.
   - Verified on the Pixel emulator: after setting Clock to generated, 11 of the launcher's 115 cached entries changed,
     all Clock's.
+- Move over icons set app by app in Lawnchair (icon overrides) and Kvaesitso (custom icons): both launchers are listed
+  under Icon libraries › From other apps when installed. Tapping one reads its database through root (a copy in
+  HomeTint's cache; nothing of theirs changes) and sets the apps at once, with Undo in the message:
+  - an icon pack's drawable becomes the app's Monet icon, generated as when it is picked on the app's page, and from a
+    colour pack also its colour icon (Kvaesitso's older form, naming the app it was mapped to, is found in the pack's
+    list);
+  - another app's icon (Lawnchair's system icons, Kvaesitso's themed icon of another app) borrows that app's Monet
+    layer, when it has one;
+  - Kvaesitso's "force themed" becomes a generated icon, its "default icon" the original icon.
+  - Left out and counted in the message: calendar icons (they change by the day), text and placeholder icons, other
+    users' apps, apps, packs or drawables missing here. Every value is checked (they come from another app).
+  - The start page's Icon libraries row names such a launcher until it was read once.
+  - Verified on the emulator with rows written into both databases: Lawnchair 3 set, 2 left out; Kvaesitso 3 set, 1 left
+    out; Undo restored the config exactly; root refused says that root is needed.
+- Root refused by Magisk (exit 13) now counts as refused, so screens say root is needed instead of a general failure.
 - Monet packs are also a themed-icon source: res/xml/grayscale_icon_map (package, and component where an app has more
   than one entry) with each glyph drawn at its monochrome-layer size (an inset of -75 %: launchers inset the map's
   drawable by 20 % in the icon), and the app.lawnchair.icons.THEMED_ICON filter. Verified on the emulator: Lawnchair 15

@@ -89,6 +89,7 @@ import io.github.shiomimio.hometint.R
 import io.github.shiomimio.hometint.app.CommunityFeature
 import io.github.shiomimio.hometint.app.data.Covers
 import io.github.shiomimio.hometint.app.data.IconPacks
+import io.github.shiomimio.hometint.app.data.LauncherOverrides
 import io.github.shiomimio.hometint.app.data.Libraries
 import io.github.shiomimio.hometint.app.data.LibSource
 import io.github.shiomimio.hometint.app.data.LibraryRef
@@ -244,6 +245,42 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         value = withContext(Dispatchers.IO) {
             val converted = Store.config.libraries.mapNotNullTo(HashSet()) { l -> l.source?.takeIf { it.kind == LibSource.PACK }?.pack }
             runCatching { IconPacks.migratable(ctx, converted) }.getOrDefault(emptyList())
+        }
+    }
+
+    // Launchers with icons set app by app (Lawnchair, Kvaesitso): offered to move those settings over.
+    val launchers by produceState<List<LauncherOverrides.Launcher>>(emptyList(), tick) {
+        value = withContext(Dispatchers.IO) { runCatching { LauncherOverrides.installed(ctx) }.getOrDefault(emptyList()) }
+    }
+    // The launcher being read (one at a time).
+    var reading by remember { mutableStateOf<String?>(null) }
+    fun moveOver(l: LauncherOverrides.Launcher) {
+        if (reading != null) return
+        reading = l.pkg
+        scope.launch {
+            val (outcome, applied) = withContext(Dispatchers.IO) {
+                val o = LauncherOverrides.read(ctx, l)
+                o to (o as? LauncherOverrides.Outcome.Done)?.let { runCatching { LauncherOverrides.apply(ctx, it.read) }.getOrNull() }
+            }
+            reading = null
+            snackbar.currentSnackbarData?.dismiss()
+            when {
+                outcome is LauncherOverrides.Outcome.NoRoot ->
+                    snackbar.showSnackbar(resources.getString(R.string.system_icons_no_root), withDismissAction = true, duration = SnackbarDuration.Long)
+                applied == null ->
+                    snackbar.showSnackbar(resources.getString(R.string.migrate_failed, l.label), withDismissAction = true, duration = SnackbarDuration.Long)
+                applied.applied == 0 && applied.skipped == 0 -> snackbar.showSnackbar(resources.getString(R.string.migrate_none, l.label))
+                else -> {
+                    val text = resources.getQuantityString(R.plurals.migrated_count, applied.applied, applied.applied) +
+                        if (applied.skipped > 0) resources.getQuantityString(R.plurals.migrate_skipped, applied.skipped, applied.skipped) else ""
+                    if (applied.applied == 0) {
+                        snackbar.showSnackbar(text, withDismissAction = true, duration = SnackbarDuration.Long)
+                    } else {
+                        val r = snackbar.showSnackbar(text, actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
+                        if (r == SnackbarResult.ActionPerformed) LauncherOverrides.undo(applied.before)
+                    }
+                }
+            }
         }
     }
 
@@ -432,8 +469,30 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         // Each opens the create page with the pack chosen and its details filled in: creating is the last step. (Its
         // licence, when HomeTint knows it, is said here and on that page; converted libraries aren't offered for
         // sharing.)
-        if (!importing && migratable.isNotEmpty()) {
-            group(migrateHeader, migratable.size, key = { migratable[it].first.pkg }, id = "migrate") { i, shapes ->
+        val moving = migratable.size + launchers.size
+        if (!importing && moving > 0) {
+            group(migrateHeader, moving, key = { if (it < migratable.size) migratable[it].first.pkg else "launcher:" + launchers[it - migratable.size].pkg },
+                id = "migrate") { i, shapes ->
+                if (i >= migratable.size) {
+                    // Its icons set app by app become HomeTint's per-app settings at once (Undo in the message).
+                    val l = launchers[i - migratable.size]
+                    SegmentedListItem(
+                        verticalAlignment = listItemAlignment(),
+                        onClick = { moveOver(l) },
+                        enabled = reading == null,
+                        shapes = shapes,
+                        colors = segmentedColors(),
+                        leadingContent = {
+                            val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
+                            PreviewImage("launcher-app:${l.pkg}", Spacing.Space700) {
+                                runCatching { ctx.packageManager.getApplicationIcon(l.pkg).toBitmap(px, px) }.getOrNull()
+                            }
+                        },
+                        trailingContent = if (reading == l.pkg) ({ LoadingIndicator(Modifier.size(Spacing.Space300)) }) else null,
+                        supportingContent = { Text(stringResource(R.string.migrate_launcher)) },
+                    ) { Text(l.label) }
+                    return@group
+                }
                 val (p, meta) = migratable[i]
                 SegmentedListItem(
                     verticalAlignment = listItemAlignment(),
@@ -455,7 +514,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 ) { Text(meta.name.ifEmpty { p.label }) }
             }
         }
-        group(if (migratable.isNotEmpty() && libs.isNotEmpty()) librariesHeader else null, libs.size,
+        group(if (!importing && moving > 0 && libs.isNotEmpty()) librariesHeader else null, libs.size,
             key = { libs[it].id }, id = "libraries") { i, shapes ->
             val lib = libs[i]
             var menu by remember { mutableStateOf(false) }

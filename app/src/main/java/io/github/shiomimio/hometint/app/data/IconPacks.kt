@@ -6,8 +6,13 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
+import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.annotation.WorkerThread
+import androidx.core.graphics.createBitmap
+import io.github.shiomimio.hometint.core.GenMode
+import io.github.shiomimio.hometint.core.MonoGenerator
+import io.github.shiomimio.hometint.core.Rules
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import io.github.shiomimio.hometint.format.Safe
@@ -191,5 +196,32 @@ object IconPacks {
         val res = ctx.packageManager.getResourcesForApplication(pkg)
         val id = res.getIdentifier(name, "drawable", pkg)
         if (id == 0) null else res.getDrawable(id, null)
+    }.getOrNull()
+
+    /** Size a pack drawable is drawn at to generate a Monet icon from (kept as the rule's source picture). */
+    private const val SOURCE_SIZE = 256
+
+    /** A Monet icon generated from drawable [name] of pack [pkg] ([mode]), as an app's rule; null if it can't be drawn. */
+    @WorkerThread
+    fun monetRule(ctx: Context, pkg: String, name: String, mode: GenMode, scale: Float): AppRule? = runCatching {
+        val d = drawable(ctx, pkg, name) ?: return@runCatching null
+        val b = createBitmap(SOURCE_SIZE, SOURCE_SIZE)
+        d.setBounds(0, 0, SOURCE_SIZE, SOURCE_SIZE)
+        d.draw(Canvas(b))
+        MonoGenerator.fromBitmap(b, mode)?.let {
+            AppRule(Rules.Kind.FILE, Store.saveMask(it), mode, scale, Origin(Origin.KIND_PACK, src = Store.saveSource(b), pack = pkg, name = name))
+        }
+    }.getOrNull()
+
+    /** Drawable [name] of pack [pkg] as an app's colour icon, drawn at 512 px; null if it can't be drawn. */
+    @WorkerThread
+    fun colorRule(ctx: Context, pkg: String, name: String, shape: ColorShape): ColorRule? = runCatching {
+        val d = drawable(ctx, pkg, name) ?: return@runCatching null
+        val size = 512
+        val b = createBitmap(size, size)
+        d.setBounds(0, 0, size, size)
+        d.draw(Canvas(b))
+        val label = runCatching { ctx.packageManager.getApplicationInfo(pkg, 0).loadLabel(ctx.packageManager).toString() }.getOrDefault(pkg)
+        ColorRule(Store.saveColor(Store.png(b)), shape, "pack", label)
     }.getOrNull()
 }

@@ -148,7 +148,8 @@ fun MainScreen(nav: Nav) {
     val iconsHeader = stringResource(R.string.section_icons)
     val moreHeader = stringResource(R.string.section_more)
     val rulesSummary = if (c.rules.isEmpty()) null else pluralStringResource(R.plurals.custom_count, c.rules.size, c.rules.size)
-    // An installed themed-icon source (Lawnicons…) no library was made from yet is said on the row: it can be moved over.
+    // An installed themed-icon source (Lawnicons…) no library was made from yet, or a launcher with icons set app by app,
+    // is said on the row: it can be moved over.
     val migrateFrom by produceState<String?>(null, c.libraries.size, resumed) {
         value = withContext(Dispatchers.IO) {
             val converted = c.libraries.mapNotNullTo(HashSet()) { l ->
@@ -156,6 +157,8 @@ fun MainScreen(nav: Nav) {
             }
             runCatching { io.github.shiomimio.hometint.app.data.IconPacks.migratable(ctx, converted) }.getOrNull()
                 ?.firstOrNull()?.let { (p, meta) -> meta.name.ifEmpty { p.label } }
+                // (Then a launcher whose icons set app by app were not read yet: Lawnchair, Kvaesitso.)
+                ?: runCatching { io.github.shiomimio.hometint.app.data.LauncherOverrides.unread(ctx) }.getOrNull()?.firstOrNull()?.label
         }
     }
     val libSummary = listOfNotNull(

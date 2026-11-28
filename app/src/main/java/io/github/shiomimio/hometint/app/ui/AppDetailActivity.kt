@@ -4,7 +4,6 @@
 
 package io.github.shiomimio.hometint.app.ui
 
-import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import io.github.shiomimio.hometint.app.data.ColorShape
 import io.github.shiomimio.hometint.app.data.ColorRule
@@ -13,7 +12,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -465,16 +463,9 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
 
     /** An icon pack's drawable as this app's colour icon. */
     suspend fun colorFromPack(pack: String, drawable: String, shape: ColorShape): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val d = IconPacks.drawable(ctx, pack, drawable) ?: return@runCatching false
-            val size = 512
-            val b = createBitmap(size, size)
-            d.setBounds(0, 0, size, size)
-            d.draw(Canvas(b))
-            val label = runCatching { ctx.packageManager.getApplicationInfo(pack, 0).loadLabel(ctx.packageManager).toString() }.getOrDefault(pack)
-            setColor(ColorRule(Store.saveColor(Store.png(b)), shape, "pack", label))
-            true
-        }.getOrDefault(false)
+        val r = IconPacks.colorRule(ctx, pack, drawable, shape) ?: return@withContext false
+        setColor(r)
+        true
     }
 
     /** An image as this app's colour icon: square (centred on transparency), at most 512 px. */
@@ -620,17 +611,7 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
         val r = rule()
         val s = r?.scale ?: 1f
         val mode = (if (r?.origin?.kind == Origin.KIND_PACK) r.mode else null) ?: Store.config.genMode
-        val newRule = withContext(Dispatchers.IO) {
-            runCatching {
-                val d = IconPacks.drawable(ctx, pack, drawable) ?: return@runCatching null
-                val b = createBitmap(SOURCE_SIZE, SOURCE_SIZE)
-                d.setBounds(0, 0, SOURCE_SIZE, SOURCE_SIZE)
-                d.draw(Canvas(b))
-                MonoGenerator.fromBitmap(b, mode)?.let {
-                    AppRule(Rules.Kind.FILE, Store.saveMask(it), mode, s, Origin(Origin.KIND_PACK, src = Store.saveSource(b), pack = pack, name = drawable))
-                }
-            }.getOrNull()
-        } ?: return false
+        val newRule = withContext(Dispatchers.IO) { IconPacks.monetRule(ctx, pack, drawable, mode, s) } ?: return false
         setRule(newRule)
         return true
     }

@@ -160,6 +160,9 @@
     <string name="pack_copyright">圖示包中的圖示版權歸其作者所有。轉換後的圖示庫請僅供個人使用；如需分享，請先取得圖示包作者的同意。</string>
     <string name="migrate_header">從其他應用程式遷移</string>
     <string name="migrate_hint">可從 %1$s 遷移</string>
+    <string name="migrate_launcher">個別設定的圖示</string>
+    <string name="migrate_none">%1$s 中沒有個別設定的圖示</string>
+    <string name="migrate_failed">無法讀取 %1$s 的設定</string>
     <string name="convert_pack">轉換圖示包</string>
     <string name="library_license">授權條款</string>
     <string name="library_homepage">網站</string>
@@ -295,5 +298,11 @@
     </plurals>
     <plurals name="app_count">
         <item quantity="other">%d 個應用程式</item>
+    </plurals>
+    <plurals name="migrated_count">
+        <item quantity="other">已遷移 %d 個圖示</item>
+    </plurals>
+    <plurals name="migrate_skipped">
+        <item quantity="other">，%d 個無法遷移</item>
     </plurals>
 </resources>

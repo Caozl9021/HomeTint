@@ -160,6 +160,9 @@
     <string name="pack_copyright">アイコンパックのアイコンの著作権は、その作者に帰属します。変換したライブラリは個人での利用にとどめ、共有する場合は事前に作者の許可を得てください。</string>
     <string name="migrate_header">他のアプリから移行</string>
     <string name="migrate_hint">%1$s から移行できます</string>
+    <string name="migrate_launcher">個別に設定したアイコン</string>
+    <string name="migrate_none">%1$s に個別に設定したアイコンはありません</string>
+    <string name="migrate_failed">%1$s の設定を読み取れませんでした</string>
     <string name="convert_pack">アイコンパックを変換</string>
     <string name="library_license">ライセンス</string>
     <string name="library_homepage">ウェブサイト</string>
@@ -295,5 +298,11 @@
     </plurals>
     <plurals name="app_count">
         <item quantity="other">%d 個のアプリ</item>
+    </plurals>
+    <plurals name="migrated_count">
+        <item quantity="other">%d 個のアイコンを移行しました</item>
+    </plurals>
+    <plurals name="migrate_skipped">
+        <item quantity="other">（%d 個は移行できませんでした）</item>
     </plurals>
 </resources>
