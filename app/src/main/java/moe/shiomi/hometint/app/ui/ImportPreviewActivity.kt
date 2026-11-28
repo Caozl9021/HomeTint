@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package moe.shiomi.hometint.app.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.core.net.toUri
+import moe.shiomi.hometint.app.data.Covers
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SmallExtendedFloatingActionButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toDrawable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.data.Libraries
+import moe.shiomi.hometint.app.data.Previews
+import moe.shiomi.hometint.format.Safe
+import moe.shiomi.hometint.format.Versions
+
+/**
+ * A library zip before it is installed: its info, how many apps here it covers, and every icon (Monet icons drawn
+ * in the theme's colours, colour icons as they are). Nothing is stored until Install.
+ */
+class ImportPreviewActivity : ComposeActivity() {
+    private var installing = false
+
+    @Composable
+    override fun Content() {
+        val uri = intent.data
+        if (uri == null) {
+            finish()
+            return
+        }
+        ImportPreviewScreen(ActivityNav(this), uri, intent.getStringExtra(EXTRA_NAME).orEmpty(), intent.getStringExtra(EXTRA_COMMUNITY)) {
+            installing = true
+            finish()
+        }
+    }
+
+    override fun onDestroy() {
+        // Left without installing: the copy in the cache goes (a rotation keeps it for the next instance).
+        if (isFinishing && !installing) Inspections.drop(intent.data)
+        super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_NAME = "name"
+        const val EXTRA_COMMUNITY = "community"
+
+        /** [community]: the community catalog entry the zip was downloaded for. */
+        fun open(ctx: Context, uri: Uri, fallbackName: String, community: String? = null) {
+            ctx.startActivity(Intent(ctx, ImportPreviewActivity::class.java).setData(uri).putExtra(EXTRA_NAME, fallbackName)
+                .putExtra(EXTRA_COMMUNITY, community)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
+    }
+}
+
+/** Inspected zips by address, so a rotation doesn't copy and read the zip again. */
+private object Inspections {
+    private val map = HashMap<String, Result<Libraries.Inspection>>()
+
+    @Synchronized
+    fun get(ctx: Context, uri: Uri, name: String): Result<Libraries.Inspection> {
+        map[uri.toString()]?.let { return it }
+        val r = runCatching { Libraries.inspect(ctx, uri, name) }
+        // (A failure isn't kept: opening the same file again tries again.)
+        if (r.isSuccess) map[uri.toString()] = r
+        else r.exceptionOrNull()?.takeIf { it !is Libraries.NoIconsException }?.let { Log.w("HomeTint", "import: zip refused", it) }
+        return r
+    }
+
+    @Synchronized
+    fun drop(uri: Uri?) {
+        map.remove(uri.toString())?.getOrNull()?.file?.delete()
+    }
+
+    /** Handed to install (which deletes the copy when it is done). */
+    @Synchronized
+    fun take(uri: Uri) {
+        map.remove(uri.toString())
+    }
+}
+
+@Composable
+fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: String?, installed: () -> Unit) {
+    val ctx = LocalContext.current
+    val resources = LocalResources.current
+    val result by produceState<Result<Libraries.Inspection>?>(null, uri) {
+        value = withContext(Dispatchers.IO) { Inspections.get(ctx.applicationContext, uri, fallbackName) }
+    }
+    val s = result?.getOrNull()
+    val locale = LocalConfiguration.current.locales[0]
+    val busy = Libraries.Task.running
+    val loading = stringResource(R.string.loading)
+    // A version of an installed library (same id or community entry): installing updates it; a guess (same name and
+    // author, no id) is offered instead of chosen.
+    val existing = remember(s) { s?.let { Libraries.existing(it.meta, it.name, community) } }
+    val replaces = existing?.takeIf { it.second }?.first
+    val install = stringResource(if (replaces != null) R.string.update else R.string.install)
+    fun start(replace: String?) {
+        val i = s ?: return
+        Inspections.take(uri)
+        Libraries.Task.install(ctx, i, community, replace)
+        installed()
+    }
+    // Cells per row from the pane's width: 64 dp images with 8 dp between them inside the margins.
+    val width = (windowWidthDp() - windowMargin() * 2).value.toInt()
+    val columns = maxOf(4, (width + 8) / 72)
+
+    Page(
+        title = s?.title(locale) ?: stringResource(R.string.import_title),
+        onBack = nav.back,
+        fabSpace = true,
+        fab = {
+            if (s != null && !busy) SmallExtendedFloatingActionButton(
+                text = { Text(install) },
+                icon = { Icon(painterResource(if (replaces != null) R.drawable.ic_refresh else R.drawable.ic_download), contentDescription = install) },
+                onClick = { start(replaces?.id) },
+            )
+        },
+    ) {
+        val r = result
+        if (r == null) {
+            item(contentType = "loading") {
+                Box(Modifier.fillMaxWidth().padding(top = Spacing.Space700), contentAlignment = Alignment.Center) {
+                    LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                }
+            }
+            return@Page
+        }
+        if (s == null) {
+            val e = r.exceptionOrNull()
+            item(contentType = "empty") {
+                // (Nothing usable is not an error: the search icon; anything else is.)
+                NoResults(
+                    stringResource(
+                        when (e) {
+                            is Libraries.NoIconsException -> R.string.import_no_icons
+                            is Safe.UnsafeZipException -> R.string.unsafe_zip
+                            else -> R.string.import_failed
+                        },
+                    ),
+                    icon = if (e is Libraries.NoIconsException) R.drawable.ic_search_off else R.drawable.ic_error,
+                )
+            }
+            return@Page
+        }
+        // An info file that couldn't be read: said first, so its author sees why the name and details are missing.
+        if (s.meta.broken) {
+            item(contentType = "notice", key = "broken") {
+                Text(
+                    stringResource(R.string.library_info_unreadable),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = Spacing.Space200),
+                )
+            }
+        }
+        // Which installed library it updates (and from which version to which), with the other choice under it.
+        existing?.let { (lib, sure) ->
+            val title = lib.title(locale)
+            group(null, 2, id = "update") { i, shapes ->
+                if (i == 0) {
+                    val cmp = if (lib.version.isNotEmpty() && s.meta.version.isNotEmpty()) Versions.compare(s.meta.version, lib.version) else null
+                    val text = when {
+                        !sure -> stringResource(R.string.update_notice_guess, title)
+                        cmp == null -> stringResource(R.string.update_notice, title)
+                        cmp > 0 -> stringResource(R.string.update_notice_newer, title, lib.version, s.meta.version)
+                        cmp == 0 -> stringResource(R.string.update_notice_same, title)
+                        else -> stringResource(R.string.update_notice_older, title, lib.version)
+                    }
+                    // (An older version than the installed one is worth a second look: in the error colour. Another author
+                    // is said: anyone can give a zip another library's id.)
+                    val otherAuthor = lib.author.isNotEmpty() && s.meta.author.isNotEmpty() && !lib.author.equals(s.meta.author, ignoreCase = true)
+                    SegmentedListItem(
+                        shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                        leadingContent = { IconRes(R.drawable.ic_refresh) },
+                        supportingContent = if (otherAuthor) ({ Text(stringResource(R.string.update_author, lib.author, s.meta.author)) }) else null,
+                    ) { Text(text, color = if (cmp != null && cmp < 0) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified) }
+                } else {
+                    SegmentedListItem(
+                        onClick = { if (!busy) start(if (sure) null else lib.id) },
+                        enabled = !busy,
+                        shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                        leadingContent = { IconRes(if (sure) R.drawable.ic_library_add else R.drawable.ic_refresh) },
+                    ) { Text(if (sure) stringResource(R.string.install_as_new) else stringResource(R.string.update_instead, title)) }
+                }
+            }
+        }
+        // Info: what it is and who made it, what it holds, what it covers here.
+        val about = s.about(locale)
+        val rows = buildList<Pair<Int, String>> {
+            if (s.meta.author.isNotEmpty()) add(R.string.library_author to s.meta.author)
+            if (s.meta.version.isNotEmpty()) add(R.string.library_version to s.meta.version)
+            if (about.isNotEmpty()) add(R.string.library_description to about)
+            if (s.meta.license.isNotEmpty()) add(R.string.library_license to s.meta.license)
+        }
+        val homepage = s.meta.homepage
+        val count = rows.size + (if (homepage != null) 1 else 0) + 1
+        group(null, count, id = "info") { i, shapes ->
+            if (i < rows.size) {
+                SegmentedListItem(shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                    supportingContent = { Text(rows[i].second) }) { Text(stringResource(rows[i].first)) }
+            } else if (homepage != null && i == rows.size) {
+                // The whole address is shown before it is opened (https only, see Safe.https).
+                SegmentedListItem(
+                    onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, homepage.toUri())) } },
+                    shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                    supportingContent = { Text(homepage) },
+                ) { Text(stringResource(R.string.library_homepage)) }
+            } else {
+                val parts = buildList {
+                    if (s.mono.isNotEmpty()) add(pluralStringResource(R.plurals.mono_count, s.mono.size, s.mono.size))
+                    if (s.color.isNotEmpty()) add(pluralStringResource(R.plurals.color_count, s.color.size, s.color.size))
+                }
+                SegmentedListItem(
+                    shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                    leadingContent = {
+                        // The author's cover, else one made of its first icons.
+                        val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
+                        val cover = s.cover
+                        if (cover != null) PreviewImage("zipc:${s.file.name}:$cover", Spacing.Space700) { Libraries.thumbnail(s.file, cover, 256) }
+                        else PreviewImage("zipauto:${s.file.name}:$px", Spacing.Space700) { Covers.forInspection(ctx, s, px) }
+                    },
+                    supportingContent = { Text(pluralStringResource(R.plurals.covers_apps, s.matched, s.matched)) },
+                ) { Text(parts.joinToString(" · ")) }
+            }
+        }
+        fun grid(header: Int, list: List<Libraries.Entry>, color: Boolean) {
+            if (list.isEmpty()) return
+            item(contentType = "header", key = "h$header") { GroupHeader(resources.getString(header)) }
+            // (Keyed by row number: an alias shows the same file twice.)
+            items(list.chunked(columns).withIndex().toList(), contentType = { "row" }, key = { "r$header:${it.index}" }) { (_, row) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = Spacing.Space50), horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
+                    row.forEach { e -> Cell(s, e, color) }
+                }
+            }
+        }
+        grid(R.string.section_mono, s.mono, false)
+        grid(R.string.section_color, s.color, true)
+    }
+}
+
+@Composable
+private fun Cell(s: Libraries.Inspection, e: Libraries.Entry, color: Boolean) {
+    val ctx = LocalContext.current
+    val resources = LocalResources.current
+    val px = with(LocalDensity.current) { 64.dp.roundToPx() }
+    // (Named for screen readers: the app or file it is for.)
+    Box(Modifier.size(64.dp)) {
+        PreviewImage("zip:${s.file.name}:${e.path}", 64.dp, description = e.name) {
+            val b = Libraries.thumbnail(s.file, e.path, if (color) px else 432) ?: return@PreviewImage null
+            if (color) b else Previews.themed(ctx, b.toDrawable(resources), px)
+        }
+    }
+}

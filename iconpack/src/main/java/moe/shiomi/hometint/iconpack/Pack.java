@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.iconpack;
+
+import android.annotation.SuppressLint;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.Resources;
+import android.content.res.XmlResourceParser;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.xmlpull.v1.XmlPullParser;
+
+/**
+ * What an exported pack knows about itself: the values HomeTint wrote into its resources (by name, since each pack's
+ * own resources are added after the template's), its launcher entry, and the way back to HomeTint.
+ */
+final class Pack {
+    private Pack() {}
+
+    static final String HOMETINT = "moe.shiomi.hometint";
+    /** Opens HomeTint's icon pack page (an extra of HomeTint's settings activity). */
+    private static final String EXTRA_OPEN = HOMETINT + ".extra.OPEN";
+
+    /** An app asks for one of the pack's icons: ADW's action, or Nova's picker category (which Lawnchair sends too). */
+    static final String ACTION_PICK_ICON = "org.adw.launcher.icons.ACTION_PICK_ICON";
+    static final String NOVA_THEME = "com.novalauncher.THEME";
+    static final String NOVA_PICKER = "com.novalauncher.category.CUSTOM_ICON_PICKER";
+
+    static boolean picking(Intent intent) {
+        if (intent == null) return false;
+        String action = intent.getAction();
+        return ACTION_PICK_ICON.equals(action) || (NOVA_THEME.equals(action) && intent.hasCategory(NOVA_PICKER));
+    }
+
+    /** One icon of the pack: its drawable, the app (activity) it is for and the name HomeTint wrote with it. */
+    static final class Icon {
+        final int drawable;
+        final ComponentName component;
+        final String name;
+
+        Icon(int drawable, ComponentName component, String name) {
+            this.drawable = drawable;
+            this.component = component;
+            this.name = name;
+        }
+    }
+
+    @SuppressLint("DiscouragedApi")
+    static int id(Context ctx, String name, String type) {
+        return ctx.getResources().getIdentifier(name, type, ctx.getPackageName());
+    }
+
+    static String string(Context ctx, String name) {
+        int id = id(ctx, name, "string");
+        return id == 0 ? "" : ctx.getString(id);
+    }
+
+    static boolean flag(Context ctx, String name, boolean fallback) {
+        int id = id(ctx, name, "bool");
+        return id == 0 ? fallback : ctx.getResources().getBoolean(id);
+    }
+
+    static int integer(Context ctx, String name) {
+        int id = id(ctx, name, "integer");
+        return id == 0 ? 0 : ctx.getResources().getInteger(id);
+    }
+
+    /** The pack's icons, one per app (activity), in the order of its icon map (xml/appfilter). */
+    static List<Icon> icons(Context ctx) {
+        Map<ComponentName, Icon> byApp = new LinkedHashMap<>();
+        int xml = id(ctx, "appfilter", "xml");
+        if (xml != 0) {
+            Resources res = ctx.getResources();
+            try (XmlResourceParser p = res.getXml(xml)) {
+                for (int ev = p.getEventType(); ev != XmlPullParser.END_DOCUMENT; ev = p.next()) {
+                    if (ev != XmlPullParser.START_TAG || !"item".equals(p.getName())) continue;
+                    ComponentName c = component(p.getAttributeValue(null, "component"));
+                    String drawable = p.getAttributeValue(null, "drawable");
+                    if (c == null || drawable == null || byApp.containsKey(c)) continue;
+                    int id = id(ctx, drawable, "drawable");
+                    String name = p.getAttributeValue(null, "name");
+                    if (id != 0) byApp.put(c, new Icon(id, c, name == null ? "" : name));
+                }
+            } catch (Exception ignored) {
+                // a broken map: no preview
+            }
+        }
+        return new ArrayList<>(byApp.values());
+    }
+
+    /** "ComponentInfo{package/class}", as icon packs write it; null when it is not one. */
+    static ComponentName component(String s) {
+        if (s == null || !s.startsWith("ComponentInfo{") || !s.endsWith("}")) return null;
+        return ComponentName.unflattenFromString(s.substring("ComponentInfo{".length(), s.length() - 1));
+    }
+
+    /** The launcher entry the pack switches itself ("&lt;package&gt;.Launcher"). */
+    static ComponentName entry(Context ctx) {
+        return new ComponentName(ctx, ctx.getPackageName() + ".Launcher");
+    }
+
+    /** Whether the launcher entry is on: as set at run time, else as the manifest declares it. */
+    static boolean shown(Context ctx) {
+        PackageManager pm = ctx.getPackageManager();
+        ComponentName c = entry(ctx);
+        int s = pm.getComponentEnabledSetting(c);
+        if (s != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) return s == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        try {
+            return pm.getActivityInfo(c, PackageManager.MATCH_DISABLED_COMPONENTS).enabled;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    static void setHidden(Context ctx, boolean hidden) {
+        ctx.getPackageManager().setComponentEnabledSetting(entry(ctx),
+                hidden ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED : PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP);
+    }
+
+    /**
+     * HomeTint's icon pack page, if HomeTint is installed (null otherwise). Also when HomeTint is open already: without
+     * CLEAR_TOP and SINGLE_TOP its task would only come to the front, and the extra would not reach it.
+     */
+    static Intent manage(Context ctx) {
+        Intent open = new Intent(Intent.ACTION_MAIN).setClassName(HOMETINT, HOMETINT + ".app.ui.MainActivity")
+                .putExtra(EXTRA_OPEN, "icon_packs")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return ctx.getPackageManager().resolveActivity(open, 0) != null ? open : null;
+    }
+}

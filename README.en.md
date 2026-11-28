@@ -59,7 +59,7 @@ are ColorOS only.
 ## Install
 
 Download: [GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases), or the LSPosed module repository
-(`io.github.shiomimio.hometint`).
+(`moe.shiomi.hometint`).
 
 1. Install LSPosed (API 102 or newer).
 2. Install `HomeTint-v*-offline.apk` (no network) or `HomeTint-v*-online.apk` (adds the

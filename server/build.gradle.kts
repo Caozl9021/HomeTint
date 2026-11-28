@@ -21,7 +21,7 @@ kotlin {
 }
 
 application {
-    mainClass.set("io.github.shiomimio.hometint.server.MainKt")
+    mainClass.set("moe.shiomi.hometint.server.MainKt")
 }
 
 dependencies {
@@ -33,7 +33,7 @@ dependencies {
 val serverJar = tasks.register<Jar>("serverJar") {
     group = "distribution"
     archiveFileName.set("hometint-community.jar")
-    manifest { attributes["Main-Class"] = "io.github.shiomimio.hometint.server.MainKt" }
+    manifest { attributes["Main-Class"] = "moe.shiomi.hometint.server.MainKt" }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(sourceSets.main.get().output)
     dependsOn(configurations.runtimeClasspath)

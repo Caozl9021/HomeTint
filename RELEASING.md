@@ -20,11 +20,14 @@ Checklist for the first public release (1.0.0) and later ones.
 
 ## LSPosed module repository (modules.lsposed.org)
 
-The package name `io.github.shiomimio.hometint` follows the repository's rule for authors without their own
-domain (`io.github.<GitHub username>`).
+The package name `moe.shiomi.hometint` is under the author's own domain, shiomi.moe. The repository asks for proof
+of that before a submission is approved: a TXT record on the root domain (shiomi.moe, not a subdomain) with the value
+`lsposed-modules-repo-verification=ShiomiMio` (the GitHub username that submits). Set it at the domain's DNS host
+before step 1. (Without a domain of one's own the rule is the `io.github.<GitHub username>` prefix, which HomeTint
+used before 0.5.0.)
 
-1. First time: open an issue in `Xposed-Modules-Repo/submission` titled `[submission] io.github.shiomimio.hometint`.
-   A bot creates `Xposed-Modules-Repo/io.github.shiomimio.hometint` and invites you as a maintainer.
+1. First time: open an issue in `Xposed-Modules-Repo/submission` titled `[submission] moe.shiomi.hometint`.
+   A bot creates `Xposed-Modules-Repo/moe.shiomi.hometint` and invites you as a maintainer.
 2. In that repository (no source code there):
    - `SUMMARY` and `README.md`: copy from [docs/lsposed-repo](docs/lsposed-repo).
    - Description: `HomeTint`; Home page: `https://github.com/ShiomiMio/HomeTint` (set both in the browser; the

@@ -11,7 +11,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.shiomimio.hometint.iconpack"
+    namespace = "moe.shiomi.hometint.iconpack"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.shiomimio.hometint.iconpack.template"
+        applicationId = "moe.shiomi.hometint.iconpack.template"
         minSdk = 31
         targetSdk = 37
         versionCode = 1

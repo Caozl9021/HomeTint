@@ -1,0 +1,331 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.hook;
+
+import android.content.Context;
+import android.content.pm.LauncherActivityInfo;
+import android.graphics.Bitmap;
+import android.view.View;
+import android.view.ViewParent;
+import io.github.libxposed.api.XposedInterface;
+import java.lang.reflect.Executable;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import moe.shiomi.hometint.BuildConfig;
+import moe.shiomi.hometint.core.IconRender;
+
+/**
+ * Launcher-side hooks (the framework keeps rendering ART+ everywhere).
+ *
+ * <ul>
+ *   <li>Every app icon the launcher caches gets a monochrome layer (rule, then the configured stage order).</li>
+ *   <li>The launcher's own themed drawable is used only for icons on the home screen, in desktop folders and in
+ *       the dock; the app drawer, search, recents and everything else keep the ART+ icon.</li>
+ * </ul>
+ * Targets are resolved by name and signature with fallbacks for older and newer OplusLauncher versions.
+ */
+final class Hooks {
+    private Hooks() {}
+
+    private static final int FLAG_THEMED = 1;
+    private static final int DISPLAY_WORKSPACE = 0;
+    private static final int DISPLAY_FOLDER = 2;
+    private static final int DISPLAY_SHORTCUT_CONTAINER = 12;
+    private static final int CONTAINER_DESKTOP = -100;
+    private static final int CONTAINER_HOTSEAT = -101;
+    private static final int CONTAINER_HOTSEAT_PREDICTION = -103;
+    /** All apps, search results (tall/small), prediction row, drawer categories and drawer clusters. */
+    private static final Set<Integer> NON_HOME_DISPLAYS = Set.of(1, 6, 7, 8, 9, 11, 13);
+    private static final Set<String> seenDisplays = ConcurrentHashMap.newKeySet();
+    private static final String STATE_TAG = ",hometint:";
+
+    /** TRUE while a home-screen icon is being created, FALSE for other launcher surfaces, null otherwise. */
+    private static final ThreadLocal<Boolean> homeContext = new ThreadLocal<>();
+    private static Class<?> cFolder;
+    /** FolderPagedView.createNewView is hooked, so detached folder icons get their folder from homeContext. */
+    private static boolean folderContextHooked;
+
+    /** Hooks collected first and installed together, so a missing target never leaves the launcher half hooked. */
+    private static final class Plan {
+        private final List<Executable> targets = new ArrayList<>();
+        private final List<XposedInterface.Hooker> hookers = new ArrayList<>();
+
+        boolean add(Executable target, XposedInterface.Hooker hooker) {
+            if (target == null) return false;
+            targets.add(target);
+            hookers.add(hooker);
+            return true;
+        }
+
+        void apply(XposedInterface x) {
+            List<XposedInterface.HookHandle> done = new ArrayList<>();
+            try {
+                for (int i = 0; i < targets.size(); i++) done.add(x.hook(targets.get(i)).intercept(hookers.get(i)));
+            } catch (Throwable t) {
+                for (XposedInterface.HookHandle h : done) h.unhook();
+                throw t;
+            }
+        }
+    }
+
+    static void install(XposedInterface x, ClassLoader cl) {
+        LiveConfig.attach(cl);
+        // Required targets throw here, before anything is hooked: mono layers must never be attached without the
+        // guard in front of the icon-cache write.
+        Class<?> cBitmapInfo = require(Ref.find("com.android.launcher3.icons.BitmapInfo", cl), "BitmapInfo");
+        Class<?> cItem = require(Ref.find("com.android.launcher3.model.data.ItemInfoWithIcon", cl), "ItemInfoWithIcon");
+        Class<?> cCache = require(Ref.find("com.android.launcher3.icons.cache.BaseIconCache", cl), "BaseIconCache");
+        // Launcher 17.5 folded ThemedIconDrawable into OplusThemedIconDrawable (same fields).
+        Class<?> cThemed = Ref.find("com.android.launcher3.icons.ThemedIconDrawable", cl);
+        if (cThemed == null) cThemed = Ref.find("com.android.launcher3.icons.OplusThemedIconDrawable", cl);
+        final Class<?> themed = cThemed;
+        // newIcon(Context, int) became newIcon(int, Context) in launcher 17.5.
+        Method newIcon = Ref.declared(cBitmapInfo, "newIcon", Context.class, int.class);
+        if (newIcon == null) newIcon = Ref.declared(cBitmapInfo, "newIcon", int.class, Context.class);
+        require(newIcon, "BitmapInfo.newIcon");
+        final int flagsArg = newIcon.getParameterTypes()[0] == int.class ? 0 : 1;
+        // newContentValues gained a parameter in launcher 17.5; any overload taking the BitmapInfo first will do.
+        Method contentValues = require(Ref.firstParam(cCache, "newContentValues", cBitmapInfo),
+                "BaseIconCache.newContentValues");
+        Method loadIcon = require(Ref.declared(Ref.find("com.android.launcher3.icons.OplusLauncherActivityCachingLogic", cl),
+                "loadIcon", Context.class, LauncherActivityInfo.class), "OplusLauncherActivityCachingLogic.loadIcon");
+        cFolder = Ref.find("com.android.launcher3.folder.Folder", cl);
+        Plan plan = new Plan();
+
+        plan.add(loadIcon, chain -> {
+            Object info = chain.proceed();
+            if (info != null) {
+                MonoLayer.attach((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
+                // (The colour layer may hand back a rebuilt entry: see ColorLayer.apply.)
+                info = ColorLayer.apply((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
+            }
+            return info;
+        });
+
+        // Mono layers restored from app_icons.db come with the launcher's plate; swap in the ART+-shaped one.
+        // (Launcher 17.5 inlines this setter into the cache code, so ThemedComposite also fixes it later.)
+        plan.add(require(Ref.declared(cBitmapInfo, "setMonoIcon", Bitmap.class, Bitmap.class), "BitmapInfo.setMonoIcon"),
+                chain -> {
+                    Bitmap mono = (Bitmap) chain.getArg(0);
+                    Bitmap plate = mono == null ? null : MonoLayer.plate(mono.getWidth());
+                    if (plate == null) return chain.proceed();
+                    return chain.proceed(new Object[]{mono, plate});
+                });
+
+        if (themed == null) ModuleMain.log("themed drawable class not found, animations will show the ART+ icon");
+        plan.add(newIcon, chain -> {
+            Boolean home = homeContext.get();
+            Object d;
+            // (Following the system: the launcher decides where themed icons show, as without HomeTint.)
+            if (home == null || LiveConfig.followSystem()) {
+                d = chain.proceed();
+            } else {
+                Object[] args = chain.getArgs().toArray();
+                int flags = (Integer) args[flagsArg];
+                args[flagsArg] = home ? flags | FLAG_THEMED : flags & ~FLAG_THEMED;
+                d = chain.proceed(args);
+            }
+            if (themed != null && themed.isInstance(d)) applyComposite(d, false);
+            return d;
+        });
+
+        plan.add(contentValues, Hooks::guardCacheWrite);
+        // HomeTint's config in the state the icon cache stores with each icon, which the launcher compares per package
+        // (IconCache.getIconSystemState(pkg) = IconProvider.getSystemStateForPackage(mSystemState, pkg)): the global
+        // part in the cache's system state, each app's own lines added per package (IconStamps). After a change only
+        // the apps whose state changed are drawn again. Without the per-package hook, the whole config's stamp goes
+        // into the system state, and every icon is drawn again.
+        Class<?> cProvider = Ref.find("com.android.launcher3.icons.IconProvider", cl);
+        boolean perApp = optional(plan, Ref.declared(cProvider, "getSystemStateForPackage", String.class, String.class), chain -> {
+            Object s = chain.proceed();
+            Object pkg = chain.getArg(1);
+            return s instanceof String && ((String) s).contains(STATE_TAG) && pkg instanceof String
+                    ? s + LiveConfig.stamps().appPart((String) pkg) : s;
+        }, "IconProvider.getSystemStateForPackage");
+        boolean stamped = optional(plan, Ref.declared(cCache, "updateSystemState"), chain -> {
+            Object r = chain.proceed();
+            Object self = chain.getThisObject();
+            Object s = Ref.get(self, "mSystemState");
+            if (s instanceof String && !((String) s).contains(STATE_TAG)) {
+                Ref.set(self, "mSystemState", s + STATE_TAG + (perApp ? LiveConfig.stamps().global
+                        : BuildConfig.VERSION_CODE + "-" + LiveConfig.rules().stamp));
+            }
+            return r;
+        }, "BaseIconCache.updateSystemState");
+        // (Fallback: the getter entries are compared with, per package.)
+        if (!stamped && !optional(plan, Ref.declared(cCache, "getIconSystemState", String.class), chain -> {
+            Object s = chain.proceed();
+            Object pkg = chain.getArg(0);
+            return s instanceof String && !((String) s).contains(STATE_TAG)
+                    ? s + STATE_TAG + LiveConfig.stamps().forPackage(pkg instanceof String ? (String) pkg : null) : s;
+        }, "BaseIconCache.getIconSystemState")) {
+            ModuleMain.log("no config stamp in the icon cache: changes reach cached icons only on a live refresh");
+        }
+
+        XposedInterface.Hooker iconView = contextHook(chain -> isHomeIcon(chain.getThisObject(), chain.getArg(0)));
+        Class<?> cBtv = require(Ref.find("com.android.launcher3.BubbleTextView", cl), "BubbleTextView");
+        optional(plan, Ref.declared(cBtv, "applyIconAndLabel", cItem), iconView, "BubbleTextView.applyIconAndLabel");
+        optional(plan, Ref.declared(cBtv, "getIconDrawable", cItem), iconView, "BubbleTextView.getIconDrawable");
+        Class<?> cOplusBtv = Ref.find("com.android.launcher3.OplusBubbleTextView", cl);
+        if (cOplusBtv != null) {
+            optional(plan, Ref.declared(cOplusBtv, "applyIconAndLabel", cItem), iconView, "OplusBubbleTextView.applyIconAndLabel");
+        }
+
+        // Folder preview icons; getNewIconInner was renamed getNewIcon in launcher 17.5.
+        Class<?> cPreview = Ref.find("com.android.launcher3.folder.PreviewItemManager", cl);
+        Class<?> cWorkspaceItem = Ref.find("com.android.launcher3.model.data.WorkspaceItemInfo", cl);
+        Method preview = Ref.declared(cPreview, "getNewIconInner", cWorkspaceItem, int.class);
+        if (preview == null) preview = Ref.declared(cPreview, "getNewIcon", cWorkspaceItem, int.class);
+        optional(plan, preview, contextHook(chain -> containerIsHome(Ref.get(chain.getThisObject(), "mIcon"))),
+                "PreviewItemManager.getNewIcon");
+
+        // Folder contents are inflated and filled before they are added to the folder, so the view has no Folder
+        // ancestor yet; the FolderPagedView knows its folder.
+        folderContextHooked = optional(plan, Ref.declared(Ref.find("com.android.launcher3.folder.FolderPagedView", cl),
+                "createNewView", Ref.find("com.android.launcher3.model.data.ItemInfo", cl)),
+                contextHook(chain -> containerIsHome(Ref.get(chain.getThisObject(), "mFolder"))),
+                "FolderPagedView.createNewView");
+
+        // Themed drawable constructors are inlined by AOT, so constant states (animations clone them) get the
+        // themed mBitmap here, and drawables returned by BitmapInfo.newIcon in its hook above.
+        optional(plan, Ref.declared(themed, "newConstantState"), chain -> {
+            Object state = chain.proceed();
+            if (state != null && applyComposite(chain.getThisObject(), true)) {
+                Ref.set(state, "mBitmap", Ref.get(chain.getThisObject(), "mBitmap"));
+            }
+            return state;
+        }, "newConstantState");
+
+        // The workspace finished binding: the start succeeded. Launcher 17.5 moved finishBindingItems from
+        // launcher3.Launcher into its subclasses; hook every declaration (startupFinished runs once).
+        Class<?> cIntSet = Ref.find("com.android.launcher3.util.IntSet", cl);
+        boolean signal = false;
+        for (String name : new String[]{"com.android.launcher3.Launcher", "com.android.launcher3.BaseQuickstepLauncher",
+                "com.android.launcher.Launcher"}) {
+            signal |= plan.add(Ref.declared(Ref.find(name, cl), "finishBindingItems", cIntSet), chain -> {
+                Object r = chain.proceed();
+                CrashGuard.startupFinished();
+                return r;
+            });
+        }
+        if (!signal) ModuleMain.log("startup signal not found, crash streak resets after the launcher stays up");
+
+        plan.apply(x);
+    }
+
+    private static <T> T require(T target, String what) {
+        if (target == null) throw new IllegalStateException("launcher has no " + what);
+        return target;
+    }
+
+    private static boolean optional(Plan plan, Method m, XposedInterface.Hooker h, String what) {
+        if (plan.add(m, h)) return true;
+        ModuleMain.log("skip hook " + what + ": not in this launcher version");
+        return false;
+    }
+
+    private static boolean applyComposite(Object themedDrawable, boolean now) {
+        try {
+            ThemedComposite.apply(themedDrawable, now);
+            return true;
+        } catch (Throwable t) {
+            ModuleMain.log("themed bitmap failed: " + t);
+            return false;
+        }
+    }
+
+    /**
+     * Last line of defence before the launcher writes an icon to app_icons.db: its code copies an ALPHA_8 mono
+     * mask into a width*height buffer, so a mask with padded rows would crash the loader thread on every start.
+     */
+    private static Object guardCacheWrite(XposedInterface.Chain chain) throws Throwable {
+        Object info = chain.getArg(0);
+        boolean stale = info != null && MonoLayer.takeDegraded(info);
+        if (info != null) {
+            Object mono = Ref.get(info, "mMono");
+            if (mono instanceof Bitmap && ((Bitmap) mono).getConfig() == Bitmap.Config.ALPHA_8
+                    && !IconRender.persistable((Bitmap) mono)) {
+                Ref.set(info, "mMono", null);
+                ModuleMain.log("dropped a mono layer the icon cache cannot store");
+            }
+        }
+        Object values = chain.proceed();
+        // Rendered with a fallback that may pass (an upload not readable yet, the framework not ready): stored with a
+        // state that won't match, so this one icon is built again on the next start instead of being kept as is.
+        if (stale && values instanceof android.content.ContentValues) {
+            try {
+                android.content.ContentValues cv = (android.content.ContentValues) values;
+                String state = cv.getAsString("system_state");
+                if (state != null) cv.put("system_state", state + "-retry");
+            } catch (Throwable ignored) {
+            }
+        }
+        return values;
+    }
+
+    private interface HomeTest {
+        boolean isHome(XposedInterface.Chain chain);
+    }
+
+    /** Sets homeContext for the duration of the call (restoring any outer value afterwards). */
+    private static XposedInterface.Hooker contextHook(HomeTest test) {
+        return chain -> {
+            Boolean prev = homeContext.get();
+            boolean home;
+            try {
+                home = test.isHome(chain);
+            } catch (Throwable t) {
+                home = false;
+            }
+            homeContext.set(home);
+            try {
+                return chain.proceed();
+            } finally {
+                if (prev == null) homeContext.remove();
+                else homeContext.set(prev);
+            }
+        };
+    }
+
+    private static boolean isHomeIcon(Object view, Object info) {
+        int display = Ref.getInt(view, "mDisplay", -1);
+        int container = info != null ? Ref.getInt(info, "container", 0) : 0;
+        boolean home;
+        if (display == DISPLAY_FOLDER) {
+            home = folderViewOnHome(view);
+        } else if (container == CONTAINER_DESKTOP || container == CONTAINER_HOTSEAT
+                || container == CONTAINER_HOTSEAT_PREDICTION) {
+            home = true; // ColorOS dock icons use display 8, so the container decides first
+        } else if (NON_HOME_DISPLAYS.contains(display)) {
+            home = false;
+        } else {
+            home = display == DISPLAY_WORKSPACE || display == DISPLAY_SHORTCUT_CONTAINER;
+        }
+        if (LiveConfig.rules().debug && seenDisplays.add(display + "/" + container)) {
+            ModuleMain.debug("icon view display=" + display + " container=" + container + " -> " + (home ? "themed" : "ART+"));
+        }
+        return home;
+    }
+
+    /** Icon inside a folder: themed only when that folder sits on the desktop or in the dock. */
+    private static boolean folderViewOnHome(Object view) {
+        if (cFolder != null && view instanceof View) {
+            for (ViewParent v = ((View) view).getParent(); v != null; v = v.getParent()) {
+                if (cFolder.isInstance(v)) return containerIsHome(v);
+            }
+        }
+        // Not attached yet: the folder being filled (createNewView) decides; unknown folders keep ART+.
+        Boolean outer = homeContext.get();
+        return outer != null ? outer : !folderContextHooked;
+    }
+
+    /** True if the folder (or folder icon) owning this object is on the desktop or in the dock. */
+    private static boolean containerIsHome(Object folderOrIcon) {
+        Object info = folderOrIcon == null ? null : Ref.get(folderOrIcon, "mInfo");
+        int container = info == null ? 0 : Ref.getInt(info, "container", 0);
+        return container == CONTAINER_DESKTOP || container == CONTAINER_HOTSEAT;
+    }
+}

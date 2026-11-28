@@ -9,7 +9,7 @@
     android:layout_height="wrap_content">
 
     <!-- (RowCard: the stock card, which reads as a switch when the row is one.) -->
-    <io.github.shiomimio.hometint.iconpack.RowCard
+    <moe.shiomi.hometint.iconpack.RowCard
         android:id="@+id/card"
         style="?attr/listItemCardViewSegmentedStyle"
         android:layout_width="match_parent"
@@ -91,5 +91,5 @@
                 app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Full"
                 app:tint="?attr/colorOnSurface" />
         </LinearLayout>
-    </io.github.shiomimio.hometint.iconpack.RowCard>
+    </moe.shiomi.hometint.iconpack.RowCard>
 </com.google.android.material.listitem.ListItemLayout>

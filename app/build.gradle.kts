@@ -22,7 +22,7 @@ val signingProps = Properties().apply {
 fun signingValue(key: String, env: String): String? = signingProps.getProperty(key) ?: System.getenv(env)
 
 android {
-    namespace = "io.github.shiomimio.hometint"
+    namespace = "moe.shiomi.hometint"
     // Android 17 QPR2 (API 37.2): the platform the latest androidx libraries compile against.
     compileSdk {
         version = release(37) {
@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.shiomimio.hometint"
+        applicationId = "moe.shiomi.hometint"
         minSdk = 31
         targetSdk = 37
         versionCode = versionCodeProp

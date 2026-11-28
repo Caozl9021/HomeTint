@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.server
+
+import java.io.File
+import java.util.Properties
+
+/**
+ * The server's settings: a properties file (server/community.example.properties shows every key), with the GitHub
+ * client secret taken from the environment (HOMETINT_GITHUB_SECRET) so it never sits in a file that might be shared.
+ */
+data class ServerConfig(
+    /** Address and port to listen on; behind a reverse proxy that adds HTTPS, keep 127.0.0.1. */
+    val bind: String = "127.0.0.1",
+    val port: Int = 8787,
+    /** Where libraries, previews and the state are kept. */
+    val dataDir: File = File("community-data"),
+    /** The address users reach the server at, ending in "/": links in the catalog and the GitHub callback use it. */
+    val publicUrl: String = "http://127.0.0.1:8787/",
+    /** Shown in the app as the source's name. */
+    val name: String = "HomeTint Community",
+    val githubClientId: String = "",
+    val githubClientSecret: String = "",
+    /** Development only: a stand-in for GitHub's sign-in at /mock/github, so everything runs without GitHub. */
+    val mockGithub: Boolean = false,
+    /** GitHub logins that may hide, restore and delete any library and read reports. */
+    val admins: Set<String> = emptySet(),
+    val maxZipBytes: Long = 25L shl 20,
+    val uploadsPerDay: Int = 10,
+    val quotaBytes: Long = 200L shl 20,
+    /** A library reported by this many different users is hidden until an admin looks at it. */
+    val hideAfterReports: Int = 3,
+    val sessionDays: Int = 90,
+) {
+    val githubBase: String get() = if (mockGithub) publicUrl + "mock/github" else "https://github.com"
+    val githubApi: String get() = if (mockGithub) publicUrl + "mock/github" else "https://api.github.com"
+
+    fun check() {
+        require(publicUrl.endsWith("/")) { "publicUrl must end with /" }
+        require(publicUrl.startsWith("https://") || publicUrl.startsWith("http://127.0.0.1") || publicUrl.startsWith("http://localhost")) {
+            "publicUrl must be https (http only for this machine)"
+        }
+        require(mockGithub || (githubClientId.isNotEmpty() && githubClientSecret.isNotEmpty())) {
+            "GitHub sign-in needs githubClientId and HOMETINT_GITHUB_SECRET (or mockGithub=true for development)"
+        }
+        require(!mockGithub || publicUrl.startsWith("http://127.0.0.1") || publicUrl.startsWith("http://localhost")) {
+            "mockGithub is for development on this machine only"
+        }
+    }
+
+    companion object {
+        fun load(file: File?): ServerConfig {
+            val p = Properties()
+            if (file != null) file.inputStream().use { p.load(it) }
+            val d = ServerConfig()
+            fun s(k: String, def: String) = p.getProperty(k)?.trim()?.takeIf { it.isNotEmpty() } ?: def
+            return ServerConfig(
+                bind = s("bind", d.bind),
+                port = s("port", d.port.toString()).toInt(),
+                dataDir = File(s("dataDir", d.dataDir.path)),
+                publicUrl = s("publicUrl", d.publicUrl),
+                name = s("name", d.name),
+                githubClientId = s("githubClientId", ""),
+                githubClientSecret = System.getenv("HOMETINT_GITHUB_SECRET").orEmpty(),
+                mockGithub = s("mockGithub", "false").toBoolean(),
+                admins = s("admins", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+                maxZipBytes = s("maxZipMB", "25").toLong() shl 20,
+                uploadsPerDay = s("uploadsPerDay", d.uploadsPerDay.toString()).toInt(),
+                quotaBytes = s("quotaMB", "200").toLong() shl 20,
+                hideAfterReports = s("hideAfterReports", d.hideAfterReports.toString()).toInt(),
+                sessionDays = s("sessionDays", d.sessionDays.toString()).toInt(),
+            )
+        }
+    }
+}

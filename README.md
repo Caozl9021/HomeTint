@@ -27,7 +27,7 @@
 
 ## 安装
 
-下载：[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)，或 LSPosed 模块仓库（`io.github.shiomimio.hometint`）。
+下载：[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)，或 LSPosed 模块仓库（`moe.shiomi.hometint`）。
 
 1. 安装 LSPosed（API 102 或更新）。
 2. 安装 `HomeTint-v*-offline.apk`（不联网）或 `HomeTint-v*-online.apk`（多了社区图标库，需要网络权限）。两个版本数据互通，可以随时覆盖安装另一个。

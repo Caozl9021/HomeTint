@@ -10,7 +10,7 @@ produce the 2025 and 2026 colour specs that the settings app offers.
 Changes made (all mechanical, no behaviour changes):
 
 - Packages moved from `blend`, `contrast`, `dislike`, `dynamiccolor`, `hct`, `palettes`,
-  `quantize`, `scheme`, `score`, `temperature`, `utils` to `io.github.shiomimio.hometint.mcu.<same name>`,
+  `quantize`, `scheme`, `score`, `temperature`, `utils` to `moe.shiomi.hometint.mcu.<same name>`,
   imports rewritten accordingly.
 - Error Prone annotations (`@CanIgnoreReturnValue`, `@CheckReturnValue`, `@Var`) and their
   imports removed; they only drive compile-time checks.

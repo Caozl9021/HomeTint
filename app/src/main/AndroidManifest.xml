@@ -138,7 +138,7 @@
         <!-- The hooked launcher reports rare problems here (caller is checked). -->
         <provider
             android:name=".app.StatusProvider"
-            android:authorities="io.github.shiomimio.hometint.status"
+            android:authorities="moe.shiomi.hometint.status"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
     </application>

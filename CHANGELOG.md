@@ -4,6 +4,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 ## 0.5.0 (unreleased)
 
+- Package name `moe.shiomi.hometint` (the author's domain, shiomi.moe), and `moe.shiomi.hometint.iconpack.*` for
+  exported icon packs. It is a new app for Android: settings move over with a backup (or, with root, by copying the
+  app's data). Icon packs made by earlier builds keep working; HomeTint lists and updates only packs it made under the
+  new name. The LSPosed module repository asks for a TXT record on shiomi.moe (RELEASING.md).
 - Icon libraries, format 2 (docs/LIBRARY_FORMAT.md): a library can hold Monet icons and colour icons (like an icon
   pack's), with a name, author, description and version. Importing shows a preview first (info, the apps it covers
   here, every icon); installed libraries start switched off, and turning one on asks how its colour icons are drawn
