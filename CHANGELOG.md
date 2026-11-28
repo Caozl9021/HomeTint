@@ -282,6 +282,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   Select all and Change Monet icons, and closes with ✕ or back); the change sets every chosen app to Auto, the app's
   own icon, a generated icon or the original icon, each keeping its size, with Undo. Verified on the emulator: two apps
   set to generated, Undo put both rules back exactly.
+- Icon libraries › Browse: tapping an icon opens what can be done to it: a Monet icon can be generated from an image
+  or taken from a monochrome image, a colour icon replaced with an image. Only that icon changes (read and drawn again
+  within the import limits), with Undo; the launcher gets the library again. Verified on the emulator: both Monet ways
+  and Undo (a black glyph on transparency can't be generated from, as on an app's page: Monochrome image takes it).
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a

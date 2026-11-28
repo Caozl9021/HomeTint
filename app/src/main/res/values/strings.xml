@@ -244,6 +244,8 @@
     <string name="system_icons_failed">Couldn\'t write the system icon files.</string>
     <string name="color_icon_system">System icon</string>
     <string name="color_from">From %1$s</string>
+    <string name="replace_with_image">Replace with an image</string>
+    <string name="icon_replaced">Icon replaced</string>
     <string name="color_image">Image</string>
     <string name="import_zip">Import</string>
     <string name="library_name">Name</string>

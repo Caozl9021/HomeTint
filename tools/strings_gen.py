@@ -318,6 +318,8 @@ S = {
     "system_icons_failed": ("Couldn't write the system icon files.", "无法写入系统图标文件。", "無法寫入系統圖示檔案。", "無法寫入系統圖示檔案。", "システムのアイコンファイルを書き込めませんでした。"),
     "color_icon_system": ("System icon", "系统图标", "系統圖示", "系統圖示", "システムのアイコン"),
     "color_from": ("From %1$s", "来自“%1$s”", "來自「%1$s」", "來自「%1$s」", "「%1$s」から"),
+    "replace_with_image": ("Replace with an image", "换成图片", "換成圖片", "換成圖片", "画像に置き換え"),
+    "icon_replaced": ("Icon replaced", "已替换图标", "已取代圖示", "已替換圖示", "アイコンを置き換えました"),
     "color_image": ("Image", "图片", "圖片", "圖片", "画像"),
     "import_zip": ("Import", "导入", "匯入", "匯入", "インポート"),
     "library_name": ("Name", "名称", "名稱", "名稱", "名前"),

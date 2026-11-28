@@ -5,6 +5,19 @@
 package moe.shiomi.hometint.app.ui
 
 import androidx.compose.material3.FilterChipDefaults
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalResources
+import moe.shiomi.hometint.app.data.LibIcon
+import moe.shiomi.hometint.app.data.Libraries
+import moe.shiomi.hometint.core.MonoGenerator
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -81,8 +94,13 @@ class IconPickerActivity : ComposeActivity() {
         val suggested: Boolean,
         val result: Intent?,
         val terms: String = label,
+        /** Browsing a library: the icon behind the cell, which can be replaced. */
+        val replace: Replace? = null,
         val load: () -> Bitmap?,
     )
+
+    /** Library [lib]'s [icon], to be replaced by an image (how: [HOW_GENERATE], [HOW_MONO] or [HOW_COLOR]). */
+    private class Replace(val lib: String, val icon: LibIcon)
     private class Groups(val options: List<Pair<String, String>>, val cells: List<Cell>)
 
     private val mode get() = intent.getStringExtra(EXTRA_MODE) ?: MODE_LIBRARY
@@ -92,7 +110,36 @@ class IconPickerActivity : ComposeActivity() {
     override fun Content() {
         val ctx = LocalContext.current
         var group by rememberSaveable { mutableStateOf<String?>(null) }
-        val data by produceState<Groups?>(null, group, localeKey()) { value = withContext(Dispatchers.IO) { load(ctx, group) } }
+        val tick = Store.tick.intValue
+        val data by produceState<Groups?>(null, group, localeKey(), tick) { value = withContext(Dispatchers.IO) { load(ctx, group) } }
+        // Browsing a library: an icon replaced by an image the user picks (Undo in the message).
+        val scope = rememberCoroutineScope()
+        val snackbar = remember { SnackbarHostState() }
+        val resources = LocalResources.current
+        var pending by remember { mutableStateOf<Pair<Replace, String>?>(null) }
+        val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val (r, how) = pending ?: return@rememberLauncherForActivityResult
+            pending = null
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                val before = withContext(Dispatchers.IO) { replaceIcon(ctx, r, uri, how) }
+                snackbar.currentSnackbarData?.dismiss()
+                if (before == null) {
+                    snackbar.showSnackbar(resources.getString(R.string.image_unusable), withDismissAction = true)
+                    return@launch
+                }
+                val res = snackbar.showSnackbar(resources.getString(R.string.icon_replaced), actionLabel = resources.getString(R.string.undo),
+                    duration = SnackbarDuration.Long)
+                if (res == SnackbarResult.ActionPerformed) withContext(Dispatchers.IO) {
+                    Store.writeLibrary(r.lib, before)
+                    Store.touched()
+                }
+            }
+        }
+        val onReplace: (Replace, String) -> Unit = { r, how ->
+            pending = r to how
+            pickImage.launch(arrayOf("image/*"))
+        }
         val title = stringResource(
             when (mode) {
                 MODE_PACK -> R.string.opt_pack
@@ -104,7 +151,6 @@ class IconPickerActivity : ComposeActivity() {
         val text = rememberTextFieldState()
         val searchState = rememberContainedSearchBarState()
         SearchShortcutEffect(searchState)
-        val scope = rememberCoroutineScope()
         val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
         val (colors, expandedColors) = searchBarColors(searchState)
         val inputField = @Composable {
@@ -123,6 +169,7 @@ class IconPickerActivity : ComposeActivity() {
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             containerColor = pageColor(),
+            snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 AppBarWithSearch(
                     state = searchState,
@@ -138,7 +185,7 @@ class IconPickerActivity : ComposeActivity() {
                     else LazyVerticalGrid(
                         columns = GridCells.Adaptive(CELL),
                         contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100),
-                    ) { cells(cells, suggestedHeaders = false) }
+                    ) { cells(cells, suggestedHeaders = false, onReplace) }
                 }
             },
         ) { padding ->
@@ -163,14 +210,14 @@ class IconPickerActivity : ComposeActivity() {
                         }
                     }
                 }
-                cells(d.cells, suggestedHeaders = true)
+                cells(d.cells, suggestedHeaders = true, onReplace)
             }
         }
         StatusBarProtection()
         }
     }
 
-    private fun LazyGridScope.cells(all: List<Cell>, suggestedHeaders: Boolean) {
+    private fun LazyGridScope.cells(all: List<Cell>, suggestedHeaders: Boolean, onReplace: (Replace, String) -> Unit) {
         val suggested = all.filter { it.suggested }
         val rest = all.filter { !it.suggested }
         fun section(header: Int?, list: List<Cell>) {
@@ -178,7 +225,7 @@ class IconPickerActivity : ComposeActivity() {
             if (header != null) item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { GroupHeader(stringResource(header)) }
             // Libraries and icon packs often use one image for several apps, so the image key alone repeats (the
             // grid throws on a repeated key): the section and position make it unique.
-            items(list.size, key = { "$header:$it:${list[it].key}" }, contentType = { "icon" }) { i -> IconCell(list[i]) }
+            items(list.size, key = { "$header:$it:${list[it].key}" }, contentType = { "icon" }) { i -> IconCell(list[i], onReplace) }
         }
         if (suggestedHeaders && suggested.isNotEmpty()) {
             section(R.string.suggested, suggested)
@@ -189,12 +236,21 @@ class IconPickerActivity : ComposeActivity() {
     }
 
     @Composable
-    private fun IconCell(c: Cell) {
+    private fun IconCell(c: Cell, onReplace: (Replace, String) -> Unit) {
+        // Browsing a library, a tap opens what can be done to the icon (m3 menus: actions on the item).
+        var menu by remember { mutableStateOf(false) }
+        Box {
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .then(if (c.result != null) Modifier.clickable(role = Role.Button) { pick(c) } else Modifier)
+                .then(
+                    when {
+                        c.result != null -> Modifier.clickable(role = Role.Button) { pick(c) }
+                        c.replace != null -> Modifier.clickable(role = Role.Button) { menu = true }
+                        else -> Modifier
+                    },
+                )
                 .padding(vertical = Spacing.Space100),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -209,7 +265,40 @@ class IconPickerActivity : ComposeActivity() {
                 modifier = Modifier.padding(top = Spacing.Space50, start = Spacing.Space50, end = Spacing.Space50),
             )
         }
+        val r = c.replace
+        if (r != null) DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            val options = if (r.icon.color) listOf(HOW_COLOR to R.string.replace_with_image)
+            else listOf(HOW_GENERATE to R.string.opt_image, HOW_MONO to R.string.opt_mono)
+            for ((how, label) in options) DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+                menu = false
+                onReplace(r, how)
+            })
+        }
+        }
     }
+
+    /**
+     * Replaces [r]'s icon in its library by image [uri] (read and drawn again within the import limits: a colour icon,
+     * a Monet icon generated from it, or a monochrome image taken as one); the library's icons before, for Undo, or null
+     * if the image couldn't be used.
+     */
+    private fun replaceIcon(ctx: Context, r: Replace, uri: android.net.Uri, how: String): List<LibIcon>? = runCatching {
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { Libraries.readLimited(it, Libraries.MAX_IMAGE_BYTES) } ?: return null
+        val id = when (how) {
+            HOW_COLOR -> Libraries.normalizeColor(bytes)?.let(Store::saveColor)
+            else -> {
+                val b = Libraries.decodeSampled(bytes, 1024) ?: return null
+                (if (how == HOW_MONO) MonoGenerator.fromImportedMono(b) else MonoGenerator.fromBitmap(b, Store.config.genMode))?.let { Store.saveMask(it) }
+            }
+        } ?: return null
+        val before = Store.libraryIcons(r.lib)
+        val i = before.indexOfFirst { it.file == r.icon.file && it.name == r.icon.name && it.target == r.icon.target && it.color == r.icon.color }
+        if (i < 0) return null
+        Store.keepFilesForUndo()
+        Store.writeLibrary(r.lib, before.toMutableList().also { it[i] = r.icon.copy(file = id) })
+        Store.touched()
+        before
+    }.onFailure { android.util.Log.w("HomeTint", "replacing an icon failed", it) }.getOrNull()
 
     private fun pick(c: Cell) {
         setResult(RESULT_OK, c.result)
@@ -308,7 +397,8 @@ class IconPickerActivity : ComposeActivity() {
                         else -> Intent().putExtra(EXTRA_FILE, icon.file).putExtra(EXTRA_NAME, icon.name).putExtra(EXTRA_LIBRARY, lib.id)
                     }
                     val label = appLabel(icon.target) ?: icon.name
-                    Cell("lib:${icon.file}", label, suggestedFor(icon.target), res, terms = label + " " + icon.name) {
+                    Cell("lib:${icon.file}", label, suggestedFor(icon.target), res, terms = label + " " + icon.name,
+                        replace = if (mode == MODE_BROWSE) Replace(lib.id, icon) else null) {
                         if (icon.color) Store.color(icon.file)?.scale(size, size)
                         else Store.mask(icon.file)?.let { Previews.themed(ctx, it.toDrawable(ctx.resources), size) }
                     }
@@ -319,6 +409,10 @@ class IconPickerActivity : ComposeActivity() {
     }
 
     companion object {
+        private const val HOW_GENERATE = "generate"
+        private const val HOW_MONO = "mono"
+        private const val HOW_COLOR = "color"
+
         /** Minimum grid cell: the 56 dp icon (space700) with space150 on each side. */
         private val CELL = Spacing.Space700 + Spacing.Space150 * 2
         const val EXTRA_MODE = "mode"

@@ -240,6 +240,8 @@
     <string name="system_icons_failed">无法写入系统图标文件。</string>
     <string name="color_icon_system">系统图标</string>
     <string name="color_from">来自“%1$s”</string>
+    <string name="replace_with_image">换成图片</string>
+    <string name="icon_replaced">已替换图标</string>
     <string name="color_image">图片</string>
     <string name="import_zip">导入</string>
     <string name="library_name">名称</string>
