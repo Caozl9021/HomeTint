@@ -133,21 +133,34 @@ final class Hooks {
         });
 
         plan.add(contentValues, Hooks::guardCacheWrite);
-        // The config stamp in the cache's system state: entries made with another config don't match and rebuild.
+        // HomeTint's config in the state the icon cache stores with each icon, which the launcher compares per package
+        // (IconCache.getIconSystemState(pkg) = IconProvider.getSystemStateForPackage(mSystemState, pkg)): the global
+        // part in the cache's system state, each app's own lines added per package (IconStamps). After a change only
+        // the apps whose state changed are drawn again. Without the per-package hook, the whole config's stamp goes
+        // into the system state, and every icon is drawn again.
+        Class<?> cProvider = Ref.find("com.android.launcher3.icons.IconProvider", cl);
+        boolean perApp = optional(plan, Ref.declared(cProvider, "getSystemStateForPackage", String.class, String.class), chain -> {
+            Object s = chain.proceed();
+            Object pkg = chain.getArg(1);
+            return s instanceof String && ((String) s).contains(STATE_TAG) && pkg instanceof String
+                    ? s + LiveConfig.stamps().appPart((String) pkg) : s;
+        }, "IconProvider.getSystemStateForPackage");
         boolean stamped = optional(plan, Ref.declared(cCache, "updateSystemState"), chain -> {
             Object r = chain.proceed();
             Object self = chain.getThisObject();
             Object s = Ref.get(self, "mSystemState");
             if (s instanceof String && !((String) s).contains(STATE_TAG)) {
-                Ref.set(self, "mSystemState", s + STATE_TAG + BuildConfig.VERSION_CODE + "-" + LiveConfig.rules().stamp);
+                Ref.set(self, "mSystemState", s + STATE_TAG + (perApp ? LiveConfig.stamps().global
+                        : BuildConfig.VERSION_CODE + "-" + LiveConfig.rules().stamp));
             }
             return r;
         }, "BaseIconCache.updateSystemState");
-        // (Fallback: the getter entries are compared with.)
+        // (Fallback: the getter entries are compared with, per package.)
         if (!stamped && !optional(plan, Ref.declared(cCache, "getIconSystemState", String.class), chain -> {
             Object s = chain.proceed();
+            Object pkg = chain.getArg(0);
             return s instanceof String && !((String) s).contains(STATE_TAG)
-                    ? s + STATE_TAG + BuildConfig.VERSION_CODE + "-" + LiveConfig.rules().stamp : s;
+                    ? s + STATE_TAG + LiveConfig.stamps().forPackage(pkg instanceof String ? (String) pkg : null) : s;
         }, "BaseIconCache.getIconSystemState")) {
             ModuleMain.log("no config stamp in the icon cache: changes reach cached icons only on a live refresh");
         }

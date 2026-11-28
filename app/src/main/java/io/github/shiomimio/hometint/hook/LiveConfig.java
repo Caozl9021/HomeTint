@@ -301,6 +301,13 @@ final class LiveConfig {
         return m;
     }
 
+    /** Each app's icon state for the launcher's icon cache (see IconStamps). */
+    private static volatile io.github.shiomimio.hometint.core.IconStamps stamps = io.github.shiomimio.hometint.core.IconStamps.EMPTY;
+
+    static io.github.shiomimio.hometint.core.IconStamps stamps() {
+        return stamps;
+    }
+
     /** Monet icons where the system's themed-icon switch puts them, not only on the home screen. */
     private static volatile boolean followSystem;
 
@@ -318,10 +325,16 @@ final class LiveConfig {
         try {
             SharedPreferences p = prefs;
             followSystem = p != null && "system".equals(p.getString(Keys.SCOPE, "home"));
-            colors = parseColors(p == null ? null : p.getString(Keys.COLORS, ""));
+            String colorText = p == null ? null : p.getString(Keys.COLORS, "");
+            colors = parseColors(colorText);
+            stamps = p == null ? io.github.shiomimio.hometint.core.IconStamps.EMPTY : io.github.shiomimio.hometint.core.IconStamps.of(
+                    io.github.shiomimio.hometint.BuildConfig.VERSION_CODE, p.getString(Keys.RULES, ""), p.getString(Keys.LIBRARY, ""),
+                    colorText, p.getString(Keys.CHAIN, Keys.DEFAULT_CHAIN), p.getFloat(Keys.SCALE, 1f),
+                    p.getString(Keys.GEN_MODE, ""), p.getString(Keys.SCOPE, "home"), p.getBoolean(Keys.DEBUG, false));
         } catch (Throwable t) {
             followSystem = false;
             colors = java.util.Collections.emptyMap();
+            stamps = io.github.shiomimio.hometint.core.IconStamps.EMPTY;
         }
         // (Content-addressed: only the remembered misses go.)
         for (java.util.Map.Entry<String, Object> e : files.snapshot().entrySet()) if (e.getValue() == MISSING) files.remove(e.getKey());

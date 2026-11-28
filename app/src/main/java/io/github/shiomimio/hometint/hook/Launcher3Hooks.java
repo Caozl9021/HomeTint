@@ -100,7 +100,8 @@ final class Launcher3Hooks {
             if (byComponent != null) done.add(x.hook(byComponent).intercept(icon));
             if (state != null) done.add(x.hook(state).intercept(chain -> {
                 Object s = chain.proceed();
-                return s == null ? null : withStamp(s);
+                Object app = chain.getArg(0);
+                return s == null ? null : withStamp(s, app instanceof ApplicationInfo ? ((ApplicationInfo) app).packageName : null);
             }));
             else ModuleMain.log("icon state not found: changes apply after the launcher's icons are rebuilt");
         } catch (Throwable t) {
@@ -110,13 +111,16 @@ final class Launcher3Hooks {
         active = true;
     }
 
-    /** The launcher's stored icon state plus the config stamp (PersistedItemState.withAdditionalValues). */
-    private static Object withStamp(Object state) {
+    /**
+     * The launcher's stored icon state for app [pkg] plus what HomeTint's config holds for that app (its build, the
+     * global settings, the app's own lines: IconStamps), so a change rebuilds only the icons it touches
+     * (PersistedItemState.withAdditionalValues).
+     */
+    private static Object withStamp(Object state, String pkg) {
         try {
             Method add = Ref.method(state.getClass(), "withAdditionalValues", String[].class);
             if (add == null) return state;
-            // (The module's build too: a new HomeTint draws icons anew.)
-            return add.invoke(state, (Object) new String[]{STATE + io.github.shiomimio.hometint.BuildConfig.VERSION_CODE + ":" + LiveConfig.rules().stamp});
+            return add.invoke(state, (Object) new String[]{STATE + LiveConfig.stamps().forPackage(pkg)});
         } catch (Throwable t) {
             return state;
         }
@@ -170,7 +174,8 @@ final class Launcher3Hooks {
 
     /**
      * After a config change: the icon cache forgets what it holds in memory (on its own thread) and the model reloads,
-     * so every icon is looked up again; entries in its database carry the old stamp and are rebuilt.
+     * so every icon is looked up again: from the cache's database where its stored state still matches, rebuilt only
+     * for the apps whose state the change touched.
      */
     static void refresh() {
         try {

@@ -202,6 +202,17 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   offers Apply. The start page's Icon libraries row says when there is something to move over. Verified on the
   emulator: Lawnicons 2.19.0, 14,379 icons, 105 s; Apply opens the usual apply dialog.
 - About: open-source items have a short label; what they bundle goes in the supporting text.
+- Changing one app's icon now rebuilds only that app's icon in the launcher. The icon cache stores HomeTint's config
+  as each app's icon state, compared per package. The state has a global part (HomeTint's build, stage order, size,
+  generation mode, where Monet icons show) and the app's own rule, library and colour-icon lines (core/IconStamps).
+  Before, the whole config's stamp was in the cache's system state, so any change redrew every icon.
+  - Pixel/Launcher3: IconProvider.getStateForApp.
+  - ColorOS: the global part in BaseIconCache's system state and the app's part through
+    IconProvider.getSystemStateForPackage, which IconCache.getIconSystemState(pkg) calls (read from the ColorOS 17
+    launcher's dex).
+  - Without that hook it falls back to the old way.
+  - Verified on the Pixel emulator: after setting Clock to generated, 11 of the launcher's 115 cached entries changed,
+    all Clock's.
 - Monet packs are also a themed-icon source: res/xml/grayscale_icon_map (package, and component where an app has more
   than one entry) with each glyph drawn at its monochrome-layer size (an inset of -75 %: launchers inset the map's
   drawable by 20 % in the icon), and the app.lawnchair.icons.THEMED_ICON filter. Verified on the emulator: Lawnchair 15
