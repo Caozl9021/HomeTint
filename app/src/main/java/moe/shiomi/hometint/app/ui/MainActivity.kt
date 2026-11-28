@@ -242,11 +242,12 @@ fun MainScreen(nav: Nav) {
             UpdateItem(lib, version, busy = downloading == lib.id || Libraries.Task.running && Libraries.Task.replacing == lib.id,
                 enabled = !Libraries.Task.running && downloading == null, shapes = shapes) { if (community) download(lib) else update(lib) }
         }
-        group(iconsHeader, 4) { i, shapes ->
+        group(iconsHeader, 5) { i, shapes ->
             when (i) {
                 0 -> NavItem(R.drawable.ic_apps, stringResource(R.string.apps), rulesSummary, shapes, sel(Dest.Apps)) { nav.open(Dest.Apps) }
                 1 -> NavItem(R.drawable.ic_reorder, stringResource(R.string.chain), stageNames.joinToString(" › "), shapes, sel(Dest.Chain)) { nav.open(Dest.Chain) }
                 2 -> NavItem(R.drawable.ic_collections, stringResource(R.string.libraries), libSummary, shapes, sel(Dest.Libraries)) { nav.open(Dest.Libraries) }
+                3 -> NavItem(R.drawable.ic_zoom_in, stringResource(R.string.home_preview), null, shapes, sel(Dest.Preview)) { nav.open(Dest.Preview) }
                 // HomeTint's icons as an icon pack app, for launchers that use icon packs (no root needed there).
                 else -> NavItem(R.drawable.ic_grid_view, stringResource(R.string.icon_packs), packSummary, shapes, sel(Dest.IconPacks)) { nav.open(Dest.IconPacks) }
             }

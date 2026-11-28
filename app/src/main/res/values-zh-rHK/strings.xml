@@ -240,6 +240,7 @@
     <string name="system_icons_failed">無法寫入系統圖示檔案。</string>
     <string name="color_icon_system">系統圖示</string>
     <string name="color_from">來自「%1$s」</string>
+    <string name="home_preview">主畫面預覽</string>
     <string name="replace_with_image">換成圖片</string>
     <string name="icon_replaced">已替換圖示</string>
     <string name="color_image">圖片</string>
