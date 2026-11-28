@@ -431,6 +431,8 @@ object IconPackExport {
         val masks = HashMap<String, String>()
         val colorDrawables = HashMap<String, String>()
         val usedNames = HashSet<String>()
+        // Calendars with a Monet icon per day: component and the prefix of its 31 drawables.
+        val calendars = ArrayList<Pair<ComponentName, String>>()
         val map = ArrayList<Triple<ComponentName, String, String>>()
         // The apps with a Monet icon, for the themed-icon map: component, glyph drawable, name.
         val themedIcons = ArrayList<Triple<ComponentName, Int, String>>()
@@ -503,6 +505,22 @@ object IconPackExport {
             }
             if (drawable != null) map += Triple(e.component, drawable, e.label)
             glyphOf?.let { themedIcons += Triple(e.component, glyph(it), e.label) }
+            // A calendar with an icon per day whose Monet icon is its own: one per day too (launchers take
+            // <calendar prefix> and add the day), so the pack shows the date as the app's own icon does.
+            if (glyphOf != null && Resolver.dayIconsArray(ctx.packageManager, e.info) != 0) {
+                val res = runCatching { Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles) }.getOrNull()
+                if (res?.source == Resolver.Source.NATIVE) {
+                    val prefix = "cal_" + glyphOf + "_"
+                    var all = true
+                    for (day in 1..31) {
+                        val mono = Resolver.dayMono(ctx.packageManager, e.info, day) ?: run { all = false; null } ?: break
+                        val g = if (res.scale == 1f) mono else android.graphics.drawable.InsetDrawable(mono, (1f - res.scale) / 2f)
+                        val bytes = runCatching { Glyphs.render(g) }.getOrNull() ?: run { all = false; null } ?: break
+                        themed(prefix + day, bytes)
+                    }
+                    if (all) calendars += e.component to "ht_$prefix"
+                }
+            }
             if (n % 10 == 0) progress(map.size)
         }
         if (map.isEmpty()) throw Libraries.NoIconsException()
@@ -561,6 +579,10 @@ object IconPackExport {
                     attr("drawable", d)
                     attr("name", name)
                 }
+                for ((cn, prefix) in calendars) element("calendar") {
+                    attr("component", "ComponentInfo{${cn.packageName}/${cn.className}}")
+                    attr("prefix", prefix)
+                }
             }
         }
         // Every icon once, for launchers' "choose an icon" pickers (res/xml/drawable.xml, as icon-pack dashboards write it).
@@ -603,6 +625,8 @@ object IconPackExport {
             // (Class names may hold any character: escaped.)
             for ((cn, d, name) in map) append("    <item component=\"ComponentInfo{").append(xml(cn.packageName)).append('/').append(xml(cn.className))
                 .append("}\" drawable=\"").append(d).append("\" name=\"").append(xml(name)).append("\" />\n")
+            for ((cn, prefix) in calendars) append("    <calendar component=\"ComponentInfo{").append(xml(cn.packageName)).append('/')
+                .append(xml(cn.className)).append("}\" prefix=\"").append(prefix).append("\" />\n")
             append("</resources>\n")
         }
 

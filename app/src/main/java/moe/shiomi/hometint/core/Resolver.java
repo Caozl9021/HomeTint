@@ -216,8 +216,94 @@ public final class Resolver {
         }
     }
 
-    /** The icon exactly as declared by the app, bypassing the framework's ART+ processing. */
+    /**
+     * Calendar apps with an icon per day of the month: package -> the array of the 31 icons (0: none). Launchers read
+     * them from the meta-data "&lt;package&gt;.dynamic_icons" on the app's launcher activity (Google Calendar has it).
+     */
+    private static final ConcurrentHashMap<String, Integer> dayIcons = new ConcurrentHashMap<>();
+    private static volatile PackageManager lastPm;
+
+    /** The package manager to ask about calendars before any icon was loaded (the launcher's). */
+    public static void usePackageManager(PackageManager pm) {
+        if (lastPm == null && pm != null) lastPm = pm;
+    }
+
+    /** Today's day of the month (1..31). */
+    public static int day() {
+        return java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH);
+    }
+
+    /** App [info]'s array of icons per day, or 0 (read once per package; only packages named like a calendar are asked). */
+    public static int dayIconsArray(PackageManager pm, ActivityInfo info) {
+        Integer known = dayIcons.get(info.packageName);
+        if (known != null) return known;
+        int arr = 0;
+        try {
+            android.os.Bundle md = info.metaData;
+            if (md == null && info.packageName.contains("calendar")) {
+                md = pm.getActivityInfo(new ComponentName(info.packageName, info.name), PackageManager.GET_META_DATA).metaData;
+            }
+            if (md != null) arr = md.getInt(info.packageName + ".dynamic_icons", 0);
+        } catch (Throwable ignored) {
+        }
+        dayIcons.put(info.packageName, arr);
+        return arr;
+    }
+
+    /** App [info]'s icon for day [day] (1..31) when it has one per day, else null. */
+    public static Drawable dayIcon(PackageManager pm, ActivityInfo info, int day) {
+        int arr = dayIconsArray(pm, info);
+        if (arr == 0) return null;
+        try {
+            Resources res = pm.getResourcesForApplication(info.applicationInfo);
+            android.content.res.TypedArray a = res.obtainTypedArray(arr);
+            try {
+                int id = a.length() >= day ? a.getResourceId(day - 1, 0) : 0;
+                return id == 0 ? null : res.getDrawable(id, null);
+            } finally {
+                a.recycle();
+            }
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * What app [pkg]'s icon state adds for the date: "-d" and the day for a calendar with an icon per day (a new day
+     * draws it again), else "".
+     */
+    public static String dayPart(String pkg) {
+        if (pkg == null) return "";
+        Integer known = dayIcons.get(pkg);
+        if (known == null && pkg.contains("calendar")) {
+            // (Asked before its icon was loaded in this process: its launcher activity's meta-data.)
+            PackageManager pm = lastPm;
+            if (pm != null) {
+                try {
+                    Intent launch = pm.getLaunchIntentForPackage(pkg);
+                    ComponentName cn = launch == null ? null : launch.getComponent();
+                    if (cn != null) known = dayIconsArray(pm, pm.getActivityInfo(cn, PackageManager.GET_META_DATA));
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return known != null && known != 0 ? "-d" + day() : "";
+    }
+
+    /** Whether some app's icon changes with the date (then a date change is worth a refresh). */
+    public static boolean anyDayIcons() {
+        for (Integer v : dayIcons.values()) if (v != null && v != 0) return true;
+        return false;
+    }
+
+    /**
+     * The icon exactly as declared by the app, bypassing the framework's ART+ processing; for a calendar with an icon
+     * per day, today's (as launchers draw it).
+     */
     public static Drawable rawIcon(PackageManager pm, ActivityInfo info) {
+        lastPm = pm;
+        Drawable today = dayIcon(pm, info, day());
+        if (today != null) return today;
         try {
             int id = info.getIconResource();
             if (id == 0) return null;
@@ -268,6 +354,13 @@ public final class Resolver {
         }
         manifestRound.put(ai.packageName, id);
         return id;
+    }
+
+    /** The monochrome layer of app [info]'s icon for day [day] (a calendar with an icon per day), else null. */
+    public static Drawable dayMono(PackageManager pm, ActivityInfo info, int day) {
+        Drawable d = dayIcon(pm, info, day);
+        Drawable m = d == null ? null : mono(d);
+        return m == null ? null : m.mutate();
     }
 
     /** The monochrome layer of an adaptive icon (Android 13 and later; before that there is none). */

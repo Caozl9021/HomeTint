@@ -98,6 +98,7 @@ final class Hooks {
         plan.add(loadIcon, chain -> {
             Object info = chain.proceed();
             if (info != null) {
+                LiveConfig.watchDate((Context) chain.getArg(0));
                 MonoLayer.attach((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
                 // (The colour layer may hand back a rebuilt entry: see ColorLayer.apply.)
                 info = ColorLayer.apply((Context) chain.getArg(0), (LauncherActivityInfo) chain.getArg(1), info);
@@ -143,7 +144,7 @@ final class Hooks {
             Object s = chain.proceed();
             Object pkg = chain.getArg(1);
             return s instanceof String && ((String) s).contains(STATE_TAG) && pkg instanceof String
-                    ? s + LiveConfig.stamps().appPart((String) pkg) : s;
+                    ? s + LiveConfig.appPart((String) pkg) : s;
         }, "IconProvider.getSystemStateForPackage");
         boolean stamped = optional(plan, Ref.declared(cCache, "updateSystemState"), chain -> {
             Object r = chain.proceed();
@@ -164,8 +165,8 @@ final class Hooks {
             if (!(s instanceof String)) return s;
             String state = (String) s;
             String name = pkg instanceof String ? (String) pkg : null;
-            if (!state.contains(STATE_TAG)) return state + STATE_TAG + LiveConfig.stamps().forPackage(name);
-            String app = perApp ? LiveConfig.stamps().appPart(name) : "";
+            if (!state.contains(STATE_TAG)) return state + STATE_TAG + LiveConfig.forPackage(name);
+            String app = perApp ? LiveConfig.appPart(name) : "";
             return app.isEmpty() || state.endsWith(app) ? state : state + app;
         }, "BaseIconCache.getIconSystemState");
         if (!stamped && !getter) {

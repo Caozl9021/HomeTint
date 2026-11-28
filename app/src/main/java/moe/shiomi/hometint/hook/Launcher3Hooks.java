@@ -120,7 +120,8 @@ final class Launcher3Hooks {
         try {
             Method add = Ref.method(state.getClass(), "withAdditionalValues", String[].class);
             if (add == null) return state;
-            return add.invoke(state, (Object) new String[]{STATE + LiveConfig.stamps().forPackage(pkg)});
+            LiveConfig.watchDate(context);
+            return add.invoke(state, (Object) new String[]{STATE + LiveConfig.forPackage(pkg)});
         } catch (Throwable t) {
             return state;
         }

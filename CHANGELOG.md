@@ -290,6 +290,13 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   where it has no Monet icon, as on the launcher), on a gradient of the wallpaper's colours (apps can't read the
   wallpaper picture since Android 13, only its colours), labels in white or black by contrast with each row's colour,
   as many columns as launcher cells fit (at least four).
+- Calendars with an icon per day (meta-data "<package>.dynamic_icons" on the launcher activity, as launchers read it;
+  Google Calendar has it) show today's date: their own Monet icon is taken from today's icon, in the launcher and in
+  the app. The day is part of such an app's icon state and the launcher's module refreshes on a date, time or time
+  zone change, so only the calendar is drawn again. Exported Monet packs give such a calendar 31 icons with a
+  <calendar prefix> entry (launchers add the day). Verified on the Pixel emulator: the calendar's cached state carried
+  -d28, and moving the clock past midnight rebuilt it with -d29. (Clocks stay as drawn: an animated themed clock is
+  the launcher's own drawable, which HomeTint's still picture replaces.)
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a

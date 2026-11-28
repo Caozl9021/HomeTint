@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package moe.shiomi.hometint.hook;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -306,6 +307,45 @@ final class LiveConfig {
 
     static moe.shiomi.hometint.core.IconStamps stamps() {
         return stamps;
+    }
+
+    /** App [pkg]'s part of its icon state: its config lines, and the day for a calendar with an icon per day. */
+    static String appPart(String pkg) {
+        return stamps.appPart(pkg) + Resolver.dayPart(pkg);
+    }
+
+    /** App [pkg]'s whole icon state. */
+    static String forPackage(String pkg) {
+        return stamps.global + appPart(pkg);
+    }
+
+    private static volatile boolean dateWatched;
+
+    /**
+     * Once, with the launcher's context: a date, time or time zone change refreshes the icons when an app's icon changes
+     * with the date (only those apps' icons are drawn again: their state has the day in it).
+     */
+    static void watchDate(Context ctx) {
+        if (ctx != null) Resolver.usePackageManager(ctx.getPackageManager());
+        if (dateWatched || ctx == null) return;
+        dateWatched = true;
+        try {
+            android.content.IntentFilter f = new android.content.IntentFilter();
+            f.addAction(android.content.Intent.ACTION_DATE_CHANGED);
+            f.addAction(android.content.Intent.ACTION_TIME_CHANGED);
+            f.addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED);
+            android.content.BroadcastReceiver r = new android.content.BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, android.content.Intent i) {
+                    if (Resolver.anyDayIcons()) refreshSoon();
+                }
+            };
+            Context app = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+            if (android.os.Build.VERSION.SDK_INT >= 33) app.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED);
+            else app.registerReceiver(r, f);
+        } catch (Throwable t) {
+            ModuleMain.log("date changes not watched: " + t);
+        }
     }
 
     /** Monet icons where the system's themed-icon switch puts them, not only on the home screen. */
