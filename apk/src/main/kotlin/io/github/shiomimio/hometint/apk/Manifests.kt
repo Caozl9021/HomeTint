@@ -31,7 +31,8 @@ object Manifests {
      * [label] is a string resource id, [icon] and [roundIcon] mipmap or drawable ids, [theme] a style id. A
      * [versionCode] above Int.MAX_VALUE is split into versionCodeMajor and versionCode, as the platform reads it.
      * [queries] are package names the pack may see (Android 11+ package visibility), written as
-     * `<queries><package android:name=…/></queries>`.
+     * `<queries><package android:name=…/></queries>`; [queryIntents] the apps it may see by what they handle, as
+     * `<queries><intent><action …/><category …/></intent></queries>` (priority is not written there).
      */
     fun iconPack(
         packageName: String,
@@ -48,6 +49,7 @@ object Manifests {
         compileSdk: Int? = null,
         compileSdkCodename: String? = null,
         queries: List<String> = emptyList(),
+        queryIntents: List<IntentFilter> = emptyList(),
         activities: List<Activity> = emptyList(),
     ): ByteArray {
         require(versionCode >= 0) { "versionCode: $versionCode" }
@@ -63,8 +65,12 @@ object Manifests {
                     attr(AndroidAttrs.minSdkVersion, minSdk)
                     attr(AndroidAttrs.targetSdkVersion, targetSdk)
                 }
-                if (queries.isNotEmpty()) element("queries") {
+                if (queries.isNotEmpty() || queryIntents.isNotEmpty()) element("queries") {
                     for (p in queries) element("package") { attr(AndroidAttrs.name, p) }
+                    for (f in queryIntents) element("intent") {
+                        for (action in f.actions) element("action") { attr(AndroidAttrs.name, action) }
+                        for (c in f.categories) element("category") { attr(AndroidAttrs.name, c) }
+                    }
                 }
                 element("application") {
                     ref(AndroidAttrs.label, label)

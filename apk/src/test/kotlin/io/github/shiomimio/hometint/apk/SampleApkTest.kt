@@ -72,6 +72,7 @@ class SampleApkTest {
                 packageName = PACKAGE, versionCode = 3, versionName = "0.3-test", minSdk = 31, targetSdk = 37,
                 label = label, icon = icon, roundIcon = icon, hasCode = hasCode, theme = THEME_DEVICE_DEFAULT,
                 allowBackup = false, queries = listOf("io.github.shiomimio.hometint"),
+                queryIntents = listOf(Manifests.IntentFilter(listOf("android.intent.action.MAIN"), listOf("android.intent.category.HOME"))),
                 activities = listOf(
                     Manifests.Activity(
                         name = "io.github.shiomimio.hometint.iconpack.Pack", exported = true, theme = THEME_NO_DISPLAY,
@@ -180,6 +181,8 @@ class SampleApkTest {
         assertTrue(out.contains("A: http://schemas.android.com/apk/res/android:excludeFromRecents(0x01010017)=true"))
         assertTrue(out.contains("E: queries"))
         assertTrue(out.contains("android:name(0x01010003)=\"io.github.shiomimio.hometint\""))
+        assertTrue(out.contains("E: intent"))
+        assertTrue(out.contains("android:name(0x01010003)=\"android.intent.category.HOME\""))
         assertTrue(out.contains("E: activity-alias"))
         assertTrue(out.contains("android:enabled(0x0101000e)=false"))
         assertTrue(out.contains("\"com.teslacoilsw.launcher.THEME\""))

@@ -15,10 +15,20 @@
     <string name="hometint_guide_monet">图标跟随壁纸颜色和深色模式；有些桌面在重新启动后才显示新的颜色。</string>
     <string name="hometint_guide_made">这个图标包由 HomeTint 根据本机的图标设置生成；图标有变化时，可以在 HomeTint 中更新。</string>
     <string name="hometint_icons">图标</string>
+    <string name="hometint_use_in">在桌面中使用</string>
+    <string name="hometint_open_settings">打开设置</string>
+    <string name="hometint_preview">图标预览</string>
+    <string name="hometint_light">浅色</string>
+    <string name="hometint_dark">深色</string>
+    <string name="hometint_expanded">已展开</string>
+    <string name="hometint_collapsed">已收起</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 个图标 · 由 HomeTint 生成</item>
     </plurals>
     <plurals name="hometint_count">
         <item quantity="other">%d 个图标</item>
+    </plurals>
+    <plurals name="hometint_not_included">
+        <item quantity="other">%d 个应用不在此图标包中</item>
     </plurals>
 </resources>

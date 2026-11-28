@@ -15,6 +15,13 @@
     <string name="hometint_guide_monet">The icons follow the wallpaper colors and dark mode; some launchers show new colors only after they restart.</string>
     <string name="hometint_guide_made">HomeTint made this icon pack from the icons set on this phone. When they change, HomeTint can update it.</string>
     <string name="hometint_icons">Icons</string>
+    <string name="hometint_use_in">Use in a launcher</string>
+    <string name="hometint_open_settings">Open settings</string>
+    <string name="hometint_preview">Icon preview</string>
+    <string name="hometint_light">Light</string>
+    <string name="hometint_dark">Dark</string>
+    <string name="hometint_expanded">Expanded</string>
+    <string name="hometint_collapsed">Collapsed</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d icon · Made with HomeTint</item>
         <item quantity="other">%d icons · Made with HomeTint</item>
@@ -22,5 +29,9 @@
     <plurals name="hometint_count">
         <item quantity="one">%d icon</item>
         <item quantity="other">%d icons</item>
+    </plurals>
+    <plurals name="hometint_not_included">
+        <item quantity="one">%d app isn\'t in this icon pack</item>
+        <item quantity="other">%d apps aren\'t in this icon pack</item>
     </plurals>
 </resources>

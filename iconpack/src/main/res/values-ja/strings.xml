@@ -15,10 +15,20 @@
     <string name="hometint_guide_monet">アイコンは壁紙の色とダークモードに合わせて変わります。ランチャーによっては再起動後に新しい色になります。</string>
     <string name="hometint_guide_made">このアイコンパックは、この端末のアイコン設定をもとに HomeTint で作成されました。アイコンが変わったときは HomeTint で更新できます。</string>
     <string name="hometint_icons">アイコン</string>
+    <string name="hometint_use_in">ホームアプリで使う</string>
+    <string name="hometint_open_settings">設定を開く</string>
+    <string name="hometint_preview">アイコンのプレビュー</string>
+    <string name="hometint_light">ライト</string>
+    <string name="hometint_dark">ダーク</string>
+    <string name="hometint_expanded">展開済み</string>
+    <string name="hometint_collapsed">折りたたみ済み</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個のアイコン · HomeTint で作成</item>
     </plurals>
     <plurals name="hometint_count">
         <item quantity="other">%d 個のアイコン</item>
+    </plurals>
+    <plurals name="hometint_not_included">
+        <item quantity="other">%d 個のアプリはこのアイコンパックにありません</item>
     </plurals>
 </resources>

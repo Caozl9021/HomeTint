@@ -105,6 +105,16 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   open (CLEAR_TOP | SINGLE_TOP; before, its task only came to the front). Tested on the Android 17 emulator: silent
   update after an edit, light and dark, 800 dp and 1380 dp windows, compact dialog, hide switch both ways, Manage from
   a running and a cold HomeTint, the composed icon in HomeTint's list and Lawnchair's icon style picker.
+- Icon pack page, more helpful: "Use in a launcher" lists the launchers on the phone that take icon packs, each opening
+  its own settings (where the pack is chosen; ACTION_APPLICATION_PREFERENCES, verified with Lawnchair and Kvaesitso;
+  ColorOS, Pixel and AOSP Launcher3 have no icon pack support and are left out). App names in the preview follow the
+  phone's language (read from the apps at run time; the name HomeTint wrote only for apps not on the phone), which is
+  why they were in HomeTint's own language before. Monet packs preview their icons by day or at night (a connected
+  button group, as HomeTint's choice rows). A collapsed row says how many apps on the phone the pack has no icon for and
+  shows them with their own icons. Rows follow m3's list item heights (56 dp one line, 72 dp two); the hide row's
+  switch only shows the state, the row is the switch for touch and TalkBack (RowCard: MaterialCardView overwrites an
+  accessibility delegate's class). Packs with a page declare package visibility for launchable apps and launchers
+  (<queries> intents, :apk Manifests.queryIntents). Template javac warnings on (-Xlint:all), clean.
 - Library updates, hardened after a review: a same-id zip from another author (or another community entry) is only
   offered, with the authors shown; an update bringing colour icons switches the library off until it is applied again;
   per-app settings follow their own app's new icon when several apps shared a file; Undo puts back only what the update

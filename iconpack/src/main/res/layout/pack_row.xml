@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One segmented list item: optional leading image, label and supporting text, optional switch. -->
+<!--
+    One segmented list item: optional leading image (56 dp; an app's icon 40 dp, set in code), label and supporting
+    text, then a switch or an expand arrow. Heights follow m3's list item tokens (56 dp one line, 72 dp two, set in code).
+-->
 <com.google.android.material.listitem.ListItemLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <com.google.android.material.listitem.ListItemCardView
+    <!-- (RowCard: the stock card, which reads as a switch when the row is one.) -->
+    <io.github.shiomimio.hometint.iconpack.RowCard
         android:id="@+id/card"
         style="?attr/listItemCardViewSegmentedStyle"
         android:layout_width="match_parent"
@@ -13,7 +17,6 @@
         android:minHeight="56dp"
         app:cardBackgroundColor="?attr/colorSurfaceBright">
 
-        <!-- (56 dp: the M3 one-line list item height, as HomeTint's own Compose rows.) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -52,13 +55,31 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!--
+                The row is the switch (its click changes it, and it reads as a switch to TalkBack): this one only shows
+                the state, like Compose's Switch without its own click (HomeTint's rows). Primary, as HomeTint's
+                switches; its own 48 dp touch target is not needed, the 56 dp row is the target.
+            -->
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/toggle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:minHeight="0dp"
                 android:visibility="gone"
                 app:thumbIcon="@drawable/pack_switch_icon" />
+
+            <ImageView
+                android:id="@+id/trailing"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="12dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone"
+                app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
-    </com.google.android.material.listitem.ListItemCardView>
+    </io.github.shiomimio.hometint.iconpack.RowCard>
 </com.google.android.material.listitem.ListItemLayout>

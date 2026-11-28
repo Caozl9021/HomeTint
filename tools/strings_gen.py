@@ -36,10 +36,14 @@ TEMPLATE = {
     "pack_guide_header": "hometint_guide_header", "pack_guide_title": "hometint_guide_title",
     "pack_guide_apply": "hometint_guide_apply", "pack_guide_monet": "hometint_guide_monet",
     "pack_guide_made": "hometint_guide_made", "pack_style": "hometint_icons",
+    "pack_use_in": "hometint_use_in", "pack_open_settings": "hometint_open_settings",
+    "pack_page_preview": "hometint_preview", "theme_light": "hometint_light", "theme_dark": "hometint_dark",
+    "state_expanded": "hometint_expanded", "state_collapsed": "hometint_collapsed",
 }
-TEMPLATE_PLURALS = {"pack_summary": "hometint_summary", "icon_count": "hometint_count"}
+TEMPLATE_PLURALS = {"pack_summary": "hometint_summary", "icon_count": "hometint_count", "pack_not_included": "hometint_not_included"}
 TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", "pack_made_at", "pack_guide_header",
-                 "pack_guide_title", "pack_guide_apply", "pack_guide_monet", "pack_guide_made"}
+                 "pack_guide_title", "pack_guide_apply", "pack_guide_monet", "pack_guide_made", "pack_use_in",
+                 "pack_open_settings", "pack_not_included"}
 
 # key -> (en-US, zh-CN, zh-TW, zh-HK, ja); plurals are handled separately.
 S = {
@@ -218,6 +222,8 @@ S = {
     "pack_guide_apply": ("Choose this icon pack in the settings of a launcher that supports icon packs, such as Lawnchair, Nova or Kvaesitso.", "在支持图标包的桌面（例如 Lawnchair、Nova、Kvaesitso）的设置中选择这个图标包即可。", "在支援圖示包的桌面（例如 Lawnchair、Nova、Kvaesitso）的設定中選擇這個圖示包即可。", "在支援圖示包的桌面（例如 Lawnchair、Nova、Kvaesitso）的設定中選擇此圖示包即可。", "アイコンパックに対応したランチャー（Lawnchair、Nova、Kvaesitso など）の設定で、このアイコンパックを選んでください。"),
     "pack_guide_monet": ("The icons follow the wallpaper colors and dark mode; some launchers show new colors only after they restart.", "图标跟随壁纸颜色和深色模式；有些桌面在重新启动后才显示新的颜色。", "圖示會跟隨桌布顏色和深色模式；有些桌面在重新啟動後才會顯示新的顏色。", "圖示會跟隨桌布顏色及深色模式；部分桌面在重新啟動後才會顯示新的顏色。", "アイコンは壁紙の色とダークモードに合わせて変わります。ランチャーによっては再起動後に新しい色になります。"),
     "pack_guide_made": ("HomeTint made this icon pack from the icons set on this phone. When they change, HomeTint can update it.", "这个图标包由 HomeTint 根据本机的图标设置生成；图标有变化时，可以在 HomeTint 中更新。", "這個圖示包由 HomeTint 依本機的圖示設定產生；圖示有變更時，可以在 HomeTint 中更新。", "此圖示包由 HomeTint 按本機的圖示設定產生；圖示有變更時，可以在 HomeTint 中更新。", "このアイコンパックは、この端末のアイコン設定をもとに HomeTint で作成されました。アイコンが変わったときは HomeTint で更新できます。"),
+    "pack_use_in": ("Use in a launcher", "在桌面中使用", "在桌面中使用", "在桌面中使用", "ホームアプリで使う"),
+    "pack_open_settings": ("Open settings", "打开设置", "開啟設定", "開啟設定", "設定を開く"),
     "pack_missing": ("This icon pack is no longer installed.", "该图标包已不在本机。", "這個圖示包已不在本機。", "此圖示包已不在本機。", "このアイコンパックはインストールされていません。"),
     "update_author": ("Author: %1$s → %2$s", "作者：%1$s → %2$s", "作者：%1$s → %2$s", "作者：%1$s → %2$s", "作者：%1$s → %2$s"),
     "pack_auto_update": ("Update automatically", "自动更新", "自動更新", "自動更新", "自動で更新"),
@@ -375,6 +381,7 @@ P = {
     "custom_count": ("%d customized", "%d customized", "%d 个自定义", "%d 個自訂", "%d 個自訂", "%d 件をカスタマイズ"),
     "pack_count": ("%d icon pack", "%d icon packs", "%d 个图标包", "%d 個圖示包", "%d 個圖示包", "%d 個のアイコンパック"),
     "pack_summary": ("%d icon · Made with HomeTint", "%d icons · Made with HomeTint", "%d 个图标 · 由 HomeTint 生成", "%d 個圖示 · 由 HomeTint 產生", "%d 個圖示 · 由 HomeTint 產生", "%d 個のアイコン · HomeTint で作成"),
+    "pack_not_included": ("%d app isn't in this icon pack", "%d apps aren't in this icon pack", "%d 个应用不在此图标包中", "%d 個應用程式不在此圖示包中", "%d 個應用程式不在此圖示包中", "%d 個のアプリはこのアイコンパックにありません"),
     "range_all_count": ("All %d icon", "All %d icons", "全部 %d 个图标", "全部 %d 個圖示", "全部 %d 個圖示", "%d 個すべて"),
     "library_count": ("%d library", "%d libraries", "%d 个图标库", "%d 個圖示庫", "%d 個圖示庫", "%d 個のライブラリ"),
     "icon_count": ("%d icon", "%d icons", "%d 个图标", "%d 個圖示", "%d 個圖示", "%d 個のアイコン"),

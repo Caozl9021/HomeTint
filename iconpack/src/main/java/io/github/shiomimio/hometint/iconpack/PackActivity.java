@@ -2,7 +2,12 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package io.github.shiomimio.hometint.iconpack;
 
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -15,49 +20,82 @@ import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.listitem.ListItemLayout;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import java.text.Collator;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
- * An exported icon pack's page (Material 3 Expressive, MDC components): the pack and what it holds, its settings (the
- * switch that hides its launcher entry, which the pack does itself, and a way back to HomeTint), and, as chosen when it
- * was made, who made it, how to use it, and every icon in it (on wide windows, in a pane of their own). Launchers find
- * the pack through this activity's icon-pack intent filters.
+ * An exported icon pack's page (Material 3 Expressive, MDC components): the pack and what it holds; the launchers on
+ * this phone it can be chosen in (each opens the launcher's settings); its settings (the switch that hides its launcher
+ * entry, which the pack does itself, and a way back to HomeTint); and, as chosen when it was made, who made it, how to
+ * use it, and every icon in it (by day or at night, under each app's name in the phone's language; on wide windows in
+ * a pane of their own), with the apps it has no icon for. Launchers find the pack through this activity's icon-pack
+ * intent filters.
  */
 public final class PackActivity extends AppCompatActivity {
     private static final int SECTION = 0;
     private static final int ROW = 1;
     private static final int ICON = 2;
+    private static final int CHOICE = 3;
+    private static final int GAP = 4;
 
-    /** One line of the page: a group's header, a list item (with its place in its group), or an icon. */
+    /**
+     * The launchers HomeTint hooks itself (HomeTint's core/Keys.LAUNCHERS: ColorOS, Pixel, AOSP Launcher3), which have
+     * no icon pack support: not offered.
+     */
+    private static final List<String> NO_ICON_PACKS =
+            List.of("com.android.launcher", "com.google.android.apps.nexuslauncher", "com.android.launcher3");
+
+    /** One line of the page: a group's header, a list item (with its place in its group), a choice, an icon. */
     private static final class Item {
         final int type;
         CharSequence label;
         CharSequence supporting;
         Drawable image;
+        /** The image is an app's icon (40 dp, as a list item's avatar) rather than the pack's (56 dp). */
+        boolean appImage;
         Boolean toggle;
+        /** An item that opens more lines under it: whether it has. */
+        Boolean expanded;
         View.OnClickListener click;
         int position;
         int count;
-        Pack.Icon icon;
+        /** ICON: a drawable of the pack, or 0 for the app's own icon (an app the pack has none for). */
+        int drawable;
+        ComponentName component;
+        /** ICON: the name HomeTint wrote, for an app that is not on this phone. */
+        String name;
 
         Item(int type) {
             this.type = type;
         }
     }
 
-    /** The pack, its settings, about and guide; and its icons (with their header). */
+    /** The pack, the launchers, its settings, about and guide; and its icons (with their header and the rest). */
     private final List<Item> info = new ArrayList<>();
     private final List<Item> icons = new ArrayList<>();
     private final List<Adapter> adapters = new ArrayList<>();
+    /** Apps' names in the phone's language, read once. */
+    private final Map<ComponentName, CharSequence> labels = new HashMap<>();
+    private boolean monet;
+    /** The preview shows the icons as at night. */
+    private boolean night;
+    private Context dayContext;
+    private Context nightContext;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -68,6 +106,12 @@ public final class PackActivity extends AppCompatActivity {
         CharSequence name = getApplicationInfo().loadLabel(getPackageManager());
         CollapsingToolbarLayout collapsing = findViewById(R.id.collapsing);
         collapsing.setTitle(name);
+
+        // The icons by day and at night, whatever the phone shows now (Monet icons take the theme's colours).
+        int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        night = state != null ? state.getBoolean("night", mode == Configuration.UI_MODE_NIGHT_YES) : mode == Configuration.UI_MODE_NIGHT_YES;
+        dayContext = themed(Configuration.UI_MODE_NIGHT_NO);
+        nightContext = themed(Configuration.UI_MODE_NIGHT_YES);
 
         build();
         RecyclerView list = findViewById(R.id.list);
@@ -91,6 +135,18 @@ public final class PackActivity extends AppCompatActivity {
             all.addAll(icons);
             show(list, all);
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("night", night);
+    }
+
+    private Context themed(int nightMode) {
+        Configuration c = new Configuration(getResources().getConfiguration());
+        c.uiMode = (c.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | nightMode;
+        return createConfigurationContext(c);
     }
 
     /** One pane's list: its lines, icons as a grid, the navigation bar's inset under the last line (edge to edge). */
@@ -129,6 +185,7 @@ public final class PackActivity extends AppCompatActivity {
         boolean about = Pack.flag(this, "hometint_show_about", true);
         boolean guide = Pack.flag(this, "hometint_show_guide", true);
         boolean preview = Pack.flag(this, "hometint_show_preview", true);
+        monet = Pack.flag(this, "hometint_monet", false);
 
         // The pack (its name is the page's title): its icon, how many icons, and what it is, when shown.
         List<Item> head = new ArrayList<>();
@@ -136,7 +193,9 @@ public final class PackActivity extends AppCompatActivity {
                 about && !description.isEmpty() ? description : null);
         card.image = getApplicationInfo().loadIcon(getPackageManager());
         head.add(card);
-        group(null, head);
+        group(info, null, head);
+
+        group(info, getString(R.string.hometint_use_in), launchers());
 
         List<Item> settings = new ArrayList<>();
         Item hide = row(getString(R.string.hometint_hide_icon), null);
@@ -150,46 +209,34 @@ public final class PackActivity extends AppCompatActivity {
         Intent manage = Pack.manage(this);
         if (manage != null) {
             Item open = row(getString(R.string.hometint_manage), null);
-            open.click = v -> {
-                try {
-                    startActivity(manage);
-                } catch (RuntimeException ignored) {
-                    // HomeTint removed meanwhile
-                }
-            };
+            open.click = v -> start(manage);
             settings.add(open);
         }
-        group(getString(R.string.hometint_settings), settings);
+        group(info, getString(R.string.hometint_settings), settings);
 
         if (about) {
-            List<Item> info = new ArrayList<>();
-            if (!author.isEmpty()) info.add(row(getString(R.string.hometint_label_author), author));
+            List<Item> rows = new ArrayList<>();
+            if (!author.isEmpty()) rows.add(row(getString(R.string.hometint_label_author), author));
             if (homepage.startsWith("https://")) {
                 Item site = row(getString(R.string.hometint_label_homepage), homepage);
-                site.click = v -> {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(homepage)));
-                    } catch (RuntimeException ignored) {
-                        // no browser
-                    }
-                };
-                info.add(site);
+                site.click = v -> start(new Intent(Intent.ACTION_VIEW, Uri.parse(homepage)));
+                rows.add(site);
             }
             String madeWith = Pack.string(this, "hometint_made_with");
-            if (!madeWith.isEmpty()) info.add(row(getString(R.string.hometint_label_made_with), madeWith));
+            if (!madeWith.isEmpty()) rows.add(row(getString(R.string.hometint_label_made_with), madeWith));
             String madeAt = Pack.string(this, "hometint_made_at");
-            if (!madeAt.isEmpty()) info.add(row(getString(R.string.hometint_label_made_at), madeAt));
-            group(getString(R.string.hometint_about), info);
+            if (!madeAt.isEmpty()) rows.add(row(getString(R.string.hometint_label_made_at), madeAt));
+            group(info, getString(R.string.hometint_about), rows);
         }
 
         if (guide) {
             // How to use it, and what the pack is (written by the template, in each language HomeTint has).
             StringBuilder text = new StringBuilder(getString(R.string.hometint_guide_apply));
-            if (Pack.flag(this, "hometint_monet", false)) text.append("\n\n").append(getString(R.string.hometint_guide_monet));
+            if (monet) text.append("\n\n").append(getString(R.string.hometint_guide_monet));
             text.append("\n\n").append(getString(R.string.hometint_guide_made));
             List<Item> g = new ArrayList<>();
             g.add(row(getString(R.string.hometint_guide_title), text));
-            group(getString(R.string.hometint_guide_header), g);
+            group(info, getString(R.string.hometint_guide_header), g);
         }
 
         if (preview) {
@@ -198,12 +245,118 @@ public final class PackActivity extends AppCompatActivity {
                 Item header = new Item(SECTION);
                 header.label = getString(R.string.hometint_icons);
                 icons.add(header);
+                if (monet) {
+                    Item choice = new Item(CHOICE);
+                    choice.label = getString(R.string.hometint_preview);
+                    choice.count = 1;
+                    icons.add(choice);
+                }
+                Set<ComponentName> covered = new HashSet<>();
                 for (Pack.Icon i : all) {
                     Item cell = new Item(ICON);
-                    cell.icon = i;
+                    cell.drawable = i.drawable;
+                    cell.component = i.component;
+                    cell.name = i.name;
                     icons.add(cell);
+                    covered.add(i.component);
                 }
+                missing(covered);
             }
+        }
+    }
+
+    /**
+     * The launchers on this phone the pack can be chosen in: those with a settings screen (where icon packs are
+     * chosen), except the ones without icon pack support; the default one first.
+     */
+    private List<Item> launchers() {
+        PackageManager pm = getPackageManager();
+        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        ResolveInfo current = pm.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+        String currentPackage = current != null ? current.activityInfo.packageName : null;
+        List<Item> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (ResolveInfo r : pm.queryIntentActivities(home, 0)) {
+            String p = r.activityInfo.packageName;
+            // (Settings' FallbackHome answers HOME as well.)
+            if (!seen.add(p) || NO_ICON_PACKS.contains(p) || p.equals(getPackageName()) || p.equals("com.android.settings")) continue;
+            Intent settings = new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(p);
+            ResolveInfo s = pm.resolveActivity(settings, 0);
+            if (s == null) continue;
+            Intent open = new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setClassName(p, s.activityInfo.name)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Item item = row(r.loadLabel(pm), getString(R.string.hometint_open_settings));
+            item.image = r.activityInfo.applicationInfo.loadIcon(pm);
+            item.appImage = true;
+            item.click = v -> start(open);
+            if (p.equals(currentPackage)) out.add(0, item);
+            else out.add(item);
+        }
+        return out;
+    }
+
+    /** The apps on this phone the pack has no icon for: a line saying how many, which shows them (as they are). */
+    private void missing(Set<ComponentName> covered) {
+        PackageManager pm = getPackageManager();
+        List<Item> cells = new ArrayList<>();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
+            ComponentName c = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
+            if (covered.contains(c) || c.getPackageName().equals(getPackageName())) continue;
+            Item cell = new Item(ICON);
+            cell.component = c;
+            cell.name = "";
+            cells.add(cell);
+        }
+        if (cells.isEmpty()) return;
+        Collator collator = Collator.getInstance();
+        cells.sort((a, b) -> collator.compare(label(a).toString(), label(b).toString()));
+        icons.add(new Item(GAP));
+        Item row = row(getResources().getQuantityString(R.plurals.hometint_not_included, cells.size(), cells.size()), null);
+        row.expanded = false;
+        row.count = 1;
+        row.click = v -> {
+            for (Adapter a : adapters) {
+                int at = a.lines.indexOf(row);
+                if (at < 0) continue;
+                if (row.expanded) {
+                    a.lines.subList(at + 1, at + 1 + cells.size()).clear();
+                    a.notifyItemRangeRemoved(at + 1, cells.size());
+                } else {
+                    a.lines.addAll(at + 1, cells);
+                    a.notifyItemRangeInserted(at + 1, cells.size());
+                }
+                row.expanded = !row.expanded;
+                a.notifyItemChanged(at);
+            }
+        };
+        icons.add(row);
+    }
+
+    /** An app's name in the phone's language (the one HomeTint wrote when the app is not here). */
+    private CharSequence label(Item cell) {
+        CharSequence known = labels.get(cell.component);
+        if (known != null) return known;
+        PackageManager pm = getPackageManager();
+        CharSequence l;
+        try {
+            l = pm.getActivityInfo(cell.component, 0).loadLabel(pm);
+        } catch (PackageManager.NameNotFoundException e) {
+            try {
+                l = pm.getApplicationInfo(cell.component.getPackageName(), 0).loadLabel(pm);
+            } catch (PackageManager.NameNotFoundException gone) {
+                l = cell.name;
+            }
+        }
+        labels.put(cell.component, l);
+        return l;
+    }
+
+    private void start(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (RuntimeException ignored) {
+            // gone meanwhile, or nothing to open it (no browser)
         }
     }
 
@@ -214,18 +367,18 @@ public final class PackActivity extends AppCompatActivity {
         return i;
     }
 
-    /** A group: its header (if any), then its rows, each knowing its place for the segmented shapes. */
-    private void group(CharSequence header, List<Item> rows) {
+    /** A group: its header (or the space before it), then its rows, each knowing its place for the segmented shapes. */
+    private static void group(List<Item> lines, CharSequence header, List<Item> rows) {
         if (rows.isEmpty()) return;
         if (header != null) {
             Item h = new Item(SECTION);
             h.label = header;
-            info.add(h);
+            lines.add(h);
         }
         for (int i = 0; i < rows.size(); i++) {
             rows.get(i).position = i;
             rows.get(i).count = rows.size();
-            info.add(rows.get(i));
+            lines.add(rows.get(i));
         }
     }
 
@@ -233,6 +386,15 @@ public final class PackActivity extends AppCompatActivity {
         for (Adapter a : adapters) {
             int i = a.lines.indexOf(item);
             if (i >= 0) a.notifyItemChanged(i);
+        }
+    }
+
+    /** The preview changed between day and night: the icon cells again. */
+    private void showNight(boolean on) {
+        if (on == night) return;
+        night = on;
+        for (Adapter a : adapters) {
+            for (int i = 0; i < a.lines.size(); i++) if (a.lines.get(i).type == ICON) a.notifyItemChanged(i);
         }
     }
 
@@ -257,7 +419,13 @@ public final class PackActivity extends AppCompatActivity {
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-            int layout = type == SECTION ? R.layout.pack_section : type == ICON ? R.layout.pack_icon : R.layout.pack_row;
+            int layout = switch (type) {
+                case SECTION -> R.layout.pack_section;
+                case ICON -> R.layout.pack_icon;
+                case CHOICE -> R.layout.pack_choice;
+                case GAP -> R.layout.pack_gap;
+                default -> R.layout.pack_row;
+            };
             return new RecyclerView.ViewHolder(inflater.inflate(layout, parent, false)) {};
         }
 
@@ -265,39 +433,79 @@ public final class PackActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             Item item = lines.get(position);
             View v = holder.itemView;
-            if (item.type == SECTION) {
-                ((TextView) v).setText(item.label);
-                return;
+            switch (item.type) {
+                case SECTION -> ((TextView) v).setText(item.label);
+                case ICON -> bindIcon(v, item);
+                case CHOICE -> bindChoice(v, item);
+                case ROW -> bindRow(v, item);
+                default -> { }
             }
-            if (item.type == ICON) {
-                ((ImageView) v.findViewById(R.id.icon)).setImageResource(item.icon.drawable);
-                TextView name = v.findViewById(R.id.name);
-                name.setText(item.icon.name);
-                v.setContentDescription(item.icon.name);
-                return;
+        }
+
+        private void bindIcon(View v, Item item) {
+            ImageView image = v.findViewById(R.id.icon);
+            if (item.drawable != 0) {
+                // Monet icons as by day or at night (the preview's choice); colour icons as they are.
+                Context from = monet ? (night ? nightContext : dayContext) : PackActivity.this;
+                image.setImageDrawable(AppCompatResources.getDrawable(from, item.drawable));
+            } else {
+                Drawable own;
+                try {
+                    own = getPackageManager().getActivityIcon(item.component);
+                } catch (PackageManager.NameNotFoundException e) {
+                    own = null;
+                }
+                image.setImageDrawable(own);
             }
+            CharSequence name = label(item);
+            ((TextView) v.findViewById(R.id.name)).setText(name);
+            v.setContentDescription(name);
+        }
+
+        private void bindChoice(View v, Item item) {
             ((ListItemLayout) v).updateAppearance(item.position, item.count);
+            ((TextView) v.findViewById(R.id.label)).setText(item.label);
+            MaterialButtonToggleGroup group = v.findViewById(R.id.group);
+            group.clearOnButtonCheckedListeners();
+            group.check(night ? R.id.night : R.id.day);
+            group.addOnButtonCheckedListener((g, id, checked) -> {
+                if (checked) showNight(id == R.id.night);
+            });
+        }
+
+        private void bindRow(View v, Item item) {
+            ((ListItemLayout) v).updateAppearance(item.position, item.count);
+            float dp = getResources().getDisplayMetrics().density;
             ImageView image = v.findViewById(R.id.image);
             image.setVisibility(item.image != null ? View.VISIBLE : View.GONE);
-            if (item.image != null) image.setImageDrawable(item.image);
+            if (item.image != null) {
+                image.setImageDrawable(item.image);
+                ViewGroup.LayoutParams p = image.getLayoutParams();
+                p.width = p.height = Math.round((item.appImage ? 40 : 56) * dp);
+                image.setLayoutParams(p);
+            }
             ((TextView) v.findViewById(R.id.label)).setText(item.label);
             TextView supporting = v.findViewById(R.id.supporting);
             supporting.setVisibility(item.supporting != null ? View.VISIBLE : View.GONE);
             supporting.setText(item.supporting);
             MaterialSwitch toggle = v.findViewById(R.id.toggle);
             toggle.setVisibility(item.toggle != null ? View.VISIBLE : View.GONE);
-            View card = v.findViewById(R.id.card);
-            if (item.toggle != null) {
-                // The row is the switch: its click changes it; the switch itself follows.
-                toggle.setOnCheckedChangeListener(null);
-                toggle.setChecked(item.toggle);
-                toggle.setOnCheckedChangeListener((b, on) -> {
-                    if (on != item.toggle) item.click.onClick(b);
-                });
+            if (item.toggle != null) toggle.setChecked(item.toggle);
+            ImageView trailing = v.findViewById(R.id.trailing);
+            trailing.setVisibility(item.expanded != null ? View.VISIBLE : View.GONE);
+            if (item.expanded != null) {
+                trailing.setImageResource(item.expanded ? R.drawable.pack_ic_expand_less : R.drawable.pack_ic_expand_more);
             }
+            RowCard card = v.findViewById(R.id.card);
+            // m3 list item heights: 56 dp with one line, 72 dp with two (taller when the text needs it).
+            card.setMinimumHeight(Math.round((item.supporting != null ? 72 : 56) * dp));
             card.setOnClickListener(item.click);
             card.setClickable(item.click != null);
             card.setFocusable(item.click != null);
+            card.setStateDescription(item.expanded == null ? null
+                    : getString(item.expanded ? R.string.hometint_expanded : R.string.hometint_collapsed));
+            // A switch row reads as a switch, with its state.
+            card.switchOn = item.toggle;
         }
     }
 }

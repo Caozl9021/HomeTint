@@ -26,13 +26,15 @@ final class Pack {
     /** Opens HomeTint's icon pack page (an extra of HomeTint's settings activity). */
     private static final String EXTRA_OPEN = HOMETINT + ".extra.OPEN";
 
-    /** One icon of the pack: its drawable and the app it is for (the name HomeTint wrote with it). */
+    /** One icon of the pack: its drawable, the app (activity) it is for and the name HomeTint wrote with it. */
     static final class Icon {
         final int drawable;
+        final ComponentName component;
         final String name;
 
-        Icon(int drawable, String name) {
+        Icon(int drawable, ComponentName component, String name) {
             this.drawable = drawable;
+            this.component = component;
             this.name = name;
         }
     }
@@ -57,29 +59,33 @@ final class Pack {
         return id == 0 ? 0 : ctx.getResources().getInteger(id);
     }
 
-    /** The pack's icons, one per drawable, in the order of its icon map (xml/appfilter). */
+    /** The pack's icons, one per app (activity), in the order of its icon map (xml/appfilter). */
     static List<Icon> icons(Context ctx) {
-        Map<String, String> byDrawable = new LinkedHashMap<>();
+        Map<ComponentName, Icon> byApp = new LinkedHashMap<>();
         int xml = id(ctx, "appfilter", "xml");
         if (xml != 0) {
             Resources res = ctx.getResources();
             try (XmlResourceParser p = res.getXml(xml)) {
                 for (int ev = p.getEventType(); ev != XmlPullParser.END_DOCUMENT; ev = p.next()) {
                     if (ev != XmlPullParser.START_TAG || !"item".equals(p.getName())) continue;
+                    ComponentName c = component(p.getAttributeValue(null, "component"));
                     String drawable = p.getAttributeValue(null, "drawable");
+                    if (c == null || drawable == null || byApp.containsKey(c)) continue;
+                    int id = id(ctx, drawable, "drawable");
                     String name = p.getAttributeValue(null, "name");
-                    if (drawable != null && !byDrawable.containsKey(drawable)) byDrawable.put(drawable, name == null ? "" : name);
+                    if (id != 0) byApp.put(c, new Icon(id, c, name == null ? "" : name));
                 }
             } catch (Exception ignored) {
                 // a broken map: no preview
             }
         }
-        List<Icon> out = new ArrayList<>(byDrawable.size());
-        for (Map.Entry<String, String> e : byDrawable.entrySet()) {
-            int id = id(ctx, e.getKey(), "drawable");
-            if (id != 0) out.add(new Icon(id, e.getValue()));
-        }
-        return out;
+        return new ArrayList<>(byApp.values());
+    }
+
+    /** "ComponentInfo{package/class}", as icon packs write it; null when it is not one. */
+    static ComponentName component(String s) {
+        if (s == null || !s.startsWith("ComponentInfo{") || !s.endsWith("}")) return null;
+        return ComponentName.unflattenFromString(s.substring("ComponentInfo{".length(), s.length() - 1));
     }
 
     /** The launcher entry the pack switches itself ("&lt;package&gt;.Launcher"). */

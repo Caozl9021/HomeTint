@@ -519,6 +519,12 @@ object IconPackExport {
             hasCode = true,
             allowBackup = false,
             queries = listOf(ctx.packageName),
+            // The page names the apps in the phone's language, lists the apps the pack has no icon for, and the
+            // launchers it can be chosen in: it sees launchable apps and launchers (no other package visibility).
+            queryIntents = if (!r.page) emptyList() else listOf(
+                Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf(Intent.CATEGORY_LAUNCHER)),
+                Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf(Intent.CATEGORY_HOME)),
+            ),
             activities = listOf(
                 // Its page, or the dialog when it was made without one.
                 if (r.page) Manifests.Activity(ACTIVITY, exported = true, theme = table.id("style", PAGE_THEME), filters = filters)

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 //
-// ":iconpack": the template every icon pack HomeTint exports is made from: one Material 3 Expressive dialog (MDC Views,
-// the stock MaterialSwitch) with the pack's name, whether it shows in the launcher, and a way back to HomeTint. The app
+// ":iconpack": the template every icon pack HomeTint exports is made from: its Material 3 Expressive page and small
+// dialog (MDC Views: the pack, the launchers it can be chosen in, hiding its launcher entry, a way back to HomeTint,
+// about, guide, the icons). The app
 // ships this build's APK (see app/build.gradle.kts); on the phone it keeps its code and resources, writes each pack's
 // own manifest, renames the resource table to the pack's package and adds the icons (app/data/IconPackExport.kt).
 plugins {
@@ -42,6 +43,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// Every javac warning, as in the app (class-file notes from the libraries left out).
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-Xlint:all,-classfile")
 }
 
 // The old split stdlib artifacts are empty since Kotlin 1.8 (merged into kotlin-stdlib); the library BOM still names them.
