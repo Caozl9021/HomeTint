@@ -81,8 +81,8 @@ import moe.shiomi.hometint.R
  * window edge, 8 dp outside the content on a phone (16 dp margin) and 16 dp on wider windows (24 dp): moved by that.
  */
 @Composable
-fun BackButton(onBack: () -> Unit) {
-    val label = stringResource(R.string.navigate_up)
+fun BackButton(onBack: () -> Unit, icon: Int = R.drawable.ic_arrow_back, description: String? = null) {
+    val label = description ?: stringResource(R.string.navigate_up)
     val shift = (contentMargins().first - BACK_CONTAINER_INSET).coerceAtLeast(0.dp)
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
@@ -91,7 +91,7 @@ fun BackButton(onBack: () -> Unit) {
         modifier = Modifier.padding(start = shift),
     ) {
         FilledTonalIconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = label)
+            Icon(painterResource(icon), contentDescription = label)
         }
     }
 }

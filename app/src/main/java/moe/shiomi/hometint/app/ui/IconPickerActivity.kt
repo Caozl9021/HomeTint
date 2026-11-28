@@ -129,7 +129,7 @@ class IconPickerActivity : ComposeActivity() {
                     inputField = inputField,
                     colors = colors,
                     scrollBehavior = scrollBehavior,
-                    navigationIcon = { BackButton { finish() } },
+                    navigationIcon = { BackButton(onBack = { finish() }) },
                 )
                 ExpandedSearch(state = searchState, inputField = inputField, colors = expandedColors) {
                     val q = text.text.toString().trim()

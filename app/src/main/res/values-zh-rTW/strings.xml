@@ -133,6 +133,7 @@
     <string name="debug_log_summary">記錄每個圖示的來源</string>
     <string name="new_library">新增圖示庫</string>
     <string name="create">建立</string>
+    <string name="batch_source">變更 Monet 圖示</string>
     <string name="select_all">全選</string>
     <string name="section_other">其他應用程式</string>
     <string name="creating">正在產生圖示…</string>
@@ -254,6 +255,7 @@
     <string name="community">社群圖示庫</string>
     <string name="not_set">未填寫</string>
     <string name="save">儲存</string>
+    <string name="close">關閉</string>
     <string name="upload_title">上傳至社群</string>
     <string name="add_to_library">加入圖示庫</string>
     <string name="added_to_library">已新增至「%s」</string>
@@ -285,6 +287,9 @@
     </plurals>
     <plurals name="restored_count">
         <item quantity="other">已還原 %d 項設定</item>
+    </plurals>
+    <plurals name="changed_apps">
+        <item quantity="other">已變更 %d 個應用程式</item>
     </plurals>
     <plurals name="selected_count">
         <item quantity="other">已選取 %d 項</item>

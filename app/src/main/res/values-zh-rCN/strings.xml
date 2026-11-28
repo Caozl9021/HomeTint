@@ -133,6 +133,7 @@
     <string name="debug_log_summary">记录每个图标的来源</string>
     <string name="new_library">新建图标库</string>
     <string name="create">创建</string>
+    <string name="batch_source">更改莫奈图标</string>
     <string name="select_all">全选</string>
     <string name="section_other">其他应用</string>
     <string name="creating">正在生成图标…</string>
@@ -254,6 +255,7 @@
     <string name="community">社区图标库</string>
     <string name="not_set">未填写</string>
     <string name="save">保存</string>
+    <string name="close">关闭</string>
     <string name="upload_title">上传到社区</string>
     <string name="add_to_library">添加到图标库</string>
     <string name="added_to_library">已添加到“%s”</string>
@@ -285,6 +287,9 @@
     </plurals>
     <plurals name="restored_count">
         <item quantity="other">已恢复 %d 项设置</item>
+    </plurals>
+    <plurals name="changed_apps">
+        <item quantity="other">已更改 %d 个应用</item>
     </plurals>
     <plurals name="selected_count">
         <item quantity="other">已选择 %d 项</item>

@@ -133,6 +133,7 @@
     <string name="debug_log_summary">各アイコンの取得元を記録する</string>
     <string name="new_library">アイコンライブラリを作成</string>
     <string name="create">作成</string>
+    <string name="batch_source">Monet アイコンを変更</string>
     <string name="select_all">すべて選択</string>
     <string name="section_other">その他のアプリ</string>
     <string name="creating">アイコンを作成中…</string>
@@ -254,6 +255,7 @@
     <string name="community">コミュニティのライブラリ</string>
     <string name="not_set">未設定</string>
     <string name="save">保存</string>
+    <string name="close">閉じる</string>
     <string name="upload_title">コミュニティにアップロード</string>
     <string name="add_to_library">アイコンライブラリに追加</string>
     <string name="added_to_library">「%s」に追加しました</string>
@@ -285,6 +287,9 @@
     </plurals>
     <plurals name="restored_count">
         <item quantity="other">%d 件の設定を復元しました</item>
+    </plurals>
+    <plurals name="changed_apps">
+        <item quantity="other">%d 個のアプリを変更しました</item>
     </plurals>
     <plurals name="selected_count">
         <item quantity="other">%d 件を選択中</item>

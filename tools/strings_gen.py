@@ -15,7 +15,7 @@ RES = os.path.join(SRC, "main", "res")
 # carries none of it.
 ONLINE_RES = os.path.join(SRC, "online", "res")
 ONLINE = {
-    "close", "community_account", "community_add_source", "community_delete_body", "community_delete_title",
+    "community_account", "community_add_source", "community_delete_body", "community_delete_title",
     "community_deleted", "community_empty", "community_hidden", "community_mine", "community_mismatch", "community_newer",
     "community_no_source", "community_notice", "community_offline", "community_report", "community_report_reason",
     "community_reported", "community_sign_in", "community_sign_in_failed", "community_sign_out", "community_signed_in_as",
@@ -184,6 +184,7 @@ S = {
     "debug_log_summary": ("Log where each icon comes from", "记录每个图标的来源", "記錄每個圖示的來源", "記錄每個圖示的來源", "各アイコンの取得元を記録する"),
     "new_library": ("New icon library", "新建图标库", "新增圖示庫", "新增圖示庫", "アイコンライブラリを作成"),
     "create": ("Create", "创建", "建立", "建立", "作成"),
+    "batch_source": ("Change Monet icons", "更改莫奈图标", "變更 Monet 圖示", "更改 Monet 圖示", "Monet アイコンを変更"),
     "select_all": ("Select all", "全选", "全選", "全選", "すべて選択"),
     "section_other": ("Other apps", "其他应用", "其他應用程式", "其他應用程式", "その他のアプリ"),
     "creating": ("Making icons…", "正在生成图标…", "正在產生圖示…", "正在產生圖示…", "アイコンを作成中…"),
@@ -412,6 +413,7 @@ P = {
     "library_count": ("%d library", "%d libraries", "%d 个图标库", "%d 個圖示庫", "%d 個圖示庫", "%d 個のライブラリ"),
     "icon_count": ("%d icon", "%d icons", "%d 个图标", "%d 個圖示", "%d 個圖示", "%d 個のアイコン"),
     "restored_count": ("Restored %d setting", "Restored %d settings", "已恢复 %d 项设置", "已還原 %d 項設定", "已還原 %d 項設定", "%d 件の設定を復元しました"),
+    "changed_apps": ("Changed %d app", "Changed %d apps", "已更改 %d 个应用", "已變更 %d 個應用程式", "已更改 %d 個應用程式", "%d 個のアプリを変更しました"),
     "selected_count": ("%d selected", "%d selected", "已选择 %d 项", "已選取 %d 項", "已選取 %d 項", "%d 件を選択中"),
     "mono_count": ("%d Monet icon", "%d Monet icons", "%d 个莫奈图标", "%d 個 Monet 圖示", "%d 個 Monet 圖示", "Monet アイコン %d 件"),
     "color_count": ("%d color icon", "%d color icons", "%d 个彩色图标", "%d 個彩色圖示", "%d 個彩色圖示", "カラーアイコン %d 件"),

@@ -7,6 +7,22 @@ package moe.shiomi.hometint.app.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -96,6 +112,24 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
         value = withContext(Dispatchers.IO) { runCatching { loadApps(ctx, pick) }.getOrNull() }
     }
     var filter by rememberSaveable { mutableStateOf(AppFilter.ALL) }
+    // Several apps at once: a long press starts choosing (the bar then says how many and what can be done to them).
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var chosen by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    BackHandler(choosing) {
+        choosing = false
+        chosen = emptyList()
+    }
+    val selection = if (pick) null else Selection(
+        active = choosing,
+        chosen = chosen.toSet(),
+        start = { target ->
+            choosing = true
+            chosen = listOf(target)
+        },
+        toggle = { target -> chosen = if (target in chosen) chosen - target else chosen + target },
+    )
     val text = rememberTextFieldState()
     val searchState = rememberContainedSearchBarState()
     SearchShortcutEffect(searchState)
@@ -123,7 +157,29 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
+            if (choosing) {
+                // (m3 app bars: a contextual bar while items are selected: how many, closing, and what to do.)
+                val all = data?.items.orEmpty().filter { matches(it, filter) }.map { it.entry.activityTarget }
+                TopAppBar(
+                    title = { Text(pluralStringResource(R.plurals.selected_count, chosen.size, chosen.size)) },
+                    navigationIcon = {
+                        BackButton({
+                            choosing = false
+                            chosen = emptyList()
+                        }, R.drawable.ic_close, stringResource(R.string.close))
+                    },
+                    actions = {
+                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { chosen = all }) { Text(stringResource(R.string.select_all)) }
+                        IconButton(shapes = IconButtonDefaults.shapes(), enabled = chosen.isNotEmpty(), onClick = { editing = true }) {
+                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.batch_source))
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = pageColor(), scrolledContainerColor = pageColor()),
+                )
+                return@Scaffold
+            }
             AppBarWithSearch(
                 state = searchState,
                 inputField = inputField,
@@ -140,7 +196,7 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                 }
                 if (q.isNotEmpty() && d != null && results.isEmpty()) NoResults(stringResource(R.string.no_matching_apps))
                 else LazyColumn(contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100)) {
-                    appGroup(results, d, pick, open)
+                    appGroup(results, d, pick, open, selection)
                 }
             }
         },
@@ -167,27 +223,112 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                     }
                 }
             }
-            appGroup(shown, d, pick, open)
+            appGroup(shown, d, pick, open, selection)
         }
     }
     StatusBarProtection()
     }
+    if (editing) {
+        val resources = LocalResources.current
+        ChoiceDialog(
+            title = stringResource(R.string.batch_source),
+            options = BATCH.map { it.first to stringResource(it.second) },
+            selected = null,
+            confirm = stringResource(R.string.apply),
+            onDismiss = { editing = false },
+        ) { kind ->
+            editing = false
+            val targets = chosen.toList()
+            choosing = false
+            chosen = emptyList()
+            scope.launch {
+                val before = withContext(Dispatchers.IO) { batchSet(ctx, targets, kind) } ?: return@launch
+                snackbar.currentSnackbarData?.dismiss()
+                val r = snackbar.showSnackbar(resources.getQuantityString(R.plurals.changed_apps, before.size, before.size),
+                    actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
+                if (r == SnackbarResult.ActionPerformed) {
+                    Store.keepFilesForUndo()
+                    Store.update { c -> c.copy(rules = LinkedHashMap(c.rules).apply { before.forEach { (k, v) -> if (v == null) remove(k) else put(k, v) } }) }
+                }
+            }
+        }
+    }
 }
 
-private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Boolean, open: (AppItem) -> Unit) {
+/** What a long press on the list started: whether apps are being chosen, which (activity targets), and how to change that. */
+private class Selection(val active: Boolean, val chosen: Set<String>, val start: (String) -> Unit, val toggle: (String) -> Unit)
+
+/** The Monet icon sources several apps can be set to at once (the ones that need nothing chosen per app). */
+private val BATCH = listOf(
+    Rules.Kind.AUTO to R.string.opt_auto,
+    Rules.Kind.NATIVE to R.string.stage_native,
+    Rules.Kind.GENERATED to R.string.stage_generated,
+    Rules.Kind.NONE to R.string.source_art,
+)
+
+/**
+ * Sets apps [targets] (activity targets) to source [kind], each keeping its size (and a generated icon its mode); what
+ * their rules were, for Undo, or null if nothing changed.
+ */
+private fun batchSet(ctx: Context, targets: List<String>, kind: Rules.Kind): Map<String, moe.shiomi.hometint.app.data.AppRule?>? {
+    val apps = Apps.load(ctx).associateBy { it.activityTarget }
+    val c = Store.config
+    val next = LinkedHashMap<String, moe.shiomi.hometint.app.data.AppRule?>()
+    for (t in targets) {
+        val e = apps[t] ?: continue
+        val key = Apps.targetOf(e)
+        val old = c.rules[e.activityTarget] ?: c.rules[e.pkg]
+        val s = old?.scale ?: 1f
+        val rule = when (kind) {
+            Rules.Kind.GENERATED -> moe.shiomi.hometint.app.data.AppRule(kind, mode = old?.takeIf { it.kind == Rules.Kind.GENERATED }?.mode, scale = s)
+            else -> moe.shiomi.hometint.app.data.AppRule(kind, scale = s)
+        }
+        next[key] = rule.takeUnless { it.isNoop }
+    }
+    if (next.isEmpty()) return null
+    val before = next.keys.associateWith { c.rules[it] }
+    Store.keepFilesForUndo()
+    Store.update { cfg -> cfg.copy(rules = LinkedHashMap(cfg.rules).apply { next.forEach { (k, v) -> if (v == null) remove(k) else put(k, v) } }) }
+    return before
+}
+
+private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Boolean, open: (AppItem) -> Unit, selection: Selection? = null) {
     if (d == null) return
     group(null, list.size, key = { list[it].entry.activityTarget }) { i, shapes ->
         val item = list[i]
+        val target = item.entry.activityTarget
         val ctx = LocalContext.current
         val resources = LocalResources.current
         val selected = !pick && openBeside(Dest.AppDetail(item.entry.component.flattenToString())) == true
         val parts = mutableListOf(Labels.source(ctx, item.source))
         if (item.scale != 1f && item.source != Resolver.Source.ORIGINAL) parts += Labels.percent(item.scale)
         if (item.custom) parts += stringResource(R.string.filter_custom)
+        val leading: @Composable () -> Unit = {
+            val size = resources.getDimensionPixelSize(R.dimen.list_icon)
+            PreviewImage("app:${item.entry.activityTarget}:${d.revision}:$pick", Spacing.Space700, { Previews.drawerIcon(ctx, item.entry, size) }) {
+                if (pick) Previews.themed(ctx, Resolver.nativeMono(ctx.packageManager, item.entry.info), size)
+                else Previews.forApp(ctx, item.entry, d.rules, size).bitmap
+            }
+        }
+        if (selection?.active == true) {
+            val on = target in selection.chosen
+            SegmentedListItem(
+                checked = on,
+                onCheckedChange = { selection.toggle(target) },
+                verticalAlignment = listItemAlignment(),
+                shapes = shapes,
+                colors = segmentedColors(),
+                leadingContent = leading,
+                supportingContent = { Text(parts.joinToString(" · ")) },
+                trailingContent = { Checkbox(checked = on, onCheckedChange = null) },
+            ) { Text(item.entry.label) }
+            return@group
+        }
         SegmentedListItem(
             selected = selected,
             verticalAlignment = listItemAlignment(),
             onClick = { open(item) },
+            onLongClick = selection?.let { s -> { s.start(target) } },
             shapes = shapes,
             colors = segmentedColors(),
             leadingContent = {
