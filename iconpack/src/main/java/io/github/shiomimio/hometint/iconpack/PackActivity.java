@@ -37,6 +37,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.listitem.ListItemLayout;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -205,6 +206,7 @@ public final class PackActivity extends AppCompatActivity {
         RecyclerView list = findViewById(R.id.results);
         noResults = findViewById(R.id.no_results);
         list.setLayoutManager(new LinearLayoutManager(this));
+        list.addItemDecoration(new SegmentedGap());
         // (Results change with each letter typed: no item animations.)
         list.setItemAnimator(null);
         int bottom = list.getPaddingBottom();
@@ -323,6 +325,7 @@ public final class PackActivity extends AppCompatActivity {
             if (columns != grid.getSpanCount()) v.post(() -> grid.setSpanCount(columns));
         });
         list.setLayoutManager(grid);
+        list.addItemDecoration(new SegmentedGap());
         Adapter adapter = new Adapter(lines);
         adapters.add(adapter);
         list.setAdapter(adapter);
@@ -589,6 +592,23 @@ public final class PackActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * The 2 dp between the items of a segmented group (Compose's ListItemDefaults.SegmentedGap, MDC's catalog
+     * cat_list_item_margin): under every item but a group's last.
+     */
+    private final class SegmentedGap extends RecyclerView.ItemDecoration {
+        private final int gap = Math.round(2 * getResources().getDisplayMetrics().density);
+
+        @Override
+        public void getItemOffsets(@NonNull android.graphics.Rect out, @NonNull View view, @NonNull RecyclerView parent,
+                                   @NonNull RecyclerView.State state) {
+            int at = parent.getChildAdapterPosition(view);
+            if (at == RecyclerView.NO_POSITION || !(parent.getAdapter() instanceof Adapter a) || at >= a.lines.size()) return;
+            Item item = a.lines.get(at);
+            if ((item.type == ROW || item.type == CHOICE) && item.position < item.count - 1) out.bottom = gap;
+        }
+    }
+
     private final class Adapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         final List<Item> lines;
 
@@ -688,6 +708,8 @@ public final class PackActivity extends AppCompatActivity {
             trailing.setVisibility(item.expanded != null ? View.VISIBLE : View.GONE);
             if (item.expanded != null) {
                 trailing.setImageResource(item.expanded ? R.drawable.pack_ic_expand_less : R.drawable.pack_ic_expand_more);
+                trailing.setBackgroundColor(MaterialColors.getColor(trailing, item.expanded
+                        ? com.google.android.material.R.attr.colorSurfaceContainer : com.google.android.material.R.attr.colorSurface));
             }
             // m3 list item heights: 56 dp with one line, 72 dp with two (taller when the text needs it).
             card.setMinimumHeight(Math.round((item.supporting != null ? 72 : 56) * dp));

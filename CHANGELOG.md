@@ -186,6 +186,15 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
     SearchView (m3 Expressive marks the divided style "not recommended").
   - The day/night choice is back in HomeTint's choice row, a card with standard toggle buttons (checked = primary), as
     the owner's settings look has it.
+- Icon pack page: 2 dp between the items of a group (Compose's ListItemDefaults.SegmentedGap, MDC's catalog
+  cat_list_item_margin). The items were drawn as one block. The "apps not in this icon pack" row has the expandable
+  item's indicator: the arrow in a round 32 × 40 dp container, surface when collapsed and surface container when
+  expanded (ExpandedListTokens).
+- New icon pack and new library pages: "Advanced options" is an expandable list item (m3 Lists, expand & collapse). It
+  opens folder-like into list items in its group, with the motion scheme's spatial spring, and its indicator turns in a
+  round container. The licence and homepage are list items edited in a dialog with a text field, as system settings
+  do. Save is enabled only for a valid, changed value; a homepage must start with https://.
+- New icon packs keep their launcher entry. The page is an app of its own now; the pack's switch hides the entry.
 - Monet packs are also a themed-icon source: res/xml/grayscale_icon_map (package, and component where an app has more
   than one entry) with each glyph drawn at its monochrome-layer size (an inset of -75 %: launchers inset the map's
   drawable by 20 % in the icon), and the app.lawnchair.icons.THEMED_ICON filter. Verified on the emulator: Lawnchair 15

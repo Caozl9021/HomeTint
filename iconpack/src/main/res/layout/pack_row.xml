@@ -75,14 +75,21 @@
                 android:visibility="gone"
                 app:thumbIcon="@drawable/pack_switch_icon" />
 
-            <ImageView
+            <!--
+                An expandable item's indicator (m3 Lists, expand & collapse): the arrow in a round container, 32 x 40 dp
+                16 dp after the text, as MDC's catalog lays it out; its colours per Compose's ExpandedListTokens (surface
+                when collapsed, surface container when expanded, set in code; on surface arrow).
+            -->
+            <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/trailing"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginStart="12dp"
+                android:layout_width="32dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="16dp"
                 android:importantForAccessibility="no"
+                android:scaleType="center"
                 android:visibility="gone"
-                app:tint="?attr/colorOnSurfaceVariant" />
+                app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Full"
+                app:tint="?attr/colorOnSurface" />
         </LinearLayout>
     </io.github.shiomimio.hometint.iconpack.RowCard>
 </com.google.android.material.listitem.ListItemLayout>

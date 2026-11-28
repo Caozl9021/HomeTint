@@ -306,41 +306,14 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, done: ()
         }
         // Less used fields, folded away: licence, homepage, the colour icons' suggested shape (the rest of the format,
         // such as translations and aliases, is for authors writing the info file themselves).
-        group(null, 1, id = "advanced") { _, shapes ->
-            val label = stringResource(R.string.advanced_options)
-            val state = stringResource(if (advanced) R.string.state_expanded else R.string.state_collapsed)
-            SegmentedListItem(
-                onClick = { advanced = !advanced },
-                shapes = shapes,
-                colors = segmentedColors(),
-                verticalAlignment = listItemAlignment(),
-                modifier = Modifier.semantics { stateDescription = state },
-                trailingContent = { IconRes(if (advanced) R.drawable.ic_expand_less else R.drawable.ic_expand_more) },
-            ) { Text(label) }
-        }
-        if (advanced) {
-            item(contentType = "field", key = "license") {
-                OutlinedTextField(
-                    state = license,
-                    label = { Text(stringResource(R.string.library_license)) },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
-                )
-            }
-            item(contentType = "field", key = "homepage") {
-                OutlinedTextField(
-                    state = homepage,
-                    label = { Text(stringResource(R.string.library_homepage)) },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    isError = !homepageOk,
-                    supportingText = if (!homepageOk) ({ Text(stringResource(R.string.homepage_invalid)) }) else null,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
-                )
-            }
-            if (content.color) group(null, 1, id = "shape") { _, shapes ->
-                ChoiceRow(
+        expandableGroup("advanced", R.string.advanced_options, advanced, { advanced = !advanced }, if (content.color) 3 else 2) { i, shapes ->
+            when (i) {
+                0 -> TextFieldRow(stringResource(R.string.library_license), license, shapes)
+                1 -> TextFieldRow(
+                    stringResource(R.string.library_homepage), homepage, shapes, KeyboardType.Uri,
+                    error = stringResource(R.string.homepage_invalid),
+                ) { it.isEmpty() || Safe.https(it) != null }
+                else -> ChoiceRow(
                     stringResource(R.string.color_shape), shapes,
                     listOf(ColorShape.KEEP to stringResource(R.string.shape_keep), ColorShape.SYSTEM to stringResource(R.string.shape_system)),
                     shape,

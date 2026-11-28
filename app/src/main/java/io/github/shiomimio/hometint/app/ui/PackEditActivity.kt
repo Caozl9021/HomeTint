@@ -90,7 +90,8 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
     val homepage = rememberTextFieldState(r?.homepage.orEmpty())
     var style by rememberSaveable { mutableStateOf(r?.style ?: Style.MONET) }
     var auto by rememberSaveable { mutableStateOf(r?.auto ?: true) }
-    var hidden by rememberSaveable { mutableStateOf(r?.hidden ?: true) }
+    // (A new pack keeps its launcher entry: the pack's page is an app of its own; its switch hides it.)
+    var hidden by rememberSaveable { mutableStateOf(r?.hidden ?: false) }
     var page by rememberSaveable { mutableStateOf(r?.page ?: true) }
     var preview by rememberSaveable { mutableStateOf(r?.preview ?: true) }
     var about by rememberSaveable { mutableStateOf(r?.about ?: true) }
@@ -163,30 +164,12 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
             )
         }
-        group(null, 1, id = "advanced") { _, shapes ->
-            val label = stringResource(R.string.advanced_options)
-            val state = stringResource(if (advanced) R.string.state_expanded else R.string.state_collapsed)
-            SegmentedListItem(
-                onClick = { advanced = !advanced },
-                shapes = shapes,
-                colors = segmentedColors(),
-                verticalAlignment = listItemAlignment(),
-                modifier = Modifier.semantics { stateDescription = state },
-                trailingContent = { IconRes(if (advanced) R.drawable.ic_expand_less else R.drawable.ic_expand_more) },
-            ) { Text(label) }
-        }
-        if (advanced) {
-            item(contentType = "field", key = "homepage") {
-                OutlinedTextField(
-                    state = homepage,
-                    label = { Text(stringResource(R.string.library_homepage)) },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    isError = !homepageOk,
-                    supportingText = if (!homepageOk) ({ Text(stringResource(R.string.homepage_invalid)) }) else null,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
-                )
-            }
+        // Less used: the homepage, folded away in an expandable group.
+        expandableGroup("advanced", R.string.advanced_options, advanced, { advanced = !advanced }, 1) { _, shapes ->
+            TextFieldRow(
+                stringResource(R.string.library_homepage), homepage, shapes, KeyboardType.Uri,
+                error = stringResource(R.string.homepage_invalid),
+            ) { it.isEmpty() || Safe.https(it) != null }
         }
 
         // What it holds and how it behaves.

@@ -242,6 +242,8 @@
     <string name="open_source">開放原始碼授權</string>
     <string name="loading">載入中</string>
     <string name="community">社群圖示庫</string>
+    <string name="not_set">未填寫</string>
+    <string name="save">儲存</string>
     <string name="upload_title">上載至社群</string>
     <string name="add_to_library">新增至圖示庫</string>
     <string name="added_to_library">已新增至「%s」</string>

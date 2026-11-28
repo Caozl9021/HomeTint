@@ -12,8 +12,6 @@
     <string name="installed">Installed</string>
     <string name="download">Download</string>
     <string name="retry">Try again</string>
-    <string name="not_set">Not set</string>
-    <string name="save">Save</string>
     <string name="license_other">Other…</string>
     <string name="close">Close</string>
     <string name="required">Required</string>

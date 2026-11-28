@@ -246,6 +246,8 @@
     <string name="open_source">Open source licenses</string>
     <string name="loading">Loading</string>
     <string name="community">Community libraries</string>
+    <string name="not_set">Not set</string>
+    <string name="save">Save</string>
     <string name="upload_title">Upload to community</string>
     <string name="add_to_library">Add to icon library</string>
     <string name="added_to_library">Added to “%s”</string>
