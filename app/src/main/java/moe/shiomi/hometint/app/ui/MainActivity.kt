@@ -18,6 +18,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -44,6 +46,8 @@ import moe.shiomi.hometint.app.LauncherBridge
 import moe.shiomi.hometint.app.LauncherControl
 import moe.shiomi.hometint.app.UiPrefs
 import moe.shiomi.hometint.app.Xposed
+import moe.shiomi.hometint.app.CommunityFeature
+import moe.shiomi.hometint.app.data.Covers
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Libraries
 import moe.shiomi.hometint.app.data.Store
@@ -179,15 +183,30 @@ fun MainScreen(nav: Nav) {
     }
     val packSummary = if (packCount == 0) null else pluralStringResource(R.plurals.pack_count, packCount, packCount)
 
-    // Libraries converted from an icon pack that has been updated since: offered here, one tap each, made again with
-    // the choices they were made with (as the create page starts an update); said here how it went, with Undo.
-    val updates by produceState<List<Pair<LibraryRef, String>>>(emptyList(), tick, resumed) {
+    // Libraries with a new version, one tap each. Converted from an icon pack updated since: made again with the
+    // choices they were made with (as the create page starts an update), said here with Undo. From a community catalog
+    // whose copy from the last visit lists a newer version (nothing is fetched for this): downloaded and shown in the
+    // import preview first, as every download is.
+    val updates by produceState<List<Triple<LibraryRef, String, Boolean>>>(emptyList(), tick, resumed) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val libs = Store.config.libraries
-                val found = Libraries.packUpdates(ctx, libs)
-                libs.filter { it.id in found }.map { it to found.getValue(it.id) }
+                val packs = Libraries.packUpdates(ctx, libs)
+                val community = CommunityFeature.updates(ctx, libs)
+                libs.mapNotNull { l -> packs[l.id]?.let { Triple(l, it, false) } ?: community[l.id]?.let { Triple(l, it, true) } }
             }.getOrDefault(emptyList())
+        }
+    }
+    var downloading by remember { mutableStateOf<String?>(null) }
+    fun download(lib: LibraryRef) {
+        if (downloading != null) return
+        downloading = lib.id
+        scope.launch {
+            val intent = withContext(Dispatchers.IO) { CommunityFeature.downloadUpdate(ctx, lib.id) }
+            downloading = null
+            if (intent != null) runCatching { ctx.startActivity(intent) }
+            else snackbar.showSnackbar(resources.getString(R.string.library_update_failed, lib.title(resources.configuration.locales[0])),
+                withDismissAction = true, duration = SnackbarDuration.Long)
         }
     }
     val done = Libraries.Task.finished?.takeIf { it.owner == Libraries.Task.OWNER_START }
@@ -219,9 +238,9 @@ fun MainScreen(nav: Nav) {
         // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump.
         group(null, 1) { _, shapes -> StatusItem(status ?: Status(Tone.CHECKING, R.string.status_checking, null, null), shapes) { act(it) } }
         group(updateHeader, updates.size, key = { updates[it].first.id }, id = "updates") { i, shapes ->
-            val (lib, version) = updates[i]
-            UpdateItem(lib, version, busy = Libraries.Task.running && Libraries.Task.replacing == lib.id, enabled = !Libraries.Task.running,
-                shapes = shapes) { update(lib) }
+            val (lib, version, community) = updates[i]
+            UpdateItem(lib, version, busy = downloading == lib.id || Libraries.Task.running && Libraries.Task.replacing == lib.id,
+                enabled = !Libraries.Task.running && downloading == null, shapes = shapes) { if (community) download(lib) else update(lib) }
         }
         group(iconsHeader, 4) { i, shapes ->
             when (i) {
@@ -255,10 +274,12 @@ private fun UpdateItem(lib: LibraryRef, version: String, busy: Boolean, enabled:
         shapes = shapes,
         colors = segmentedColors(),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        // Its pack's icon, or for a library from a catalog its cover (as on the libraries page).
         leadingContent = {
             val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
-            PreviewImage("update-pack:$pack:$version", Spacing.Space700) {
-                pack?.let { runCatching { ctx.packageManager.getApplicationIcon(it).toBitmap(px, px) }.getOrNull() }
+            PreviewImage("update:${lib.id}:$pack:$version:${lib.cover}", Spacing.Space700) {
+                if (pack != null) runCatching { ctx.packageManager.getApplicationIcon(pack).toBitmap(px, px) }.getOrNull()
+                else Covers.forLibrary(ctx, lib, px)
             }
         },
         // (A pack may raise only its version code: then its version name says it once.)

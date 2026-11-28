@@ -190,6 +190,30 @@ object Community {
         throw UnavailableException(fresh.exceptionOrNull() ?: IOException("unavailable"))
     }
 
+    /**
+     * Libraries installed from a catalog whose copy from the last visit (nothing is fetched) lists a newer version:
+     * library id -> its source and catalog entry.
+     */
+    @WorkerThread
+    fun cachedUpdates(ctx: Context, libraries: List<LibraryRef>): Map<String, Pair<String, Entry>> {
+        val mine = libraries.filter { it.community != null }
+        if (mine.isEmpty()) return emptyMap()
+        val out = LinkedHashMap<String, Pair<String, Entry>>()
+        for (source in sources(ctx)) {
+            val file = File(dir(ctx, source), "catalog.json").takeIf { it.isFile } ?: continue
+            val catalog = runCatching { parse(source, file.readBytes(), stale = true) }.getOrNull() ?: continue
+            for (e in catalog.entries) {
+                if (e.hidden) continue
+                for (lib in mine) {
+                    if (lib.community != e.id || lib.id in out) continue
+                    val c = moe.shiomi.hometint.format.Versions.compare(e.version, lib.version)
+                    if (if (c != null) c > 0 else e.version != lib.version) out[lib.id] = source to e
+                }
+            }
+        }
+        return out
+    }
+
     internal fun parse(source: String, bytes: ByteArray, stale: Boolean = false): Catalog {
         val o = Json.obj(bytes) ?: throw IOException("not a catalog")
         val format = o.int("format")

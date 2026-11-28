@@ -274,6 +274,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   - Pack icons are named per app (package, and a hash of the activity where an app has several), each app with its own
     drawable, so a name keeps meaning the same app's icon in every version.
   - Create page previews are made again when the generation mode or the pack's version changes.
+- Start page, online build: libraries installed from a community catalog are listed under "Update available" too when
+  the catalog's copy from the last visit lists a newer version (nothing is fetched for this). Update downloads it (size
+  and SHA-256 checked) and opens the import preview, as every download does. Verified on the emulator with a cached
+  catalog listing 3.0 for an installed 2.0: the row showed "2.0 → 3.0"; with the server down, Update said it couldn't.
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a

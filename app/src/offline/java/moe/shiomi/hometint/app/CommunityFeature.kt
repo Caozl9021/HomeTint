@@ -3,6 +3,8 @@
 package moe.shiomi.hometint.app
 
 import android.content.Context
+import android.content.Intent
+import moe.shiomi.hometint.app.data.LibraryRef
 
 /** The offline build has no community libraries (and no network code): the entries for them are not shown. */
 object CommunityFeature {
@@ -13,4 +15,10 @@ object CommunityFeature {
 
     @Suppress("UNUSED_PARAMETER")
     fun upload(ctx: Context, libraryId: String) = Unit
+
+    @Suppress("UNUSED_PARAMETER")
+    fun updates(ctx: Context, libraries: List<LibraryRef>): Map<String, String> = emptyMap()
+
+    @Suppress("UNUSED_PARAMETER")
+    fun downloadUpdate(ctx: Context, libraryId: String): Intent? = null
 }

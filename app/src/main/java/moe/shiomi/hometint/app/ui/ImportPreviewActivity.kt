@@ -79,11 +79,13 @@ class ImportPreviewActivity : ComposeActivity() {
         const val EXTRA_COMMUNITY = "community"
 
         /** [community]: the community catalog entry the zip was downloaded for. */
-        fun open(ctx: Context, uri: Uri, fallbackName: String, community: String? = null) {
-            ctx.startActivity(Intent(ctx, ImportPreviewActivity::class.java).setData(uri).putExtra(EXTRA_NAME, fallbackName)
+        fun open(ctx: Context, uri: Uri, fallbackName: String, community: String? = null) =
+            ctx.startActivity(intent(ctx, uri, fallbackName, community))
+
+        fun intent(ctx: Context, uri: Uri, fallbackName: String, community: String? = null): Intent =
+            Intent(ctx, ImportPreviewActivity::class.java).setData(uri).putExtra(EXTRA_NAME, fallbackName)
                 .putExtra(EXTRA_COMMUNITY, community)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-        }
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }
 
