@@ -148,7 +148,20 @@ fun MainScreen(nav: Nav) {
     val iconsHeader = stringResource(R.string.section_icons)
     val moreHeader = stringResource(R.string.section_more)
     val rulesSummary = if (c.rules.isEmpty()) null else pluralStringResource(R.plurals.custom_count, c.rules.size, c.rules.size)
-    val libSummary = if (c.libraries.isEmpty()) null else pluralStringResource(R.plurals.library_count, c.libraries.size, c.libraries.size)
+    // An installed themed-icon source (Lawnicons…) no library was made from yet is said on the row: it can be moved over.
+    val migrateFrom by produceState<String?>(null, c.libraries.size, resumed) {
+        value = withContext(Dispatchers.IO) {
+            val converted = c.libraries.mapNotNullTo(HashSet()) { l ->
+                l.source?.takeIf { it.kind == io.github.shiomimio.hometint.app.data.LibSource.PACK }?.pack
+            }
+            runCatching { io.github.shiomimio.hometint.app.data.IconPacks.migratable(ctx, converted) }.getOrNull()
+                ?.firstOrNull()?.let { (p, meta) -> meta.name.ifEmpty { p.label } }
+        }
+    }
+    val libSummary = listOfNotNull(
+        if (c.libraries.isEmpty()) null else pluralStringResource(R.plurals.library_count, c.libraries.size, c.libraries.size),
+        migrateFrom?.let { stringResource(R.string.migrate_hint, it) },
+    ).joinToString(" · ").ifEmpty { null }
     val packTick = io.github.shiomimio.hometint.app.data.IconPackExport.recordsTick.intValue
     val packCount by produceState(0, packTick) {
         value = withContext(Dispatchers.IO) { io.github.shiomimio.hometint.app.data.IconPackExport.records(ctx).size }

@@ -51,7 +51,9 @@ fun AboutScreen(nav: Nav) {
         }
         group(openSource, COMPONENTS.size) { i, shapes ->
             val c = COMPONENTS[i]
-            NavItem(R.drawable.ic_gavel, c.name, c.license.id, shapes) { nav.open(Dest.License(c.license.id)) }
+            // (m3 Lists: a short label; what it bundles goes with the licence in the supporting text.)
+            val detail = listOfNotNull(c.detail, c.license.id).joinToString(" · ")
+            NavItem(R.drawable.ic_gavel, c.title, detail, shapes) { nav.open(Dest.License(c.license.id)) }
         }
     }
 }
@@ -63,6 +65,12 @@ fun AboutScreen(nav: Nav) {
  */
 class Component(val name: String, val holder: String, val modified: String? = null, val license: LicenseText = LicenseText.APACHE) {
     val notice get() = "$name \u2014 $holder" + (modified?.let { ". Modified: $it." } ?: "")
+
+    /** The name without what is in brackets ("AndroidX"), for a list item's label. */
+    val title get() = name.substringBefore(" (")
+
+    /** What the name holds in brackets ("Activity 1.13.0, Core 1.18.0…"), or null. */
+    val detail get() = name.substringAfter(" (", "").removeSuffix(")").ifEmpty { null }
 }
 
 /** Everything in the APK's runtime classpath plus the vendored and copied sources; versions follow app/build.gradle.kts. */

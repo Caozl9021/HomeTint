@@ -5,6 +5,8 @@
 package io.github.shiomimio.hometint.app.ui
 
 import androidx.compose.ui.platform.LocalDensity
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.runtime.produceState
 import androidx.core.graphics.scale
 import io.github.shiomimio.hometint.app.data.ColorShape
 import androidx.compose.ui.semantics.Role
@@ -86,6 +88,7 @@ import kotlinx.coroutines.withContext
 import io.github.shiomimio.hometint.R
 import io.github.shiomimio.hometint.app.CommunityFeature
 import io.github.shiomimio.hometint.app.data.Covers
+import io.github.shiomimio.hometint.app.data.IconPacks
 import io.github.shiomimio.hometint.app.data.Libraries
 import io.github.shiomimio.hometint.app.data.LibSource
 import io.github.shiomimio.hometint.app.data.LibraryRef
@@ -236,6 +239,14 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         }
     }
 
+    // Installed themed-icon sources (Lawnicons, Arcticons…) no library was made from yet: offered to move over.
+    val migratable by produceState<List<Pair<IconPacks.Pack, IconPacks.Meta>>>(emptyList(), tick) {
+        value = withContext(Dispatchers.IO) {
+            val converted = Store.config.libraries.mapNotNullTo(HashSet()) { l -> l.source?.takeIf { it.kind == LibSource.PACK }?.pack }
+            runCatching { IconPacks.migratable(ctx, converted) }.getOrDefault(emptyList())
+        }
+    }
+
     // Libraries converted from an icon pack that has been updated since: offered a new version (pack -> its version).
     var packUpdates by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(Unit) {
@@ -282,9 +293,12 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { share(it) }
                     return@onSuccess
                 }
-                // Someone else's icons: not offered for sharing (the screen said why).
+                // Someone else's icons: not offered for sharing (the screen said why); offered to apply, the step a pack
+                // moved over from another app is made for (it comes switched off, like an installed library).
                 Libraries.Task.Kind.CONVERT -> {
-                    snackbar.showSnackbar(resources.getString(R.string.library_created, title))
+                    val r = snackbar.showSnackbar(resources.getString(R.string.library_created, title), actionLabel = applyText,
+                        duration = SnackbarDuration.Long)
+                    if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { apply(it) }
                     return@onSuccess
                 }
                 // Updated in place: Undo brings back the library and the settings as they were.
@@ -328,6 +342,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         if (i < 0 || j !in l.indices) c else c.copy(libraries = l.apply { add(j, removeAt(i)) })
     }
 
+    val migrateHeader = stringResource(R.string.migrate_header)
+    val librariesHeader = stringResource(R.string.libraries)
     // Drag and drop: a zip dropped on the page is imported like a picked one.
     DropTarget(accept = { it.endsWith("zip") || it == "application/octet-stream" }, onDrop = { uri -> askName(uri) }) {
     Page(
@@ -413,7 +429,34 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 }
             }
         }
-        group(null, libs.size, key = { libs[it].id }, id = "libraries") { i, shapes ->
+        // Each opens the create page with the pack chosen and its details filled in: creating is the last step. (Its
+        // licence, when HomeTint knows it, is said here and on that page; converted libraries aren't offered for
+        // sharing.)
+        if (!importing && migratable.isNotEmpty()) {
+            group(migrateHeader, migratable.size, key = { migratable[it].first.pkg }, id = "migrate") { i, shapes ->
+                val (p, meta) = migratable[i]
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = {
+                        ctx.startActivity(Intent(ctx, CreateLibraryActivity::class.java).putExtra(CreateLibraryActivity.EXTRA_PACK, p.pkg))
+                    },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = {
+                        val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
+                        PreviewImage("pack-app:${p.pkg}:${meta.versionCode}", Spacing.Space700) {
+                            runCatching { ctx.packageManager.getApplicationIcon(p.pkg).toBitmap(px, px) }.getOrNull()
+                        }
+                    },
+                    supportingContent = {
+                        val parts = listOf(meta.author, meta.license).filter { it.isNotEmpty() }
+                        if (parts.isNotEmpty()) Text(parts.joinToString(" · "))
+                    },
+                ) { Text(meta.name.ifEmpty { p.label }) }
+            }
+        }
+        group(if (migratable.isNotEmpty() && libs.isNotEmpty()) librariesHeader else null, libs.size,
+            key = { libs[it].id }, id = "libraries") { i, shapes ->
             val lib = libs[i]
             var menu by remember { mutableStateOf(false) }
             // Not saveable: a library brought back with Undo has the same key and must not come back dismissed.

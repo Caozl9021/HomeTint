@@ -26,6 +26,8 @@ object IconPacks {
         Intent("com.dlto.atom.launcher.THEME"),
         Intent(Intent.ACTION_MAIN).addCategory("com.anddoes.launcher.THEME"),
         Intent(Intent.ACTION_MAIN).addCategory("com.teslacoilsw.launcher.THEME"),
+        // Themed-icon sources (Lawnchair's filter; Lawnicons answers it, as some packs that only map glyphs do).
+        Intent("app.lawnchair.icons.THEMED_ICON"),
     )
 
     @WorkerThread
@@ -175,6 +177,14 @@ object IconPacks {
         val a = inner.substringAfter('/', "")
         p == pkg && (act == null || a.isEmpty() || a == act || (a.startsWith(".") && pkg + a == act))
     }
+
+    /**
+     * The installed packs whose icons are monochrome glyphs (Lawnicons, Arcticons and other themed-icon sources), with
+     * what they say about themselves, that no library here was converted from yet: what can be moved over to HomeTint.
+     */
+    @WorkerThread
+    fun migratable(ctx: Context, converted: Set<String>): List<Pair<Pack, Meta>> =
+        list(ctx).filter { it.pkg !in converted }.mapNotNull { p -> meta(ctx, p.pkg)?.takeIf { it.mono }?.let { p to it } }
 
     @SuppressLint("DiscouragedApi", "UseCompatLoadingForDrawables")
     fun drawable(ctx: Context, pkg: String, name: String): Drawable? = runCatching {

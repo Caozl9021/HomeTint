@@ -195,6 +195,13 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   round container. The licence and homepage are list items edited in a dialog with a text field, as system settings
   do. Save is enabled only for a valid, changed value; a homepage must start with https://.
 - New icon packs keep their launcher entry. The page is an app of its own now; the pack's switch hides the entry.
+- Move over from other apps: Icon libraries lists the installed themed-icon sources no library was made from yet, under
+  "From other apps", with author and licence. Lawnicons and Arcticons are among them, and packs that answer Lawnchair's
+  THEMED_ICON filter are now found too. Tapping one opens the create page with the pack chosen and its details filled
+  in, and for a monochrome pack all its icons, so Create is the only step left. When the library is made, the snackbar
+  offers Apply. The start page's Icon libraries row says when there is something to move over. Verified on the
+  emulator: Lawnicons 2.19.0, 14,379 icons, 105 s; Apply opens the usual apply dialog.
+- About: open-source items have a short label; what they bundle goes in the supporting text.
 - Monet packs are also a themed-icon source: res/xml/grayscale_icon_map (package, and component where an app has more
   than one entry) with each glyph drawn at its monochrome-layer size (an inset of -75 %: launchers inset the map's
   drawable by 20 % in the icon), and the app.lawnchair.icons.THEMED_ICON filter. Verified on the emulator: Lawnchair 15

@@ -73,6 +73,7 @@ class CreateLibraryActivity : ComposeActivity() {
     @Composable
     override fun Content() = CreateLibraryScreen(
         ActivityNav(this), intent.getBooleanExtra(EXTRA_FROM_PACK, false), intent.getStringExtra(EXTRA_UPDATE),
+        intent.getStringExtra(EXTRA_PACK),
     ) { finish() }
 
     companion object {
@@ -81,6 +82,12 @@ class CreateLibraryActivity : ComposeActivity() {
 
         /** The library (id) to make a new version of: its info and choices filled in, its version raised. */
         const val EXTRA_UPDATE = "update"
+
+        /**
+         * An installed pack to move over (the library page's "From other apps"): chosen as the source, its details
+         * filled in, and for a monochrome pack every icon it has, so creating is the only step left.
+         */
+        const val EXTRA_PACK = "pack"
     }
 }
 
@@ -123,20 +130,22 @@ private fun loadPackCandidates(ctx: Context, pack: String): PackCandidates {
 private fun authorPrefs(ctx: Context) = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
 
 @Composable
-fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, done: () -> Unit) {
+fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate: String? = null, done: () -> Unit) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val tick = Store.tick.intValue
     // A new version of a library made here: its info and how it was made, as the starting point.
     val updating = remember(updateId) { updateId?.let { id -> Store.config.libraries.firstOrNull { it.id == id } } }
     val made = updating?.source
-    var source by rememberSaveable { mutableStateOf(if (fromPack || made?.kind == LibSource.PACK) IconSource.PACK else IconSource.CURRENT) }
-    var pack by rememberSaveable { mutableStateOf(made?.pack) }
+    var source by rememberSaveable {
+        mutableStateOf(if (fromPack || migrate != null || made?.kind == LibSource.PACK) IconSource.PACK else IconSource.CURRENT)
+    }
+    var pack by rememberSaveable { mutableStateOf(made?.pack ?: migrate) }
     var choosingPack by rememberSaveable { mutableStateOf(false) }
     // Opened from "Convert icon pack": the pack choice comes up once by itself.
     var packAsked by rememberSaveable { mutableStateOf(false) }
     // A pack just chosen whose details (name, author…) are still to be filled in once they are read.
-    var fillFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    var fillFrom by rememberSaveable { mutableStateOf(if (updateId == null) migrate else null) }
     val packs by produceState<List<IconPacks.Pack>?>(null) {
         value = withContext(Dispatchers.IO) { runCatching { IconPacks.list(ctx) }.getOrDefault(emptyList()) }
     }
@@ -154,7 +163,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, done: ()
     var contentCurrent by rememberSaveable { mutableStateOf(madeContent?.takeIf { made?.kind != LibSource.PACK } ?: Libraries.Content.MONO) }
     var contentPack by rememberSaveable { mutableStateOf(madeContent?.takeIf { made?.kind == LibSource.PACK } ?: Libraries.Content.COLOR) }
     // Every icon of the pack, or only this phone's apps (Monet icons only: colour icons of a whole pack would be huge).
-    var whole by rememberSaveable { mutableStateOf(made?.whole == true) }
+    var whole by rememberSaveable { mutableStateOf(made?.whole == true || (updateId == null && migrate != null)) }
     val defaultName = stringResource(R.string.default_library_name)
     val name = rememberTextFieldState(updating?.name ?: defaultName)
     val author = rememberTextFieldState(updating?.author ?: authorPrefs(ctx).getString("author", "").orEmpty())
