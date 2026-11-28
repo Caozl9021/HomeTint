@@ -7,6 +7,9 @@ Checklist for the first public release (1.0.0) and later ones.
 1. `gradle.properties`: set `hometint.versionName` (first release: `1.0.0`) and raise `hometint.versionCode`.
    Before the first release the name stays at 0.x; the code only ever goes up.
 2. `CHANGELOG.md`: date the version.
+3. Look at the settings app once more: `tools/ui_regress.sh check` on the HomeTint_API37 emulator lists the pages that
+   look different from the last `baseline` (take one from the previous release); look at each listed page's PNG in
+   build/ui-regress/check.
 
 ## GitHub (source repository `ShiomiMio/HomeTint`)
 
@@ -24,7 +27,7 @@ The package name `moe.shiomi.hometint` is under the author's own domain, shiomi.
 of that before a submission is approved: a TXT record on the root domain (shiomi.moe, not a subdomain) with the value
 `lsposed-modules-repo-verification=ShiomiMio` (the GitHub username that submits). Set it at the domain's DNS host
 before step 1. (Without a domain of one's own the rule is the `io.github.<GitHub username>` prefix, which HomeTint
-used before 0.5.0.)
+used before 0.6.0.)
 
 1. First time: open an issue in `Xposed-Modules-Repo/submission` titled `[submission] moe.shiomi.hometint`.
    A bot creates `Xposed-Modules-Repo/moe.shiomi.hometint` and invites you as a maintainer.

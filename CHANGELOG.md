@@ -2,8 +2,12 @@
 
 Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
-## 0.5.0 (unreleased)
+## 0.6.0 (unreleased)
 
+0.5.0 was not released: its changes are part of 0.6.0.
+
+- tools/ui_regress.sh: screenshot regression for the settings app on a userdebug emulator (every page, light and
+  dark; `baseline`, then `check` lists the pages that look different, the status bar left out).
 - Package name `moe.shiomi.hometint` (the author's domain, shiomi.moe), and `moe.shiomi.hometint.iconpack.*` for
   exported icon packs. It is a new app for Android: settings move over with a backup (or, with root, by copying the
   app's data). Icon packs made by earlier builds keep working; HomeTint lists and updates only packs it made under the
