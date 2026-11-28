@@ -135,6 +135,9 @@ object Previews {
     fun load(key: String, task: () -> Bitmap?): Bitmap? {
         cache.get(key)?.let { return it }
         val b = runCatching(task).getOrNull() ?: return null
+        // Its GPU upload starts now, on the render thread, instead of in the frame that first draws it (lists showed
+        // "slow bitmap uploads" while scrolling).
+        b.prepareToDraw()
         cache.put(key, b)
         return b
     }

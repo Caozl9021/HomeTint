@@ -80,6 +80,46 @@ class ApkWriter(private val file: File, manifest: ByteArray) : Closeable {
         }
     }
 
+    /**
+     * [e] of [from] as it is stored there: a stored entry stays stored (aligned), a deflated one is copied byte for
+     * byte with its CRC and sizes, without inflating and deflating it again.
+     */
+    fun copy(from: RawZip, e: RawZip.Entry) {
+        if (e.method == STORED) return from.raw(e).use { add(e.name, it, compress = false) }
+        require(e.method == DEFLATED) { "method ${e.method} of ${e.name}" }
+        if (e.name == RESOURCES) return add(e.name, from.bytes(e)) // must be stored
+        check(!finished && !closed && !failed) { if (failed) "an earlier entry failed" else "already finished" }
+        val name = e.name
+        require(name.isNotEmpty() && !name.startsWith("/") && !name.contains('\\') && !name.endsWith("/") &&
+            name.split('/').none { it.isEmpty() || it == "." || it == ".." }) { "entry name: $name" }
+        check(records.size < 0xFFFF) { "too many entries" }
+        require(names.add(name)) { "duplicate entry $name" }
+        try {
+            val nameBytes = name.toByteArray(Charsets.UTF_8)
+            val flags = if (nameBytes.size != name.length) 0x0800 else 0
+            val headerAt = pos
+            val header = LeBuffer(LOCAL_HEADER + nameBytes.size)
+                .u32(0x04034b50).u16(20).u16(flags).u16(DEFLATED).u16(DOS_TIME).u16(DOS_DATE)
+                .u32(e.crc).u32(e.compressedSize).u32(e.size)
+                .u16(nameBytes.size).u16(0).bytes(nameBytes)
+            write(header.toByteArray())
+            val dataAt = pos
+            from.raw(e).use { input ->
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    write(buffer, n)
+                }
+            }
+            check(pos - dataAt == e.compressedSize) { "short copy of $name" }
+            check(pos <= MAX_U32) { "zip64 is not supported" }
+            records += Record(nameBytes, flags, DEFLATED, e.crc.toInt(), e.compressedSize, e.size, headerAt)
+        } catch (t: Throwable) {
+            failed = true
+            throw t
+        }
+    }
+
     private fun write(name: String, input: InputStream, compress: Boolean) {
         val stored = !compress || name == RESOURCES
         val nameBytes = name.toByteArray(Charsets.UTF_8)

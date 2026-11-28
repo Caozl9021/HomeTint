@@ -114,9 +114,12 @@ final class ColorLayer {
         int w = b.getWidth(), h = b.getHeight();
         int minX = w, minY = h, maxX = -1, maxY = -1;
         int step = Math.max(1, w / 96);
+        // One read per sampled row instead of a native call per pixel.
+        int[] row = new int[w];
         for (int y = 0; y < h; y += step) {
+            b.getPixels(row, 0, w, 0, y, w, 1);
             for (int x = 0; x < w; x += step) {
-                if ((b.getPixel(x, y) >>> 24) > 200) {
+                if ((row[x] >>> 24) > 200) {
                     if (x < minX) minX = x;
                     if (x > maxX) maxX = x;
                     if (y < minY) minY = y;

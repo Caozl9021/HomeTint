@@ -69,14 +69,22 @@ public final class Resolver {
     }
 
     public static Result resolve(Context ctx, ComponentName cn, ActivityInfo info, Rules rules, Files files) {
+        return resolve(ctx, cn, info, rules, files, null);
+    }
+
+    /**
+     * As above, with the app's icon already loaded ([raw], for instance the one the launcher just loaded; a copy, as
+     * stages may set its bounds): it isn't loaded again.
+     */
+    public static Result resolve(Context ctx, ComponentName cn, ActivityInfo info, Rules rules, Files files, Drawable preloaded) {
         String pkg = cn.getPackageName();
         String act = cn.getClassName();
         Rules.Rule rule = rules.find(pkg, act);
         float scale = rules.scale * (rule != null ? rule.scale : 1f);
         PackageManager pm = ctx.getPackageManager();
         Resources res = ctx.getResources();
-        Drawable raw = null;
-        boolean rawLoaded = false;
+        Drawable raw = preloaded;
+        boolean rawLoaded = preloaded != null;
         if (rule != null) {
             Drawable d = null;
             Source src = null;

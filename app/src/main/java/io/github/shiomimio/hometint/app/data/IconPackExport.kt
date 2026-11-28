@@ -27,6 +27,7 @@ import io.github.shiomimio.hometint.apk.AndroidAttrs
 import io.github.shiomimio.hometint.apk.ApkWriter
 import io.github.shiomimio.hometint.apk.Axml
 import io.github.shiomimio.hometint.apk.Manifests
+import io.github.shiomimio.hometint.apk.RawZip
 import io.github.shiomimio.hometint.apk.ResConfig
 import io.github.shiomimio.hometint.apk.ResTable
 import io.github.shiomimio.hometint.core.Resolver
@@ -41,7 +42,6 @@ import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import java.security.spec.ECGenParameterSpec
 import java.util.Calendar
-import java.util.zip.ZipFile
 import javax.security.auth.x500.X500Principal
 import org.json.JSONArray
 import org.json.JSONObject
@@ -331,6 +331,7 @@ object IconPackExport {
     /** Builds pack [r] as a signed APK in the cache; returns it and the record with what it holds. */
     @WorkerThread
     fun build(ctx: Context, r: Record, progress: (Int) -> Unit): Pair<File, Record> {
+        val t0 = android.os.SystemClock.elapsedRealtime()
         // A folder of its own (another pack may be installing from its folder); folders left by a stopped build go.
         val root = File(ctx.cacheDir, "iconpack")
         val now = System.currentTimeMillis()
@@ -347,16 +348,17 @@ object IconPackExport {
         val stamp = stamp(ctx, r.style)
         // The template: its resources (the dialog's theme, strings, MDC's own) under the pack's package, ids unchanged
         // (its code refers to them), and the pack's own added after them.
-        val template = File(dir, "template.apk")
-        ctx.assets.open(TEMPLATE).use { input -> template.outputStream().use { input.copyTo(it) } }
-        val table = ZipFile(template).use { z -> ResTable.load(z.getInputStream(z.getEntry("resources.arsc")).use { it.readBytes() }, r.pkg) }
+        val template = template(ctx)
+        val table = RawZip(template).use { z ->
+            ResTable.load(z.bytes(z.entry(ApkWriter.RESOURCES) ?: error("template without a resource table")), r.pkg)
+        }
         val nodpi = ResConfig(density = ResConfig.DENSITY_NONE)
-        // Files of the pack, written to the cache first (the manifest must be ready before the zip is started).
-        val files = LinkedHashMap<String, File>()
+        // Files of the pack, kept until the zip is started (its manifest, written first, needs their resource ids).
+        val files = LinkedHashMap<String, ByteArray>()
         // (Names and paths of the pack's own resources start with "ht_", apart from the template's.)
         fun png(name: String, bytes: ByteArray): Int {
             val path = "res/drawable-nodpi/ht_$name.png"
-            files[path] = File(dir, "$name.png").apply { writeBytes(bytes) }
+            files[path] = bytes
             return table.file("drawable", "ht_$name", path, nodpi)
         }
         // Theme colours by day and at night, as the system's themed icons use them.
@@ -380,7 +382,7 @@ object IconPackExport {
                 }
             }
             val path = "res/drawable/ht_$name.xml"
-            files[path] = File(dir, "$name.xml").apply { writeBytes(xml) }
+            files[path] = xml
             return table.file("drawable", "ht_$name", path)
         }
 
@@ -402,11 +404,25 @@ object IconPackExport {
                 "ht_$name"
             }
         }
+        // Each app's glyph, resolved and rendered on every core (the slow part: a drawable drawn and a PNG written per
+        // app), in order; the resource table is filled in from them on this thread.
+        val rendered: List<java.util.concurrent.Future<ByteArray?>> = if (r.style != Style.MONET) emptyList() else {
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 8))
+            try {
+                apps.map { e ->
+                    pool.submit<ByteArray?> {
+                        val glyph = runCatching { Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles).glyph }.getOrNull()
+                        glyph?.let { runCatching { Glyphs.render(it) }.getOrNull() }
+                    }
+                }
+            } finally {
+                pool.shutdown()
+            }
+        }
         for ((n, e) in apps.withIndex()) {
             val drawable = when (r.style) {
                 Style.MONET -> {
-                    val glyph = runCatching { Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles).glyph }.getOrNull()
-                    val mask = glyph?.let { runCatching { Glyphs.render(it) }.getOrNull() }
+                    val mask = runCatching { rendered[n].get() }.getOrNull()
                     mask?.let { b ->
                         val key = sha(b)
                         masks[key] ?: "t${masks.size + 1}".let { name ->
@@ -439,7 +455,7 @@ object IconPackExport {
                     }
                 }
                 val path = "res/drawable/ht_icon.xml"
-                files[path] = File(dir, "icon.xml").apply { writeBytes(xml) }
+                files[path] = xml
                 table.file("drawable", "ht_icon", path)
             }
         } else {
@@ -485,10 +501,10 @@ object IconPackExport {
                 for (d in map.map { it.second }.distinct()) element("item") { attr("drawable", d) }
             }
         }
-        files["res/xml/ht_drawable.xml"] = File(dir, "drawable.xml").apply { writeBytes(drawables) }
+        files["res/xml/ht_drawable.xml"] = drawables
         table.file("xml", "drawable", "res/xml/ht_drawable.xml")
         val appfilterPath = "res/xml/ht_appfilter.xml"
-        files[appfilterPath] = File(dir, "appfilter.xml").apply { writeBytes(appfilter) }
+        files[appfilterPath] = appfilter
         table.file("xml", "appfilter", appfilterPath)
         val text = buildString {
             append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n")
@@ -536,15 +552,15 @@ object IconPackExport {
         val unsigned = File(dir, "unsigned.apk")
         val signed = File(dir, "pack.apk")
         ApkWriter(unsigned, manifest).use { w ->
-            // The template's code and resource files as they are (its manifest, table and signature are the pack's own).
-            ZipFile(template).use { z ->
-                for (e in z.entries()) {
-                    val name = e.name
-                    if (e.isDirectory || !(name.startsWith("res/") || DEX.matches(name))) continue
-                    z.getInputStream(e).use { w.add(name, it) }
+            // The template's code and resource files as they are stored there (its manifest, table and signature are
+            // the pack's own): deflated ones copied as they are, the dex left uncompressed as the template has it.
+            RawZip(template).use { z ->
+                for (e in z.entries) {
+                    if (e.isDirectory || !(e.name.startsWith("res/") || DEX.matches(e.name))) continue
+                    w.copy(z, e)
                 }
             }
-            for ((path, f) in files) w.add(path, f)
+            for ((path, bytes) in files) w.add(path, bytes)
             w.add("assets/appfilter.xml", text.toByteArray())
             w.add("resources.arsc", table.build())
             w.finish()
@@ -552,12 +568,27 @@ object IconPackExport {
         val (key, cert) = Keys.get()
         ApkWriter.sign(unsigned, signed, key, cert)
         unsigned.delete()
-        template.delete()
-        files.values.forEach { it.delete() }
+        Log.i(TAG, "icon pack: ${map.size} icons from ${apps.size} apps built in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
         return signed to r.copy(icons = map.size, stamp = stamp, at = System.currentTimeMillis())
     }
 
     private val DEX = Regex("classes\\d*\\.dex")
+
+    /**
+     * The template APK out of HomeTint's assets, once per HomeTint version (it is stored compressed in the APK, so it
+     * can't be read in place); earlier versions' copies go.
+     */
+    @Synchronized
+    private fun template(ctx: Context): File {
+        val dir = File(ctx.cacheDir, "iconpack-template").apply { mkdirs() }
+        val file = File(dir, "${io.github.shiomimio.hometint.BuildConfig.VERSION_CODE}.apk")
+        if (file.isFile && file.length() > 0) return file
+        dir.listFiles()?.forEach { it.delete() }
+        val tmp = File(dir, "${file.name}.tmp")
+        ctx.assets.open(TEMPLATE).use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        check(tmp.renameTo(file)) { "template not saved" }
+        return file
+    }
 
     private fun xml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
 

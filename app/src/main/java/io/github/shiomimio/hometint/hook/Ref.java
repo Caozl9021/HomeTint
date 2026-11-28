@@ -11,8 +11,22 @@ final class Ref {
     private Ref() {}
 
     private static final Object NONE = new Object();
-    private static final ConcurrentHashMap<String, Object> fields = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<String, Object> methods = new ConcurrentHashMap<>();
+    /**
+     * By class, then name: a lookup on the hot path (several per icon, on the launcher's UI thread) allocates nothing
+     * (the names are literals, their hashes cached).
+     */
+    private static final ConcurrentHashMap<Class<?>, ConcurrentHashMap<String, Object>> fields = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ConcurrentHashMap<String, Object>> methods = new ConcurrentHashMap<>();
+
+    private static ConcurrentHashMap<String, Object> of(ConcurrentHashMap<Class<?>, ConcurrentHashMap<String, Object>> m, Class<?> cls) {
+        ConcurrentHashMap<String, Object> v = m.get(cls);
+        if (v == null) {
+            v = new ConcurrentHashMap<>();
+            ConcurrentHashMap<String, Object> raced = m.putIfAbsent(cls, v);
+            if (raced != null) v = raced;
+        }
+        return v;
+    }
 
     static Class<?> find(String name, ClassLoader cl) {
         try {
@@ -24,8 +38,8 @@ final class Ref {
 
     /** Field declared on the class or a superclass; null when missing. */
     static Field field(Class<?> cls, String name) {
-        String key = cls.getName() + '#' + name;
-        Object v = fields.get(key);
+        ConcurrentHashMap<String, Object> byName = of(fields, cls);
+        Object v = byName.get(name);
         if (v == null) {
             v = NONE;
             for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
@@ -37,7 +51,7 @@ final class Ref {
                 } catch (NoSuchFieldException ignored) {
                 }
             }
-            fields.put(key, v);
+            byName.put(name, v);
         }
         return v == NONE ? null : (Field) v;
     }
@@ -85,12 +99,18 @@ final class Ref {
     /** Exact method declared on the class or a superclass; null when missing. */
     static Method method(Class<?> cls, String name, Class<?>... params) {
         if (cls == null) return null;
-        StringBuilder key = new StringBuilder(cls.getName()).append('#').append(name);
-        for (Class<?> p : params) {
-            if (p == null) return null;
-            key.append(',').append(p.getName());
+        // (Without parameters the name is the key; with them, the name and the parameter types.)
+        String key = name;
+        if (params.length > 0) {
+            StringBuilder k = new StringBuilder(name);
+            for (Class<?> p : params) {
+                if (p == null) return null;
+                k.append(',').append(p.getName());
+            }
+            key = k.toString();
         }
-        Object v = methods.get(key.toString());
+        ConcurrentHashMap<String, Object> byKey = of(methods, cls);
+        Object v = byKey.get(key);
         if (v == null) {
             v = NONE;
             for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
@@ -102,7 +122,7 @@ final class Ref {
                 } catch (NoSuchMethodException ignored) {
                 }
             }
-            methods.put(key.toString(), v);
+            byKey.put(key, v);
         }
         return v == NONE ? null : (Method) v;
     }

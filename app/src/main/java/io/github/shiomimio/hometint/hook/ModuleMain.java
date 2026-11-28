@@ -78,7 +78,10 @@ public final class ModuleMain extends XposedModule {
         }
         guardDisabled = false;
         try {
-            if (oplus()) Hooks.install(this, launcherCl);
+            if (oplus()) {
+                Hooks.install(this, launcherCl);
+                MonoLayer.warmUp();
+            }
             else Launcher3Hooks.install(this, launcherCl);
             installed = true;
             installError = null;

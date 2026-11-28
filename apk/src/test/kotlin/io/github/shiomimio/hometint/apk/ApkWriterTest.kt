@@ -49,6 +49,43 @@ class ApkWriterTest {
     }
 
     @Test
+    fun copiesEntriesAsStored() {
+        // A source zip with deflated and stored entries (as the icon pack template has: dex stored, XML deflated).
+        val source = File(testOut, "copy-source.apk")
+        val data = content()
+        ApkWriter(source, manifest).use { w ->
+            data.forEach { (name, bytes) -> w.add(name, bytes) }
+            w.add("classes.dex", ByteArray(4099) { (it * 7).toByte() }, compress = false)
+            w.finish()
+        }
+        val out = File(testOut, "copy-out.apk")
+        RawZip(source).use { z ->
+            assertEquals(data.size + 2, z.entries.size)
+            ApkWriter(out, manifest).use { w ->
+                for (e in z.entries) if (e.name != ApkWriter.MANIFEST) w.copy(z, e)
+                w.finish()
+            }
+            assertArrayEquals(data.getValue("res/xml/appfilter.xml"), z.bytes(z.entry("res/xml/appfilter.xml")!!))
+        }
+        ZipFile(source).use { src ->
+            ZipFile(out).use { dst ->
+                for (e in src.entries()) {
+                    val copied = dst.getEntry(e.name)!!
+                    assertEquals(e.name, e.method, copied.method)
+                    assertEquals(e.name, e.crc, copied.crc)
+                    assertArrayEquals(e.name, src.getInputStream(e).readBytes(), dst.getInputStream(copied).readBytes())
+                }
+            }
+        }
+        // Stored entries stay aligned in the copy.
+        RawZip(out).use { z ->
+            val dex = z.entry("classes.dex")!!
+            assertEquals(ApkWriter.STORED, dex.method)
+        }
+        for (e in TestParse.zip(out).entries) if (e.method == ApkWriter.STORED) assertEquals("${e.name} aligned", 0L, e.dataOffset % 4)
+    }
+
+    @Test
     fun refusesMismatchedKeyAndBrokenEntries() {
         val unsigned = File(testOut, "mismatch.unsigned.apk")
         ApkWriter(unsigned, manifest).use { it.finish() }

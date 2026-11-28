@@ -105,6 +105,28 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   open (CLEAR_TOP | SINGLE_TOP; before, its task only came to the front). Tested on the Android 17 emulator: silent
   update after an edit, light and dark, 800 dp and 1380 dp windows, compact dialog, hide switch both ways, Manage from
   a running and a cold HomeTint, the composed icon in HomeTint's list and Lawnchair's icon style picker.
+- Performance, measured on the Android 17 emulator where it could be, reviewed line by line for the launcher side:
+  - Inside the launcher: a publish (nine config keys at once) reloads the config once instead of once per key; masks
+    and colour icons stay cached across config changes (their ids are content hashes; only "missing" is forgotten), in
+    a 12 MB mask cache instead of 4 MB (a rebuild had read nearly every mask again); a missing colour file is
+    remembered instead of asked for at every icon build; field reflection looks up without building a string key
+    (several times per icon on the UI thread); the plate is handed out without a lock for the usual size; colour icon
+    bounds are read a row at a time (one native call per row, not per pixel: ~16 000 fewer per icon); generated glyphs
+    reuse their working bitmaps and arrays from a small pool (some 130 MB less garbage in a full rebuild).
+  - ColorOS: the first ART+ plate of a launcher start is rendered on a thread of its own at the size of the last start,
+    not on the UI thread while the home screen binds; a themed composite whose colours changed meanwhile is cancelled
+    instead of finished; masks read back from the GPU are kept as alpha-only copies (once per mask, not per colour
+    change) and finished composites are uploaded to the GPU ahead of the animation that draws them.
+  - Pixel/Launcher3: an app whose own monochrome layer comes first (no rule, no colour icon) is left as it is without
+    resolving anything (the result was discarded), and otherwise the icon the launcher just loaded is reused instead
+    of loaded from the app again.
+  - Icon pack export: 480 → 350–415 ms for 24 apps on the emulator (the template's dex and compressed entries are
+    copied as stored instead of inflated and deflated again; the template is unpacked once per HomeTint version;
+    generated files stay in memory; glyphs render on every core, which matters on phones with hundreds of apps).
+  - Lists: preview bitmaps start their GPU upload when made, not in the frame that first shows them (the apps page
+    had 7 slow bitmap uploads in 12 flings).
+  - Kept on purpose: the crash guard still syncs its state file at every launcher start (a crash loop can make ColorOS
+    reboot the phone, which is exactly when an unsynced count would be lost).
 - Pixel and other Launcher3-based launchers show HomeTint's Monet icons only while their own themed icons are on
   (Android 17 Pixel: Wallpaper & style › Icons › Minimal, which themes the home screen and leaves the drawer in
   colour). The start page now says so when they are off, naming the setting as Pixel does in each language, with a

@@ -35,10 +35,11 @@ final class LiveConfig {
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final Runnable refresh = LiveConfig::refreshLauncher;
     /**
-     * Decoded uploads by file id, up to 4 MB (a mask is used once per icon build; one evicted is read again); dropped
-     * on every config change (ids are content hashes, so this is cheap).
+     * Decoded uploads by file id, up to 12 MB (a whole rebuild reads every mask; with 4 MB, about 20 masks, nearly all
+     * were read again). Ids are content hashes, so entries stay valid across config changes; only "missing" is
+     * forgotten then (the file may have been uploaded since).
      */
-    private static final android.util.LruCache<String, Object> files = new android.util.LruCache<String, Object>(4 << 20) {
+    private static final android.util.LruCache<String, Object> files = new android.util.LruCache<String, Object>(12 << 20) {
         @Override
         protected int sizeOf(String key, Object value) {
             return value instanceof Bitmap ? ((Bitmap) value).getAllocationByteCount() : 1;
@@ -60,6 +61,18 @@ final class LiveConfig {
     private static volatile long guardReset;
     private static volatile long restart;
 
+    /** Config keys written together arrive one by one; this long after the last one, the config is read once. */
+    private static final long RELOAD_DELAY_MS = 50;
+
+    private static final Runnable reloadSoon = () -> {
+        long before = rules.stamp;
+        reload();
+        if (rules.stamp != before) {
+            ModuleMain.log("config changed (stamp " + rules.stamp + "), refreshing icons");
+            refreshSoon();
+        }
+    };
+
     /** Kept strongly: SharedPreferences holds listeners weakly. */
     private static final SharedPreferences.OnSharedPreferenceChangeListener listener = (p, key) -> {
         if (Keys.RESTART.equals(key)) {
@@ -79,13 +92,11 @@ final class LiveConfig {
             }
             return;
         }
-        long before = rules.stamp;
-        reload();
-        if (rules.stamp != before) {
-            ModuleMain.log("config changed (stamp " + rules.stamp + "), refreshing icons");
-            refreshSoon();
-        }
+        // A publish writes every config key at once, and each one is told here: one reload after the last of them.
+        main.removeCallbacks(reloadSoon);
+        main.postDelayed(reloadSoon, RELOAD_DELAY_MS);
     };
+
 
     static void refreshSoon() {
         main.removeCallbacks(refresh);
@@ -232,17 +243,22 @@ final class LiveConfig {
         return c == null || c.file == null ? null : c;
     }
 
-    /** Decoded colour icons, up to 8 MB (each is used once per icon build). */
-    private static final android.util.LruCache<String, Bitmap> colorFiles = new android.util.LruCache<String, Bitmap>(8 << 20) {
+    /**
+     * Decoded colour icons by id (content hashes, valid across config changes), up to 8 MB; a missing file is
+     * remembered until the next config change, so it isn't asked for (and logged) at every icon build.
+     */
+    private static final android.util.LruCache<String, Object> colorFiles = new android.util.LruCache<String, Object>(8 << 20) {
         @Override
-        protected int sizeOf(String key, Bitmap value) {
-            return value.getAllocationByteCount();
+        protected int sizeOf(String key, Object value) {
+            return value instanceof Bitmap ? ((Bitmap) value).getAllocationByteCount() : 1;
         }
     };
 
     static Bitmap colorFile(String id) {
-        Bitmap b = colorFiles.get(id);
-        if (b != null) return b;
+        Object cached = colorFiles.get(id);
+        if (cached == MISSING) return null;
+        if (cached != null) return (Bitmap) cached;
+        Bitmap b;
         ModuleMain m = module;
         if (m == null) return null;
         try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(m.openRemoteFile(id))) {
@@ -257,6 +273,10 @@ final class LiveConfig {
             b = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
             if (b != null) colorFiles.put(id, b);
             return b;
+        } catch (java.io.FileNotFoundException e) {
+            colorFiles.put(id, MISSING);
+            ModuleMain.log("colour file " + id + " missing");
+            return null;
         } catch (Throwable t) {
             ModuleMain.log("colour file " + id + " unavailable: " + t);
             return null;
@@ -303,8 +323,9 @@ final class LiveConfig {
             followSystem = false;
             colors = java.util.Collections.emptyMap();
         }
-        colorFiles.evictAll();
-        files.evictAll();
+        // (Content-addressed: only the remembered misses go.)
+        for (java.util.Map.Entry<String, Object> e : files.snapshot().entrySet()) if (e.getValue() == MISSING) files.remove(e.getKey());
+        for (java.util.Map.Entry<String, Object> e : colorFiles.snapshot().entrySet()) if (e.getValue() == MISSING) colorFiles.remove(e.getKey());
         Resolver.clearCache();
     }
 

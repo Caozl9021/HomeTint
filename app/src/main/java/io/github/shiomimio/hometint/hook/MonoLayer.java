@@ -115,6 +115,9 @@ final class MonoLayer {
             Context ctx = context();
             if (ctx == null) return null;
             long config = iconConfig(ctx.getResources());
+            // The usual case, the size asked for last (one per launcher): no lock, no boxed key.
+            Slot last = slot;
+            if (last != null && last.size == size && last.config == config) return last.plate;
             synchronized (plates) {
                 if (config != platesConfig) {
                     plates.clear();
@@ -127,6 +130,10 @@ final class MonoLayer {
                     // A plate drawn before the framework was ready is the plain shape: used now, not kept.
                     if (b != null && !IconRender.degraded()) plates.put(size, b);
                 }
+                if (b != null && plates.get(size) == b) {
+                    slot = new Slot(size, config, b);
+                    rememberSize(size);
+                }
                 return b;
             }
         } catch (Throwable t) {
@@ -134,6 +141,77 @@ final class MonoLayer {
             return null;
         }
     }
+
+    /**
+     * Renders the plate on a thread of its own as soon as the launcher's Application exists, at the icon size of the
+     * last start: otherwise the first one is rendered on the UI thread while the home screen binds (17.5 inlines
+     * setMonoIcon, so the first caller is the newIcon hook there).
+     */
+    static void warmUp() {
+        int size = rememberedSize();
+        if (size <= 0) return;
+        Thread t = new Thread(() -> {
+            long t0 = android.os.SystemClock.uptimeMillis();
+            while (context() == null) {
+                if (android.os.SystemClock.uptimeMillis() - t0 > 10_000) return;
+                try {
+                    Thread.sleep(20);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+            long r0 = android.os.SystemClock.uptimeMillis();
+            Bitmap b = plate(size);
+            ModuleMain.debug("plate warmed up at " + size + " px in " + (android.os.SystemClock.uptimeMillis() - r0) + " ms" + (b == null ? " (none)" : ""));
+        }, "HomeTint-plate");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static volatile int remembered = -1;
+
+    private static int rememberedSize() {
+        try {
+            byte[] b = java.nio.file.Files.readAllBytes(new java.io.File(CrashGuard.dir(), "plate_size").toPath());
+            return remembered = Integer.parseInt(new String(b, java.nio.charset.StandardCharsets.US_ASCII).trim());
+        } catch (Throwable t) {
+            return remembered = 0;
+        }
+    }
+
+    private static volatile boolean sizeSaved;
+
+    /**
+     * The icon size of this launcher, for the next start's warm-up: the first plate's size, written at most once per
+     * launcher process and only when it differs.
+     */
+    private static void rememberSize(int size) {
+        if (sizeSaved) return;
+        sizeSaved = true;
+        if (size == remembered) return;
+        remembered = size;
+        try {
+            java.nio.file.Files.write(new java.io.File(CrashGuard.dir(), "plate_size").toPath(),
+                    Integer.toString(size).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        } catch (Throwable t) {
+            ModuleMain.debug("plate size not saved: " + t);
+        }
+    }
+
+    /** The plate last handed out, for the lock-free path of {@link #plate}. */
+    private static final class Slot {
+        final int size;
+        final long config;
+        final Bitmap plate;
+
+        Slot(int size, long config, Bitmap plate) {
+            this.size = size;
+            this.config = config;
+            this.plate = plate;
+        }
+    }
+
+    private static volatile Slot slot;
 
     // The launcher's Application, from inside its process (hook code has no Context of its own).
     @SuppressLint("PrivateApi")

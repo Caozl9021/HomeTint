@@ -25,6 +25,9 @@ import java.util.Map;
  * A rule whose source yields nothing falls back to the stage order.
  */
 public final class Rules {
+    /** (String.split compiles a regular expression on every call; a rule line is parsed per config read.) */
+    private static final java.util.regex.Pattern WHITESPACE = java.util.regex.Pattern.compile("\\s+");
+
     public enum Kind { AUTO, NATIVE, SYSTEM, GENERATED, NONE, PKG, REDRAW, FILE }
 
     /** Stages of the default order; an app without a rule takes the first stage that yields a glyph. */
@@ -174,7 +177,7 @@ public final class Rules {
 
     /** "source [scale]", e.g. "native 0.85" or "redraw:com.foo 1.1"; null when malformed. */
     public static Rule parseRule(String value) {
-        String[] parts = value.trim().split("\\s+");
+        String[] parts = WHITESPACE.split(value.trim());
         if (parts.length == 0 || parts[0].isEmpty()) return null;
         float scale = 1f;
         if (parts.length > 1) {

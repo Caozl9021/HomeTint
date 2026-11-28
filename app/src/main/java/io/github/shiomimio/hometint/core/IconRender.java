@@ -183,9 +183,12 @@ public final class IconRender {
         int w = b.getWidth(), h = b.getHeight();
         int minX = w, minY = h, maxX = -1, maxY = -1;
         int step = Math.max(1, Math.min(w, h) / 128);
+        // One read per sampled row (a pixel at a time was a native call per pixel, some 16 000 per icon).
+        int[] row = new int[w];
         for (int y = 0; y < h; y += step) {
+            b.getPixels(row, 0, w, 0, y, w, 1);
             for (int x = 0; x < w; x += step) {
-                if ((b.getPixel(x, y) >>> 24) > min) {
+                if ((row[x] >>> 24) > min) {
                     if (x < minX) minX = x;
                     if (x > maxX) maxX = x;
                     if (y < minY) minY = y;

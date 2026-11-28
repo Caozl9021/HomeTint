@@ -22,31 +22,69 @@ public final class MonoGenerator {
     /** Glyph size relative to the canvas, like native layers. */
     private static final float GLYPH_MAX = 0.40f;
 
+    /**
+     * The working bitmaps and arrays of one generation (about 0.6 MB), reused: a full rebuild inside the launcher
+     * generates a glyph for most apps, and allocating them each time made some 130 MB of garbage. At most
+     * {@link #POOL} sets are kept (the settings app may generate on many threads at once).
+     */
+    private static final class Scratch {
+        final Bitmap argb = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+        final Canvas canvas = new Canvas(argb);
+        final Bitmap src = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+        final int[] px = new int[SIZE * SIZE];
+        final float[] value = new float[SIZE * SIZE];
+        final Paint filter = new Paint(Paint.FILTER_BITMAP_FLAG);
+        final Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+        final Rect whole = new Rect(0, 0, SIZE, SIZE);
+    }
+
+    private static final int POOL = 4;
+    private static final java.util.concurrent.ConcurrentLinkedQueue<Scratch> scratch = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private static final java.util.concurrent.atomic.AtomicInteger pooled = new java.util.concurrent.atomic.AtomicInteger();
+
+    private static Scratch borrow() {
+        Scratch s = scratch.poll();
+        if (s == null) return new Scratch();
+        pooled.decrementAndGet();
+        s.argb.eraseColor(0);
+        java.util.Arrays.fill(s.value, 0f);
+        return s;
+    }
+
+    private static void giveBack(Scratch s) {
+        if (pooled.incrementAndGet() <= POOL) scratch.offer(s);
+        else pooled.decrementAndGet();
+    }
+
     public static Bitmap fromDrawable(Drawable icon, GenMode mode) {
         if (icon == null) return null;
-        Bitmap argb = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
-        icon.setBounds(0, 0, SIZE, SIZE);
-        icon.draw(new Canvas(argb));
-        Bitmap out = fromPixels(argb, mode);
-        argb.recycle();
-        return out;
+        Scratch s = borrow();
+        try {
+            icon.setBounds(0, 0, SIZE, SIZE);
+            icon.draw(s.canvas);
+            return fromPixels(s, mode);
+        } finally {
+            giveBack(s);
+        }
     }
 
     /** Any bitmap of an icon (visible area, any size). */
     public static Bitmap fromBitmap(Bitmap icon, GenMode mode) {
         if (icon == null) return null;
-        Bitmap argb = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
-        Bitmap src = icon.getConfig() == Bitmap.Config.HARDWARE ? icon.copy(Bitmap.Config.ARGB_8888, false) : icon;
-        new Canvas(argb).drawBitmap(src, null, new Rect(0, 0, SIZE, SIZE), new Paint(Paint.FILTER_BITMAP_FLAG));
-        Bitmap out = fromPixels(argb, mode);
-        argb.recycle();
-        return out;
+        Scratch s = borrow();
+        try {
+            Bitmap src = icon.getConfig() == Bitmap.Config.HARDWARE ? icon.copy(Bitmap.Config.ARGB_8888, false) : icon;
+            s.canvas.drawBitmap(src, null, s.whole, s.filter);
+            return fromPixels(s, mode);
+        } finally {
+            giveBack(s);
+        }
     }
 
-    private static Bitmap fromPixels(Bitmap argb, GenMode mode) {
-        int[] px = new int[SIZE * SIZE];
-        argb.getPixels(px, 0, SIZE, 0, 0, SIZE, SIZE);
-        float[] value = new float[SIZE * SIZE];
+    private static Bitmap fromPixels(Scratch s, GenMode mode) {
+        int[] px = s.px;
+        s.argb.getPixels(px, 0, SIZE, 0, 0, SIZE, SIZE);
+        float[] value = s.value;
         switch (mode) {
             case SILHOUETTE: silhouette(px, value); break;
             case LUMA: luma(px, value, false); break;
@@ -74,7 +112,7 @@ public final class MonoGenerator {
             }
         }
         if (maxX < minX) return null;
-        Bitmap src = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+        Bitmap src = s.src;
         src.setPixels(mask, 0, SIZE, 0, 0, SIZE, SIZE);
         int w = maxX - minX + 1;
         int h = maxY - minY + 1;
@@ -85,8 +123,7 @@ public final class MonoGenerator {
         int top = (CANVAS - dh) / 2;
         Bitmap glyph = Bitmap.createBitmap(CANVAS, CANVAS, Bitmap.Config.ARGB_8888);
         new Canvas(glyph).drawBitmap(src, new Rect(minX, minY, maxX + 1, maxY + 1),
-                new Rect(left, top, left + dw, top + dh), new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
-        src.recycle();
+                new Rect(left, top, left + dw, top + dh), s.smooth);
         return glyph;
     }
 

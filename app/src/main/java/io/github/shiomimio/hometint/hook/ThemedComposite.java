@@ -33,14 +33,17 @@ final class ThemedComposite {
             // (The task lets go of its callable, and with it the mask, once it has run.)
             this.task = new java.util.concurrent.FutureTask<Bitmap>(() -> {
                 long t0 = System.nanoTime();
-                Bitmap b = IconRender.compose(software(plate), software(mono), bg, fg);
+                Bitmap b = IconRender.compose(software(plate), softMask(mono), bg, fg);
+                // Uploaded to the GPU now, not in the frame that first draws it (the app open/close animations).
+                b.prepareToDraw();
                 composeNanos.addAndGet(System.nanoTime() - t0);
                 composed.incrementAndGet();
                 return b;
             }) {
                 @Override
                 protected void done() {
-                    main.post(() -> fillWaiting(Entry.this));
+                    // (Replaced by one with other colours: nothing to fill in.)
+                    if (!isCancelled()) main.post(() -> fillWaiting(Entry.this));
                 }
             };
         }
@@ -78,9 +81,12 @@ final class ThemedComposite {
         synchronized (cache) {
             e = cache.get(mono);
             if (e == null || e.bg != bg || e.fg != fg || e.plate != plate) {
+                Entry old = e;
                 e = new Entry(bg, fg, plate, mono);
                 cache.put(mono, e);
                 start = true;
+                // The colours changed (wallpaper, dark mode): the old composite would be built for nothing.
+                if (old != null) old.task.cancel(false);
             }
             if (!now && !e.task.isDone()) e.waiting.add(new java.lang.ref.WeakReference<>(themedDrawable));
         }
@@ -147,4 +153,25 @@ final class ThemedComposite {
     private static Bitmap software(Bitmap b) {
         return b.getConfig() == Bitmap.Config.HARDWARE ? b.copy(Bitmap.Config.ARGB_8888, false) : b;
     }
+
+    /**
+     * A drawable software copy of a mask, kept as long as the mask: reading a HARDWARE mask back takes the render
+     * thread, so it is done once per mask, not again when the colours change. Alpha only (compose draws masks through
+     * colour filters), a quarter of an ARGB copy.
+     */
+    private static Bitmap softMask(Bitmap mono) {
+        if (mono.getConfig() != Bitmap.Config.HARDWARE) return mono;
+        synchronized (softMasks) {
+            Bitmap s = softMasks.get(mono);
+            if (s != null) return s;
+        }
+        Bitmap s = mono.copy(Bitmap.Config.ALPHA_8, false);
+        if (s == null) return software(mono);
+        synchronized (softMasks) {
+            softMasks.put(mono, s);
+        }
+        return s;
+    }
+
+    private static final WeakHashMap<Bitmap, Bitmap> softMasks = new WeakHashMap<>();
 }

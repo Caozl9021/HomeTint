@@ -20,6 +20,7 @@ import android.os.Build;
 import android.os.Handler;
 import io.github.libxposed.api.XposedInterface;
 import io.github.shiomimio.hometint.core.Resolver;
+import io.github.shiomimio.hometint.core.Rules;
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Map;
@@ -132,8 +133,17 @@ final class Launcher3Hooks {
         LiveConfig.ColorIcon color = LiveConfig.colorFor(ai.packageName, ai.name);
         Bitmap colorBitmap = color == null ? null : LiveConfig.colorFile(color.file);
         if (!plain && colorBitmap == null) return d;
+        Rules rules = LiveConfig.rules();
+        // The app's own monochrome layer comes first and it has one (and no rule says otherwise): that is what the
+        // launcher uses anyway, so nothing is resolved (the result would be left unused, below).
+        if (colorBitmap == null && d instanceof AdaptiveIconDrawable && !rules.chain.isEmpty()
+                && rules.chain.get(0) == Rules.Stage.NATIVE && rules.find(ai.packageName, ai.name) == null
+                && ((AdaptiveIconDrawable) d).getMonochrome() != null) return d;
         LiveConfig.beginIcon();
-        Resolver.Result r = Resolver.resolve(ctx, new ComponentName(ai.packageName, ai.name), ai, LiveConfig.rules(), LiveConfig.FILES);
+        // The icon the launcher just loaded serves as the app's icon (a copy: stages set bounds on it).
+        Drawable.ConstantState state = d.getConstantState();
+        Drawable raw = state != null ? state.newDrawable(ctx.getResources()) : null;
+        Resolver.Result r = Resolver.resolve(ctx, new ComponentName(ai.packageName, ai.name), ai, rules, LiveConfig.FILES, raw);
         // The app's own layer is what the launcher uses anyway.
         Drawable glyph = r.glyph != null && r.source != Resolver.Source.NATIVE ? r.glyph : null;
         if (glyph == null && colorBitmap == null) return d;
