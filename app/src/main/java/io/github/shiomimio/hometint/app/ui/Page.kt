@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
@@ -30,6 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
@@ -65,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.shiomimio.hometint.R
 
@@ -91,6 +95,16 @@ fun BackButton(onBack: () -> Unit) {
         }
     }
 }
+
+/**
+ * How far the app bar's title moves to start on the page's content edge: the bar starts it 16 dp in (app bar specs), the
+ * content starts at the window or pane margin (16 dp on phones, 24 dp from 600 dp, less beside another pane).
+ */
+@Composable
+private fun titleShift(): Dp = contentMargins().first - BAR_TITLE_INSET
+
+/** Where the app bar's title starts (app bar specs: 16 dp). */
+private val BAR_TITLE_INSET = 16.dp
 
 /**
  * Where a small icon button's container starts in an app bar: the bar's 4 dp leading padding plus half the difference
@@ -141,8 +155,21 @@ fun Page(
         containerColor = page,
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
         topBar = {
-            val titleText = @Composable { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             val back = showsBack()
+            val titleShift = titleShift()
+            val smallTitle = MaterialTheme.typography.titleLarge.fontSize
+            val titleText = @Composable {
+                // The flexible bar draws the title twice: large when expanded, in title large when collapsed. The
+                // expanded one starts on the content edge (as the back button and the list); so does the collapsed
+                // one when no back button is before it.
+                val onEdge = LocalTextStyle.current.fontSize != smallTitle || !(onBack != null && back)
+                val edge = when {
+                    !onEdge || titleShift == 0.dp -> Modifier
+                    titleShift > 0.dp -> Modifier.padding(start = titleShift)
+                    else -> Modifier.offset(x = titleShift)
+                }
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = edge)
+            }
             val nav = @Composable { if (onBack != null && back) BackButton(onBack) }
             if (large) {
                 LargeFlexibleTopAppBar(title = titleText, navigationIcon = nav, windowInsets = barInsets, colors = barColors, scrollBehavior = scroll)
