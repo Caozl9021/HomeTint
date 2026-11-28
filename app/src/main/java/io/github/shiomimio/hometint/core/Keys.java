@@ -66,6 +66,11 @@ public final class Keys {
     public static final String B_GUARD_DISABLED = "guard_disabled";
     public static final String B_ERROR = "error";
     public static final String B_LAUNCHER_VERSION = "launcher_version";
+    /**
+     * Launcher3 only: whether the launcher themes icons (Pixel: Wallpaper & style › Icons › Minimal; earlier, Themed
+     * icons), which the Monet icons need there. Left out where it can't be told.
+     */
+    public static final String B_THEMED = "themed";
     /** The launcher's ART+ plate (white PNG) and glyph scale, so previews match (the app can't render ART+). */
     public static final String B_PLATE = "plate";
     public static final String B_GLYPH_SCALE = "glyph_scale";

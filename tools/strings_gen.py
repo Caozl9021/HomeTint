@@ -61,6 +61,9 @@ S = {
     "status_incompatible": ("This launcher version isn't supported", "不支持此版本的桌面", "不支援這個版本的桌面", "不支援此版本的桌面", "このバージョンのランチャーには対応していません"),
     "status_incompatible_body": ("Launcher %1$s: %2$s", "桌面 %1$s：%2$s", "桌面 %1$s：%2$s", "桌面 %1$s：%2$s", "ランチャー %1$s：%2$s"),
     "status_no_scope": ("System Launcher is not in the scope", "作用域中未勾选“系统桌面”", "作用域中未勾選「系統桌面」", "作用域中未剔選「系統桌面」", "スコープに「システムランチャー」が含まれていません"),
+    "status_themed_off": ("Themed icons are off", "桌面未开启主题图标", "桌面未開啟主題圖示", "桌面未開啟主題圖示", "ランチャーのテーマアイコンがオフです"),
+    "status_themed_off_body": ("Monet icons show once you choose Minimal in Wallpaper & style › Icons.", "在「壁纸与风格」›「图标」中选择「极简」后，才会显示莫奈图标。", "在「桌布和樣式」›「圖示」中選擇「極簡」後，才會顯示 Monet 圖示。", "在「桌布和樣式」›「圖示」中選擇「簡約」後，才會顯示 Monet 圖示。", "「壁紙とスタイル」›「アイコン」で「ミニマル」を選ぶと、Monet アイコンが表示されます。"),
+    "status_themed_off_body_older": ("Monet icons show once the launcher's themed icons are on.", "打开桌面的主题图标后，才会显示莫奈图标。", "開啟桌面的主題圖示後，才會顯示 Monet 圖示。", "開啟桌面的主題圖示後，才會顯示 Monet 圖示。", "ランチャーのテーマアイコンをオンにすると、Monet アイコンが表示されます。"),
     "status_restart": ("Restart the launcher to apply", "重启桌面后生效", "重新啟動桌面後生效", "重新啟動桌面後生效", "ランチャーを再起動すると適用されます"),
     "status_stale_body": ("HomeTint has been updated, but the launcher is still running the previous version.", "HomeTint 已更新，但桌面仍在运行旧版本。", "HomeTint 已更新，但桌面仍在執行舊版本。", "HomeTint 已更新，但桌面仍在運行舊版本。", "HomeTint は更新されましたが、ランチャーでは以前のバージョンが動作しています。"),
     "status_waiting_body": ("The launcher has not loaded HomeTint yet.", "桌面尚未加载 HomeTint。", "桌面尚未載入 HomeTint。", "桌面尚未載入 HomeTint。", "ランチャーはまだ HomeTint を読み込んでいません。"),
@@ -395,7 +398,7 @@ P = {
 }
 
 # British English differs only here.
-GB = {"pack_guide_monet": "The icons follow the wallpaper colours and dark mode; some launchers show new colours only after they restart.", "system_icons": "Use colour icons in system screens", "section_color": "Colour icons", "color_shape": "Colour icon shape", "color_mode": "Colour spec", "color_mode_summary": "Material colour spec version", "license": "Licence", "library_license": "Licence", "community_notice": "Libraries are submitted by community members and belong to their authors. Check each library's licence before you share or modify it.", "open_source": "Open source licences", "content_both": "Monet and colour", "xposed_description": "Shows themed (Monet) icons on the home screen, with icon libraries and colour icons"}
+GB = {"status_themed_off_body": "Monet icons show once you choose Minimal in Wallpaper and style › Icons.", "pack_guide_monet": "The icons follow the wallpaper colours and dark mode; some launchers show new colours only after they restart.", "system_icons": "Use colour icons in system screens", "section_color": "Colour icons", "color_shape": "Colour icon shape", "color_mode": "Colour spec", "color_mode_summary": "Material colour spec version", "license": "Licence", "library_license": "Licence", "community_notice": "Libraries are submitted by community members and belong to their authors. Check each library's licence before you share or modify it.", "open_source": "Open source licences", "content_both": "Monet and colour", "xposed_description": "Shows themed (Monet) icons on the home screen, with icon libraries and colour icons"}
 GB_PLURALS = {"custom_count": ("%d customised", "%d customised"), "color_count": ("%d colour icon", "%d colour icons")}
 
 NON_TRANSLATABLE = [

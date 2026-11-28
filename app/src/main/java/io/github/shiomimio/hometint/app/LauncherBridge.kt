@@ -23,6 +23,8 @@ object LauncherBridge {
         val guardDisabled: Boolean,
         val error: String?,
         val launcherVersion: String?,
+        /** Launcher3: whether the launcher themes icons (null: not told). */
+        val themed: Boolean?,
     )
 
     /** The provider of the launcher HomeTint works with that the bridge answers on (see Keys.bridgeAuthority). */
@@ -42,6 +44,7 @@ object LauncherBridge {
             guardDisabled = b.getBoolean(Keys.B_GUARD_DISABLED),
             error = b.getString(Keys.B_ERROR),
             launcherVersion = b.getString(Keys.B_LAUNCHER_VERSION),
+            themed = if (b.containsKey(Keys.B_THEMED)) b.getBoolean(Keys.B_THEMED) else null,
         )
     }
 

@@ -33,4 +33,25 @@ object Launchers {
 
     /** The ColorOS launcher, with the features only it has. */
     fun isOplus(ctx: Context? = app): Boolean = current(ctx) == Keys.LAUNCHER
+
+    /**
+     * The system's style picker (Pixel: Wallpaper & style), where themed icons are turned on; null when there is none.
+     * The one the launcher itself opens from its menu (Launcher3's wallpaper_picker_package) when it names one: a phone
+     * can have more than one (the Pixel emulator has AOSP's ThemePicker too, which closes at once when started).
+     */
+    @android.annotation.SuppressLint("DiscouragedApi")
+    fun stylePicker(ctx: Context? = app): Intent? {
+        val c = ctx ?: return null
+        val pm = c.packageManager
+        val launcher = current(c)
+        val named = runCatching {
+            val res = pm.getResourcesForApplication(launcher)
+            res.getIdentifier("wallpaper_picker_package", "string", launcher).takeIf { it != 0 }?.let(res::getString)
+        }.getOrNull()?.takeIf { it.isNotEmpty() }
+        val pick = Intent(Intent.ACTION_SET_WALLPAPER)
+        val pickers = runCatching { pm.queryIntentActivities(pick, 0) }.getOrNull().orEmpty()
+            .filter { it.activityInfo.name.endsWith(".CustomizationPickerActivity") }
+        val found = pickers.firstOrNull { it.activityInfo.packageName == named } ?: pickers.firstOrNull() ?: return null
+        return pick.setClassName(found.activityInfo.packageName, found.activityInfo.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
 }

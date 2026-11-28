@@ -37,6 +37,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * An exported icon pack's page (Material 3 Expressive, MDC components): the pack and what it holds; the launchers on
@@ -90,7 +93,9 @@ public final class PackActivity extends AppCompatActivity {
     private final List<Item> icons = new ArrayList<>();
     private final List<Adapter> adapters = new ArrayList<>();
     /** Apps' names in the phone's language, read once. */
-    private final Map<ComponentName, CharSequence> labels = new HashMap<>();
+    private final Map<ComponentName, CharSequence> labels = new ConcurrentHashMap<>();
+    /** Work that reads other apps (names, the apps the pack has no icon for), off the main thread. */
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private boolean monet;
     /** The preview shows the icons as at night. */
     private boolean night;
@@ -135,6 +140,12 @@ public final class PackActivity extends AppCompatActivity {
             all.addAll(icons);
             show(list, all);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        worker.shutdownNow();
+        super.onDestroy();
     }
 
     @Override
@@ -295,23 +306,38 @@ public final class PackActivity extends AppCompatActivity {
         return out;
     }
 
-    /** The apps on this phone the pack has no icon for: a line saying how many, which shows them (as they are). */
+    /**
+     * The apps on this phone the pack has no icon for, found off the main thread (with hundreds of apps, reading and
+     * sorting their names takes a while): then a line saying how many, which shows them (as they are).
+     */
     private void missing(Set<ComponentName> covered) {
         PackageManager pm = getPackageManager();
-        List<Item> cells = new ArrayList<>();
-        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
-            ComponentName c = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
-            if (covered.contains(c) || c.getPackageName().equals(getPackageName())) continue;
-            Item cell = new Item(ICON);
-            cell.component = c;
-            cell.name = "";
-            cells.add(cell);
-        }
-        if (cells.isEmpty()) return;
-        Collator collator = Collator.getInstance();
-        cells.sort((a, b) -> collator.compare(label(a).toString(), label(b).toString()));
-        icons.add(new Item(GAP));
+        String own = getPackageName();
+        worker.execute(() -> {
+            List<Item> cells = new ArrayList<>();
+            Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
+                ComponentName c = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
+                if (covered.contains(c) || c.getPackageName().equals(own)) continue;
+                Item cell = new Item(ICON);
+                cell.component = c;
+                cell.name = "";
+                cells.add(cell);
+            }
+            if (cells.isEmpty()) return;
+            Map<Item, String> names = new HashMap<>();
+            for (Item cell : cells) names.put(cell, label(cell).toString());
+            Collator collator = Collator.getInstance();
+            cells.sort((a, b) -> collator.compare(names.get(a), names.get(b)));
+            runOnUiThread(() -> {
+                if (!isDestroyed()) showMissing(cells);
+            });
+        });
+    }
+
+    /** The line for the apps the pack has no icon for, after the icons (the last lines of their list). */
+    private void showMissing(List<Item> cells) {
+        Item gap = new Item(GAP);
         Item row = row(getResources().getQuantityString(R.plurals.hometint_not_included, cells.size(), cells.size()), null);
         row.expanded = false;
         row.count = 1;
@@ -330,7 +356,19 @@ public final class PackActivity extends AppCompatActivity {
                 a.notifyItemChanged(at);
             }
         };
+        int iconsAt = icons.size();
+        icons.add(gap);
         icons.add(row);
+        for (Adapter a : adapters) {
+            if (a.lines == icons) {
+                a.notifyItemRangeInserted(iconsAt, 2);
+            } else if (!icons.isEmpty() && a.lines.contains(icons.get(0))) {
+                int at = a.lines.size();
+                a.lines.add(gap);
+                a.lines.add(row);
+                a.notifyItemRangeInserted(at, 2);
+            }
+        }
     }
 
     /** An app's name in the phone's language (the one HomeTint wrote when the app is not here). */

@@ -4,6 +4,7 @@ package io.github.shiomimio.hometint.hook;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
@@ -111,6 +112,26 @@ final class Bridge {
         }
     }
 
+    /**
+     * Launcher3: whether it themes icons, from the launcher's own preferences (its grid provider, which the system's
+     * style picker asks, needs BIND_WALLPAPER even from inside the launcher). Android 17 Pixel keeps the icon style as
+     * "icon_theme_id" ("mono-icons:…" for Minimal, empty for Default); earlier versions a "themed_icons" switch. Null
+     * when neither is there.
+     */
+    private static Boolean themedIcons(Context ctx) {
+        try {
+            SharedPreferences p = ctx.getSharedPreferences("com.android.launcher3.prefs", Context.MODE_PRIVATE);
+            if (p.contains("icon_theme_id")) {
+                String id = p.getString("icon_theme_id", "");
+                return id != null && id.startsWith("mono-icons");
+            }
+            if (p.contains("themed_icons")) return p.getBoolean("themed_icons", false);
+        } catch (Throwable t) {
+            ModuleMain.debug("themed icons unknown: " + t);
+        }
+        return null;
+    }
+
     /** Answers, then exits shortly after; the system starts the launcher again. */
     private static Bundle restart() {
         LiveConfig.restartSoon();
@@ -161,6 +182,10 @@ final class Bridge {
                 b.putString(Keys.B_LAUNCHER_VERSION, ctx.getPackageManager().getPackageInfo(ModuleMain.launcher, 0).versionName);
             } catch (Throwable ignored) {
             }
+        }
+        if (ctx != null && (Keys.PIXEL_LAUNCHER.equals(ModuleMain.launcher) || Keys.AOSP_LAUNCHER.equals(ModuleMain.launcher))) {
+            Boolean themed = themedIcons(ctx);
+            if (themed != null) b.putBoolean(Keys.B_THEMED, themed);
         }
         // Rendering goes through the framework builder: only while the hooks run (the crash guard may be off).
         if (ctx != null && m != null && m.isInstalled()) {

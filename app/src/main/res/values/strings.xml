@@ -19,6 +19,9 @@
     <string name="status_incompatible">This launcher version isn\'t supported</string>
     <string name="status_incompatible_body">Launcher %1$s: %2$s</string>
     <string name="status_no_scope">System Launcher is not in the scope</string>
+    <string name="status_themed_off">Themed icons are off</string>
+    <string name="status_themed_off_body">Monet icons show once you choose Minimal in Wallpaper &amp; style › Icons.</string>
+    <string name="status_themed_off_body_older">Monet icons show once the launcher\'s themed icons are on.</string>
     <string name="status_restart">Restart the launcher to apply</string>
     <string name="status_stale_body">HomeTint has been updated, but the launcher is still running the previous version.</string>
     <string name="status_waiting_body">The launcher has not loaded HomeTint yet.</string>

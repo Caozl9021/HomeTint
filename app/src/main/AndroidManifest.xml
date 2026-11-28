@@ -28,6 +28,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- The system's style picker (Pixel: Wallpaper & style), where Launcher3's themed icons are turned on -->
+        <intent>
+            <action android:name="android.intent.action.SET_WALLPAPER" />
+        </intent>
         <!-- Icon packs -->
         <intent>
             <action android:name="org.adw.launcher.THEMES" />

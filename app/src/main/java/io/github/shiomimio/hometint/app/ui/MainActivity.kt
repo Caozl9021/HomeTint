@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import io.github.libxposed.service.HookedTarget
+import io.github.shiomimio.hometint.app.Launchers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,7 +66,7 @@ class MainActivity : ComposeActivity() {
 }
 
 private enum class Tone { CHECKING, GOOD, WARN, BAD }
-private enum class StatusAction(val label: Int) { REARM(R.string.rearm), SCOPE(R.string.status_scope_action), RESTART(R.string.restart_launcher) }
+private enum class StatusAction(val label: Int) { REARM(R.string.rearm), SCOPE(R.string.status_scope_action), RESTART(R.string.restart_launcher), ICON_STYLE(R.string.open) }
 private class Status(val tone: Tone, val title: Int, val body: String?, val action: StatusAction?)
 
 /** Module status and the menu; beside a page (large screens), that page's row shows as selected. */
@@ -115,6 +116,7 @@ fun MainScreen(nav: Nav) {
                     }
                 }
             }
+            StatusAction.ICON_STYLE -> Launchers.stylePicker(ctx)?.let { runCatching { ctx.startActivity(it) } }
             StatusAction.RESTART -> scope.launch {
                 val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
                 if (r == LauncherControl.Result.FAILED) {
@@ -231,6 +233,11 @@ private fun liveStatus(ctx: Context, s: Xposed.Status): Status {
         // current build is loaded there is enough.)
         live == null && target?.state != HookedTarget.State.UP_TO_DATE ->
             Status(Tone.WARN, R.string.status_restart, ctx.getString(R.string.status_waiting_body), StatusAction.RESTART)
+        // Launcher3-based launchers show the Monet icons only with their own themed icons on (the native path); the
+        // module there tells (their provider needs a permission apps can't hold).
+        live?.themed == false -> Status(Tone.WARN, R.string.status_themed_off,
+            ctx.getString(if (android.os.Build.VERSION.SDK_INT >= 37) R.string.status_themed_off_body else R.string.status_themed_off_body_older),
+            if (Launchers.stylePicker(ctx) != null) StatusAction.ICON_STYLE else null)
         else -> Status(Tone.GOOD, R.string.status_active,
             ctx.getString(R.string.status_framework, s.framework) + " · API ${s.api}" +
                 (live?.launcherVersion?.let { " · " + ctx.getString(R.string.launcher_version, it) } ?: ""), null)

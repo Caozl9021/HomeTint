@@ -15,6 +15,9 @@
     <string name="status_incompatible">このバージョンのランチャーには対応していません</string>
     <string name="status_incompatible_body">ランチャー %1$s：%2$s</string>
     <string name="status_no_scope">スコープに「システムランチャー」が含まれていません</string>
+    <string name="status_themed_off">ランチャーのテーマアイコンがオフです</string>
+    <string name="status_themed_off_body">「壁紙とスタイル」›「アイコン」で「ミニマル」を選ぶと、Monet アイコンが表示されます。</string>
+    <string name="status_themed_off_body_older">ランチャーのテーマアイコンをオンにすると、Monet アイコンが表示されます。</string>
     <string name="status_restart">ランチャーを再起動すると適用されます</string>
     <string name="status_stale_body">HomeTint は更新されましたが、ランチャーでは以前のバージョンが動作しています。</string>
     <string name="status_waiting_body">ランチャーはまだ HomeTint を読み込んでいません。</string>
