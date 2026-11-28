@@ -712,10 +712,16 @@ public final class PackActivity extends AppCompatActivity {
             switch (item.type) {
                 case SECTION -> {
                     // (The search results start with one, right under the search bar: 8 dp there, 24 dp elsewhere.)
-                    int top = lines == results && position == 0 ? 8 : 24;
-                    v.setPaddingRelative(v.getPaddingStart(), Math.round(top * getResources().getDisplayMetrics().density),
-                            v.getPaddingEnd(), v.getPaddingBottom());
-                    ((TextView) v).setText(item.label);
+                    float dp = getResources().getDisplayMetrics().density;
+                    int top = Math.round((lines == results && position == 0 ? 8 : 24) * dp);
+                    // One line as tall as label large's line height, the text centred in it, as Compose sets text (a
+                    // TextView's single line is only as tall as its font): HomeTint's group headers have that height.
+                    TextView t = (TextView) v;
+                    android.graphics.Paint.FontMetrics fm = t.getPaint().getFontMetrics();
+                    float line = labelLargeLineHeight();
+                    int extra = Math.max(0, Math.round(line - (fm.descent - fm.ascent)));
+                    v.setPaddingRelative(v.getPaddingStart(), top + extra / 2, v.getPaddingEnd(), Math.round(8 * dp) + extra - extra / 2);
+                    t.setText(item.label);
                 }
                 case ICON -> bindIcon(v, item);
                 case CHOICE -> bindChoice(v, item);
@@ -811,6 +817,20 @@ public final class PackActivity extends AppCompatActivity {
                 });
             }
         }
+    }
+
+    private float labelLine = -1;
+
+    /** Label large's line height, from the theme's text appearance (m3: 20 sp). */
+    private float labelLargeLineHeight() {
+        if (labelLine < 0) {
+            TypedValue appearance = new TypedValue();
+            getTheme().resolveAttribute(com.google.android.material.R.attr.textAppearanceLabelLarge, appearance, true);
+            android.content.res.TypedArray a = obtainStyledAttributes(appearance.resourceId, new int[]{android.R.attr.lineHeight});
+            labelLine = a.getDimension(0, 0);
+            a.recycle();
+        }
+        return labelLine;
     }
 
     /** An icon cell's image: the pack's drawable (Monet ones as by day or at night, the preview's choice), else the app's own icon. */

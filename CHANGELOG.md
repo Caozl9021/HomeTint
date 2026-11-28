@@ -250,6 +250,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   icon made as the library makes it (a monochrome pack's glyph, or one generated from a colour pack's icon) in the
   wallpaper's themed colours; with colour icons only, the pack's drawable or the app's own colour icon. Before, a pack
   always showed its drawable and current icons always their Monet icon, whatever the library would take.
+- Pack page: group headers are as tall as HomeTint's (52 dp: label large's 20 sp line, from the theme's text
+  appearance, with the text centred in it as Compose sets it; a TextView's single line was only as tall as its font,
+  1.4 dp less). Measured on the emulator: 182 px at 3.5x on both.
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a
