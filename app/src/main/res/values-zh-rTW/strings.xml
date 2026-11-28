@@ -15,6 +15,7 @@
     <string name="status_incompatible">不支援這個版本的桌面</string>
     <string name="status_incompatible_body">桌面 %1$s：%2$s</string>
     <string name="status_no_scope">作用域中未勾選「系統桌面」</string>
+    <string name="turn_on">開啟</string>
     <string name="status_themed_off">桌面未開啟主題圖示</string>
     <string name="status_themed_off_body">在「桌布和樣式」›「圖示」中選擇「極簡」後，才會顯示 Monet 圖示。</string>
     <string name="status_themed_off_body_older">開啟桌面的主題圖示後，才會顯示 Monet 圖示。</string>

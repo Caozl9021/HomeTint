@@ -83,6 +83,7 @@ final class Bridge {
             case Keys.BRIDGE_ICON: return icon(arg);
             case Keys.BRIDGE_LOG: return log();
             case Keys.BRIDGE_RESTART: return restart();
+            case Keys.BRIDGE_THEMED_ON: return themedOn();
             default: return null;
         }
     }
@@ -130,6 +131,29 @@ final class Bridge {
             ModuleMain.debug("themed icons unknown: " + t);
         }
         return null;
+    }
+
+    /**
+     * Launcher3: its own themed icons on, written where it keeps them (see {@link #themedIcons}; Android 17's Minimal
+     * style, the themed-icons switch before), then a restart so every part of it reads them again. For systems
+     * without a style picker; the launcher's own path, HomeTint only supplies the glyphs.
+     */
+    private static Bundle themedOn() {
+        Context ctx = StatusReport.application();
+        if (ctx == null || !(Keys.PIXEL_LAUNCHER.equals(ModuleMain.launcher) || Keys.AOSP_LAUNCHER.equals(ModuleMain.launcher))) return null;
+        try {
+            SharedPreferences p = ctx.getSharedPreferences("com.android.launcher3.prefs", Context.MODE_PRIVATE);
+            SharedPreferences.Editor e = p.edit();
+            if (p.contains("icon_theme_id") || android.os.Build.VERSION.SDK_INT >= 37) e.putString("icon_theme_id", "mono-icons:with-theme");
+            else e.putBoolean("themed_icons", true);
+            if (!e.commit()) return null;
+        } catch (Throwable t) {
+            ModuleMain.log("themed icons not turned on: " + t);
+            return null;
+        }
+        ModuleMain.log("themed icons turned on, restarting");
+        LiveConfig.restartSoon();
+        return new Bundle();
     }
 
     /** Answers, then exits shortly after; the system starts the launcher again. */

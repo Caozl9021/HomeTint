@@ -57,6 +57,10 @@ object LauncherBridge {
     @WorkerThread
     fun log(ctx: Context): String? = call(ctx, Keys.BRIDGE_LOG, null)?.getString(Keys.B_LOG)
 
+    /** Launcher3: asks the module to turn the launcher's own themed icons on (it restarts); false if nothing answered. */
+    @WorkerThread
+    fun themedOn(ctx: Context): Boolean = call(ctx, Keys.BRIDGE_THEMED_ON, null) != null
+
     /** Asks the module in the launcher to restart it; false if no module there answered. */
     fun restart(ctx: Context): Boolean = call(ctx, Keys.BRIDGE_RESTART, null) != null
 }

@@ -84,6 +84,11 @@ public final class Keys {
      * still running an older HomeTint, and without root.
      */
     public static final String BRIDGE_RESTART = "hometint:restart";
+    /**
+     * Launcher3 only: turns the launcher's own themed icons on (for systems that offer no switch for them, such as
+     * some AOSP-based ones), then restarts it. Answer: an empty bundle once done.
+     */
+    public static final String BRIDGE_THEMED_ON = "hometint:themed_on";
     public static final String B_LOG = "log";
 
     public static final String DEFAULT_CHAIN = "native,system,generated";

@@ -127,6 +127,13 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
     had 7 slow bitmap uploads in 12 flings).
   - Kept on purpose: the crash guard still syncs its state file at every launcher start (a crash loop can make ColorOS
     reboot the phone, which is exactly when an unsynced count would be lost).
+- Systems without a style picker (some AOSP-based ones have no Minimal or Themed icons switch): the start page's
+  notice offers "Turn on", and the module turns the launcher's own themed icons on from inside it (its preference,
+  icon_theme_id on Android 17, themed_icons before) and restarts it; still the launcher's own path, HomeTint only
+  supplies the glyphs. Verified on the Android 17 emulator with the picker lookup disabled: Default → Turn on → the
+  launcher restarts with icon_themed=1, the home screen themed, the notice gone.
+- Measured on the phone (ColorOS 17, build 202 vs 154): themed composites 2.2 ms each instead of 3.5 ms; from hooks
+  installed to "launcher started" 0.94 s with the plate warmed up (1.42 s without, 1.72 s on 154; few samples).
 - Pixel and other Launcher3-based launchers show HomeTint's Monet icons only while their own themed icons are on
   (Android 17 Pixel: Wallpaper & style › Icons › Minimal, which themes the home screen and leaves the drawer in
   colour). The start page now says so when they are off, naming the setting as Pixel does in each language, with a

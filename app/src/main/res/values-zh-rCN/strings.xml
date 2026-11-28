@@ -15,6 +15,7 @@
     <string name="status_incompatible">不支持此版本的桌面</string>
     <string name="status_incompatible_body">桌面 %1$s：%2$s</string>
     <string name="status_no_scope">作用域中未勾选“系统桌面”</string>
+    <string name="turn_on">开启</string>
     <string name="status_themed_off">桌面未开启主题图标</string>
     <string name="status_themed_off_body">在「壁纸与风格」›「图标」中选择「极简」后，才会显示莫奈图标。</string>
     <string name="status_themed_off_body_older">打开桌面的主题图标后，才会显示莫奈图标。</string>

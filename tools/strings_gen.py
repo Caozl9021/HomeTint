@@ -61,6 +61,7 @@ S = {
     "status_incompatible": ("This launcher version isn't supported", "不支持此版本的桌面", "不支援這個版本的桌面", "不支援此版本的桌面", "このバージョンのランチャーには対応していません"),
     "status_incompatible_body": ("Launcher %1$s: %2$s", "桌面 %1$s：%2$s", "桌面 %1$s：%2$s", "桌面 %1$s：%2$s", "ランチャー %1$s：%2$s"),
     "status_no_scope": ("System Launcher is not in the scope", "作用域中未勾选“系统桌面”", "作用域中未勾選「系統桌面」", "作用域中未剔選「系統桌面」", "スコープに「システムランチャー」が含まれていません"),
+    "turn_on": ("Turn on", "开启", "開啟", "開啟", "オンにする"),
     "status_themed_off": ("Themed icons are off", "桌面未开启主题图标", "桌面未開啟主題圖示", "桌面未開啟主題圖示", "ランチャーのテーマアイコンがオフです"),
     "status_themed_off_body": ("Monet icons show once you choose Minimal in Wallpaper & style › Icons.", "在「壁纸与风格」›「图标」中选择「极简」后，才会显示莫奈图标。", "在「桌布和樣式」›「圖示」中選擇「極簡」後，才會顯示 Monet 圖示。", "在「桌布和樣式」›「圖示」中選擇「簡約」後，才會顯示 Monet 圖示。", "「壁紙とスタイル」›「アイコン」で「ミニマル」を選ぶと、Monet アイコンが表示されます。"),
     "status_themed_off_body_older": ("Monet icons show once the launcher's themed icons are on.", "打开桌面的主题图标后，才会显示莫奈图标。", "開啟桌面的主題圖示後，才會顯示 Monet 圖示。", "開啟桌面的主題圖示後，才會顯示 Monet 圖示。", "ランチャーのテーマアイコンをオンにすると、Monet アイコンが表示されます。"),
