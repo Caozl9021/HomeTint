@@ -162,6 +162,11 @@
     <string name="library_license">License</string>
     <string name="library_homepage">Website</string>
     <string name="update">Update</string>
+    <string name="pack_page">Pack page</string>
+    <string name="pack_page_show">Show a page</string>
+    <string name="pack_page_preview">Icon preview</string>
+    <string name="pack_page_about">Author and details</string>
+    <string name="pack_page_guide">How to use</string>
     <string name="pack_missing">This icon pack is no longer installed.</string>
     <string name="update_author">Author: %1$s → %2$s</string>
     <string name="pack_auto_update">Update automatically</string>

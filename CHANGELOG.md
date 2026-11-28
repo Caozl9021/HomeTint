@@ -91,6 +91,20 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   started by the icon pack page when it is in front; a pack's record changes only once the system has installed it;
   each build has its own folder; rows keep their place; a new pack gets a name the others don't have; editing a pack no
   longer offers the launcher-entry switch (the pack switches that itself).
+- Icon pack page: a pack now opens a full Material 3 Expressive page (MDC Views in the :iconpack template, large-title
+  app bar, segmented list items): the pack's icon and icon count with its description; the switch that hides its
+  launcher entry and a way back to HomeTint; about (author, homepage, made with, made on); a guide written by HomeTint
+  in each of its languages (how to apply the pack, that Monet icons follow the wallpaper and dark mode, that HomeTint
+  can update it); and every icon with its app's name. From 600 dp the margins are 24 dp; from 840 dp the icons have a
+  pane of their own beside a fixed 360 dp pane (412 dp from 1200 dp). Making or editing a pack is a page of its own
+  (name, author, description, homepage under advanced options, icon style, automatic updates, launcher entry when it is
+  made, and the pack page: shown or a small dialog instead, with the preview, about and guide each optional). The pack's
+  app icon is made from its first four icons (2x2, themed for Monet packs, with a monochrome layer). Launchers that read
+  CandyBar's fields get the name, author, description and homepage too. The template grew from 1.38 to 1.69 MB inside
+  HomeTint, so nothing is downloaded. "Manage in HomeTint" now opens the icon pack page also when HomeTint is already
+  open (CLEAR_TOP | SINGLE_TOP; before, its task only came to the front). Tested on the Android 17 emulator: silent
+  update after an edit, light and dark, 800 dp and 1380 dp windows, compact dialog, hide switch both ways, Manage from
+  a running and a cold HomeTint, the composed icon in HomeTint's list and Lawnchair's icon style picker.
 - Library updates, hardened after a review: a same-id zip from another author (or another community entry) is only
   offered, with the authors shown; an update bringing colour icons switches the library off until it is applied again;
   per-app settings follow their own app's new icon when several apps shared a file; Undo puts back only what the update

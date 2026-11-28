@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pack page's layout (m3 window classes): content margin; on wide windows a fixed pane beside the icons. -->
+<resources>
+    <!-- Window margin: 16 dp compact, 24 dp from medium (600 dp). -->
+    <dimen name="pack_margin">16dp</dimen>
+    <!-- Space between the panes. -->
+    <dimen name="pack_spacer">24dp</dimen>
+    <!-- The fixed pane with its outer margin (layout-w840dp only): 360 dp (expanded) + 24 dp. -->
+    <dimen name="pack_pane">384dp</dimen>
+</resources>

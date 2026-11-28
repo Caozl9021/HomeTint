@@ -105,8 +105,6 @@ fun IconPacksScreen(nav: Nav) {
                 .onFailure { states[pkg] = State.Failed(it.message ?: it.toString(), false) }
         }
     }
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    var creating by rememberSaveable { mutableStateOf(false) }
     val newText = stringResource(R.string.new_icon_pack)
     // A launcher HomeTint hooks (ColorOS, Pixel, AOSP) has no icon pack support: said, since then a pack does nothing here.
     val home = remember(resumed) { Launchers.current(ctx) }
@@ -120,7 +118,7 @@ fun IconPacksScreen(nav: Nav) {
             if (running == null) SmallExtendedFloatingActionButton(
                 text = { Text(newText) },
                 icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = newText) },
-                onClick = { creating = true },
+                onClick = { PackEditActivity.open(ctx) },
             )
         },
     ) {
@@ -184,7 +182,7 @@ fun IconPacksScreen(nav: Nav) {
                         add(Triple(if (inst == null) R.string.install else R.string.update, R.drawable.ic_refresh) {
                             IconPackExport.Task.export(ctx, r.copy(versionCode = maxOf(r.versionCode, inst?.versionCode ?: 0) + 1))
                         })
-                        add(Triple(R.string.edit, R.drawable.ic_edit) { editing = r.pkg })
+                        add(Triple(R.string.edit, R.drawable.ic_edit) { PackEditActivity.open(ctx, r.pkg) })
                     }
                     if (inst != null) {
                         add(Triple(R.string.open, R.drawable.ic_grid_view) { IconPackExport.Installer.open(ctx, row.pkg) })
@@ -215,75 +213,4 @@ fun IconPacksScreen(nav: Nav) {
             }
         }
     }
-
-    // A new pack, or another name, style or launcher entry for one (made again at once, as its next version).
-    val edited = editing?.let { pkg -> rows?.firstOrNull { it.pkg == pkg }?.record }
-    if (creating || edited != null) {
-        val names = rows.orEmpty().mapNotNull { it.record?.name }.toSet()
-        PackDialog(edited, names, onDismiss = { creating = false; editing = null }) { name, style, hidden, auto ->
-            creating = false
-            editing = null
-            val r = edited?.let { it.copy(name = name, style = style, hidden = hidden, auto = auto, versionCode = it.versionCode + 1) }
-                ?: Record(IconPackExport.newPackage(), name, 1, style, hidden, 0, "", 0, auto)
-            IconPackExport.Task.export(ctx, r)
-        }
-    }
-}
-
-/** Name, style and launcher entry of a pack. */
-@Composable
-private fun PackDialog(r: Record?, names: Set<String>, onDismiss: () -> Unit, confirm: (String, Style, Boolean, Boolean) -> Unit) {
-    // A new pack gets a name none of the others has ("… 2", "… 3"), so launchers' lists tell them apart.
-    val base = stringResource(R.string.default_pack_name)
-    val defaultName = remember(names) { generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base $it" }.first { it !in names } }
-    val name = rememberTextFieldState(r?.name ?: defaultName)
-    var style by rememberSaveable { mutableStateOf(r?.style ?: Style.MONET) }
-    var hidden by rememberSaveable { mutableStateOf(r?.hidden ?: true) }
-    var auto by rememberSaveable { mutableStateOf(r?.auto ?: true) }
-    val text = name.text.toString().trim()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (r == null) R.string.new_icon_pack else R.string.edit)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    state = name,
-                    label = { Text(stringResource(R.string.library_name)) },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    isError = text.isEmpty(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Column(Modifier.selectableGroup()) {
-                    ChoiceLabel(stringResource(R.string.pack_style))
-                    RadioRow(stringResource(R.string.section_mono), style == Style.MONET) { style = Style.MONET }
-                    RadioRow(stringResource(R.string.section_color), style == Style.COLOR) { style = Style.COLOR }
-                }
-                // The pack's own launcher entry, when it is made: afterwards the pack switches it itself (HomeTint can't).
-                if (r == null) Row(
-                    Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
-                        .toggleable(value = hidden, role = Role.Switch, onValueChange = { hidden = it }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.hide_icon), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    // The app's one switch (icon in the thumb), as on every other page.
-                    SettingSwitch(hidden)
-                }
-                // Made again by itself when HomeTint's icons change.
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
-                        .toggleable(value = auto, role = Role.Switch, onValueChange = { auto = it }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.pack_auto_update), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    SettingSwitch(auto)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), enabled = text.isNotEmpty(), onClick = {
-                confirm(text.take(LibraryRef.NAME_MAX), style, hidden, auto)
-            }) { Text(stringResource(if (r == null) R.string.create else R.string.update)) }
-        },
-        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-    )
 }

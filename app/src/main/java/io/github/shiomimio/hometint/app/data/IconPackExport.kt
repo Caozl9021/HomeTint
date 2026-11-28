@@ -65,7 +65,10 @@ object IconPackExport {
     /** The template's APK (iconpack/): its code and resources go into every pack. */
     private const val TEMPLATE = "iconpack/template.apk"
     private const val THEME = "Theme.HomeTintPack"
+    private const val PAGE_THEME = "Theme.HomeTintPackPage"
+    /** The pack's page (iconpack/), and the dialog it opens instead when it was made without one. */
     const val ACTIVITY = "io.github.shiomimio.hometint.iconpack.PackActivity"
+    const val DIALOG_ACTIVITY = "io.github.shiomimio.hometint.iconpack.PackDialogActivity"
     private const val MIN_SDK = 31
 
     /** What a pack holds for an app: its Monet icon (its colour icon where it has none), or its colour icon only. */
@@ -89,6 +92,15 @@ object IconPackExport {
         val at: Long,
         /** Made again by itself when HomeTint's icons change (see [startAuto]). */
         val auto: Boolean = true,
+        /** Shown on the pack's page (with [about]): who made it and what it is. */
+        val author: String = "",
+        val description: String = "",
+        val homepage: String? = null,
+        /** The pack opens its page ([preview]: the icons, [about]: author and such, [guide]: how to use it), else a dialog. */
+        val page: Boolean = true,
+        val preview: Boolean = true,
+        val about: Boolean = true,
+        val guide: Boolean = true,
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
@@ -113,7 +125,10 @@ object IconPackExport {
             val pkg = o.optString("pkg").takeIf { it.startsWith(PACKAGE_PREFIX) && Safe.isPackage(it) } ?: return@mapNotNull null
             Record(pkg, Safe.text(o.optString("name"), LibraryRef.NAME_MAX).ifEmpty { pkg }, o.optLong("vc").coerceAtLeast(1),
                 Style.of(o.optString("style")), o.optBoolean("hidden", true), o.optInt("icons").coerceAtLeast(0),
-                o.optString("stamp"), o.optLong("at"), o.optBoolean("auto", true))
+                o.optString("stamp"), o.optLong("at"), o.optBoolean("auto", true),
+                Safe.text(o.optString("author"), LibraryRef.AUTHOR_MAX), Safe.text(o.optString("desc"), LibraryRef.DESCRIPTION_MAX, multiline = true),
+                Safe.https(o.optString("home")), o.optBoolean("page", true), o.optBoolean("preview", true), o.optBoolean("about", true),
+                o.optBoolean("guide", true))
         }
     }.getOrElse { emptyList() }
 
@@ -122,7 +137,9 @@ object IconPackExport {
         fun json(list: List<Record>) = JSONArray().apply {
             list.forEach {
                 put(JSONObject().put("pkg", it.pkg).put("name", it.name).put("vc", it.versionCode).put("style", it.style.id)
-                    .put("hidden", it.hidden).put("icons", it.icons).put("stamp", it.stamp).put("at", it.at).put("auto", it.auto))
+                    .put("hidden", it.hidden).put("icons", it.icons).put("stamp", it.stamp).put("at", it.at).put("auto", it.auto)
+                    .put("author", it.author).put("desc", it.description).put("page", it.page).put("preview", it.preview)
+                    .put("about", it.about).put("guide", it.guide).apply { it.homepage?.let { h -> put("home", h) } })
             }
         }
         val f = file(ctx)
@@ -176,7 +193,12 @@ object IconPackExport {
             progress = 0
             states[r.pkg] = State.Building
             Thread({
-                val result = runCatching { build(app, r) { n -> main.post { progress = n } } }
+                val result = runCatching {
+                    // (Above the installed version, whichever way that was installed: a lower one wouldn't install.)
+                    val inst = installed(app, r.pkg)
+                    val next = if (inst != null && r.versionCode <= inst.versionCode) r.copy(versionCode = inst.versionCode + 1) else r
+                    build(app, next) { n -> main.post { progress = n } }
+                }
                 result.onSuccess { (apk, made) ->
                     savePending(app, made)
                     main.post {
@@ -364,7 +386,9 @@ object IconPackExport {
 
         val masks = HashMap<String, String>()
         val colorDrawables = HashMap<String, String>()
-        val map = ArrayList<Pair<ComponentName, String>>()
+        val map = ArrayList<Triple<ComponentName, String, String>>()
+        // The first four different icons: the pack's own icon is made of them.
+        val samples = ArrayList<ByteArray>()
         fun colorFor(e: AppEntry): String? {
             val v = colors[e.activityTarget] ?: colors[e.pkg] ?: return null
             if (v == "-") return null
@@ -372,7 +396,9 @@ object IconPackExport {
             val f = File(Store.colorsDir, "$id.png").takeIf { it.isFile } ?: return null
             return colorDrawables.getOrPut(id) {
                 val name = "c${colorDrawables.size + 1}"
-                png(name, f.readBytes())
+                val bytes = f.readBytes()
+                png(name, bytes)
+                if (r.style == Style.COLOR && samples.size < 4) samples += bytes
                 "ht_$name"
             }
         }
@@ -385,44 +411,90 @@ object IconPackExport {
                         val key = sha(b)
                         masks[key] ?: "t${masks.size + 1}".let { name ->
                             themed(name, b)
+                            if (samples.size < 4) samples += b
                             "ht_$name".also { masks[key] = it }
                         }
                     } ?: colorFor(e)
                 }
                 Style.COLOR -> colorFor(e)
             }
-            if (drawable != null) map += e.component to drawable
+            if (drawable != null) map += Triple(e.component, drawable, e.label)
             if (n % 10 == 0) progress(map.size)
         }
         if (map.isEmpty()) throw Libraries.NoIconsException()
 
-        // The pack's own icon: HomeTint's glyph, themed like the others.
-        val own = (ctx.packageManager.getApplicationIcon(ctx.packageName) as? AdaptiveIconDrawable)?.let {
-            (if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) it.monochrome else null) ?: it.foreground
+        // The pack's own icon: four of its icons on the theme colour (glyphs tinted like the others, colour icons as they
+        // are); HomeTint's glyph while it holds fewer than four.
+        val icon = if (samples.size >= 4) {
+            if (r.style == Style.MONET) themed("icon", grid(samples, glyphs = true))
+            else {
+                val art = grid(samples, glyphs = false)
+                val fgId = png("icon_fg", art)
+                val monoId = png("icon_mono", tintedWhite(art))
+                val xml = Axml.document {
+                    element("adaptive-icon") {
+                        element("background") { ref(AndroidAttrs.drawable, bg) }
+                        element("foreground") { ref(AndroidAttrs.drawable, fgId) }
+                        element("monochrome") { ref(AndroidAttrs.drawable, monoId) }
+                    }
+                }
+                val path = "res/drawable/ht_icon.xml"
+                files[path] = File(dir, "icon.xml").apply { writeBytes(xml) }
+                table.file("drawable", "ht_icon", path)
+            }
+        } else {
+            val own = (ctx.packageManager.getApplicationIcon(ctx.packageName) as? AdaptiveIconDrawable)?.let {
+                (if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) it.monochrome else null) ?: it.foreground
+            }
+            own?.let { themed("icon", Glyphs.render(it)) } ?: themed("icon", Glyphs.render(ctx.getDrawable(R.drawable.ic_grid_view)!!))
         }
-        val icon = own?.let { themed("icon", Glyphs.render(it)) } ?: themed("icon", Glyphs.render(ctx.getDrawable(R.drawable.ic_grid_view)!!))
 
-        // The name as the user gave it, and the number of icons (the template's dialog says it in its languages).
+        // The name as the user gave it, the number of icons, and what the pack's page shows (the template says the
+        // rest in its languages).
         val label = table.string("ht_app_name", r.name)
         table.integer("hometint_icon_count", map.size)
+        table.bool("hometint_show_preview", r.preview)
+        table.bool("hometint_show_about", r.about)
+        table.bool("hometint_show_guide", r.guide)
+        table.bool("hometint_monet", r.style == Style.MONET)
+        if (r.author.isNotEmpty()) table.string("hometint_author", r.author)
+        if (r.description.isNotEmpty()) table.string("hometint_description", r.description)
+        r.homepage?.let { table.string("hometint_homepage", it) }
+        table.string("hometint_made_with", "HomeTint " + io.github.shiomimio.hometint.BuildConfig.VERSION_NAME)
+        table.string("hometint_made_at", java.time.LocalDate.now().toString())
+        // The same details where icon-pack dashboards (CandyBar) keep them, for tools that read those.
+        table.string("theme_title", r.name)
+        if (r.author.isNotEmpty()) table.string("theme_author", r.author)
+        if (r.description.isNotEmpty()) table.string("theme_description", r.description)
+        r.homepage?.let { table.string("authorLink", it) }
 
         // The icon map, compiled (res/xml) and as text (assets), the two places launchers read it from.
+        // (With the app's name, as Lawnicons writes it: the pack's page and launchers show it.)
         val appfilter = Axml.document {
             element("resources") {
-                for ((cn, d) in map) element("item") {
+                for ((cn, d, name) in map) element("item") {
                     attr("component", "ComponentInfo{${cn.packageName}/${cn.className}}")
                     attr("drawable", d)
+                    attr("name", name)
                 }
             }
         }
+        // Every icon once, for launchers' "choose an icon" pickers (res/xml/drawable.xml, as icon-pack dashboards write it).
+        val drawables = Axml.document {
+            element("resources") {
+                for (d in map.map { it.second }.distinct()) element("item") { attr("drawable", d) }
+            }
+        }
+        files["res/xml/ht_drawable.xml"] = File(dir, "drawable.xml").apply { writeBytes(drawables) }
+        table.file("xml", "drawable", "res/xml/ht_drawable.xml")
         val appfilterPath = "res/xml/ht_appfilter.xml"
         files[appfilterPath] = File(dir, "appfilter.xml").apply { writeBytes(appfilter) }
         table.file("xml", "appfilter", appfilterPath)
         val text = buildString {
             append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n")
             // (Class names may hold any character: escaped.)
-            for ((cn, d) in map) append("    <item component=\"ComponentInfo{").append(xml(cn.packageName)).append('/').append(xml(cn.className))
-                .append("}\" drawable=\"").append(d).append("\" />\n")
+            for ((cn, d, name) in map) append("    <item component=\"ComponentInfo{").append(xml(cn.packageName)).append('/').append(xml(cn.className))
+                .append("}\" drawable=\"").append(d).append("\" name=\"").append(xml(name)).append("\" />\n")
             append("</resources>\n")
         }
 
@@ -448,9 +520,11 @@ object IconPackExport {
             allowBackup = false,
             queries = listOf(ctx.packageName),
             activities = listOf(
-                Manifests.Activity(ACTIVITY, exported = true, theme = table.id("style", THEME), excludeFromRecents = true, filters = filters),
+                // Its page, or the dialog when it was made without one.
+                if (r.page) Manifests.Activity(ACTIVITY, exported = true, theme = table.id("style", PAGE_THEME), filters = filters)
+                else Manifests.Activity(DIALOG_ACTIVITY, exported = true, theme = table.id("style", THEME), excludeFromRecents = true, filters = filters),
                 // The launcher entry the pack's own switch turns on and off.
-                Manifests.Activity("${r.pkg}.Launcher", exported = true, enabled = !r.hidden, targetActivity = ACTIVITY, filters = listOf(launcher)),
+                Manifests.Activity("${r.pkg}.Launcher", exported = true, enabled = !r.hidden, targetActivity = if (r.page) ACTIVITY else DIALOG_ACTIVITY, filters = listOf(launcher)),
             ),
         )
         val unsigned = File(dir, "unsigned.apk")
@@ -480,6 +554,57 @@ object IconPackExport {
     private val DEX = Regex("classes\\d*\\.dex")
 
     private fun xml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
+
+    /**
+     * Four icons in a 2 x 2 grid on the 108 dp canvas, inside the circle every launcher shape keeps (a square of 42 % of
+     * the canvas, each icon filling most of its cell): [glyphs] are cut to their shapes first.
+     */
+    private fun grid(images: List<ByteArray>, glyphs: Boolean): ByteArray {
+        val size = io.github.shiomimio.hometint.core.MonoGenerator.CANVAS
+        val out = androidx.core.graphics.createBitmap(size, size)
+        val canvas = android.graphics.Canvas(out)
+        val side = size * 0.42f
+        val cell = side / 2
+        val origin = (size - side) / 2
+        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG)
+        images.take(4).forEachIndexed { i, bytes ->
+            val b = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@forEachIndexed
+            val box = if (glyphs) shapeOf(b) else android.graphics.Rect(0, 0, b.width, b.height)
+            if (box.isEmpty) return@forEachIndexed
+            val k = cell * (if (glyphs) 0.8f else 0.9f) / maxOf(box.width(), box.height())
+            val w = box.width() * k
+            val h = box.height() * k
+            val cx = origin + (i % 2) * cell + cell / 2
+            val cy = origin + (i / 2) * cell + cell / 2
+            canvas.drawBitmap(b, box, android.graphics.RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), paint)
+        }
+        return Store.png(out)
+    }
+
+    /** The part of [b] that isn't see-through. */
+    private fun shapeOf(b: android.graphics.Bitmap): android.graphics.Rect {
+        val px = IntArray(b.width * b.height)
+        b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        var l = b.width; var t = b.height; var r = -1; var btm = -1
+        for (y in 0 until b.height) for (x in 0 until b.width) {
+            if ((px[y * b.width + x] ushr 24) > 16) {
+                if (x < l) l = x
+                if (x > r) r = x
+                if (y < t) t = y
+                if (y > btm) btm = y
+            }
+        }
+        return if (r < l) android.graphics.Rect() else android.graphics.Rect(l, t, r + 1, btm + 1)
+    }
+
+    /** [png] as a white shape with its alpha (a monochrome layer). */
+    private fun tintedWhite(png: ByteArray): ByteArray {
+        val b = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size)
+        val out = androidx.core.graphics.createBitmap(b.width, b.height)
+        val p = android.graphics.Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(0xFFFFFFFF.toInt(), android.graphics.PorterDuff.Mode.SRC_IN) }
+        android.graphics.Canvas(out).drawBitmap(b, 0f, 0f, p)
+        return Store.png(out)
+    }
 
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
 
@@ -562,10 +687,12 @@ object IconPackExport {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_DELETE, "package:$pkg".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
 
-        /** Opens pack [pkg]'s own screen. */
+        /** Opens pack [pkg]'s own screen (its page, or its dialog when it has none). */
         fun open(ctx: Context, pkg: String) {
             if (!pkg.startsWith(PACKAGE_PREFIX)) return
-            runCatching { ctx.startActivity(Intent(Intent.ACTION_MAIN).setClassName(pkg, ACTIVITY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            for (activity in listOf(ACTIVITY, DIALOG_ACTIVITY)) {
+                if (runCatching { ctx.startActivity(Intent(Intent.ACTION_MAIN).setClassName(pkg, activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
+            }
         }
     }
 }

@@ -158,6 +158,11 @@
     <string name="library_license">许可协议</string>
     <string name="library_homepage">主页</string>
     <string name="update">更新</string>
+    <string name="pack_page">图标包页面</string>
+    <string name="pack_page_show">显示页面</string>
+    <string name="pack_page_preview">图标预览</string>
+    <string name="pack_page_about">作者和简介</string>
+    <string name="pack_page_guide">使用说明</string>
     <string name="pack_missing">该图标包已不在本机。</string>
     <string name="update_author">作者：%1$s → %2$s</string>
     <string name="pack_auto_update">自动更新</string>

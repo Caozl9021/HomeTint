@@ -3,7 +3,22 @@
 <resources>
     <string name="hometint_hide_icon">隱藏主畫面圖示</string>
     <string name="hometint_manage">在 HomeTint 中管理</string>
+    <string name="hometint_settings">設定</string>
+    <string name="hometint_about">關於</string>
+    <string name="hometint_label_author">作者</string>
+    <string name="hometint_label_homepage">網站</string>
+    <string name="hometint_label_made_with">產生工具</string>
+    <string name="hometint_label_made_at">產生日期</string>
+    <string name="hometint_guide_header">說明</string>
+    <string name="hometint_guide_title">使用方法</string>
+    <string name="hometint_guide_apply">在支援圖示包的桌面（例如 Lawnchair、Nova、Kvaesitso）的設定中選擇此圖示包即可。</string>
+    <string name="hometint_guide_monet">圖示會跟隨桌布顏色及深色模式；部分桌面在重新啟動後才會顯示新的顏色。</string>
+    <string name="hometint_guide_made">此圖示包由 HomeTint 按本機的圖示設定產生；圖示有變更時，可以在 HomeTint 中更新。</string>
+    <string name="hometint_icons">圖示</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個圖示 · 由 HomeTint 產生</item>
+    </plurals>
+    <plurals name="hometint_count">
+        <item quantity="other">%d 個圖示</item>
     </plurals>
 </resources>

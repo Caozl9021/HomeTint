@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 412 dp (large and wider) + 24 dp. -->
+    <dimen name="pack_pane">436dp</dimen>
+</resources>

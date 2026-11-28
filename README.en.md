@@ -35,6 +35,10 @@ are ColorOS only.
 - **Make and share libraries**: build a library from your apps' current icons (customized apps picked already) or
   convert an installed icon pack (for personal use), and share it or export it as a zip; on the other device it
   matches apps by package name. To make one by hand, see [Creating icon libraries](docs/CREATING_LIBRARIES.en.md).
+- **Export as an icon pack**: HomeTint's current icons as an icon pack app, made and installed on the phone, for
+  launchers that use icon packs (Lawnchair, Nova, Kvaesitso and others) without root; it updates itself when the icons
+  change. The pack has its own Material 3 Expressive page with an icon preview, author and other details, and how to use
+  it (what it shows is chosen when it is made, or just a small dialog), and hides its own launcher icon.
 - **Community libraries** (online version): browse and download libraries others share, and upload your own in one
   tap after signing in with GitHub; add several community servers as sources. Anyone can run a server; see
   [the community notes](docs/COMMUNITY.md) (Chinese).

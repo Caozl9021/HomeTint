@@ -112,6 +112,7 @@
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.IconPickerActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.SettingsActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.IconPacksActivity" android:exported="false" />
+        <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.PackEditActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.AboutActivity" android:exported="false" />
         <!-- Results of installing an exported icon pack (PackageInstaller sessions; only the system sends them). -->
         <receiver android:name=".app.data.PackInstallReceiver" android:exported="false" />

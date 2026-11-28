@@ -158,6 +158,11 @@
     <string name="library_license">授權條款</string>
     <string name="library_homepage">網站</string>
     <string name="update">更新</string>
+    <string name="pack_page">圖示包頁面</string>
+    <string name="pack_page_show">顯示頁面</string>
+    <string name="pack_page_preview">圖示預覽</string>
+    <string name="pack_page_about">作者及簡介</string>
+    <string name="pack_page_guide">使用說明</string>
     <string name="pack_missing">此圖示包已不在本機。</string>
     <string name="update_author">作者：%1$s → %2$s</string>
     <string name="pack_auto_update">自動更新</string>

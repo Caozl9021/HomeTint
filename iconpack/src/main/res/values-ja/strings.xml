@@ -3,7 +3,22 @@
 <resources>
     <string name="hometint_hide_icon">ホーム画面のアイコンを非表示</string>
     <string name="hometint_manage">HomeTint で管理</string>
+    <string name="hometint_settings">設定</string>
+    <string name="hometint_about">情報</string>
+    <string name="hometint_label_author">作者</string>
+    <string name="hometint_label_homepage">ウェブサイト</string>
+    <string name="hometint_label_made_with">作成ツール</string>
+    <string name="hometint_label_made_at">作成日</string>
+    <string name="hometint_guide_header">説明</string>
+    <string name="hometint_guide_title">使い方</string>
+    <string name="hometint_guide_apply">アイコンパックに対応したランチャー（Lawnchair、Nova、Kvaesitso など）の設定で、このアイコンパックを選んでください。</string>
+    <string name="hometint_guide_monet">アイコンは壁紙の色とダークモードに合わせて変わります。ランチャーによっては再起動後に新しい色になります。</string>
+    <string name="hometint_guide_made">このアイコンパックは、この端末のアイコン設定をもとに HomeTint で作成されました。アイコンが変わったときは HomeTint で更新できます。</string>
+    <string name="hometint_icons">アイコン</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個のアイコン · HomeTint で作成</item>
+    </plurals>
+    <plurals name="hometint_count">
+        <item quantity="other">%d 個のアイコン</item>
     </plurals>
 </resources>
