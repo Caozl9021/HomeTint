@@ -255,8 +255,14 @@ final class LiveConfig {
         }
     };
 
-    static Bitmap colorFile(String id) {
-        Object cached = colorFiles.get(id);
+    /**
+     * Colour icon [id] decoded for icons [size] px wide: sampled down by powers of two while it stays at least that
+     * big (a 512 px file for a 192 px icon decodes at 256 px, a quarter of the memory in the cache), at most 512 px.
+     */
+    static Bitmap colorFile(String id, int size) {
+        int target = Math.max(64, Math.min(512, size));
+        String key = id + ":" + target;
+        Object cached = colorFiles.get(key);
         if (cached == MISSING) return null;
         if (cached != null) return (Bitmap) cached;
         Bitmap b;
@@ -270,12 +276,12 @@ final class LiveConfig {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inSampleSize = 1;
             int big = Math.max(bounds.outWidth, bounds.outHeight);
-            while (big / (o.inSampleSize * 2) >= 512) o.inSampleSize *= 2;
+            while (big / (o.inSampleSize * 2) >= target) o.inSampleSize *= 2;
             b = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
-            if (b != null) colorFiles.put(id, b);
+            if (b != null) colorFiles.put(key, b);
             return b;
         } catch (java.io.FileNotFoundException e) {
-            colorFiles.put(id, MISSING);
+            colorFiles.put(key, MISSING);
             ModuleMain.log("colour file " + id + " missing");
             return null;
         } catch (Throwable t) {

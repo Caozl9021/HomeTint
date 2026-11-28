@@ -300,6 +300,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Neo Launcher (com.saggitt.omega, .neo, .alpha) is a source to move icons over from too: a Lawnchair fork with the
   same IconOverride table, in NeoLauncher.db (read from its source; not tried with the app installed). Nova, Niagara and
   Smart Launcher keep theirs in closed formats, which can't be read without them.
+- Launcher memory: colour icons are decoded for the launcher's icon size (sampled down while at least that big; at most
+  512 px), not always at up to 512 px: a 512 px colour icon for a 192 px launcher icon now takes a quarter of the
+  memory in the module's cache.
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a
