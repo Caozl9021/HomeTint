@@ -275,6 +275,7 @@ S = {
     "library_updated_to": ("“%1$s” updated to %2$s", "“%1$s”已更新到 %2$s", "「%1$s」已更新至 %2$s", "「%1$s」已更新至 %2$s", "「%1$s」を %2$s に更新しました"),
     "library_updated": ("“%1$s” updated", "“%1$s”已更新", "「%1$s」已更新", "「%1$s」已更新", "「%1$s」を更新しました"),
     "update_available": ("Update available", "有新版本", "有新版本", "有新版本", "新しいバージョンがあります"),
+    "library_update_failed": ("Couldn't update “%1$s”", "无法更新“%1$s”", "無法更新「%1$s」", "無法更新「%1$s」", "「%1$s」を更新できませんでした"),
     "update_notice": ("Updates the installed “%1$s”.", "将更新已安装的“%1$s”。", "將更新已安裝的「%1$s」。", "將更新已安裝的「%1$s」。", "インストール済みの「%1$s」を更新します。"),
     "update_notice_newer": ("Updates the installed “%1$s” from %2$s to %3$s.", "将已安装的“%1$s”从 %2$s 更新到 %3$s。", "將已安裝的「%1$s」從 %2$s 更新至 %3$s。", "將已安裝的「%1$s」由 %2$s 更新至 %3$s。", "インストール済みの「%1$s」を %2$s から %3$s に更新します。"),
     "update_notice_same": ("This version of “%1$s” is already installed.", "已安装“%1$s”的这个版本。", "已安裝「%1$s」的這個版本。", "已安裝「%1$s」的這個版本。", "「%1$s」のこのバージョンはインストール済みです。"),

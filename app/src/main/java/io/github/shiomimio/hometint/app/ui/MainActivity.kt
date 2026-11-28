@@ -11,14 +11,22 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -38,6 +46,8 @@ import io.github.shiomimio.hometint.app.LauncherBridge
 import io.github.shiomimio.hometint.app.LauncherControl
 import io.github.shiomimio.hometint.app.UiPrefs
 import io.github.shiomimio.hometint.app.Xposed
+import io.github.shiomimio.hometint.app.data.LibraryRef
+import io.github.shiomimio.hometint.app.data.Libraries
 import io.github.shiomimio.hometint.app.data.Store
 
 /** Start page. On large screens it is the list pane, with the page opened from it beside it (see [Embedding]). */
@@ -170,13 +180,64 @@ fun MainScreen(nav: Nav) {
         value = withContext(Dispatchers.IO) { io.github.shiomimio.hometint.app.data.IconPackExport.records(ctx).size }
     }
     val packSummary = if (packCount == 0) null else pluralStringResource(R.plurals.pack_count, packCount, packCount)
+
+    // Libraries converted from an icon pack that has been updated since: offered here, one tap each, made again with
+    // the choices they were made with (as the create page starts an update); said here how it went, with Undo.
+    val updates by produceState<List<Pair<LibraryRef, String>>>(emptyList(), tick, resumed) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val libs = Store.config.libraries
+                val found = Libraries.packUpdates(ctx, libs)
+                libs.filter { it.id in found }.map { it to found.getValue(it.id) }
+            }.getOrDefault(emptyList())
+        }
+    }
+    var updating by remember { mutableStateOf<String?>(null) }
+    val done = Libraries.Task.result.takeIf { Libraries.Task.owner == Libraries.Task.OWNER_START }
+    LaunchedEffect(done) {
+        if (done == null) return@LaunchedEffect
+        val name = Store.config.libraries.firstOrNull { it.id == updating }?.title(resources.configuration.locales[0])
+        updating = null
+        done.onSuccess { ref ->
+            val title = ref.title(resources.configuration.locales[0])
+            val before = Libraries.Task.undo
+            val text = if (ref.version.isNotEmpty()) resources.getString(R.string.library_updated_to, title, ref.version)
+            else resources.getString(R.string.library_updated, title)
+            snackbar.currentSnackbarData?.dismiss()
+            val r = snackbar.showSnackbar(text, actionLabel = if (before != null) resources.getString(R.string.undo) else null, duration = SnackbarDuration.Long)
+            if (Libraries.Task.undo === before) Libraries.Task.undo = null
+            if (r == SnackbarResult.ActionPerformed && before != null) withContext(Dispatchers.IO) { Libraries.undo(before) }
+        }.onFailure {
+            snackbar.showSnackbar(resources.getString(R.string.library_update_failed, name.orEmpty()), withDismissAction = true, duration = SnackbarDuration.Long)
+        }
+        if (Libraries.Task.result == done) Libraries.Task.result = null
+    }
+    fun update(lib: LibraryRef) {
+        if (Libraries.Task.running) return
+        updating = lib.id
+        scope.launch {
+            val plan = withContext(Dispatchers.IO) { runCatching { Libraries.packUpdate(ctx, lib) }.getOrNull() }
+            if (plan == null || Libraries.Task.running) {
+                updating = null
+                if (plan == null) snackbar.showSnackbar(resources.getString(R.string.library_update_failed, lib.title(resources.configuration.locales[0])),
+                    withDismissAction = true, duration = SnackbarDuration.Long)
+                return@launch
+            }
+            Libraries.Task.create(ctx, plan.info, plan.content, plan.apps, plan.options, replace = lib.id, from = Libraries.Task.OWNER_START)
+        }
+    }
     val listing = LocalPane.current == Embedding.Pane.LIST
     val task = LocalTaskId.current
     fun sel(d: Dest): Boolean? = if (listing) Embedding.isOpen(task, d.key) else null
 
+    val updateHeader = stringResource(R.string.update_available)
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
         // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump.
         group(null, 1) { _, shapes -> StatusItem(status ?: Status(Tone.CHECKING, R.string.status_checking, null, null), shapes) { act(it) } }
+        group(updateHeader, updates.size, key = { updates[it].first.id }, id = "updates") { i, shapes ->
+            val (lib, version) = updates[i]
+            UpdateItem(lib, version, busy = updating == lib.id, enabled = updating == null && !Libraries.Task.running, shapes = shapes) { update(lib) }
+        }
         group(iconsHeader, 4) { i, shapes ->
             when (i) {
                 0 -> NavItem(R.drawable.ic_apps, stringResource(R.string.apps), rulesSummary, shapes, sel(Dest.Apps)) { nav.open(Dest.Apps) }
@@ -194,6 +255,34 @@ fun MainScreen(nav: Nav) {
             }
         }
     }
+}
+
+/**
+ * A library with a new version: its pack's icon, its name, the version it goes from and to, and the button that makes
+ * it (a loading indicator while it is made).
+ */
+@Composable
+private fun UpdateItem(lib: LibraryRef, version: String, busy: Boolean, enabled: Boolean, shapes: ListItemShapes, onUpdate: () -> Unit) {
+    val ctx = LocalContext.current
+    val pack = lib.source?.pack
+    SegmentedListItem(
+        verticalAlignment = listItemAlignment(),
+        shapes = shapes,
+        colors = segmentedColors(),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        leadingContent = {
+            val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
+            PreviewImage("update-pack:$pack:$version", Spacing.Space700) {
+                pack?.let { runCatching { ctx.packageManager.getApplicationIcon(it).toBitmap(px, px) }.getOrNull() }
+            }
+        },
+        // (A pack may raise only its version code: then its version name says it once.)
+        supportingContent = { Text(if (lib.version.isEmpty() || lib.version == version) version else lib.version + " → " + version) },
+        trailingContent = {
+            if (busy) LoadingIndicator(Modifier.size(Spacing.Space600))
+            else FilledTonalButton(shapes = ButtonDefaults.shapes(), enabled = enabled, onClick = onUpdate) { Text(stringResource(R.string.update)) }
+        },
+    ) { Text(lib.title(LocalResources.current.configuration.locales[0])) }
 }
 
 @Composable

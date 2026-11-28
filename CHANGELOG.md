@@ -236,6 +236,12 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   › icon › pack › Open external picker › Maps stored the pack's Maps icon for Chrome. (With Lawnchair's themed icons
   on, Lawnchair draws the app's own themed glyph over any icon picked for it: its icon provider wraps the pick in the
   app's theme data.)
+- Start page: libraries converted from an icon pack that has been updated since are listed under "Update available",
+  each with an Update button. One tap makes the new version as the create page would start it (the library's info,
+  the pack's new version, what it was made with and the apps it covers); the start page then says how it went, with
+  Undo (the libraries page no longer says it too when both are on screen). Verified on the emulator with a test pack's
+  recorded version lowered: the row showed, Update made the library again in under a second with its choices
+  unchanged, and the row went away. (Community libraries are not included: finding their updates needs the server.)
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a

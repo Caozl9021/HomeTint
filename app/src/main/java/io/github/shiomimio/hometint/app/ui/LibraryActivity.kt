@@ -292,13 +292,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         Store.update { c -> c.copy(libraries = c.libraries.map { l -> counts[l.id]?.let { l.copy(matched = it) } ?: l }) }
     }
     LaunchedEffect(tick) {
-        packUpdates = withContext(Dispatchers.IO) {
-            Store.config.libraries.mapNotNull { l ->
-                val s = l.source?.takeIf { it.kind == LibSource.PACK } ?: return@mapNotNull null
-                val now = Libraries.PackInfo.of(ctx, s.pack ?: return@mapNotNull null) ?: return@mapNotNull null
-                if (now.versionCode > s.packVersion) l.id to now.version else null
-            }.toMap()
-        }
+        packUpdates = withContext(Dispatchers.IO) { Libraries.packUpdates(ctx, Store.config.libraries) }
     }
     /** A new version of a library made here: the create page with its info and choices, the version raised. */
     fun update(lib: LibraryRef) = ctx.startActivity(Intent(ctx, CreateLibraryActivity::class.java).putExtra(CreateLibraryActivity.EXTRA_UPDATE, lib.id))
@@ -316,7 +310,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         }
     }
 
-    val done = Libraries.Task.result
+    // (Not an update started on the start page: that page says how it went.)
+    val done = Libraries.Task.result.takeIf { Libraries.Task.owner == null }
     LaunchedEffect(done) {
         if (done == null) return@LaunchedEffect
         // Cleared only after it is shown: clearing first changes the key and cancels this effect mid-message.

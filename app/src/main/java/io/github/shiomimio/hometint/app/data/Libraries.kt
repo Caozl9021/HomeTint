@@ -79,6 +79,14 @@ object Libraries {
             private set
         var result by mutableStateOf<Result<LibraryRef>?>(null)
 
+        /**
+         * The page that says how the job went: [OWNER_START] for an update started on the start page, else (null) the
+         * libraries page, which says it for every other job (both can be on screen side by side).
+         */
+        var owner by mutableStateOf<String?>(null)
+            private set
+        const val OWNER_START = "start"
+
         /** What the last update changed, for its Undo. */
         @Volatile
         var undo: UpdateUndo? = null
@@ -96,18 +104,20 @@ object Libraries {
         }
 
         /** A library of [apps]' icons: as HomeTint shows them now, or from icon pack [pack]; [replace]: updates that library. */
-        fun create(ctx: Context, info: NewLibrary, content: Content, apps: List<AppEntry>, pack: PackOptions? = null, replace: String? = null) {
+        fun create(ctx: Context, info: NewLibrary, content: Content, apps: List<AppEntry>, pack: PackOptions? = null, replace: String? = null,
+                   from: String? = null) {
             val app = ctx.applicationContext
             val what = if (replace != null) Kind.UPDATE else if (pack == null) Kind.CREATE else Kind.CONVERT
             // (A new version made on the create page: its name and shape are what the user left there.)
-            if (pack == null) run(what, replace) { p -> Libraries.create(app, info, content, apps, p).copy(edited = true) }
-            else run(what, replace) { p -> createFromPack(app, info, content, pack, apps, p).copy(edited = true) }
+            if (pack == null) run(what, replace, from) { p -> Libraries.create(app, info, content, apps, p).copy(edited = true) }
+            else run(what, replace, from) { p -> createFromPack(app, info, content, pack, apps, p).copy(edited = true) }
         }
 
-        private fun run(what: Kind, replace: String?, job: ((Int) -> Unit) -> Made) {
+        private fun run(what: Kind, replace: String?, from: String? = null, job: ((Int) -> Unit) -> Made) {
             if (running) return
             running = true
             kind = what
+            owner = from
             progress = 0
             Thread({
                 val r = runCatching {
@@ -479,6 +489,42 @@ object Libraries {
 
     /** Converting icon pack [pack]: [whole] every icon it has (not only this phone's apps); [direct] its icons are monochrome. */
     data class PackOptions(val pack: String, val whole: Boolean = false, val direct: Boolean = false)
+
+    /** The libraries converted from an icon pack that has been updated since: library id -> the pack's new version. */
+    @WorkerThread
+    fun packUpdates(ctx: Context, libraries: List<LibraryRef>): Map<String, String> = libraries.mapNotNull { l ->
+        val s = l.source?.takeIf { it.kind == LibSource.PACK } ?: return@mapNotNull null
+        val now = PackInfo.of(ctx, s.pack ?: return@mapNotNull null) ?: return@mapNotNull null
+        if (now.versionCode > s.packVersion) l.id to now.version else null
+    }.toMap()
+
+    /** A new version of a converted library, ready for Task.create (the job itself runs there). */
+    class PackUpdate(val info: NewLibrary, val content: Content, val apps: List<AppEntry>, val options: PackOptions)
+
+    /**
+     * Converted library [lib] made again from its pack as it is now, with everything the create page starts an update
+     * from: its info, the version the pack has now, what it was made with (Monet and/or colour icons, every icon or
+     * this phone's apps) and the apps it covers. Null if it was not converted from a pack, the pack is gone or none of
+     * its apps are left.
+     */
+    @WorkerThread
+    fun packUpdate(ctx: Context, lib: LibraryRef): PackUpdate? {
+        val made = lib.source?.takeIf { it.kind == LibSource.PACK } ?: return null
+        val pack = made.pack ?: return null
+        val meta = IconPacks.meta(ctx, pack) ?: return null
+        val items = runCatching { IconPacks.items(ctx, pack) }.getOrDefault(emptyList())
+        val apps = Apps.load(ctx).filter { e -> items.any { IconPacks.matches(it, e.pkg, e.component.className) } }
+        val content = Content.of(made.mono, made.color)
+        val all = made.whole && content == Content.MONO
+        val covered = Store.libraryIcons(lib.id).mapNotNullTo(HashSet()) { it.target }
+        val chosen = apps.filter { it.activityTarget in covered || it.pkg in covered }
+        if (!all && chosen.isEmpty()) return null
+        val info = NewLibrary.of(lib).copy(
+            version = meta.version.ifEmpty { io.github.shiomimio.hometint.format.Versions.next(lib.version) },
+            shape = if (content.color) lib.shape else ColorShape.KEEP,
+        )
+        return PackUpdate(info, content, chosen, PackOptions(pack, whole = all, direct = meta.mono && content.mono))
+    }
 
     /** What an installed icon pack says about itself: its name and version (and its version code, to notice updates). */
     data class PackInfo(val name: String, val version: String, val versionCode: Long) {
