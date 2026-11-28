@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One icon of the pack in the preview grid, with the app it is for. -->
+<!-- One icon of the pack in the preview grid, with the app it is for (tappable when another app asks for an icon). -->
 <!-- (Not one TextView with a compound drawable: the icon is a drawable of the pack, shown at 56 dp.) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"

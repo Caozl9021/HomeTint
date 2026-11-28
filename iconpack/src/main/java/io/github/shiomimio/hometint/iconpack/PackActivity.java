@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -120,6 +122,8 @@ public final class PackActivity extends AppCompatActivity {
     /** Work that reads other apps (names, the apps the pack has no icon for), off the main thread. */
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private boolean monet;
+    /** Another app asked for one of the icons (Pack.picking): only the icons, and a tap answers it. */
+    private boolean picking;
     /** The preview shows the icons as at night. */
     private boolean night;
     private Context dayContext;
@@ -141,6 +145,7 @@ public final class PackActivity extends AppCompatActivity {
         TextView probe = new TextView(this);
         probe.setTextAppearance(appearance.resourceId);
         collapsing.setExpandedTitleMarginBottom(Math.round(12 * getResources().getDisplayMetrics().density + probe.getPaint().descent()));
+        picking = Pack.picking(getIntent());
         setUpBack();
 
         // The icons by day and at night, whatever the phone shows now (Monet icons take the theme's colours).
@@ -154,7 +159,15 @@ public final class PackActivity extends AppCompatActivity {
         // On wide windows (layout-w840dp) the icons have a pane of their own beside the pack's.
         RecyclerView side = findViewById(R.id.icons);
         View sidePane = findViewById(R.id.icons_pane);
-        if (side != null && !icons.isEmpty()) {
+        if (side != null && picking) {
+            // Only the icons: their pane (with its search bar) takes the width.
+            list.setVisibility(View.GONE);
+            int margin = getResources().getDimensionPixelSize(R.dimen.pack_margin);
+            side.setPaddingRelative(margin, side.getPaddingTop(), side.getPaddingEnd(), side.getPaddingBottom());
+            ViewGroup.MarginLayoutParams bar = (ViewGroup.MarginLayoutParams) findViewById(R.id.search_bar).getLayoutParams();
+            bar.setMarginStart(margin);
+            show(side, icons);
+        } else if (side != null && !icons.isEmpty()) {
             show(list, info);
             show(side, icons);
         } else {
@@ -282,8 +295,32 @@ public final class PackActivity extends AppCompatActivity {
     private Item result(Item cell) {
         Item r = row(label(cell), cell.component.getPackageName());
         r.source = cell;
+        r.click = cell.click;
         return r;
     }
+
+    /**
+     * The icon [cell] chosen: answered as a resource of the pack (Intent.EXTRA_SHORTCUT_ICON_RESOURCE, what Nova and
+     * Lawnchair read: Monet icons keep following the wallpaper) and as a picture ("icon", what ADW-style apps read).
+     */
+    private void pick(Item cell) {
+        Intent result = new Intent();
+        // (The extra's name, Intent.EXTRA_SHORTCUT_ICON_RESOURCE: deprecated with launcher shortcuts, still what pickers answer with.)
+        result.putExtra("android.intent.extra.shortcut.ICON_RESOURCE", Intent.ShortcutIconResource.fromContext(this, cell.drawable));
+        Drawable d = image(cell);
+        if (d != null) {
+            int size = Math.round(PICKED_DP * getResources().getDisplayMetrics().density);
+            Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, size, size);
+            d.draw(new Canvas(b));
+            result.putExtra("icon", b);
+        }
+        setResult(RESULT_OK, result);
+        finish();
+    }
+
+    /** The picture answered with: a launcher icon's size (48 dp) at the phone's density, small enough to pass back. */
+    private static final int PICKED_DP = 48;
 
     @Override
     protected void onDestroy() {
@@ -333,6 +370,10 @@ public final class PackActivity extends AppCompatActivity {
 
     /** The page's lines, as chosen when the pack was made. */
     private void build() {
+        if (picking) {
+            buildPicker();
+            return;
+        }
         int count = Pack.integer(this, "hometint_icon_count");
         String author = Pack.string(this, "hometint_author");
         String description = Pack.string(this, "hometint_description");
@@ -421,6 +462,30 @@ public final class PackActivity extends AppCompatActivity {
                 missing(covered);
             }
         }
+    }
+
+    /** The page when another app asked for an icon: each of the pack's icons once, by the app it was made for. */
+    private void buildPicker() {
+        monet = Pack.flag(this, "hometint_monet", false);
+        Item header = new Item(SECTION);
+        header.label = getString(R.string.hometint_pick_icon);
+        icons.add(header);
+        Set<Integer> seen = new HashSet<>();
+        for (Pack.Icon i : Pack.icons(this)) {
+            if (!seen.add(i.drawable)) continue;
+            Item cell = new Item(ICON);
+            cell.drawable = i.drawable;
+            cell.component = i.component;
+            cell.name = i.name;
+            cell.click = v -> pick(cell);
+            icons.add(cell);
+            packCells.add(cell);
+        }
+        // (The apps' names, read off the main thread before the grid needs them.)
+        List<Item> cells = new ArrayList<>(packCells);
+        worker.execute(() -> {
+            for (Item cell : cells) label(cell);
+        });
     }
 
     /**
@@ -664,6 +729,17 @@ public final class PackActivity extends AppCompatActivity {
             CharSequence name = label(item);
             ((TextView) v.findViewById(R.id.name)).setText(name);
             v.setContentDescription(name);
+            // (Tappable only when choosing: then with the theme's ripple.)
+            v.setOnClickListener(item.click);
+            v.setClickable(item.click != null);
+            v.setFocusable(item.click != null);
+            if (item.click != null) {
+                TypedValue ripple = new TypedValue();
+                v.getContext().getTheme().resolveAttribute(androidx.appcompat.R.attr.selectableItemBackground, ripple, true);
+                v.setBackgroundResource(ripple.resourceId);
+            } else {
+                v.setBackground(null);
+            }
         }
 
         private void bindChoice(View v, Item item) {

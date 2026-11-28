@@ -228,6 +228,18 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   - Verified on the emulator with rows written into both databases: Lawnchair 3 set, 2 left out; Kvaesitso 3 set, 1 left
     out; Undo restored the config exactly; root refused says that root is needed.
 - Root refused by Magisk (exit 13) now counts as refused, so screens say root is needed instead of a general failure.
+- Icon packs answer apps that ask for one of their icons: Nova's and Lawnchair's "open in the icon pack" (Nova's
+  CUSTOM_ICON_PICKER category, which Lawnchair sends to the pack's launcher entry) and ADW's ACTION_PICK_ICON. The page
+  then shows only its icons (each once, by app, with search; one pane on wide windows) and a tap answers with the icon
+  as a resource of the pack (EXTRA_SHORTCUT_ICON_RESOURCE: Monet icons keep following the wallpaper) and as a 48 dp
+  picture ("icon"). Packs without a page hand such a request to it. Verified on the emulator: Lawnchair 15 › Customize
+  › icon › pack › Open external picker › Maps stored the pack's Maps icon for Chrome. (With Lawnchair's themed icons
+  on, Lawnchair draws the app's own themed glyph over any icon picked for it: its icon provider wraps the pick in the
+  app's theme data.)
+- Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
+  a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
+  another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a
+  pack made before this is lost once, with the first update: the launcher shows its default icon for that app again.)
 - Monet packs are also a themed-icon source: res/xml/grayscale_icon_map (package, and component where an app has more
   than one entry) with each glyph drawn at its monochrome-layer size (an inset of -75 %: launchers inset the map's
   drawable by 20 % in the icon), and the app.lawnchair.icons.THEMED_ICON filter. Verified on the emulator: Lawnchair 15

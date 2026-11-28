@@ -3,6 +3,7 @@
 package io.github.shiomimio.hometint.app.data
 
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,5 +27,18 @@ class PackTemplateNamesTest {
         assertTrue(template.isNotEmpty())
         val both = written intersect template
         assertTrue("in the template and written by the export: $both", both.isEmpty())
+    }
+
+    /** Icons are named by their app (stable across versions, readable in launchers' pickers), never twice. */
+    @Test
+    fun iconNamesFollowTheApp() {
+        val used = HashSet<String>()
+        assertEquals("a_com_android_chrome", IconPackExport.drawableName("a_", "com.android.chrome", used))
+        assertEquals("a_com_android_chrome_2", IconPackExport.drawableName("a_", "com.android.chrome", used))
+        // (Package names keep their underscores: "com.a_b" and "com_a.b" both read com_a_b, and must not clash.)
+        assertEquals("a_com_a_b", IconPackExport.drawableName("a_", "com.a_b", used))
+        assertEquals("a_com_a_b_2", IconPackExport.drawableName("a_", "com_a.b", used))
+        assertEquals("c_com_android_chrome", IconPackExport.drawableName("c_", "com.android.chrome", used))
+        assertEquals("a_com_example_app", IconPackExport.drawableName("a_", "Com.Example.App", used))
     }
 }

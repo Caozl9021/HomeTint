@@ -26,6 +26,17 @@ final class Pack {
     /** Opens HomeTint's icon pack page (an extra of HomeTint's settings activity). */
     private static final String EXTRA_OPEN = HOMETINT + ".extra.OPEN";
 
+    /** An app asks for one of the pack's icons: ADW's action, or Nova's picker category (which Lawnchair sends too). */
+    static final String ACTION_PICK_ICON = "org.adw.launcher.icons.ACTION_PICK_ICON";
+    static final String NOVA_THEME = "com.novalauncher.THEME";
+    static final String NOVA_PICKER = "com.novalauncher.category.CUSTOM_ICON_PICKER";
+
+    static boolean picking(Intent intent) {
+        if (intent == null) return false;
+        String action = intent.getAction();
+        return ACTION_PICK_ICON.equals(action) || (NOVA_THEME.equals(action) && intent.hasCategory(NOVA_PICKER));
+    }
+
     /** One icon of the pack: its drawable, the app (activity) it is for and the name HomeTint wrote with it. */
     static final class Icon {
         final int drawable;

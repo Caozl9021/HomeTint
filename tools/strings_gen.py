@@ -41,12 +41,13 @@ TEMPLATE = {
     "pack_search": "hometint_search", "pack_no_results": "hometint_no_results", "pack_not_in_pack": "hometint_not_in_pack",
     "pack_page_preview": "hometint_preview", "theme_light": "hometint_light", "theme_dark": "hometint_dark",
     "state_expanded": "hometint_expanded", "state_collapsed": "hometint_collapsed", "back": "hometint_back",
+    "pack_pick_icon": "hometint_pick_icon",
 }
 TEMPLATE_PLURALS = {"pack_summary": "hometint_summary", "icon_count": "hometint_count", "pack_not_included": "hometint_not_included"}
 TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", "pack_made_at", "pack_guide_header",
                  "pack_guide_apply_title", "pack_guide_apply", "pack_guide_monet_title", "pack_guide_monet",
                  "pack_guide_made_title", "pack_guide_made", "pack_use_in", "pack_current_launcher", "pack_search",
-                 "pack_no_results", "pack_not_in_pack", "pack_not_included"}
+                 "pack_no_results", "pack_not_in_pack", "pack_not_included", "pack_pick_icon"}
 
 # key -> (en-US, zh-CN, zh-TW, zh-HK, ja); plurals are handled separately.
 S = {
@@ -223,6 +224,7 @@ S = {
     "update": ("Update", "更新", "更新", "更新", "更新"),
     "pack_page": ("Pack page", "图标包页面", "圖示包頁面", "圖示包頁面", "パックのページ"),
     "pack_page_show": ("Show a page", "显示页面", "顯示頁面", "顯示頁面", "ページを表示"),
+    "pack_pick_icon": ("Choose an icon", "选择图标", "選擇圖示", "選擇圖示", "アイコンを選択"),
     "pack_page_preview": ("Icon preview", "图标预览", "圖示預覽", "圖示預覽", "アイコンのプレビュー"),
     "pack_page_about": ("Author and details", "作者和简介", "作者和簡介", "作者及簡介", "作者と説明"),
     "pack_page_guide": ("How to use", "使用说明", "使用說明", "使用說明", "使い方"),

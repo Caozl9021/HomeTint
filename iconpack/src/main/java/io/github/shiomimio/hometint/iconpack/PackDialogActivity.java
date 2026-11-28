@@ -17,6 +17,13 @@ public final class PackDialogActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Asked for an icon (the launcher entry opens this screen in a pack without a page): the icons to choose from,
+        // which answer the app that asked.
+        if (Pack.picking(getIntent())) {
+            startActivity(new Intent(getIntent()).setClass(this, PackActivity.class).addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT));
+            finish();
+            return;
+        }
         View content = getLayoutInflater().inflate(R.layout.pack_dialog, null);
         MaterialSwitch hide = content.findViewById(R.id.hide);
         hide.setChecked(!Pack.shown(this));

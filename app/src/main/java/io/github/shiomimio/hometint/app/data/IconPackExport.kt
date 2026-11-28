@@ -336,6 +336,29 @@ object IconPackExport {
     /** What Lawnchair lists themed-icon sources by (Lawnicons' filter). */
     internal const val THEMED_ICON_ACTION = "app.lawnchair.icons.THEMED_ICON"
 
+    /**
+     * An icon's name in the pack (after "ht_"): [prefix] ("a_" a Monet icon, "c_" a colour icon) and the package of the
+     * first app it is for, a number added when that is taken. Names stay the same from one version to the next
+     * (numbered in order, they moved when an app was added, and an icon picked app by app in a launcher, which keeps
+     * the name, became another one), and launchers' own pickers, which show and search the names, say whose icon it is.
+     */
+    internal fun drawableName(prefix: String, pkg: String, used: MutableSet<String>): String {
+        val base = prefix + pkg.lowercase(java.util.Locale.ROOT).map { if (it.isLetterOrDigit() && it.code < 128) it else '_' }.joinToString("")
+        var name = base
+        var n = 2
+        while (!used.add(name)) name = base + "_" + n++
+        return name
+    }
+
+    /**
+     * Apps asking for one of the pack's icons: ADW's action, and Nova's picker (Lawnchair's "open in the icon pack"
+     * sends it to the launcher entry); the page answers with the icon as a resource of the pack and as a picture.
+     */
+    private val PICKER_FILTERS = listOf(
+        Manifests.IntentFilter(listOf("org.adw.launcher.icons.ACTION_PICK_ICON"), listOf(Intent.CATEGORY_DEFAULT)),
+        Manifests.IntentFilter(listOf("com.novalauncher.THEME"), listOf(Intent.CATEGORY_DEFAULT, "com.novalauncher.category.CUSTOM_ICON_PICKER")),
+    )
+
     /** The themed-icon map's resource name (res/xml), as launchers look it up. */
     internal const val GRAYSCALE_MAP = "grayscale_icon_map"
 
@@ -402,6 +425,7 @@ object IconPackExport {
 
         val masks = HashMap<String, String>()
         val colorDrawables = HashMap<String, String>()
+        val usedNames = HashSet<String>()
         val map = ArrayList<Triple<ComponentName, String, String>>()
         // The apps with a Monet icon, for the themed-icon map: component, glyph drawable, name.
         val themedIcons = ArrayList<Triple<ComponentName, Int, String>>()
@@ -430,7 +454,7 @@ object IconPackExport {
             val id = v.substringBefore(':')
             val f = File(Store.colorsDir, "$id.png").takeIf { it.isFile } ?: return null
             return colorDrawables.getOrPut(id) {
-                val name = "c${colorDrawables.size + 1}"
+                val name = drawableName("c_", e.pkg, usedNames)
                 val bytes = f.readBytes()
                 png(name, bytes)
                 if (r.style == Style.COLOR && samples.size < 4) samples += bytes
@@ -459,7 +483,7 @@ object IconPackExport {
                     val mask = runCatching { rendered[n].get() }.getOrNull()
                     mask?.let { b ->
                         val key = sha(b)
-                        val name = masks[key] ?: "t${masks.size + 1}".also { name ->
+                        val name = masks[key] ?: drawableName("a_", e.pkg, usedNames).also { name ->
                             themed(name, b)
                             if (samples.size < 4) samples += b
                             masks[key] = name
@@ -609,9 +633,13 @@ object IconPackExport {
                 Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf(Intent.CATEGORY_HOME)),
             ),
             activities = listOf(
-                // Its page, or the dialog when it was made without one.
-                if (r.page) Manifests.Activity(ACTIVITY, exported = true, theme = table.id("style", PAGE_THEME), filters = filters)
+                // Its page, or the dialog when it was made without one. Either way the page answers apps asking for one of
+                // its icons (its icons only, then: the dialog hands such a request to it).
+                if (r.page) Manifests.Activity(ACTIVITY, exported = true, theme = table.id("style", PAGE_THEME), filters = filters + PICKER_FILTERS)
                 else Manifests.Activity(DIALOG_ACTIVITY, exported = true, theme = table.id("style", THEME), excludeFromRecents = true, filters = filters),
+            ) + (if (r.page) emptyList() else listOf(
+                Manifests.Activity(ACTIVITY, exported = true, theme = table.id("style", PAGE_THEME), filters = PICKER_FILTERS),
+            )) + listOf(
                 // The launcher entry the pack's own switch turns on and off.
                 Manifests.Activity("${r.pkg}.Launcher", exported = true, enabled = !r.hidden, targetActivity = if (r.page) ACTIVITY else DIALOG_ACTIVITY, filters = listOf(launcher)),
             ),
