@@ -297,6 +297,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   <calendar prefix> entry (launchers add the day). Verified on the Pixel emulator: the calendar's cached state carried
   -d28, and moving the clock past midnight rebuilt it with -d29. (Clocks stay as drawn: an animated themed clock is
   the launcher's own drawable, which HomeTint's still picture replaces.)
+- Neo Launcher (com.saggitt.omega, .neo, .alpha) is a source to move icons over from too: a Lawnchair fork with the
+  same IconOverride table, in NeoLauncher.db (read from its source; not tried with the app installed). Nova, Niagara and
+  Smart Launcher keep theirs in closed formats, which can't be read without them.
 - Icons in packs are named by their app (ht_a_<package>, ht_c_<package> for colour icons) instead of numbered in order:
   a number moved whenever an app was added, so an icon picked app by app in a launcher, which keeps the name, became
   another one after an update. Launchers' own pickers show and search these names. (An icon picked in a launcher from a

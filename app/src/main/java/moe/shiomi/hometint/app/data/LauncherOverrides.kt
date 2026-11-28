@@ -20,8 +20,9 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Icons chosen app by app in another launcher, moved over as HomeTint's own per-app settings: Lawnchair's icon overrides
- * and Kvaesitso's custom icons. Both keep them in their private database (Room), so it is read through root from a copy
+ * Icons chosen app by app in another launcher, moved over as HomeTint's own per-app settings: Lawnchair's (and Neo
+ * Launcher's, its fork's: database NeoLauncher.db, same table) icon overrides and Kvaesitso's custom icons. They keep
+ * them in their private database (Room), so it is read through root from a copy
  * in HomeTint's cache; nothing of theirs is changed. What can't be said in HomeTint (calendar icons that change by the
  * day, text icons, another user's apps) is counted as left out.
  *
@@ -38,13 +39,17 @@ object LauncherOverrides {
     private const val MAX_ROWS = 5000
     private const val MAX_DB_BYTES = 64L * 1024 * 1024
 
-    enum class Kind(val database: String) { LAWNCHAIR("preferences"), KVAESITSO("room") }
+    /** How a launcher keeps its overrides: Lawnchair's IconOverride table (Neo Launcher, a fork, has the same), Kvaesitso's. */
+    enum class Kind(val database: String) { LAWNCHAIR("preferences"), NEO("NeoLauncher.db"), KVAESITSO("room") }
 
     /** The launchers read, by package: Lawnchair's builds and Kvaesitso's. */
     private val PACKAGES = linkedMapOf(
         "app.lawnchair" to Kind.LAWNCHAIR,
         "app.lawnchair.play" to Kind.LAWNCHAIR,
         "app.lawnchair.nightly" to Kind.LAWNCHAIR,
+        "com.saggitt.omega" to Kind.NEO,
+        "com.saggitt.omega.neo" to Kind.NEO,
+        "com.saggitt.omega.alpha" to Kind.NEO,
         "de.mm20.launcher2.release" to Kind.KVAESITSO,
         "de.mm20.launcher2.nightly" to Kind.KVAESITSO,
     )
@@ -180,7 +185,7 @@ object LauncherOverrides {
             // Opened read-write: it is a copy, and a WAL database needs its index file, which SQLite makes here.
             val read = SQLiteDatabase.openDatabase(db.path, null, SQLiteDatabase.OPEN_READWRITE).use { sql ->
                 when (launcher.kind) {
-                    Kind.LAWNCHAIR -> lawnchair(sql)
+                    Kind.LAWNCHAIR, Kind.NEO -> lawnchair(sql)
                     Kind.KVAESITSO -> kvaesitso(sql)
                 }
             }
