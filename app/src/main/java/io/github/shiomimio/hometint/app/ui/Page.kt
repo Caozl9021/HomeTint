@@ -71,20 +71,32 @@ import io.github.shiomimio.hometint.R
 /**
  * Back: in an app bar that doesn't fill on scroll, icon buttons get a container fill (app bar guidelines); tonal, round
  * (IconButtonDefaults.shapes()). Tooltip below the button, as for every element in an app bar (m3 Tooltips › Placement).
+ *
+ * Its round container's edge is on the page's content edge, as the title and the list (the owner's choice, 2026-11-28).
+ * The app bar puts the button's 48 dp target 4 dp in (app bar specs), so the 40 dp container would start 8 dp from the
+ * window edge, 8 dp outside the content on a phone (16 dp margin) and 16 dp on wider windows (24 dp): moved by that.
  */
 @Composable
 fun BackButton(onBack: () -> Unit) {
     val label = stringResource(R.string.navigate_up)
+    val shift = (contentMargins().first - BACK_CONTAINER_INSET).coerceAtLeast(0.dp)
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
+        modifier = Modifier.padding(start = shift),
     ) {
         FilledTonalIconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = label)
         }
     }
 }
+
+/**
+ * Where a small icon button's container starts in an app bar: the bar's 4 dp leading padding plus half the difference
+ * between the 48 dp target and the 40 dp container (app bar specs; SmallIconButtonTokens.ContainerHeight).
+ */
+private val BACK_CONTAINER_INSET = 8.dp
 
 /**
  * Expressive icon button (shape morph on press, IconButtonDefaults.shapes()) with the tooltip the official samples

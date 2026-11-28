@@ -105,6 +105,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   open (CLEAR_TOP | SINGLE_TOP; before, its task only came to the front). Tested on the Android 17 emulator: silent
   update after an edit, light and dark, 800 dp and 1380 dp windows, compact dialog, hide switch both ways, Manage from
   a running and a cold HomeTint, the composed icon in HomeTint's list and Lawnchair's icon style picker.
+- Back button: its round tonal container now starts on the page's content edge, in line with the title and the list
+  (16 dp on phones, 24 dp from 600 dp). The app bar's 4 dp padding and 48 dp target had put it 8 dp from the window
+  edge, outside the content. Measured on the emulator: container 16–56 dp, title and cards at 16 dp, collapsed title
+  at 64 dp.
 - Icon pack page, more helpful: "Use in a launcher" lists the launchers on the phone that take icon packs, each opening
   its own settings (where the pack is chosen; ACTION_APPLICATION_PREFERENCES, verified with Lawnchair and Kvaesitso;
   ColorOS, Pixel and AOSP Launcher3 have no icon pack support and are left out). App names in the preview follow the
