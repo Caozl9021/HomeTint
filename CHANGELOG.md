@@ -6,6 +6,14 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Empty pages show an Expressive shape (EmptyState): the page's symbol in a Material shape that morphs from a circle
+  into a nine-sided cookie when it comes into view (m3 Shape: abstract shapes on decorative UI; shape morph on the
+  expressive spatial spring), then stays still, so it never reads as loading. Error pages use the error container
+  colours. Icon libraries and Icon packs with nothing in them say so now ("No icon libraries yet", "No icon packs
+  yet"; before, only the add button showed); the community page's empty catalog, missing source and failed
+  connection, a converted pack that was uninstalled, a library with no apps to make icons for and an import that
+  failed use it too. Searches and filters that find nothing keep the small search-off line. The morph starts once the
+  window has animated in (an activity can't draw before onEnterAnimationComplete), or at once with animations off.
 - Ten more languages: 한국어, Deutsch, Español, Français, Português (Brasil), Русский, Türkçe, العربية (right to left),
   Tiếng Việt and Bahasa Indonesia, in the app, the exported icon packs' pages, Settings › Language and the system's
   per-app language list. Text now lives in one file per language (tools/i18n/*.json, notes for translators in

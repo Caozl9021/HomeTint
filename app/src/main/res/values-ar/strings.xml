@@ -141,6 +141,8 @@
     <string name="share">مشاركة</string>
     <string name="export">تصدير</string>
     <string name="library_actions">إضافة مكتبة أيقونات</string>
+    <string name="libraries_empty">لا توجد مكتبات أيقونات بعد</string>
+    <string name="packs_empty">لا توجد حزم أيقونات بعد</string>
     <string name="default_library_name">مكتبة أيقوناتي</string>
     <string name="no_glyph_apps">لا يوجد بعد أي تطبيق له أيقونة Monet</string>
     <string name="import_title">استيراد مكتبة أيقونات</string>

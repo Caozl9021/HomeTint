@@ -141,6 +141,8 @@
     <string name="share">Compartilhar</string>
     <string name="export">Exportar</string>
     <string name="library_actions">Adicionar biblioteca de ícones</string>
+    <string name="libraries_empty">Ainda não há bibliotecas de ícones</string>
+    <string name="packs_empty">Ainda não há pacotes de ícones</string>
     <string name="default_library_name">Minha biblioteca de ícones</string>
     <string name="no_glyph_apps">Nenhum app tem ícone Monet ainda</string>
     <string name="import_title">Importar biblioteca de ícones</string>

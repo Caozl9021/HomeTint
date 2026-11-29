@@ -161,6 +161,8 @@
   "share": "共有",
   "export": "エクスポート",
   "library_actions": "アイコンライブラリを追加",
+  "libraries_empty": "アイコンライブラリはまだありません",
+  "packs_empty": "アイコンパックはまだありません",
   "default_library_name": "マイアイコンライブラリ",
   "no_glyph_apps": "Monet アイコンのあるアプリはまだありません",
   "import_title": "アイコンライブラリをインポート",

@@ -141,6 +141,8 @@
     <string name="share">分享</string>
     <string name="export">导出</string>
     <string name="library_actions">添加图标库</string>
+    <string name="libraries_empty">暂无图标库</string>
+    <string name="packs_empty">暂无图标包</string>
     <string name="default_library_name">我的图标库</string>
     <string name="no_glyph_apps">暂无带莫奈图标的应用</string>
     <string name="import_title">导入图标库</string>

@@ -161,6 +161,8 @@
   "share": "مشاركة",
   "export": "تصدير",
   "library_actions": "إضافة مكتبة أيقونات",
+  "libraries_empty": "لا توجد مكتبات أيقونات بعد",
+  "packs_empty": "لا توجد حزم أيقونات بعد",
   "default_library_name": "مكتبة أيقوناتي",
   "no_glyph_apps": "لا يوجد بعد أي تطبيق له أيقونة Monet",
   "import_title": "استيراد مكتبة أيقونات",

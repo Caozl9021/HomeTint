@@ -133,6 +133,9 @@ fun IconPacksScreen(nav: Nav) {
             }
         }
         val list = rows.orEmpty()
+        if (rows != null && list.isEmpty()) {
+            item(contentType = "empty") { EmptyState(stringResource(R.string.packs_empty), R.drawable.ic_grid_view) }
+        }
         group(null, list.size, key = { list[it].pkg }, id = "packs") { i, shapes ->
             val row = list[i]
             val r = row.record

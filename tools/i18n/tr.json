@@ -161,6 +161,8 @@
   "share": "Paylaş",
   "export": "Dışa aktar",
   "library_actions": "Simge kitaplığı ekle",
+  "libraries_empty": "Henüz simge kitaplığı yok",
+  "packs_empty": "Henüz simge paketi yok",
   "default_library_name": "Simge kitaplığım",
   "no_glyph_apps": "Henüz Monet simgesi olan uygulama yok",
   "import_title": "Simge kitaplığını içe aktar",

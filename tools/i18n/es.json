@@ -161,6 +161,8 @@
   "share": "Compartir",
   "export": "Exportar",
   "library_actions": "Añadir biblioteca de iconos",
+  "libraries_empty": "Aún no hay bibliotecas de iconos",
+  "packs_empty": "Aún no hay paquetes de iconos",
   "default_library_name": "Mi biblioteca de iconos",
   "no_glyph_apps": "Aún no hay aplicaciones con icono Monet",
   "import_title": "Importar biblioteca de iconos",

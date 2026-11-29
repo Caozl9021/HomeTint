@@ -141,6 +141,8 @@
     <string name="share">Teilen</string>
     <string name="export">Exportieren</string>
     <string name="library_actions">Symbolbibliothek hinzufügen</string>
+    <string name="libraries_empty">Noch keine Symbolbibliotheken</string>
+    <string name="packs_empty">Noch keine Symbolpakete</string>
     <string name="default_library_name">Meine Symbolbibliothek</string>
     <string name="no_glyph_apps">Noch keine App hat ein Monet-Symbol</string>
     <string name="import_title">Symbolbibliothek importieren</string>

@@ -11,7 +11,6 @@ import moe.shiomi.hometint.format.Search
 import android.text.format.Formatter
 import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -373,9 +372,8 @@ fun CommunityScreen(nav: Nav) {
         }
         if (source == null) {
             item(contentType = "empty") {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    NoResults(stringResource(R.string.community_no_source), icon = R.drawable.ic_language)
-                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = "add" }, modifier = Modifier.padding(top = Spacing.Space300)) {
+                EmptyState(stringResource(R.string.community_no_source), R.drawable.ic_language) {
+                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = "add" }) {
                         Text(stringResource(R.string.community_add_source))
                     }
                 }
@@ -467,11 +465,8 @@ fun CommunityScreen(nav: Nav) {
         val c = r.getOrNull()
         if (c == null) {
             item(contentType = "empty") {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    NoResults(stringResource(R.string.community_unavailable), icon = R.drawable.ic_error)
-                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { reload++ }, modifier = Modifier.padding(top = Spacing.Space300)) {
-                        Text(stringResource(R.string.retry))
-                    }
+                EmptyState(stringResource(R.string.community_unavailable), R.drawable.ic_error, error = true) {
+                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { reload++ }) { Text(stringResource(R.string.retry)) }
                 }
             }
             return@SearchPage
@@ -484,7 +479,7 @@ fun CommunityScreen(nav: Nav) {
             }
         }
         if (c.entries.isEmpty()) {
-            item(contentType = "empty") { NoResults(stringResource(R.string.community_empty), icon = R.drawable.ic_collections) }
+            item(contentType = "empty") { EmptyState(stringResource(R.string.community_empty), R.drawable.ic_collections) }
             return@SearchPage
         }
         // Under the catalog's header: newest, most liked or by name; the kept ones alone (once there are some). The chips

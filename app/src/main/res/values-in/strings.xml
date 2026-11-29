@@ -141,6 +141,8 @@
     <string name="share">Bagikan</string>
     <string name="export">Ekspor</string>
     <string name="library_actions">Tambahkan pustaka ikon</string>
+    <string name="libraries_empty">Belum ada pustaka ikon</string>
+    <string name="packs_empty">Belum ada paket ikon</string>
     <string name="default_library_name">Pustaka ikon saya</string>
     <string name="no_glyph_apps">Belum ada aplikasi yang memiliki ikon Monet</string>
     <string name="import_title">Impor pustaka ikon</string>

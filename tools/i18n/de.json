@@ -161,6 +161,8 @@
   "share": "Teilen",
   "export": "Exportieren",
   "library_actions": "Symbolbibliothek hinzufügen",
+  "libraries_empty": "Noch keine Symbolbibliotheken",
+  "packs_empty": "Noch keine Symbolpakete",
   "default_library_name": "Meine Symbolbibliothek",
   "no_glyph_apps": "Noch keine App hat ein Monet-Symbol",
   "import_title": "Symbolbibliothek importieren",

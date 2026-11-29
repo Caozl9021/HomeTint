@@ -53,6 +53,26 @@ abstract class ComposeActivity : ComponentActivity() {
         resumes.intValue++
     }
 
+    /**
+     * The window's entrance animation is over (Activity.onEnterAnimationComplete: an activity can't draw while its window
+     * animates in), so an animation started now is seen. A page recreated (rotation) is on screen already.
+     */
+    val entered = androidx.compose.runtime.mutableStateOf(false)
+
+    override fun onEnterAnimationComplete() {
+        super.onEnterAnimationComplete()
+        entered.value = true
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // With window animations off (developer options, accessibility's Remove animations) onEnterAnimationComplete
+        // never comes; the window is on screen once it has focus.
+        if (hasFocus && !entered.value && android.provider.Settings.Global.getFloat(
+                contentResolver, android.provider.Settings.Global.TRANSITION_ANIMATION_SCALE, 1f) == 0f
+        ) entered.value = true
+    }
+
     /** Snackbar hosts of the pages on screen here, for Ctrl+Z. */
     private val snackbars = mutableListOf<SnackbarHostState>()
 
@@ -81,6 +101,7 @@ abstract class ComposeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) entered.value = true
         val page = dest
         moe.shiomi.hometint.app.data.Previews.sync(this)
         openKey = page?.key?.let { Embedding.openKey(taskId, it) }?.also { Embedding.open.add(it) }
@@ -100,6 +121,7 @@ abstract class ComposeActivity : ComponentActivity() {
                     LocalTaskId provides taskId,
                     LocalListOpened provides (page != null),
                     LocalSnackbars provides snackbars,
+                    LocalEntered provides entered.value,
                 ) { Content() }
             }
         }
@@ -126,6 +148,9 @@ fun UndoShortcutEffect(host: SnackbarHostState) {
         onDispose { hosts -= host }
     }
 }
+
+/** The activity's window has finished animating in (see ComposeActivity.entered); true outside a ComposeActivity. */
+val LocalEntered = compositionLocalOf { true }
 
 /** Number of times the activity has resumed: pages read it to refresh state that may have changed elsewhere. */
 val LocalResumeCount = compositionLocalOf { 0 }

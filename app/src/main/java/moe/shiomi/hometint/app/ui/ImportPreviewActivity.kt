@@ -166,7 +166,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
             val e = r.exceptionOrNull()
             item(contentType = "empty") {
                 // (Nothing usable is not an error: the search icon; anything else is.)
-                NoResults(
+                EmptyState(
                     stringResource(
                         when (e) {
                             is Libraries.NoIconsException -> R.string.import_no_icons
@@ -175,6 +175,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                         },
                     ),
                     icon = if (e is Libraries.NoIconsException) R.drawable.ic_search_off else R.drawable.ic_error,
+                    error = e !is Libraries.NoIconsException,
                 )
             }
             return@Page

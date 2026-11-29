@@ -141,6 +141,8 @@
     <string name="share">Поделиться</string>
     <string name="export">Экспортировать</string>
     <string name="library_actions">Добавить библиотеку значков</string>
+    <string name="libraries_empty">Библиотек значков пока нет</string>
+    <string name="packs_empty">Наборов значков пока нет</string>
     <string name="default_library_name">Моя библиотека значков</string>
     <string name="no_glyph_apps">Приложений со значками Monet пока нет</string>
     <string name="import_title">Импорт библиотеки значков</string>

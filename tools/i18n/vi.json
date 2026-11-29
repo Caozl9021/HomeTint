@@ -161,6 +161,8 @@
   "share": "Chia sẻ",
   "export": "Xuất",
   "library_actions": "Thêm thư viện biểu tượng",
+  "libraries_empty": "Chưa có thư viện biểu tượng",
+  "packs_empty": "Chưa có gói biểu tượng",
   "default_library_name": "Thư viện biểu tượng của tôi",
   "no_glyph_apps": "Chưa có ứng dụng nào có biểu tượng Monet",
   "import_title": "Nhập thư viện biểu tượng",

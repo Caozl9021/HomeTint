@@ -412,7 +412,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
             }
             // (The pack a library was converted from has been uninstalled since.)
             if (pack != null && meta == null) {
-                item(contentType = "empty") { NoResults(stringResource(R.string.pack_missing), icon = R.drawable.ic_error) }
+                item(contentType = "empty") { EmptyState(stringResource(R.string.pack_missing), R.drawable.ic_error, error = true) }
                 return@Page
             }
             item(contentType = "notice", key = "copyright") {
@@ -438,7 +438,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
         }
         if (shownTargets.isEmpty()) {
             item(contentType = "empty") {
-                NoResults(stringResource(if (source == IconSource.PACK) R.string.no_pack_apps else R.string.no_glyph_apps))
+                EmptyState(stringResource(if (source == IconSource.PACK) R.string.no_pack_apps else R.string.no_glyph_apps), R.drawable.ic_apps)
             }
             return@Page
         }

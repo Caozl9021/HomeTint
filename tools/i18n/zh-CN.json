@@ -161,6 +161,8 @@
   "share": "分享",
   "export": "导出",
   "library_actions": "添加图标库",
+  "libraries_empty": "暂无图标库",
+  "packs_empty": "暂无图标包",
   "default_library_name": "我的图标库",
   "no_glyph_apps": "暂无带莫奈图标的应用",
   "import_title": "导入图标库",

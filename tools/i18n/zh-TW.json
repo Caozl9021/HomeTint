@@ -161,6 +161,8 @@
   "share": "分享",
   "export": "匯出",
   "library_actions": "新增圖示庫",
+  "libraries_empty": "尚無圖示庫",
+  "packs_empty": "尚無圖示包",
   "default_library_name": "我的圖示庫",
   "no_glyph_apps": "目前沒有帶 Monet 圖示的應用程式",
   "import_title": "匯入圖示庫",

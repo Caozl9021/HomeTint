@@ -161,6 +161,8 @@
   "share": "Bagikan",
   "export": "Ekspor",
   "library_actions": "Tambahkan pustaka ikon",
+  "libraries_empty": "Belum ada pustaka ikon",
+  "packs_empty": "Belum ada paket ikon",
   "default_library_name": "Pustaka ikon saya",
   "no_glyph_apps": "Belum ada aplikasi yang memiliki ikon Monet",
   "import_title": "Impor pustaka ikon",

@@ -161,6 +161,8 @@
   "share": "Share",
   "export": "Export",
   "library_actions": "Add an icon library",
+  "libraries_empty": "No icon libraries yet",
+  "packs_empty": "No icon packs yet",
   "default_library_name": "My icon library",
   "no_glyph_apps": "No app has a Monet icon yet",
   "import_title": "Import icon library",

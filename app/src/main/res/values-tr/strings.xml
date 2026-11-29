@@ -141,6 +141,8 @@
     <string name="share">Paylaş</string>
     <string name="export">Dışa aktar</string>
     <string name="library_actions">Simge kitaplığı ekle</string>
+    <string name="libraries_empty">Henüz simge kitaplığı yok</string>
+    <string name="packs_empty">Henüz simge paketi yok</string>
     <string name="default_library_name">Simge kitaplığım</string>
     <string name="no_glyph_apps">Henüz Monet simgesi olan uygulama yok</string>
     <string name="import_title">Simge kitaplığını içe aktar</string>
