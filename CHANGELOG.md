@@ -6,6 +6,24 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Ten more languages: 한국어, Deutsch, Español, Français, Português (Brasil), Русский, Türkçe, العربية (right to left),
+  Tiếng Việt and Bahasa Indonesia, in the app, the exported icon packs' pages, Settings › Language and the system's
+  per-app language list. Text now lives in one file per language (tools/i18n/*.json, notes for translators in
+  NOTES.md); tools/strings_gen.py refuses a language with a missing entry, placeholders unlike English's or plural
+  forms Android doesn't use for it, and also writes locales_config.xml and the community server's page text. A unit
+  test keeps the language lists (string folders, locales_config, Settings, localeFilters) the same. The LSPosed switch
+  quoted in Hide launcher icon uses the LSPosed manager's own translation in each language. Korean breaks lines
+  between words, not inside them (phrase-based line breaking, Android 13+), in the app and on the icon pack page.
+  Checked on the emulator in German, Arabic (mirrored layout), Russian and Korean.
+- Words shared with NavTint in every language: tools/i18n/GLOSSARY.md (tone per language and about 40 terms).
+- Copy review of the existing languages: one word per thing (account 账号 / 帳號 / 帳戶, licence 许可协议 / 授權條款,
+  shape 形状, "device" not "phone", ランチャー and ログイン in Japanese, LSPosed's own word for scope: 範圍 in zh-TW/HK,
+  適用範囲 in Japanese); the three "starts with https://" messages say it the same way; "Bookmark" instead of "Keep"
+  for the community's private list; "Icons set for individual apps"; "Icon range"; "Where Monet icons show"; Chinese
+  snackbars end without 。 and quotes are “” in zh-CN; translations that said more or other than English fixed
+  (单色图片, 安装为新图标库, the empty list when making a library).
+- Community server pages (sign-in, privacy) answer in the browser's language (Accept-Language, any of the app's 16);
+  the privacy policy shows the browser's language first (it is written in English and Chinese).
 - Community page: a search bar (as on App icons) finds libraries by name and description in every language, author,
   uploader and licence; libraries whose name holds the words come first. It searches the catalog already on the
   device, so what is typed never reaches the server, and compares plain text only (`:format` Search: never a regular

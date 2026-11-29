@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -37,7 +40,31 @@ fun HomeTintTheme(dark: Boolean, content: @Composable () -> Unit) {
     val mode = UiPrefs.colorMode
     val style = UiPrefs.style
     val scheme = remember(dark, mode, style) { Theming.scheme(ctx, dark, mode, style) }
-    MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), content = content)
+    // Korean breaks lines between words (at spaces), not inside them (phrase-based breaking, Android 13+).
+    val korean = LocalConfiguration.current.locales[0].language == "ko"
+    val base = MaterialTheme.typography
+    val typography = remember(korean, base) { if (korean) base.phrased() else base }
+    MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), typography = typography, content = content)
+}
+
+/** Every style of [this] with phrase-based word breaks. */
+private fun Typography.phrased(): Typography {
+    fun TextStyle.p() = copy(lineBreak = LineBreak.Simple.copy(wordBreak = LineBreak.WordBreak.Phrase))
+    return copy(
+        displayLarge = displayLarge.p(), displayMedium = displayMedium.p(), displaySmall = displaySmall.p(),
+        headlineLarge = headlineLarge.p(), headlineMedium = headlineMedium.p(), headlineSmall = headlineSmall.p(),
+        titleLarge = titleLarge.p(), titleMedium = titleMedium.p(), titleSmall = titleSmall.p(),
+        bodyLarge = bodyLarge.p(), bodyMedium = bodyMedium.p(), bodySmall = bodySmall.p(),
+        labelLarge = labelLarge.p(), labelMedium = labelMedium.p(), labelSmall = labelSmall.p(),
+        displayLargeEmphasized = displayLargeEmphasized.p(), displayMediumEmphasized = displayMediumEmphasized.p(),
+        displaySmallEmphasized = displaySmallEmphasized.p(), headlineLargeEmphasized = headlineLargeEmphasized.p(),
+        headlineMediumEmphasized = headlineMediumEmphasized.p(), headlineSmallEmphasized = headlineSmallEmphasized.p(),
+        titleLargeEmphasized = titleLargeEmphasized.p(), titleMediumEmphasized = titleMediumEmphasized.p(),
+        titleSmallEmphasized = titleSmallEmphasized.p(), bodyLargeEmphasized = bodyLargeEmphasized.p(),
+        bodyMediumEmphasized = bodyMediumEmphasized.p(), bodySmallEmphasized = bodySmallEmphasized.p(),
+        labelLargeEmphasized = labelLargeEmphasized.p(), labelMediumEmphasized = labelMediumEmphasized.p(),
+        labelSmallEmphasized = labelSmallEmphasized.p(),
+    )
 }
 
 /**

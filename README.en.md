@@ -51,7 +51,7 @@ are ColorOS only.
   drags to resize or to one pane); keyboard,
   right-click and drag-and-drop import; state kept across rotation and resizing; TalkBack and other accessibility
   services supported.
-- **Languages**: English (US / UK), 日本語, 简体中文, 繁體中文 (Taiwan / Hong Kong).
+- **Languages**: English (US / UK), 简体中文, 繁體中文 (Taiwan / Hong Kong), 日本語, 한국어, Deutsch, Español, Français, Português (Brasil), Русский, Türkçe, العربية, Tiếng Việt, Bahasa Indonesia. Exported icon packs' pages too.
 - **Log export**: Settings › Advanced writes device and launcher versions, LSPosed state, the module's state and log
   inside the launcher, the last launcher crash and the configuration to a text file for bug reports.
 - **Backup**: configuration and custom icons in one zip.
@@ -83,8 +83,10 @@ The APKs go to `dist/`: `HomeTint-v<version>-online.apk` and `HomeTint-v<version
 `./gradlew :format:test :server:test testOfflineDebugUnitTest` runs the unit tests; `./gradlew :server:serverJar` builds
 the community server (see [the community notes](docs/COMMUNITY.md)).
 
-UI text: all six languages live in `tools/strings_gen.py`; edit it and run `python tools/strings_gen.py`. The
-`strings.xml` files (also the online version's own in `app/src/online/res`) are generated, don't edit them directly.
+UI text: one file per language in `tools/i18n/<language>.json` (`en.json` is the source, `NOTES.md` is for translators, shared
+terms are in `tools/i18n/GLOSSARY.md`). Edit them and run `python tools/strings_gen.py`: it checks for missing
+entries, placeholders and plural forms, then writes the `strings.xml` files (also the online version's own in
+`app/src/online/res`, the icon pack template's and the community server's page text). Don't edit generated files.
 
 Release signing: `keystore.properties` in the project root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
 or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `HOMETINT_KEY_ALIAS`,

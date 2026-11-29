@@ -137,6 +137,7 @@ public final class PackActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         super.onCreate(state);
         setContentView(R.layout.pack_page);
+        Pack.wordBreaks(findViewById(android.R.id.content));
         CharSequence name = getApplicationInfo().loadLabel(getPackageManager());
         CollapsingToolbarLayout collapsing = findViewById(R.id.collapsing);
         collapsing.setTitle(name);
@@ -707,7 +708,9 @@ public final class PackActivity extends AppCompatActivity {
                 case GAP -> R.layout.pack_gap;
                 default -> R.layout.pack_row;
             };
-            return new RecyclerView.ViewHolder(inflater.inflate(layout, parent, false)) {};
+            View view = inflater.inflate(layout, parent, false);
+            Pack.wordBreaks(view);
+            return new RecyclerView.ViewHolder(view) {};
         }
 
         @Override
@@ -813,11 +816,11 @@ public final class PackActivity extends AppCompatActivity {
                 supporting.post(() -> {
                     Layout l = supporting.getLayout();
                     if (card.getTag() != item || l == null || l.getLineCount() == 0 || l.getEllipsisCount(l.getLineCount() - 1) == 0) return;
-                    card.setOnClickListener(x -> new MaterialAlertDialogBuilder(PackActivity.this)
+                    card.setOnClickListener(x -> Pack.wordBreaks(new MaterialAlertDialogBuilder(PackActivity.this)
                             .setTitle(item.title != null ? item.title : item.label)
                             .setMessage(item.supporting)
                             .setPositiveButton(android.R.string.ok, null)
-                            .show());
+                            .show().getWindow().getDecorView()));
                     card.setFocusable(true);
                 });
             }

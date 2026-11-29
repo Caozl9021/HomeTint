@@ -46,6 +46,6 @@ public final class PackDialogActivity extends Activity {
                 }
             });
         }
-        d.show();
+        Pack.wordBreaks(d.show().getWindow().getDecorView());
     }
 }

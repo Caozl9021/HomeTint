@@ -9,6 +9,11 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
+import android.graphics.text.LineBreakConfig;
+import android.os.Build;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +35,21 @@ final class Pack {
     static final String ACTION_PICK_ICON = "org.adw.launcher.icons.ACTION_PICK_ICON";
     static final String NOVA_THEME = "com.novalauncher.THEME";
     static final String NOVA_PICKER = "com.novalauncher.category.CUSTOM_ICON_PICKER";
+
+    /**
+     * Korean breaks lines between words (at spaces), not inside them: phrase-based line breaking for every text view in
+     * [view] (Android 13+; other languages and older versions keep the default).
+     */
+    static void wordBreaks(View view) {
+        if (view == null || Build.VERSION.SDK_INT < 33) return;
+        if (!"ko".equals(view.getResources().getConfiguration().getLocales().get(0).getLanguage())) return;
+        if (view instanceof TextView) {
+            ((TextView) view).setLineBreakWordStyle(LineBreakConfig.LINE_BREAK_WORD_STYLE_PHRASE);
+        } else if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) wordBreaks(group.getChildAt(i));
+        }
+    }
 
     static boolean picking(Intent intent) {
         if (intent == null) return false;

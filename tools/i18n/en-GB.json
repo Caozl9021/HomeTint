@@ -1,0 +1,29 @@
+{
+ "strings": {
+  "status_themed_off_body": "Monet icons show once you choose Minimal in Wallpaper and style › Icons.",
+  "pack_guide_monet_title": "Colours",
+  "pack_guide_monet": "They follow the wallpaper and dark mode. Some launchers show new colours after a restart.",
+  "system_icons": "Use colour icons in system screens",
+  "section_color": "Colour icons",
+  "color_shape": "Colour icon shape",
+  "color_mode": "Colour spec",
+  "color_mode_summary": "Material colour spec version",
+  "license": "Licence",
+  "library_license": "Licence",
+  "community_notice": "Libraries are submitted by community members and belong to their authors. Check each library's licence before you share or modify it.",
+  "open_source": "Open source licences",
+  "content_both": "Monet and colour",
+  "xposed_description": "Shows themed (Monet) icons on the home screen, with icon libraries and colour icons",
+  "srv_cancelled": "Sign-in was cancelled."
+ },
+ "plurals": {
+  "custom_count": {
+   "one": "%d customised",
+   "other": "%d customised"
+  },
+  "color_count": {
+   "one": "%d colour icon",
+   "other": "%d colour icons"
+  }
+ }
+}

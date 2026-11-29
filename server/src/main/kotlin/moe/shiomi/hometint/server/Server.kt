@@ -33,6 +33,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val logins = ConcurrentHashMap<String, LoginRequest>()
     private val uploads = ConcurrentHashMap<String, MutableList<Long>>()
     private val limiter = RateLimiter()
+    /** The pages' text, in the browser's language (Messages, from tools/i18n). */
+    private val messages = Messages.load()
     private lateinit var server: HttpServer
 
     private class LoginRequest(val id: String, val created: Long) {
@@ -108,7 +110,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/api/v1/admin/reports" -> adminReports(c)
             m == "POST" && p.startsWith("/api/v1/admin/libraries/") -> adminAction(c, p.removePrefix("/api/v1/admin/libraries/"))
             config.mockGithub && p.startsWith("/mock/github/") -> mockGithub(c, p.removePrefix("/mock/github"))
-            m == "GET" && p == "/" -> c.html(200, "HomeTint", "<p>${esc(config.name)}</p><p><a href=\"${esc(config.publicUrl)}privacy\">Privacy · 隐私</a></p>")
+            m == "GET" && p == "/" -> c.page(200, "HomeTint") { t ->
+                "<p>${esc(config.name)}</p><p><a href=\"${esc(config.publicUrl)}privacy\">${esc(t("community_privacy"))}</a></p>"
+            }
             else -> c.error(404, "not_found")
         }
     }
@@ -179,7 +183,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun live(id: String): LoginRequest? = logins[id]?.takeIf { System.currentTimeMillis() - it.created <= LOGIN_MS }
 
     private fun loginPage(c: Call, id: String) {
-        val r = live(id) ?: return c.html(410, "HomeTint", "<p>This sign-in link has expired. Start again in HomeTint.</p><p>此登录链接已失效，请在 HomeTint 中重新开始。</p>")
+        val r = live(id) ?: return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
         val authorize = config.githubBase + "/login/oauth/authorize?" + form(
             "client_id" to config.githubClientId.ifEmpty { "mock" },
             "redirect_uri" to config.publicUrl + "login/callback",
@@ -187,25 +191,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "allow_signup" to "true",
         )
         val time = java.time.Instant.ofEpochMilli(r.created).toString().substring(11, 16)
-        c.html(200, "HomeTint", """
+        c.page(200, "HomeTint") { t ->
+            """
             <h1>${esc(config.name)}</h1>
-            <p>Sign in with GitHub to upload, like and keep icon libraries in HomeTint. This server only learns your GitHub
-            user name and user number. <a href="${esc(config.publicUrl)}privacy">Privacy policy</a></p>
-            <p>使用 GitHub 登录后，即可在 HomeTint 中上传、点赞和收藏图标库。此服务器只会获得你的 GitHub 用户名和用户编号。
-            <a href="${esc(config.publicUrl)}privacy">隐私政策</a></p>
-            <p>This request was made at $time UTC. If you did not start it in HomeTint, close this page.<br>
-            此请求创建于 UTC $time。如果不是你在 HomeTint 中发起的，请关闭此页面。</p>
-            <p><a class="button" href="${esc(authorize)}">Continue with GitHub · 使用 GitHub 继续</a></p>
-        """.trimIndent())
+            <p>${esc(t("srv_login_intro"))} <a href="${esc(config.publicUrl)}privacy">${esc(t("community_privacy"))}</a></p>
+            <p>${esc(t("srv_login_time").replace("%1${'$'}s", time))}</p>
+            <p><a class="button" href="${esc(authorize)}">${esc(t("srv_continue"))}</a></p>
+            """.trimIndent()
+        }
     }
 
     private fun loginCallback(c: Call) {
         val q = c.query
-        val r = live(q["state"].orEmpty()) ?: return c.html(410, "HomeTint", "<p>This sign-in link has expired. 此登录链接已失效。</p>")
+        val r = live(q["state"].orEmpty()) ?: return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
         val code = q["code"]
         if (code.isNullOrEmpty()) {
             r.failed = "denied"
-            return c.html(400, "HomeTint", "<p>Sign-in was cancelled. 已取消登录。</p>")
+            return c.page(400, "HomeTint") { t -> "<p>${esc(t("srv_cancelled"))}</p>" }
         }
         try {
             val token = Json.obj(post(config.githubBase + "/login/oauth/access_token", form(
@@ -226,10 +228,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
             r.login = login
             r.expires = expires
             r.session = secret
-            c.html(200, "HomeTint", "<p>Signed in as <b>@${esc(login)}</b>. You can go back to HomeTint.</p><p>已登录为 <b>@${esc(login)}</b>，请返回 HomeTint。</p>")
+            // (The text is escaped first; the login, escaped too, goes in as bold markup.)
+            c.page(200, "HomeTint") { t -> "<p>" + esc(t("srv_signed_in")).replace("%1${'$'}s", "<b>@${esc(login)}</b>") + "</p>" }
         } catch (e: IOException) {
             r.failed = "github"
-            c.html(502, "HomeTint", "<p>GitHub did not confirm the sign-in. Try again in HomeTint.</p><p>GitHub 未能确认登录，请在 HomeTint 中重试。</p>")
+            c.page(502, "HomeTint") { t -> "<p>${esc(t("srv_not_confirmed"))}</p>" }
         }
     }
 
@@ -358,7 +361,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** docs/PRIVACY.md and PRIVACY.en.md, bundled with the server, as a page; this server's operator and contact filled in. */
     private fun privacy(c: Call) {
-        val parts = listOf("privacy/PRIVACY.en.md", "privacy/PRIVACY.md").mapNotNull { r ->
+        // The policy is written in English and Chinese: the browser's one first, then the other.
+        val language = messages.pick(c.header("Accept-Language"))
+        val order = if (language.startsWith("zh")) listOf("privacy/PRIVACY.md", "privacy/PRIVACY.en.md") else listOf("privacy/PRIVACY.en.md", "privacy/PRIVACY.md")
+        val parts = order.mapNotNull { r ->
             Server::class.java.classLoader.getResourceAsStream(r)?.use { String(it.readBytes(), Charsets.UTF_8) }
         }
         if (parts.isEmpty()) return c.error(404, "not_found")
@@ -366,7 +372,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             it.replace("{operator}", config.operator.ifEmpty { "—" }).replace("{contact}", config.contact.ifEmpty { "—" })
                 .replace("{server}", config.publicUrl).replace("{deleteDays}", config.deleteAfterDays.toString())
         }
-        c.html(200, "Privacy · 隐私", Markdown.toHtml(filled))
+        c.page(200, messages.text(language, "community_privacy")) { Markdown.toHtml(filled) }
     }
 
     private fun upload(c: Call) {
@@ -567,11 +573,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
         fun error(status: Int, code: String) = json(status, mapOf("error" to code))
 
-        fun html(status: Int, title: String, body: String) {
+        /**
+         * A page in the language the browser asks for: [body] gets the text lookup (plain text: escape it) and returns
+         * HTML. The same address can answer in another language, so caches are told it varies with Accept-Language.
+         */
+        fun page(status: Int, title: String, body: ((String) -> String) -> String) {
+            val language = messages.pick(header("Accept-Language"))
+            ex.responseHeaders.add("Vary", "Accept-Language")
+            ex.responseHeaders.add("Content-Language", language)
+            html(status, title, body { key -> messages.text(language, key) }, language)
+        }
+
+        fun html(status: Int, title: String, body: String, language: String = Messages.DEFAULT) {
             ex.responseHeaders.add("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
             ex.responseHeaders.add("Cache-Control", "no-store")
             ex.responseHeaders.add("Referrer-Policy", "no-referrer")
-            val page = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+            val dir = if (language in Messages.RTL) "rtl" else "ltr"
+            val page = """<!doctype html><html lang="${esc(language)}" dir="$dir"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
                 <title>${esc(title)}</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
                 a.button,button{display:inline-block;padding:.7rem 1.2rem;border-radius:2rem;background:#4F5BD5;color:#fff;text-decoration:none;border:0;font-size:1rem}
                 input{font-size:1rem;padding:.4rem}</style></head><body>$body</body></html>"""

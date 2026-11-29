@@ -76,10 +76,15 @@ private enum class SettingsDialog { STYLE, LANGUAGE }
 /** Colour spec choices, newest first (the order NavTint uses). */
 private val SPEC_ORDER = listOf(ColorMode.SYSTEM, ColorMode.SPEC_2026, ColorMode.SPEC_2025, ColorMode.SPEC_2021)
 
-/** Languages offered in the app (system per-app language); the names are endonyms. */
-private val LANGUAGES = listOf(
-    "en-US" to "English (US)", "en-GB" to "English (UK)", "ja" to "日本語",
-    "zh-CN" to "简体中文", "zh-TW" to "繁體中文（台灣）", "zh-HK" to "繁體中文（香港）",
+/**
+ * Languages offered in the app (system per-app language), in locales_config.xml's order (tools/strings_gen.py; a unit
+ * test keeps them the same); the names are endonyms.
+ */
+internal val LANGUAGES = listOf(
+    "en-US" to "English (US)", "en-GB" to "English (UK)",
+    "zh-CN" to "简体中文", "zh-TW" to "繁體中文（台灣）", "zh-HK" to "繁體中文（香港）", "ja" to "日本語", "ko" to "한국어",
+    "de" to "Deutsch", "es" to "Español", "fr" to "Français", "pt-BR" to "Português (Brasil)", "ru" to "Русский",
+    "tr" to "Türkçe", "ar" to "العربية", "vi" to "Tiếng Việt", "in" to "Bahasa Indonesia",
 )
 
 /** The offered language closest to a per-app locale tag ("en" -> en-US, "zh-Hant-TW" -> zh-TW); "" if none. */

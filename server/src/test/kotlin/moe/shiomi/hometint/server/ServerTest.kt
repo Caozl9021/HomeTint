@@ -51,11 +51,12 @@ class ServerTest {
         dir.deleteRecursively()
     }
 
-    private fun send(method: String, path: String, body: ByteArray? = null, session: String? = null, type: String = "application/json"): HttpResponse<ByteArray> {
+    private fun send(method: String, path: String, body: ByteArray? = null, session: String? = null, type: String = "application/json", language: String? = null): HttpResponse<ByteArray> {
         val b = HttpRequest.newBuilder(URI(if (path.startsWith("http")) path else base + path.removePrefix("/")))
             .method(method, if (body == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofByteArray(body))
         if (body != null) b.header("Content-Type", type)
         if (session != null) b.header("Authorization", "Bearer $session")
+        if (language != null) b.header("Accept-Language", language)
         return http.send(b.build(), HttpResponse.BodyHandlers.ofByteArray())
     }
 
@@ -295,6 +296,37 @@ class ServerTest {
         // Markup in a library's text is escaped wherever the server writes HTML; JSON escapes it as text.
         val page = String(send("GET", "login/%3Cscript%3E").body())
         assertFalse(page.contains("<script>"))
+    }
+
+    @Test
+    fun pagesFollowTheBrowsersLanguage() {
+        val m = Messages.load()
+        assertEquals("en", m.pick(null))
+        assertEquals("ja", m.pick("ja-JP,ja;q=0.9,en;q=0.8"))
+        assertEquals("zh-TW", m.pick("zh-Hant-TW"))
+        assertEquals("zh-HK", m.pick("zh-HK"))
+        assertEquals("zh-CN", m.pick("zh"))
+        assertEquals("ja", m.pick("xx;q=1, ja;q=0.5"))
+        assertEquals("ja", m.pick("en;q=0.1, ja"))
+        assertEquals("en-GB", m.pick("en-GB"))
+        assertEquals("en", m.pick("en-AU,en;q=0.9"))
+        // Junk, weights of zero or nonsense, and very long headers fall back without trouble.
+        assertEquals("en", m.pick("ja;q=0, ;;, <script>, " + "x".repeat(5000)))
+        assertEquals("en", m.pick("ja;q=abc"))
+        // The pages: the browser's language, marked as such, and escaped like any text.
+        val r = send("GET", "login/nope", language = "ja")
+        assertEquals(410, r.statusCode())
+        val page = String(r.body())
+        assertTrue(page.contains(m.text("ja", "srv_expired")))
+        assertTrue(page.contains("lang=\"ja\""))
+        assertEquals("Accept-Language", r.headers().firstValue("Vary").orElse(""))
+        assertTrue(String(send("GET", "login/nope", language = "zh-CN").body()).contains(m.text("zh-CN", "srv_expired")))
+        assertTrue(String(send("GET", "", language = "zh-TW").body()).contains(m.text("zh-TW", "community_privacy")))
+        // The privacy policy puts the browser's language first.
+        val zh = String(send("GET", "privacy", language = "zh-CN").body())
+        val en = String(send("GET", "privacy", language = "de").body())
+        assertTrue(zh.indexOf("HomeTint 隐私政策") in 0 until zh.indexOf("HomeTint Privacy Policy"))
+        assertTrue(en.indexOf("HomeTint Privacy Policy") in 0 until en.indexOf("HomeTint 隐私政策"))
     }
 
     /** The status a request line gets, sent as it is. */

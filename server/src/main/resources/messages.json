@@ -1,0 +1,165 @@
+{
+ "generated": "tools/strings_gen.py from tools/i18n/*.json",
+ "languages": {
+  "en": {
+   "community_privacy": "Privacy policy",
+   "srv_cancelled": "Sign-in was canceled.",
+   "srv_continue": "Continue with GitHub",
+   "srv_expired": "This sign-in link has expired. Start again in HomeTint.",
+   "srv_login_intro": "Sign in with GitHub to upload, like and bookmark icon libraries in HomeTint. This server only learns your GitHub user name and user number.",
+   "srv_login_time": "This request was made at %1$s UTC. If you didn't start it in HomeTint, close this page.",
+   "srv_not_confirmed": "GitHub didn't confirm the sign-in. Try again in HomeTint.",
+   "srv_signed_in": "Signed in as %1$s. You can go back to HomeTint."
+  },
+  "en-GB": {
+   "community_privacy": "Privacy policy",
+   "srv_cancelled": "Sign-in was cancelled.",
+   "srv_continue": "Continue with GitHub",
+   "srv_expired": "This sign-in link has expired. Start again in HomeTint.",
+   "srv_login_intro": "Sign in with GitHub to upload, like and bookmark icon libraries in HomeTint. This server only learns your GitHub user name and user number.",
+   "srv_login_time": "This request was made at %1$s UTC. If you didn't start it in HomeTint, close this page.",
+   "srv_not_confirmed": "GitHub didn't confirm the sign-in. Try again in HomeTint.",
+   "srv_signed_in": "Signed in as %1$s. You can go back to HomeTint."
+  },
+  "zh-CN": {
+   "community_privacy": "隐私政策",
+   "srv_cancelled": "已取消登录。",
+   "srv_continue": "使用 GitHub 继续",
+   "srv_expired": "此登录链接已失效，请在 HomeTint 中重新开始。",
+   "srv_login_intro": "使用 GitHub 登录后，即可在 HomeTint 中上传、点赞和收藏图标库。此服务器只会获得你的 GitHub 用户名和用户编号。",
+   "srv_login_time": "此请求创建于 UTC %1$s。如果不是你在 HomeTint 中发起的，请关闭此页面。",
+   "srv_not_confirmed": "GitHub 未能确认登录，请在 HomeTint 中重试。",
+   "srv_signed_in": "已登录为 %1$s，请返回 HomeTint。"
+  },
+  "zh-TW": {
+   "community_privacy": "隱私權政策",
+   "srv_cancelled": "已取消登入。",
+   "srv_continue": "使用 GitHub 繼續",
+   "srv_expired": "此登入連結已失效，請在 HomeTint 中重新開始。",
+   "srv_login_intro": "使用 GitHub 登入後，即可在 HomeTint 中上傳、按讚和收藏圖示庫。此伺服器只會取得你的 GitHub 使用者名稱和使用者編號。",
+   "srv_login_time": "此請求建立於 UTC %1$s。如果不是你在 HomeTint 中發起的，請關閉此頁面。",
+   "srv_not_confirmed": "GitHub 未能確認登入，請在 HomeTint 中再試一次。",
+   "srv_signed_in": "已登入為 %1$s，請返回 HomeTint。"
+  },
+  "zh-HK": {
+   "community_privacy": "私隱政策",
+   "srv_cancelled": "已取消登入。",
+   "srv_continue": "使用 GitHub 繼續",
+   "srv_expired": "此登入連結已失效，請在 HomeTint 中重新開始。",
+   "srv_login_intro": "使用 GitHub 登入後，即可在 HomeTint 中上載、讚好及收藏圖示庫。此伺服器只會取得你的 GitHub 使用者名稱和使用者編號。",
+   "srv_login_time": "此請求建立於 UTC %1$s。如果不是你在 HomeTint 中發起的，請關閉此頁面。",
+   "srv_not_confirmed": "GitHub 未能確認登入，請在 HomeTint 中重試。",
+   "srv_signed_in": "已登入為 %1$s，請返回 HomeTint。"
+  },
+  "ja": {
+   "community_privacy": "プライバシーポリシー",
+   "srv_cancelled": "ログインはキャンセルされました。",
+   "srv_continue": "GitHub で続ける",
+   "srv_expired": "このログインリンクは期限切れです。HomeTint からやり直してください。",
+   "srv_login_intro": "GitHub でログインすると、HomeTint でアイコンライブラリのアップロード・いいね・お気に入り登録ができます。このサーバーが知るのは、GitHub のユーザー名とユーザー番号だけです。",
+   "srv_login_time": "このリクエストは UTC %1$s に作成されました。HomeTint から開始していない場合は、このページを閉じてください。",
+   "srv_not_confirmed": "GitHub でログインを確認できませんでした。HomeTint からもう一度お試しください。",
+   "srv_signed_in": "%1$s としてログインしました。HomeTint に戻ってください。"
+  },
+  "ko": {
+   "community_privacy": "개인정보처리방침",
+   "srv_cancelled": "로그인이 취소되었습니다.",
+   "srv_continue": "GitHub 계정으로 계속",
+   "srv_expired": "이 로그인 링크는 만료되었습니다. HomeTint에서 다시 시작하세요.",
+   "srv_login_intro": "GitHub 계정으로 로그인하면 HomeTint에서 아이콘 라이브러리를 업로드하고, 좋아요를 누르고, 북마크할 수 있습니다. 이 서버가 알게 되는 정보는 GitHub 사용자 이름과 사용자 번호뿐입니다.",
+   "srv_login_time": "이 요청은 UTC %1$s에 생성되었습니다. HomeTint에서 시작하지 않았다면 이 페이지를 닫으세요.",
+   "srv_not_confirmed": "GitHub에서 로그인을 확인하지 않았습니다. HomeTint에서 다시 시도하세요.",
+   "srv_signed_in": "%1$s 계정으로 로그인했습니다. 이제 HomeTint로 돌아가도 됩니다."
+  },
+  "de": {
+   "community_privacy": "Datenschutzerklärung",
+   "srv_cancelled": "Die Anmeldung wurde abgebrochen.",
+   "srv_continue": "Weiter mit GitHub",
+   "srv_expired": "Dieser Anmeldelink ist abgelaufen. Beginne in HomeTint von vorn.",
+   "srv_login_intro": "Melde dich mit GitHub an, um in HomeTint Symbolbibliotheken hochzuladen, mit „Gefällt mir“ zu markieren und dir zu merken. Dieser Server erfährt nur deinen GitHub-Nutzernamen und deine GitHub-Nutzernummer.",
+   "srv_login_time": "Diese Anfrage wurde um %1$s UTC gestellt. Wenn du sie nicht in HomeTint gestartet hast, schließe diese Seite.",
+   "srv_not_confirmed": "GitHub hat die Anmeldung nicht bestätigt. Versuche es in HomeTint erneut.",
+   "srv_signed_in": "Angemeldet als %1$s. Du kannst zu HomeTint zurückkehren."
+  },
+  "es": {
+   "community_privacy": "Política de privacidad",
+   "srv_cancelled": "Se ha cancelado el inicio de sesión.",
+   "srv_continue": "Continuar con GitHub",
+   "srv_expired": "Este enlace de inicio de sesión ha expirado. Vuelve a empezar en HomeTint.",
+   "srv_login_intro": "Inicia sesión con GitHub para subir, guardar y dar Me gusta a bibliotecas de iconos en HomeTint. Este servidor solo recibe tu nombre de usuario y tu número de usuario de GitHub.",
+   "srv_login_time": "Esta solicitud se realizó a las %1$s UTC. Si no la iniciaste tú en HomeTint, cierra esta página.",
+   "srv_not_confirmed": "GitHub no ha confirmado el inicio de sesión. Vuelve a intentarlo en HomeTint.",
+   "srv_signed_in": "Sesión iniciada como %1$s. Ya puedes volver a HomeTint."
+  },
+  "fr": {
+   "community_privacy": "Politique de confidentialité",
+   "srv_cancelled": "La connexion a été annulée.",
+   "srv_continue": "Continuer avec GitHub",
+   "srv_expired": "Ce lien de connexion a expiré. Recommencez dans HomeTint.",
+   "srv_login_intro": "Connectez-vous avec GitHub pour publier, aimer et ajouter aux favoris des bibliothèques d'icônes dans HomeTint. Ce serveur n'obtient que votre nom d'utilisateur et votre numéro d'utilisateur GitHub.",
+   "srv_login_time": "Cette demande a été faite à %1$s UTC. Si vous ne l'avez pas lancée depuis HomeTint, fermez cette page.",
+   "srv_not_confirmed": "GitHub n'a pas confirmé la connexion. Réessayez dans HomeTint.",
+   "srv_signed_in": "Connecté en tant que %1$s. Vous pouvez revenir à HomeTint."
+  },
+  "pt-BR": {
+   "community_privacy": "Política de privacidade",
+   "srv_cancelled": "O login foi cancelado.",
+   "srv_continue": "Continuar com o GitHub",
+   "srv_expired": "Este link de login expirou. Comece de novo no HomeTint.",
+   "srv_login_intro": "Entre com o GitHub para enviar, curtir e salvar bibliotecas de ícones no HomeTint. Este servidor só recebe seu nome de usuário e seu número de usuário do GitHub.",
+   "srv_login_time": "Esta solicitação foi feita às %1$s UTC. Se não foi você que a iniciou no HomeTint, feche esta página.",
+   "srv_not_confirmed": "O GitHub não confirmou o login. Tente novamente no HomeTint.",
+   "srv_signed_in": "Conectado como %1$s. Você já pode voltar ao HomeTint."
+  },
+  "ru": {
+   "community_privacy": "Политика конфиденциальности",
+   "srv_cancelled": "Вход отменён.",
+   "srv_continue": "Продолжить через GitHub",
+   "srv_expired": "Срок действия ссылки для входа истёк. Начните заново в HomeTint.",
+   "srv_login_intro": "Войдите через GitHub, чтобы в HomeTint загружать библиотеки значков, отмечать их как понравившиеся и добавлять в закладки. Этот сервер узнаёт только ваше имя пользователя и номер пользователя GitHub.",
+   "srv_login_time": "Этот запрос создан в %1$s UTC. Если вы не отправляли его из HomeTint, закройте эту страницу.",
+   "srv_not_confirmed": "GitHub не подтвердил вход. Повторите попытку в HomeTint.",
+   "srv_signed_in": "Вы вошли как %1$s. Можно вернуться в HomeTint."
+  },
+  "tr": {
+   "community_privacy": "Gizlilik politikası",
+   "srv_cancelled": "Oturum açma iptal edildi.",
+   "srv_continue": "GitHub ile devam et",
+   "srv_expired": "Bu oturum açma bağlantısının süresi doldu. HomeTint'te yeniden başlayın.",
+   "srv_login_intro": "HomeTint'te simge kitaplıklarını yüklemek, beğenmek ve kaydetmek için GitHub ile oturum açın. Bu sunucu yalnızca GitHub kullanıcı adınızı ve kullanıcı numaranızı öğrenir.",
+   "srv_login_time": "Bu istek %1$s UTC saatinde oluşturuldu. İsteği HomeTint'te siz başlatmadıysanız bu sayfayı kapatın.",
+   "srv_not_confirmed": "GitHub oturum açmayı onaylamadı. HomeTint'te tekrar deneyin.",
+   "srv_signed_in": "%1$s olarak oturum açıldı. HomeTint'e geri dönebilirsiniz."
+  },
+  "ar": {
+   "community_privacy": "سياسة الخصوصية",
+   "srv_cancelled": "تم إلغاء تسجيل الدخول.",
+   "srv_continue": "المتابعة باستخدام GitHub",
+   "srv_expired": "انتهت صلاحية رابط تسجيل الدخول هذا. ابدأ من جديد في HomeTint.",
+   "srv_login_intro": "سجّل الدخول باستخدام GitHub لرفع مكتبات الأيقونات والإعجاب بها وإضافة إشارات مرجعية إليها في HomeTint. لا يعرف هذا الخادم سوى اسم المستخدم ورقم المستخدم الخاصين بك على GitHub.",
+   "srv_login_time": "تم إنشاء هذا الطلب في الساعة %1$s بتوقيت UTC. إذا لم تبدأه في HomeTint، فأغلق هذه الصفحة.",
+   "srv_not_confirmed": "لم يؤكد GitHub تسجيل الدخول. حاول مرة أخرى في HomeTint.",
+   "srv_signed_in": "تم تسجيل الدخول باسم ‎%1$s. يمكنك الرجوع إلى HomeTint."
+  },
+  "vi": {
+   "community_privacy": "Chính sách quyền riêng tư",
+   "srv_cancelled": "Đã hủy đăng nhập.",
+   "srv_continue": "Tiếp tục với GitHub",
+   "srv_expired": "Liên kết đăng nhập này đã hết hạn. Hãy bắt đầu lại trong HomeTint.",
+   "srv_login_intro": "Đăng nhập bằng GitHub để tải lên, thích và đánh dấu thư viện biểu tượng trong HomeTint. Máy chủ này chỉ biết tên người dùng và mã số người dùng GitHub của bạn.",
+   "srv_login_time": "Yêu cầu này được tạo lúc %1$s UTC. Nếu bạn không bắt đầu yêu cầu này trong HomeTint, hãy đóng trang này.",
+   "srv_not_confirmed": "GitHub chưa xác nhận đăng nhập. Hãy thử lại trong HomeTint.",
+   "srv_signed_in": "Đã đăng nhập với tư cách %1$s. Bạn có thể quay lại HomeTint."
+  },
+  "id": {
+   "community_privacy": "Kebijakan privasi",
+   "srv_cancelled": "Proses masuk dibatalkan.",
+   "srv_continue": "Lanjutkan dengan GitHub",
+   "srv_expired": "Link masuk ini sudah kedaluwarsa. Mulai lagi di HomeTint.",
+   "srv_login_intro": "Masuk dengan GitHub untuk mengunggah, menyukai, dan menandai pustaka ikon di HomeTint. Server ini hanya mengetahui nama pengguna dan nomor pengguna GitHub Anda.",
+   "srv_login_time": "Permintaan ini dibuat pada pukul %1$s UTC. Jika Anda tidak memulainya di HomeTint, tutup halaman ini.",
+   "srv_not_confirmed": "GitHub tidak mengonfirmasi proses masuk. Coba lagi di HomeTint.",
+   "srv_signed_in": "Masuk sebagai %1$s. Anda dapat kembali ke HomeTint."
+  }
+ }
+}

@@ -21,7 +21,7 @@
 - **即时生效**：设置通过 LSPosed 远程配置下发，桌面原地刷新图标，无需重启，设置应用本身不需要 root。
 - **崩溃保护**：桌面连续崩溃时模块自动停用，在设置应用里一键重新启用。
 - **设置界面**：Jetpack Compose Material 3 Expressive 官方组件，莫奈取色，取色模式可选系统 / Material 2021 / 2025 / 2026，支持配色风格、深浅色、隐藏桌面图标（从 LSPosed 打开）；平板和展开的折叠屏上分为两栏（系统分栏，沿铰链分开，可拖动分隔条调整宽度或收成一栏）；支持键盘、鼠标右键、拖放导入，旋转或调整窗口时保留状态；适配 TalkBack 等无障碍功能。
-- **语言**：English（US / UK）、日本語、简体中文、繁體中文（台灣 / 香港）。
+- **语言**：English（US / UK）、简体中文、繁體中文（台灣 / 香港）、日本語、한국어、Deutsch、Español、Français、Português (Brasil)、Русский、Türkçe、العربية、Tiếng Việt、Bahasa Indonesia。导出的图标包页面也是这些语言。
 - **导出日志**：设置 › 高级，导出设备与桌面版本、LSPosed 状态、模块在桌面内的状态与日志、最近一次桌面崩溃和配置，便于反馈问题。
 - **备份与恢复**：配置连同自定义图标导出为一个 zip。
 
@@ -46,7 +46,7 @@
 
 产物在 `dist/`：`HomeTint-v<版本>-online.apk` 和 `HomeTint-v<版本>-offline.apk`。`./gradlew :format:test :server:test testOfflineDebugUnitTest` 运行单元测试；`./gradlew :server:serverJar` 构建社区服务器（见 [社区说明](docs/COMMUNITY.md)）。
 
-界面文字：6 种语言都写在 `tools/strings_gen.py` 里，改完运行 `python tools/strings_gen.py`；`strings.xml`（包括联网版专用的 `app/src/online/res`）是生成的，不要直接改。
+界面文字：每种语言一个文件，在 `tools/i18n/<语言>.json`（`en.json` 是原文，`NOTES.md` 写给译者，共用术语在 `tools/i18n/GLOSSARY.md`）；改完运行 `python tools/strings_gen.py`，它会检查缺失的条目、占位符和复数形式，再生成 `strings.xml`（包括联网版专用的 `app/src/online/res`、图标包模板和社区服务器的页面文字），这些生成的文件不要直接改。
 
 发布签名：在项目根目录放 `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`），或设置环境变量 `HOMETINT_STORE_FILE`、`HOMETINT_STORE_PASSWORD`、`HOMETINT_KEY_ALIAS`、`HOMETINT_KEY_PASSWORD`。都没有时使用调试签名。
 

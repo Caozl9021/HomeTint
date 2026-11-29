@@ -28,7 +28,9 @@ android {
 
     // The languages HomeTint has (the libraries bring many more).
     androidResources {
-        localeFilters += listOf("en", "en-rGB", "ja", "zh-rCN", "zh-rTW", "zh-rHK")
+        localeFilters += listOf(
+            "en", "en-rGB", "zh-rCN", "zh-rTW", "zh-rHK", "ja", "ko", "de", "es", "fr", "pt-rBR", "ru", "tr", "ar", "vi", "in",
+        )
     }
 
     buildTypes {
