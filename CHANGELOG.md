@@ -6,6 +6,7 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Icon libraries › Browse: the search bar names the library being browsed, instead of "Icon library".
 - Icon libraries › Browse: the menu on an icon is the Expressive menu the library rows use (rounded group, an icon
   per item), not the older square one.
 - Source order › Reset and Settings › Reset to defaults show only while there is something to reset.

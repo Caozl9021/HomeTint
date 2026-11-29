@@ -18,6 +18,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import moe.shiomi.hometint.app.data.LibIcon
 import moe.shiomi.hometint.app.data.Libraries
@@ -144,7 +145,12 @@ class IconPickerActivity : ComposeActivity() {
             pending = r to how
             pickImage.launch(arrayOf("image/*"))
         }
-        val title = stringResource(
+        // Browsing one library: its name (the search searches it), rather than what every library is.
+        val locale = LocalConfiguration.current.locales[0]
+        val browsed = if (mode == MODE_BROWSE) {
+            Store.config.libraries.firstOrNull { it.id == intent.getStringExtra(EXTRA_LIBRARY) }?.title(locale)
+        } else null
+        val title = browsed ?: stringResource(
             when (mode) {
                 MODE_PACK -> R.string.opt_pack
                 MODE_COLOR -> R.string.section_color
