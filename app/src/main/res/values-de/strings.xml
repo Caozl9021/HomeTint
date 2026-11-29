@@ -264,6 +264,7 @@
     <string name="library_deleted">„%s“ gelöscht</string>
     <string name="source_code">Quellcode</string>
     <string name="about_translation">Übersetzungsfehler melden</string>
+    <string name="about_support">Entwicklung unterstützen</string>
     <string name="license">Lizenz</string>
     <string name="open_source">Open-Source-Lizenzen</string>
     <string name="loading">Wird geladen</string>

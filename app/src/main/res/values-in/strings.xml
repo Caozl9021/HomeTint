@@ -264,6 +264,7 @@
     <string name="library_deleted">“%s” dihapus</string>
     <string name="source_code">Kode sumber</string>
     <string name="about_translation">Laporkan masalah terjemahan</string>
+    <string name="about_support">Dukung pengembangan</string>
     <string name="license">Lisensi</string>
     <string name="open_source">Lisensi open source</string>
     <string name="loading">Memuat</string>

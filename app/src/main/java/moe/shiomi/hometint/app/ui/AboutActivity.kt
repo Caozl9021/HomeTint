@@ -6,12 +6,17 @@ package moe.shiomi.hometint.app.ui
 
 import android.content.Intent
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
+import kotlinx.coroutines.launch
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
 
@@ -25,14 +30,19 @@ class AboutActivity : ComposeActivity() {
 @Composable
 fun AboutScreen(nav: Nav) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
     val openSource = stringResource(R.string.open_source)
+    val supportHeader = stringResource(R.string.about_support)
     val app = buildList {
         add("version")
+        add("author")
         if (BuildConfig.REPO_URL.isNotBlank()) add("source")
         add("translation")
         add("license")
     }
-    Page(title = stringResource(R.string.about), onBack = nav.back) {
+    Page(title = stringResource(R.string.about), onBack = nav.back, snackbar = snackbar) {
         group(null, app.size) { i, shapes ->
             when (app[i]) {
                 "version" -> SegmentedListItem(
@@ -42,6 +52,7 @@ fun AboutScreen(nav: Nav) {
                     leadingContent = { IconRes(R.drawable.ic_info) },
                     supportingContent = { Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · " + stringResource(R.string.copyright)) },
                 ) { Text(stringResource(R.string.app_name)) }
+                "author" -> AuthorItem(shapes)
                 "source" -> NavItem(R.drawable.ic_code, stringResource(R.string.source_code), BuildConfig.REPO_URL, shapes) {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, BuildConfig.REPO_URL.toUri())) }
                 }
@@ -61,6 +72,12 @@ fun AboutScreen(nav: Nav) {
                 else -> NavItem(R.drawable.ic_gavel, stringResource(R.string.license), stringResource(R.string.license_summary), shapes) {
                     nav.open(Dest.License(LicenseText.GPL.id))
                 }
+            }
+        }
+        // Ways to support the author, once there are any.
+        if (SUPPORT.isNotEmpty()) {
+            group(supportHeader, SUPPORT.size) { i, shapes ->
+                SupportItem(SUPPORT[i], shapes) { scope.launch { snackbar.showSnackbar(resources.getString(R.string.copied)) } }
             }
         }
         group(openSource, COMPONENTS.size) { i, shapes ->

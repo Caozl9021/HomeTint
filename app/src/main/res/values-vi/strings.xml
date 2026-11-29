@@ -264,6 +264,7 @@
     <string name="library_deleted">Đã xóa “%s”</string>
     <string name="source_code">Mã nguồn</string>
     <string name="about_translation">Báo lỗi bản dịch</string>
+    <string name="about_support">Ủng hộ phát triển</string>
     <string name="license">Giấy phép</string>
     <string name="open_source">Giấy phép nguồn mở</string>
     <string name="loading">Đang tải</string>
