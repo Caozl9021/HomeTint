@@ -24,6 +24,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.core.graphics.drawable.toBitmap
@@ -320,8 +323,17 @@ private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusActio
                 else -> R.drawable.ic_error
             })
         },
-        supportingContent = s.body?.let { { Text(it) } },
-        trailingContent = s.action?.let { a -> { FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { onAction(a) }) { Text(stringResource(a.label)) } } },
+        // The button under the text, as ChoiceRow puts its choices (space100 above): as trailing content its label took
+        // the row's width from the text, which broke into a word or two per line at larger font sizes.
+        supportingContent = if (s.body == null && s.action == null) null else ({
+            Column {
+                s.body?.let { Text(it) }
+                s.action?.let { a ->
+                    if (s.body != null) Spacer(Modifier.height(Spacing.Space100))
+                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { onAction(a) }) { Text(stringResource(a.label)) }
+                }
+            }
+        }),
     ) { Text(stringResource(s.title)) }
 }
 
