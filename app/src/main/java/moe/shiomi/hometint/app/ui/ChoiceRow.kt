@@ -30,12 +30,17 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonSize
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -164,24 +169,32 @@ private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selec
                     val shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
                     val tc = ToggleButtonDefaults.colors()
                     val moreLabel = stringResource(R.string.more_choices)
-                    ButtonGroupDefaults.OverflowIndicator(
-                        menuState = menu,
-                        // Replaces the indicator's own "More options" so TalkBack reads one name, not two.
-                        modifier = Modifier.size(moreSize.width, buttonHeight).clearAndSetSemantics {
-                            role = Role.Button
-                            contentDescription = labelled(title, moreLabel)
-                            hiddenPick?.let { stateDescription = it.second }
-                            onClick {
-                                menu.show()
-                                true
-                            }
-                        },
-                        shape = if (hiddenPick != null) shapes.checkedShape else shapes.shape,
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = if (hiddenPick != null) tc.checkedContainerColor else tc.containerColor,
-                            contentColor = if (hiddenPick != null) tc.checkedContentColor else tc.contentColor,
-                        ),
-                    )
+                    // The tooltip the official samples pair with every icon button (above: not in an app bar), as
+                    // NavTint's ChoiceGroup has it.
+                    TooltipBox(
+                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                        tooltip = { PlainTooltip { Text(moreLabel) } },
+                        state = rememberTooltipState(),
+                    ) {
+                        ButtonGroupDefaults.OverflowIndicator(
+                            menuState = menu,
+                            // Replaces the indicator's own "More options" so TalkBack reads one name, not two.
+                            modifier = Modifier.size(moreSize.width, buttonHeight).clearAndSetSemantics {
+                                role = Role.Button
+                                contentDescription = labelled(title, moreLabel)
+                                hiddenPick?.let { stateDescription = it.second }
+                                onClick {
+                                    menu.show()
+                                    true
+                                }
+                            },
+                            shape = if (hiddenPick != null) shapes.checkedShape else shapes.shape,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = if (hiddenPick != null) tc.checkedContainerColor else tc.containerColor,
+                                contentColor = if (hiddenPick != null) tc.checkedContentColor else tc.contentColor,
+                            ),
+                        )
+                    }
                     DropdownMenuPopup(expanded = menu.isShowing, onDismissRequest = { menu.dismiss() }) {
                         DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                             hidden.forEachIndexed { i, (value, label) ->
