@@ -164,7 +164,11 @@ fun ChainScreen(nav: Nav) {
             }
         }
 
-        group(null, 1) { _, shapes ->
+        // (Only while something shown differs from the defaults: otherwise it would do nothing. A stage not listed here
+        // is left out of the comparison: saving puts it last, where it changes nothing.)
+        val atDefaults = c.chain.filter { it !in hidden } == Config.DEFAULT_CHAIN.filter { d -> hidden.none { it.stage == d.stage } } &&
+            c.scale == 1f && c.genMode == GenMode.AUTO
+        if (!atDefaults) group(null, 1) { _, shapes ->
             NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_chain), null, shapes) {
                 // At once, with Undo (m3 snackbar), instead of asking first.
                 val before = Store.config

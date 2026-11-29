@@ -6,6 +6,7 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Source order › Reset and Settings › Reset to defaults show only while there is something to reset.
 - Text settings edited in a dialog (licence, website): the keyboard's Done saves, as in the rename dialog; it did
   nothing.
 - An empty name (new library, icon pack, renaming a library) says "Enter a name" under the field; the field only

@@ -59,6 +59,7 @@ import moe.shiomi.hometint.app.SchemeStyle
 import moe.shiomi.hometint.app.UiPrefs
 import moe.shiomi.hometint.app.data.Backup
 import moe.shiomi.hometint.app.data.AutoBackup
+import moe.shiomi.hometint.app.data.Config
 import moe.shiomi.hometint.app.data.Store
 import moe.shiomi.hometint.app.data.SystemIcons
 import moe.shiomi.hometint.format.Safe
@@ -288,7 +289,8 @@ fun SettingsScreen(nav: Nav) {
             }
         }
 
-        group(backupHeader, 4) { i, shapes ->
+        // (Reset only while the configuration differs from a new one: otherwise it would do nothing.)
+        group(backupHeader, if (c == Config()) 3 else 4) { i, shapes ->
             when (i) {
                 0 -> NavItem(R.drawable.ic_backup, stringResource(R.string.export_backup), null, shapes) {
                     exportDoc.launch("hometint-backup-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date()) + ".zip")
