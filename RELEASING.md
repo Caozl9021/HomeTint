@@ -10,6 +10,16 @@ Checklist for the first public release (1.0.0) and later ones.
 3. Look at the settings app once more: `tools/ui_regress.sh check` on the HomeTint_API37 emulator lists the pages that
    look different from the last `baseline` (take one from the previous release); look at each listed page's PNG in
    build/ui-regress/check.
+4. Check the hooks against the launchers before restarting one with the new build (and after a launcher update):
+   pull the launcher APK (`adb shell pm path com.android.launcher`, then `adb pull`; Pixel:
+   `com.google.android.apps.nexuslauncher`) and run `python -I tools/hook_precheck.py <apk>`. It reads the APK's dex
+   files with the SDK's dexdump and reports every class, method and field the hook code looks up: `MISSING` (a
+   required one: the module would not start), `ABSTRACT` (LSPosed refuses to hook it) or `missing-optional` (skipped
+   and logged). Exit status 1 on either of the first two. When the hook code looks up something new, add it to
+   `tools/hook_targets.json` in the same change; `--dump <class>` lists what a launcher declares in a class. If the
+   tool can't find dexdump (a Python from the Microsoft Store doesn't see the SDK under AppData), copy `dexdump.exe`
+   and the DLLs beside it from `build-tools/<version>` to a folder of your own and pass `--dexdump`.
+   The on-device checks after the restart are in docs/DEVICE_CHECKS.md.
 
 ## GitHub (source repository `ShiomiMio/HomeTint`)
 

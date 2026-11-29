@@ -1,0 +1,434 @@
+{
+  "about": [
+    "What the code in app/src/main/java/moe/shiomi/hometint/hook looks up in the launcher, for tools/hook_precheck.py.",
+    "Update it together with the hook code: every Ref.find / Ref.declared / Ref.firstParam / Ref.method / Ref.call / Ref.get / Ref.set on a launcher class.",
+    "kind: class | hook (a method handed to LSPosed) | call (a method invoked by reflection) | field | constructor.",
+    "lookup: declared (Ref.declared: exactly that class) | firstParam (Ref.firstParam) | inherited (Ref.method / Ref.get: the class, then superclasses) | public (getMethod).",
+    "pick: first (default: the code uses the first candidate the launcher has and stops there, even if it is abstract) | each (every candidate the launcher has is hooked).",
+    "abstract: refused (Hooks.Plan.add leaves an abstract target out) | throws (handed to LSPosed as is: the install fails).",
+    "class: a name, a list (the first one the launcher has), {return_of: {class, name, params}} or {type_of_field: {class, name}} (the declared type of what the code gets there).",
+    "required: the module does not start without it (require(...) or an exception); everything else is skipped and logged by the code."
+  ],
+  "launchers": {
+    "coloros": {
+      "packages": ["com.android.launcher"],
+      "aliases": ["colors", "oplus"],
+      "code": "Hooks.install: ModuleMain.oplus()"
+    },
+    "pixel": {
+      "packages": ["com.google.android.apps.nexuslauncher", "com.android.launcher3"],
+      "aliases": ["launcher3"],
+      "code": "Launcher3Hooks.install"
+    }
+  },
+  "targets": [
+    {
+      "id": "BitmapInfo", "launchers": ["coloros"], "kind": "class", "required": true, "source": "Hooks.install",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo"}]
+    },
+    {
+      "id": "ItemInfoWithIcon", "launchers": ["coloros"], "kind": "class", "required": true, "source": "Hooks.install",
+      "candidates": [{"class": "com.android.launcher3.model.data.ItemInfoWithIcon"}]
+    },
+    {
+      "id": "BaseIconCache", "launchers": ["coloros"], "kind": "class", "required": true, "source": "Hooks.install",
+      "candidates": [{"class": "com.android.launcher3.icons.cache.BaseIconCache"}]
+    },
+    {
+      "id": "ThemedIconDrawable", "launchers": ["coloros"], "kind": "class", "source": "Hooks.install",
+      "note": "without it the open/close animations show the ART+ icon (logged: themed drawable class not found)",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.ThemedIconDrawable"},
+        {"class": "com.android.launcher3.icons.OplusThemedIconDrawable"}
+      ]
+    },
+    {
+      "id": "BitmapInfo.newIcon", "launchers": ["coloros"], "kind": "hook", "required": true, "source": "Hooks.install",
+      "note": "home-screen-only themed icons: the hook sets or clears FLAG_THEMED by where the icon is drawn",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.BitmapInfo", "name": "newIcon", "params": ["android.content.Context", "int"]},
+        {"class": "com.android.launcher3.icons.BitmapInfo", "name": "newIcon", "params": ["int", "android.content.Context"]}
+      ]
+    },
+    {
+      "id": "BaseIconCache.newContentValues", "launchers": ["coloros"], "kind": "hook", "required": true,
+      "lookup": "firstParam", "source": "Hooks.install -> guardCacheWrite",
+      "note": "the guard in front of the icon-cache write (a mask the cache can't store would crash the loader thread)",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.cache.BaseIconCache", "name": "newContentValues", "params": ["com.android.launcher3.icons.BitmapInfo"]}
+      ]
+    },
+    {
+      "id": "OplusLauncherActivityCachingLogic.loadIcon", "launchers": ["coloros"], "kind": "hook", "required": true,
+      "source": "Hooks.install", "note": "where every app icon gets its mono layer (MonoLayer) and colour icon (ColorLayer)",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.OplusLauncherActivityCachingLogic", "name": "loadIcon", "params": ["android.content.Context", "android.content.pm.LauncherActivityInfo"]}
+      ]
+    },
+    {
+      "id": "Folder", "launchers": ["coloros"], "kind": "class", "source": "Hooks.install (cFolder) -> folderViewOnHome",
+      "note": "icons inside folders are told apart by their Folder ancestor",
+      "candidates": [{"class": "com.android.launcher3.folder.Folder"}]
+    },
+    {
+      "id": "BitmapInfo.setMonoIcon", "launchers": ["coloros"], "kind": "hook", "required": true, "source": "Hooks.install",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.BitmapInfo", "name": "setMonoIcon", "params": ["android.graphics.Bitmap", "android.graphics.Bitmap"]}
+      ]
+    },
+    {
+      "id": "IconProvider.getSystemStateForPackage", "launchers": ["coloros"], "kind": "hook", "source": "Hooks.install",
+      "note": "per-app icon-cache state; without it every config change redraws every icon",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.IconProvider", "name": "getSystemStateForPackage", "params": ["java.lang.String", "java.lang.String"]}
+      ]
+    },
+    {
+      "id": "BaseIconCache.updateSystemState", "launchers": ["coloros"], "kind": "hook", "source": "Hooks.install",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.cache.BaseIconCache", "name": "updateSystemState", "params": []}
+      ]
+    },
+    {
+      "id": "getIconSystemState", "launchers": ["coloros"], "kind": "hook", "source": "Hooks.install",
+      "note": "abstract in BaseIconCache on ColorOS 17 and newer Launcher3; IconCache has the body that runs",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.IconCache", "name": "getIconSystemState", "params": ["java.lang.String"]},
+        {"class": "com.android.launcher3.icons.cache.BaseIconCache", "name": "getIconSystemState", "params": ["java.lang.String"]}
+      ]
+    },
+    {
+      "id": "BubbleTextView", "launchers": ["coloros"], "kind": "class", "required": true, "source": "Hooks.install",
+      "candidates": [{"class": "com.android.launcher3.BubbleTextView"}]
+    },
+    {
+      "id": "BubbleTextView.applyIconAndLabel", "launchers": ["coloros"], "kind": "hook", "source": "Hooks.install",
+      "candidates": [
+        {"class": "com.android.launcher3.BubbleTextView", "name": "applyIconAndLabel", "params": ["com.android.launcher3.model.data.ItemInfoWithIcon"]}
+      ]
+    },
+    {
+      "id": "BubbleTextView.getIconDrawable", "launchers": ["coloros"], "kind": "hook", "source": "Hooks.install",
+      "candidates": [
+        {"class": "com.android.launcher3.BubbleTextView", "name": "getIconDrawable", "params": ["com.android.launcher3.model.data.ItemInfoWithIcon"]}
+      ]
+    },
+    {
+      "id": "OplusBubbleTextView.applyIconAndLabel", "launchers": ["coloros"], "kind": "hook", "source": "Hooks.install",
+      "note": "only looked up when the class exists",
+      "candidates": [
+        {"class": "com.android.launcher3.OplusBubbleTextView", "name": "applyIconAndLabel", "params": ["com.android.launcher3.model.data.ItemInfoWithIcon"]}
+      ]
+    },
+    {
+      "id": "PreviewItemManager.getNewIcon", "launchers": ["coloros"], "kind": "hook", "source": "Hooks.install",
+      "note": "folder preview icons; renamed from getNewIconInner in launcher 17.5",
+      "candidates": [
+        {"class": "com.android.launcher3.folder.PreviewItemManager", "name": "getNewIconInner", "params": ["com.android.launcher3.model.data.WorkspaceItemInfo", "int"]},
+        {"class": "com.android.launcher3.folder.PreviewItemManager", "name": "getNewIcon", "params": ["com.android.launcher3.model.data.WorkspaceItemInfo", "int"]}
+      ]
+    },
+    {
+      "id": "FolderPagedView.createNewView", "launchers": ["coloros"], "kind": "hook", "source": "Hooks.install",
+      "note": "folder contents before they are attached to their folder",
+      "candidates": [
+        {"class": "com.android.launcher3.folder.FolderPagedView", "name": "createNewView", "params": ["com.android.launcher3.model.data.ItemInfo"]}
+      ]
+    },
+    {
+      "id": "themed.newConstantState", "launchers": ["coloros"], "kind": "hook", "source": "Hooks.install",
+      "note": "on the themed drawable class found above (ThemedIconDrawable first)",
+      "candidates": [
+        {"class": ["com.android.launcher3.icons.ThemedIconDrawable", "com.android.launcher3.icons.OplusThemedIconDrawable"], "name": "newConstantState", "params": []}
+      ]
+    },
+    {
+      "id": "finishBindingItems", "launchers": ["coloros"], "kind": "hook", "pick": "each", "source": "Hooks.install",
+      "note": "the start signal for the crash guard; every declaration is hooked (17.5 moved it into the subclasses)",
+      "candidates": [
+        {"class": "com.android.launcher3.Launcher", "name": "finishBindingItems", "params": ["com.android.launcher3.util.IntSet"]},
+        {"class": "com.android.launcher3.BaseQuickstepLauncher", "name": "finishBindingItems", "params": ["com.android.launcher3.util.IntSet"]},
+        {"class": "com.android.launcher.Launcher", "name": "finishBindingItems", "params": ["com.android.launcher3.util.IntSet"]}
+      ]
+    },
+
+    {
+      "id": "IconCache.mSystemState", "launchers": ["coloros"], "kind": "field", "type": "java.lang.String", "write": true,
+      "source": "Hooks.install (updateSystemState hook)", "note": "the global config stamp in the icon cache's system state",
+      "candidates": [
+        {"class": ["com.android.launcher3.icons.IconCache", "com.android.launcher3.icons.cache.BaseIconCache"], "name": "mSystemState"}
+      ]
+    },
+    {
+      "id": "BitmapInfo.mMono", "launchers": ["coloros"], "kind": "field", "type": "android.graphics.Bitmap", "write": true,
+      "source": "Hooks.guardCacheWrite, ColorLayer.copyWith", "note": "without it the cache-write guard can't drop a mask the cache can't store",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "name": "mMono"}]
+    },
+    {
+      "id": "BubbleTextView.mDisplay", "launchers": ["coloros"], "kind": "field", "type": "int", "source": "Hooks.isHomeIcon",
+      "note": "without it only the item's container tells the home screen from other surfaces",
+      "candidates": [{"class": "com.android.launcher3.BubbleTextView", "name": "mDisplay"}]
+    },
+    {
+      "id": "ItemInfoWithIcon.container", "launchers": ["coloros"], "kind": "field", "type": "int", "source": "Hooks.isHomeIcon",
+      "candidates": [{"class": "com.android.launcher3.model.data.ItemInfoWithIcon", "name": "container"}]
+    },
+    {
+      "id": "PreviewItemManager.mIcon", "launchers": ["coloros"], "kind": "field", "source": "Hooks.install (folder preview hook)",
+      "candidates": [{"class": "com.android.launcher3.folder.PreviewItemManager", "name": "mIcon"}]
+    },
+    {
+      "id": "FolderIcon.mInfo", "launchers": ["coloros"], "kind": "field", "source": "Hooks.containerIsHome",
+      "note": "on the folder icon a PreviewItemManager belongs to",
+      "candidates": [
+        {"class": [{"type_of_field": {"class": "com.android.launcher3.folder.PreviewItemManager", "name": "mIcon"}}, "com.android.launcher3.folder.FolderIcon"], "name": "mInfo"}
+      ]
+    },
+    {
+      "id": "FolderPagedView.mFolder", "launchers": ["coloros"], "kind": "field", "source": "Hooks.install (createNewView hook)",
+      "candidates": [{"class": "com.android.launcher3.folder.FolderPagedView", "name": "mFolder"}]
+    },
+    {
+      "id": "Folder.mInfo", "launchers": ["coloros"], "kind": "field", "source": "Hooks.containerIsHome",
+      "candidates": [{"class": "com.android.launcher3.folder.Folder", "name": "mInfo"}]
+    },
+    {
+      "id": "FolderInfo.container", "launchers": ["coloros"], "kind": "field", "type": "int", "source": "Hooks.containerIsHome",
+      "candidates": [
+        {"class": [{"type_of_field": {"class": "com.android.launcher3.folder.Folder", "name": "mInfo"}}, "com.android.launcher3.model.data.FolderInfo"], "name": "container"}
+      ]
+    },
+
+    {
+      "id": "themed.mBitmap", "launchers": ["coloros"], "kind": "field", "type": "android.graphics.Bitmap", "write": true,
+      "source": "Hooks (newConstantState hook), ThemedComposite.apply",
+      "candidates": [{"class": ["com.android.launcher3.icons.ThemedIconDrawable", "com.android.launcher3.icons.OplusThemedIconDrawable"], "name": "mBitmap"}]
+    },
+    {
+      "id": "themed.mBgBitmap", "launchers": ["coloros"], "kind": "field", "type": "android.graphics.Bitmap", "write": true,
+      "source": "ThemedComposite.apply/usePlate",
+      "candidates": [{"class": ["com.android.launcher3.icons.ThemedIconDrawable", "com.android.launcher3.icons.OplusThemedIconDrawable"], "name": "mBgBitmap"}]
+    },
+    {
+      "id": "themed.mMonoIcon", "launchers": ["coloros"], "kind": "field", "type": "android.graphics.Bitmap", "source": "ThemedComposite.apply",
+      "candidates": [{"class": ["com.android.launcher3.icons.ThemedIconDrawable", "com.android.launcher3.icons.OplusThemedIconDrawable"], "name": "mMonoIcon"}]
+    },
+    {
+      "id": "themed.mColorBg", "launchers": ["coloros"], "kind": "field", "type": "int", "source": "ThemedComposite.apply",
+      "candidates": [{"class": ["com.android.launcher3.icons.ThemedIconDrawable", "com.android.launcher3.icons.OplusThemedIconDrawable"], "name": "mColorBg"}]
+    },
+    {
+      "id": "themed.mColorFg", "launchers": ["coloros"], "kind": "field", "type": "int", "source": "ThemedComposite.apply",
+      "candidates": [{"class": ["com.android.launcher3.icons.ThemedIconDrawable", "com.android.launcher3.icons.OplusThemedIconDrawable"], "name": "mColorFg"}]
+    },
+    {
+      "id": "themed.mBitmapInfo", "launchers": ["coloros"], "kind": "field", "source": "ThemedComposite.usePlate",
+      "candidates": [{"class": ["com.android.launcher3.icons.ThemedIconDrawable", "com.android.launcher3.icons.OplusThemedIconDrawable"], "name": "mBitmapInfo"}]
+    },
+    {
+      "id": "themedState.mBitmap", "launchers": ["coloros"], "kind": "field", "type": "android.graphics.Bitmap", "write": true,
+      "source": "Hooks (newConstantState hook)", "note": "on what newConstantState returns",
+      "candidates": [
+        {"class": {"return_of": {"class": ["com.android.launcher3.icons.ThemedIconDrawable", "com.android.launcher3.icons.OplusThemedIconDrawable"], "name": "newConstantState", "params": []}}, "name": "mBitmap"}
+      ]
+    },
+    {
+      "id": "BitmapInfo.mWhiteShadowLayer", "launchers": ["coloros"], "kind": "field", "type": "android.graphics.Bitmap", "write": true,
+      "source": "ThemedComposite.usePlate, ColorLayer.copyWith", "note": "the plate a cached icon's themed drawables are rebuilt with",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "name": "mWhiteShadowLayer"}]
+    },
+
+    {
+      "id": "BitmapInfo.icon", "launchers": ["coloros"], "kind": "field", "type": "android.graphics.Bitmap", "write": true,
+      "source": "ColorLayer.apply, MonoLayer.attach", "note": "colour icons go in here (or into a rebuilt BitmapInfo)",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "name": "icon"}]
+    },
+    {
+      "id": "BitmapInfo.color", "launchers": ["coloros"], "kind": "field", "type": "int", "source": "ColorLayer.copyWith",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "name": "color"}]
+    },
+    {
+      "id": "BitmapInfo.flags", "launchers": ["coloros"], "kind": "field", "write": true, "source": "ColorLayer.copyWith",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "name": "flags"}]
+    },
+    {
+      "id": "BitmapInfo.badgeInfo", "launchers": ["coloros"], "kind": "field", "write": true, "source": "ColorLayer.copyWith",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "name": "badgeInfo"}]
+    },
+    {
+      "id": "BitmapInfo.mUserHandle", "launchers": ["coloros"], "kind": "field", "write": true, "source": "ColorLayer.copyWith",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "name": "mUserHandle"}]
+    },
+    {
+      "id": "BitmapInfo(Bitmap,int)", "launchers": ["coloros"], "kind": "constructor", "source": "ColorLayer.copyWith",
+      "note": "used only when ART refuses to write BitmapInfo.icon",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "params": ["android.graphics.Bitmap", "int"]}]
+    },
+    {
+      "id": "ColorExtractor()", "launchers": ["coloros"], "kind": "constructor", "source": "ColorLayer.dominantColor",
+      "candidates": [{"class": "com.android.launcher3.icons.ColorExtractor", "params": []}]
+    },
+    {
+      "id": "ColorExtractor.findDominantColorByHue", "launchers": ["coloros"], "kind": "call", "lookup": "public", "source": "ColorLayer.dominantColor",
+      "candidates": [{"class": "com.android.launcher3.icons.ColorExtractor", "name": "findDominantColorByHue", "params": ["android.graphics.Bitmap"]}]
+    },
+    {
+      "id": "BitmapInfo.isLowRes", "launchers": ["coloros"], "kind": "call", "source": "MonoLayer.attach",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "name": "isLowRes", "params": []}]
+    },
+    {
+      "id": "BitmapInfo.setMonoIcon (call)", "launchers": ["coloros"], "kind": "call", "source": "MonoLayer.attach",
+      "candidates": [{"class": "com.android.launcher3.icons.BitmapInfo", "name": "setMonoIcon", "params": ["android.graphics.Bitmap", "android.graphics.Bitmap"]}]
+    },
+
+    {
+      "id": "LauncherAppState.getInstanceNoCreate", "launchers": ["coloros"], "kind": "call", "source": "LiveConfig.refreshLauncher",
+      "note": "live refresh after a config change (else changes apply after a launcher restart)",
+      "candidates": [{"class": "com.android.launcher3.LauncherAppState", "name": "getInstanceNoCreate", "params": []}]
+    },
+    {
+      "id": "LauncherAppState.getIconCache", "launchers": ["coloros"], "kind": "call", "source": "LiveConfig.refreshLauncher",
+      "candidates": [{"class": "com.android.launcher3.LauncherAppState", "name": "getIconCache", "params": []}]
+    },
+    {
+      "id": "IconCache.updateSystemState (call)", "launchers": ["coloros"], "kind": "call", "source": "LiveConfig.refreshLauncher",
+      "candidates": [
+        {"class": [{"return_of": {"class": "com.android.launcher3.LauncherAppState", "name": "getIconCache"}}, "com.android.launcher3.icons.IconCache"], "name": "updateSystemState", "params": []}
+      ]
+    },
+    {
+      "id": "LauncherAppState.refreshAndReloadLauncherCompat", "launchers": ["coloros"], "kind": "call", "source": "LiveConfig.refreshLauncher",
+      "note": "when it is missing, the steps below are used instead",
+      "candidates": [{"class": "com.android.launcher3.LauncherAppState", "name": "refreshAndReloadLauncherCompat", "params": ["int"]}]
+    },
+    {
+      "id": "LauncherIcons.clearPool", "launchers": ["coloros"], "kind": "call", "source": "LiveConfig.refreshLauncher (without refreshAndReloadLauncherCompat)",
+      "candidates": [{"class": "com.android.launcher3.icons.LauncherIcons", "name": "clearPool", "params": []}]
+    },
+    {
+      "id": "LauncherAppState.getInvariantDeviceProfile", "launchers": ["coloros"], "kind": "call", "source": "LiveConfig.refreshLauncher (without refreshAndReloadLauncherCompat)",
+      "candidates": [{"class": "com.android.launcher3.LauncherAppState", "name": "getInvariantDeviceProfile", "params": []}]
+    },
+    {
+      "id": "IconCache.updateIconParams", "launchers": ["coloros"], "kind": "call", "source": "LiveConfig.refreshLauncher (without refreshAndReloadLauncherCompat)",
+      "candidates": [
+        {"class": [{"return_of": {"class": "com.android.launcher3.LauncherAppState", "name": "getIconCache"}}, "com.android.launcher3.icons.IconCache"], "name": "updateIconParams", "params": ["int", "int"]}
+      ]
+    },
+    {
+      "id": "InvariantDeviceProfile.fillResIconDpi", "launchers": ["coloros"], "kind": "field", "type": "int", "source": "LiveConfig.refreshLauncher (without refreshAndReloadLauncherCompat)",
+      "candidates": [
+        {"class": [{"return_of": {"class": "com.android.launcher3.LauncherAppState", "name": "getInvariantDeviceProfile"}}, "com.android.launcher3.InvariantDeviceProfile"], "name": "fillResIconDpi"}
+      ]
+    },
+    {
+      "id": "InvariantDeviceProfile.iconBitmapSize", "launchers": ["coloros"], "kind": "field", "type": "int", "source": "LiveConfig.refreshLauncher (without refreshAndReloadLauncherCompat)",
+      "candidates": [
+        {"class": [{"return_of": {"class": "com.android.launcher3.LauncherAppState", "name": "getInvariantDeviceProfile"}}, "com.android.launcher3.InvariantDeviceProfile"], "name": "iconBitmapSize"}
+      ]
+    },
+    {
+      "id": "LauncherModel.forceReload()", "launchers": ["coloros"], "kind": "call", "source": "LiveConfig.refreshLauncher (without refreshAndReloadLauncherCompat)",
+      "candidates": [
+        {"class": [{"return_of": {"class": "com.android.launcher3.LauncherAppState", "name": "getModel"}}, "com.android.launcher3.LauncherModel"], "name": "forceReload", "params": []}
+      ]
+    },
+
+    {
+      "id": "IconProvider", "launchers": ["pixel"], "kind": "class", "required": true, "source": "Launcher3Hooks.install",
+      "candidates": [{"class": "com.android.launcher3.icons.IconProvider"}]
+    },
+    {
+      "id": "IconProvider.getIcon", "launchers": ["pixel"], "kind": "hook", "required": true, "pick": "each", "abstract": "throws",
+      "source": "Launcher3Hooks.install", "note": "both are hooked when present; at least one is needed",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.IconProvider", "name": "getIcon", "params": ["android.content.pm.PackageItemInfo", "android.content.pm.ApplicationInfo", "int"]},
+        {"class": "com.android.launcher3.icons.IconProvider", "name": "getIcon", "params": ["android.content.pm.ComponentInfo"]}
+      ]
+    },
+    {
+      "id": "IconProvider.getStateForApp", "launchers": ["pixel"], "kind": "hook", "abstract": "throws", "source": "Launcher3Hooks.install",
+      "note": "the config stamp in each icon's cached state; without it changes apply after the launcher's icons are rebuilt",
+      "candidates": [
+        {"class": "com.android.launcher3.icons.IconProvider", "name": "getStateForApp", "params": ["android.content.pm.ApplicationInfo"]}
+      ]
+    },
+    {
+      "id": "IconProvider.mContext", "launchers": ["pixel"], "kind": "field", "source": "Launcher3Hooks.install (getIcon hook)",
+      "note": "the context the icons are decorated with (else the one kept from an earlier call)",
+      "candidates": [{"class": "com.android.launcher3.icons.IconProvider", "name": "mContext"}]
+    },
+    {
+      "id": "PersistedItemState.withAdditionalValues", "launchers": ["pixel"], "kind": "call", "source": "Launcher3Hooks.withStamp",
+      "candidates": [
+        {"class": {"return_of": {"class": "com.android.launcher3.icons.IconProvider", "name": "getStateForApp", "params": ["android.content.pm.ApplicationInfo"]}}, "name": "withAdditionalValues", "params": ["java.lang.String[]"]}
+      ]
+    },
+    {
+      "id": "LauncherAppState", "launchers": ["pixel"], "kind": "class", "source": "Launcher3Hooks.refresh",
+      "note": "live refresh after a config change (else changes apply after a launcher restart)",
+      "candidates": [{"class": "com.android.launcher3.LauncherAppState"}]
+    },
+    {
+      "id": "LauncherAppState instance", "launchers": ["pixel"], "kind": "call", "source": "Launcher3Hooks.appState",
+      "note": "INSTANCE.get(context) on newer launchers, else getInstance(context), else getInstanceNoCreate()",
+      "candidates": [
+        {"class": {"type_of_field": {"class": "com.android.launcher3.LauncherAppState", "name": "INSTANCE"}}, "name": "get", "params": ["android.content.Context"]},
+        {"class": "com.android.launcher3.LauncherAppState", "name": "getInstance", "params": ["android.content.Context"]},
+        {"class": "com.android.launcher3.LauncherAppState", "name": "getInstanceNoCreate", "params": []}
+      ]
+    },
+    {
+      "id": "LauncherAppState.INSTANCE", "launchers": ["pixel"], "kind": "field", "lookup": "declared", "static": true, "source": "Launcher3Hooks.appState",
+      "candidates": [{"class": "com.android.launcher3.LauncherAppState", "name": "INSTANCE"}]
+    },
+    {
+      "id": "LauncherAppState icon cache", "launchers": ["pixel"], "kind": "field", "source": "Launcher3Hooks.refresh",
+      "candidates": [
+        {"class": "com.android.launcher3.LauncherAppState", "name": "iconCache"},
+        {"class": "com.android.launcher3.LauncherAppState", "name": "getIconCache", "params": [], "kind": "call"}
+      ]
+    },
+    {
+      "id": "LauncherAppState model", "launchers": ["pixel"], "kind": "field", "source": "Launcher3Hooks.refresh",
+      "candidates": [
+        {"class": "com.android.launcher3.LauncherAppState", "name": "model"},
+        {"class": "com.android.launcher3.LauncherAppState", "name": "getModel", "params": [], "kind": "call"}
+      ]
+    },
+    {
+      "id": "IconCache.cache", "launchers": ["pixel"], "kind": "field", "source": "Launcher3Hooks.refresh",
+      "note": "the icon cache's memory, cleared before the model reloads",
+      "candidates": [
+        {"class": [{"type_of_field": {"class": "com.android.launcher3.LauncherAppState", "name": "iconCache"}}, {"return_of": {"class": "com.android.launcher3.LauncherAppState", "name": "getIconCache"}}, "com.android.launcher3.icons.IconCache"], "name": "cache"}
+      ]
+    },
+    {
+      "id": "IconCache.workerHandler", "launchers": ["pixel"], "kind": "field", "source": "Launcher3Hooks.refresh",
+      "note": "else the refresh runs on the calling thread",
+      "candidates": [
+        {"class": [{"type_of_field": {"class": "com.android.launcher3.LauncherAppState", "name": "iconCache"}}, {"return_of": {"class": "com.android.launcher3.LauncherAppState", "name": "getIconCache"}}, "com.android.launcher3.icons.IconCache"], "name": "workerHandler"}
+      ]
+    },
+    {
+      "id": "LauncherModel.forceReload", "launchers": ["pixel"], "kind": "call", "source": "Launcher3Hooks.refresh",
+      "candidates": [
+        {"class": [{"type_of_field": {"class": "com.android.launcher3.LauncherAppState", "name": "model"}}, {"return_of": {"class": "com.android.launcher3.LauncherAppState", "name": "getModel"}}, "com.android.launcher3.LauncherModel"], "name": "forceReload", "params": ["java.lang.String"]},
+        {"class": [{"type_of_field": {"class": "com.android.launcher3.LauncherAppState", "name": "model"}}, {"return_of": {"class": "com.android.launcher3.LauncherAppState", "name": "getModel"}}, "com.android.launcher3.LauncherModel"], "name": "forceReload", "params": []}
+      ]
+    },
+
+    {
+      "id": "AdaptiveIconDrawable.getMonochrome", "launchers": ["pixel"], "framework": true, "kind": "hook",
+      "what": "AdaptiveIconDrawable.getMonochrome() (Launcher3Hooks, API 33+)"
+    },
+    {
+      "id": "ContentProvider$Transport.call", "launchers": ["coloros", "pixel"], "framework": true, "kind": "hook",
+      "what": "ContentProvider$Transport.call (Bridge)"
+    },
+    {
+      "id": "Thread.dispatchUncaughtException", "launchers": ["coloros", "pixel"], "framework": true, "kind": "hook",
+      "what": "Thread.dispatchUncaughtException (CrashGuard)"
+    }
+  ]
+}
