@@ -307,6 +307,7 @@
   "open_source": "開放原始碼授權",
   "loading": "載入中",
   "community": "社群圖示庫",
+  "community_setting_summary": "連線至社群伺服器，用於瀏覽、上載圖示庫和檢查更新",
   "community_unavailable": "無法連線至社群圖示庫",
   "community_offline": "無法連線，以下是上次取得的清單。",
   "community_newer": "清單採用了較新的格式，更新 HomeTint 後即可顯示全部內容。",

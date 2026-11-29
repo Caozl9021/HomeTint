@@ -307,6 +307,7 @@
   "open_source": "Açık kaynak lisansları",
   "loading": "Yükleniyor",
   "community": "Topluluk kitaplıkları",
+  "community_setting_summary": "Kitaplıklara göz atmak, yüklemek ve güncellemeleri denetlemek için topluluk sunucularına bağlanır",
   "community_unavailable": "Topluluk kitaplıklarına bağlanılamadı",
   "community_offline": "Bağlantı yok. Son ziyaretinizdeki liste gösteriliyor.",
   "community_newer": "Liste daha yeni bir biçim kullanıyor. Tamamını görmek için HomeTint'i güncelleyin.",

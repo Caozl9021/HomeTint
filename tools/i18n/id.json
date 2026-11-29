@@ -307,6 +307,7 @@
   "open_source": "Lisensi open source",
   "loading": "Memuat",
   "community": "Pustaka komunitas",
+  "community_setting_summary": "Terhubung ke server komunitas untuk menjelajah, mengunggah, dan memeriksa pembaruan pustaka",
   "community_unavailable": "Tidak dapat terhubung ke pustaka komunitas",
   "community_offline": "Tidak ada koneksi. Menampilkan daftar dari kunjungan terakhir Anda.",
   "community_newer": "Daftar ini menggunakan format yang lebih baru. Perbarui HomeTint untuk melihat semuanya.",

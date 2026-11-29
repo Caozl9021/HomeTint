@@ -18,8 +18,8 @@ When a community server shows this page, it fills in its operator and contact be
 ## 1. In short
 
 - The HomeTint app itself collects and uploads no personal information: no analytics, ads or crash reports.
-- The online build uses the network in two places only: the community features, and loading the author's avatar
-  from GitHub when you open About (at most once a week). Browsing and downloading need no account, and the server
+- The app uses the network in two places only: the community features (which Settings can switch off), and loading
+  the author's avatar from GitHub when you open About (at most once a week). Browsing and downloading need no account, and the server
   doesn't record who you are.
 - If you sign in to the community with GitHub, the server keeps your GitHub user name and user number, and the
   libraries you upload, your likes, favourites and reports.
@@ -37,11 +37,11 @@ The app handles the following on your device. None of it leaves the device unles
 - logs, backups or icon packs you export, which you save or share yourself;
 - automatic backups, written only to the folder you choose;
 - searching the community catalog, which happens on the device: what you search for is never sent to the server;
-- in the online build, opening About loads the author's avatar from GitHub (github.com and
+- opening About loads the author's avatar from GitHub (github.com and
   avatars.githubusercontent.com) at most once a week and keeps it on the device. The request carries nothing about
   you; as with any website, GitHub sees your IP address and the app's version string (User-Agent).
 
-The offline build contains no network code and has no network permission.
+With the community libraries switched off (Settings › General), the app doesn't connect to community servers.
 
 ## 3. What the community server handles
 
@@ -159,8 +159,8 @@ If a breach puts your rights at risk, we will tell you and the authorities as th
 ## 11. Third parties
 
 - **GitHub**, for signing in: you confirm on GitHub's page, and GitHub handles your information under its privacy
-  statement. The server asks for no scopes and reads only your user name and user number. The online build's About
-  page also loads the author's avatar from GitHub (see section 2).
+  statement. The server asks for no scopes and reads only your user name and user number. The About page also
+  loads the author's avatar from GitHub (see section 2).
 - **Sites tip links point to** (such as Ko-fi, GitHub Sponsors or 爱发电) are run by their operators. HomeTint handles
   no money and sees no payment details.
 - We give your personal information to no other party, unless the law requires it.

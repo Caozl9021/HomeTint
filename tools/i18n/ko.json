@@ -307,6 +307,7 @@
   "open_source": "오픈소스 라이선스",
   "loading": "로드 중",
   "community": "커뮤니티 라이브러리",
+  "community_setting_summary": "커뮤니티 서버에 연결해 라이브러리를 둘러보고, 업로드하고, 업데이트를 확인합니다",
   "community_unavailable": "커뮤니티 라이브러리에 연결하지 못했습니다",
   "community_offline": "연결되지 않았습니다. 마지막 방문 때의 목록을 표시합니다.",
   "community_newer": "목록이 더 새로운 형식을 사용합니다. 모두 보려면 HomeTint를 업데이트하세요.",

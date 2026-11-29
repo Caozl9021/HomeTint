@@ -42,6 +42,10 @@ object UiPrefs {
     var style by mutableStateOf(SchemeStyle.AUTO)
         private set
 
+    /** The community libraries (browsing, uploading, update checks): on unless switched off. */
+    var community by mutableStateOf(true)
+        private set
+
     private fun p(ctx: Context) = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE)
 
     fun load(ctx: Context) {
@@ -49,6 +53,12 @@ object UiPrefs {
         night = NightMode.entries.getOrNull(p.getInt("night_mode", 0)) ?: NightMode.SYSTEM
         colorMode = ColorMode.entries.firstOrNull { it.key == p.getString("color_mode", null) } ?: ColorMode.SYSTEM
         style = SchemeStyle.entries.firstOrNull { it.key == p.getString("scheme_style", null) } ?: SchemeStyle.AUTO
+        community = p.getBoolean("community", true)
+    }
+
+    fun setCommunity(ctx: Context, on: Boolean) {
+        community = on
+        p(ctx).edit { putBoolean("community", on) }
     }
 
     fun setNight(ctx: Context, m: NightMode) {

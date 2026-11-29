@@ -215,7 +215,7 @@ The image has no transparent background, so HomeTint treated it as a color pictu
 
 ## Sharing in the community
 
-With the online version, tap a library on the Icon libraries page → Upload to community, sign in with GitHub, and it
+Tap a library on the Icon libraries page → Upload to community, sign in with GitHub, and it
 is public at once. Community libraries must state a license (`license`). See [the community notes](COMMUNITY.md)
 (Chinese).
 

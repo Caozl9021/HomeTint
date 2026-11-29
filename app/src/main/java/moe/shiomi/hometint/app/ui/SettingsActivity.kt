@@ -266,12 +266,26 @@ fun SettingsScreen(nav: Nav) {
 
         val general = buildList {
             if (UiPrefs.languageSupported) add("lang")
+            add("community")
             add("hide")
         }
         group(generalHeader, general.size) { i, shapes ->
             if (general[i] == "lang") {
                 NavItem(R.drawable.ic_language, stringResource(R.string.language),
                     languages.firstOrNull { it.first == nearestLanguage(language) }?.second ?: language, shapes) { dialog = SettingsDialog.LANGUAGE }
+            } else if (general[i] == "community") {
+                // The community libraries, the network use one can switch off (About still loads the author's avatar).
+                val on = UiPrefs.community
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = { UiPrefs.setCommunity(ctx, !on) },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    modifier = Modifier.switchRow(on),
+                    leadingContent = { IconRes(R.drawable.ic_cloud_download) },
+                    supportingContent = { Text(stringResource(R.string.community_setting_summary)) },
+                    trailingContent = { SettingSwitch(on) },
+                ) { Text(stringResource(R.string.community)) }
             } else {
                 SegmentedListItem(
                     verticalAlignment = listItemAlignment(),
@@ -428,7 +442,7 @@ fun <T> ChoiceDialog(
 
 /**
  * Whether Android shows a stand-in "App info" icon for a hidden launcher entry: it does for apps that request a
- * permission (the online build asks for network access) unless show_hidden_icon_apps_enabled is 0, which LSPosed's
+ * permission (HomeTint asks for network access and to install packages) unless show_hidden_icon_apps_enabled is 0, which LSPosed's
  * manager can set. (A setting that cannot be read counts as on.)
  */
 private fun syntheticIconShown(ctx: android.content.Context): Boolean {

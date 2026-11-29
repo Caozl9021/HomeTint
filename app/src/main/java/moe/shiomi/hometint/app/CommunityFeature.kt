@@ -12,9 +12,13 @@ import moe.shiomi.hometint.app.ui.ImportPreviewActivity
 import moe.shiomi.hometint.app.ui.CommunityActivity
 import moe.shiomi.hometint.app.ui.UploadActivity
 
-/** The community libraries, as the shared code reaches them; the offline build has the same object doing nothing. */
+/**
+ * The community libraries, as the rest of the app reaches them. Settings can switch them off: no community entries then,
+ * and nothing here connects (libraries installed from a community keep working).
+ */
 object CommunityFeature {
-    const val AVAILABLE = true
+    /** On unless switched off in Settings (Compose state: pages follow the switch). */
+    val enabled: Boolean get() = UiPrefs.community
 
     fun browse(ctx: Context) = ctx.startActivity(Intent(ctx, CommunityActivity::class.java))
 
@@ -23,7 +27,7 @@ object CommunityFeature {
 
     /** Libraries from a community catalog with a newer version there, from the catalogs' last copies: id -> version. */
     @WorkerThread
-    fun updates(ctx: Context, libraries: List<LibraryRef>): Map<String, String> =
+    fun updates(ctx: Context, libraries: List<LibraryRef>): Map<String, String> = if (!enabled) emptyMap() else
         runCatching { Community.cachedUpdates(ctx, libraries).mapValues { it.value.second.version } }.getOrDefault(emptyMap())
 
     /**
@@ -31,7 +35,7 @@ object CommunityFeature {
      * which shows it before anything is installed: the intent that opens it, or null if it couldn't be downloaded.
      */
     @WorkerThread
-    fun downloadUpdate(ctx: Context, libraryId: String): Intent? = runCatching {
+    fun downloadUpdate(ctx: Context, libraryId: String): Intent? = if (!enabled) null else runCatching {
         val (source, e) = Community.cachedUpdates(ctx, Store.config.libraries)[libraryId] ?: return null
         val f = Community.download(ctx, source, e) { }
         ImportPreviewActivity.intent(ctx, Community.uriOf(ctx, f), e.name, e.id)

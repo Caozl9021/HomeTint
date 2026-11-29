@@ -16,8 +16,7 @@ import moe.shiomi.hometint.BuildConfig
 /**
  * The author's avatar as their GitHub profile shows it. It is someone else's drawing, so it isn't in the APK or the
  * repository: About loads it from GitHub (at most once a week, into the app's cache) and shows the cached copy in
- * between. Nothing is sent but the request itself (docs/PRIVACY.md). The offline build has the same object loading
- * nothing.
+ * between. Nothing is sent but the request itself (docs/PRIVACY.md); not even that while it is fresh.
  */
 object AuthorAvatar {
     private const val SOURCE = "https://github.com/ShiomiMio.png?size=288"

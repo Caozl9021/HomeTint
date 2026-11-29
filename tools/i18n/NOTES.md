@@ -34,7 +34,7 @@ unlike English's, or plural forms Android doesn't use for it.
 - `err_*`: snackbars after a community server refused something.
 - `pack_*` (`pack_guide_*`, `pack_made_*`, `pack_use_in`, `pack_current_launcher`, `pack_search`, `pack_no_results`,
   `pack_not_in_pack`, `pack_pick_icon`): the page inside an exported icon pack app.
-- `community_*`: the online build's community page.
+- `community_*`: the community libraries (their page, and their switch in Settings).
 - `srv_*`: web pages of the community server, shown in the browser.
 
 ## Keys that need context

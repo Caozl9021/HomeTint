@@ -307,6 +307,7 @@
   "open_source": "开放源代码许可",
   "loading": "正在加载",
   "community": "社区图标库",
+  "community_setting_summary": "连接社区服务器，用于浏览、上传图标库和检查更新",
   "community_unavailable": "无法连接到社区图标库",
   "community_offline": "无法连接，以下是上次获取的列表。",
   "community_newer": "列表采用了更新的格式，更新 HomeTint 后可显示全部内容。",

@@ -6,6 +6,16 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- One build again: the online and offline builds are merged (both requested permissions since icon pack export, so
+  the offline one no longer spared a hidden launcher icon its stand-in). The community libraries can be switched
+  off in Settings › General: no community entries and no connection to community servers then. distApk writes
+  dist/HomeTint-v<version>.apk.
+- About: the app's icon, name and version at the top, then the author on a card (name in emphasized type, a
+  two-layer avatar that morphs when pressed, GitHub and, once there are any, ways to support the author in a
+  bottom sheet). The avatar is loaded from the author's GitHub profile (not part of the APK; at most once a week);
+  until then, or without network, their initial.
+- The back button is a round filled icon button in neutral colours.
+
 - Start page: when HomeTint itself fails in the launcher (anything but a launcher lacking what the hooks need), the
   card says it is HomeTint's problem, not the launcher's, shows the error and offers Export logs; a launcher
   version that lacks a hook target still says it isn't supported.

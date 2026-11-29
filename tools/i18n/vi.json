@@ -307,6 +307,7 @@
   "open_source": "Giấy phép nguồn mở",
   "loading": "Đang tải",
   "community": "Thư viện cộng đồng",
+  "community_setting_summary": "Kết nối với máy chủ cộng đồng để duyệt, tải lên và kiểm tra cập nhật thư viện",
   "community_unavailable": "Không kết nối được với thư viện cộng đồng",
   "community_offline": "Không có kết nối. Đang hiển thị danh sách từ lần truy cập trước.",
   "community_newer": "Danh sách dùng định dạng mới hơn. Hãy cập nhật HomeTint để xem toàn bộ.",

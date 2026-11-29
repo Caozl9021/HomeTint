@@ -2,24 +2,18 @@
 
 本文说明 HomeTint 的社区功能：用户如何浏览、下载、上传图标库，社区服务器如何工作、如何部署，以及相关的安全和合规要点。
 
-## 1. 两个版本
+## 1. 联网与开关
 
-HomeTint 提供两个版本，包名、签名、版本号和数据完全相同：
+社区图标库是 HomeTint 的一部分，默认开启，可以在“设置 › 通用 › 社区图标库”中关闭。
 
-| | 联网版（online） | 不联网版（offline） |
-|---|---|---|
-| 社区图标库 | 有 | 无 |
-| 权限 | 网络（INTERNET） | 无 |
-| 网络代码 | 只在社区页面使用 | 不包含 |
-
-- 两个版本可以直接互相覆盖安装，设置、图标库和备份都会保留。
-- 从社区安装的图标库带有来源标记，在不联网版中照常使用，只是不显示社区入口。
-- Android 10 起，申请了权限的应用在隐藏桌面入口后，系统会在桌面补一个“应用信息”图标。联网版因为有网络权限会受此影响，除非系统设置 `show_hidden_icon_apps_enabled` 为 0（LSPosed 管理器中有对应开关）。不联网版没有这个问题。
-- 构建：`gradlew distApk` 生成 `dist/HomeTint-v<版本>-online.apk` 和 `-offline.apk`。联网版默认连接的服务器由 `gradle.properties` 中的 `hometint.communityServer` 决定；留空时，用户需要自行添加来源。
+- 关闭后不显示社区入口，也不会连接社区服务器检查更新；从社区安装的图标库照常使用。
+- 社区之外，应用只在打开“关于”页时从 GitHub 读取作者头像（每周最多一次），见 [隐私政策](PRIVACY.md)。
+- Android 10 起，申请了权限的应用在隐藏桌面入口后，系统会在桌面补一个“应用信息”图标，除非系统设置 `show_hidden_icon_apps_enabled` 为 0（LSPosed 管理器中有对应开关）。
+- 构建：`gradlew distApk` 生成 `dist/HomeTint-v<版本>.apk`。默认连接的服务器由 `gradle.properties` 中的 `hometint.communityServer` 决定；留空时，用户需要自行添加来源。
 
 ## 2. 用户如何使用
 
-在联网版的“图标库”页点按“+”→“社区图标库”。
+在“图标库”页点按“+”→“社区图标库”。
 
 - **来源**：社区服务器的地址。应用可以添加多个来源（必须是 `https://`），随时切换。
 - **浏览和下载**：点按图标库 →“下载”。下载完成后，文件的大小和 SHA-256 会与目录核对，然后进入普通的导入预览，确认后再安装。
@@ -161,7 +155,7 @@ icons.example.org {
 
 ### 6.6 本地测试
 
-把 `mockGithub=true` 写入配置，服务器会在 `/mock/github` 提供一个模拟的 GitHub 登录页（只允许在本机使用）。构建测试用的联网版时加上 `-Phometint.communityServer=http://127.0.0.1:8787/`，再用 `adb reverse tcp:8787 tcp:8787` 把端口转发到手机或模拟器。
+把 `mockGithub=true` 写入配置，服务器会在 `/mock/github` 提供一个模拟的 GitHub 登录页（只允许在本机使用）。构建测试版时加上 `-Phometint.communityServer=http://127.0.0.1:8787/`，再用 `adb reverse tcp:8787 tcp:8787` 把端口转发到手机或模拟器。
 
 ## 7. 合规提示
 

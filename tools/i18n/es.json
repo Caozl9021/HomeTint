@@ -307,6 +307,7 @@
   "open_source": "Licencias de código abierto",
   "loading": "Cargando",
   "community": "Bibliotecas de la comunidad",
+  "community_setting_summary": "Se conecta a servidores de la comunidad para explorar, subir y buscar actualizaciones de bibliotecas",
   "community_unavailable": "No se pudo conectar con las bibliotecas de la comunidad",
   "community_offline": "Sin conexión. Se muestra la lista de tu última visita.",
   "community_newer": "La lista usa un formato más reciente. Actualiza HomeTint para verla completa.",

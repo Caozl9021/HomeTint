@@ -13,6 +13,7 @@
     <string name="preview_no_color">No colour icon</string>
     <string name="license">Licence</string>
     <string name="open_source">Open source licences</string>
+    <string name="community_notice">Libraries are submitted by community members and belong to their authors. Check each library\'s licence before you share or modify it.</string>
     <plurals name="custom_count">
         <item quantity="one">%d customised</item>
         <item quantity="other">%d customised</item>

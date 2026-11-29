@@ -39,9 +39,9 @@ are ColorOS only.
   launchers that use icon packs (Lawnchair, Nova, Kvaesitso and others) without root; it updates itself when the icons
   change. The pack has its own Material 3 Expressive page with an icon preview, author and other details, and how to use
   it (what it shows is chosen when it is made, or just a small dialog), and hides its own launcher icon.
-- **Community libraries** (online version): browse and download libraries others share, and upload your own in one
-  tap after signing in with GitHub; add several community servers as sources. Anyone can run a server; see
-  [the community notes](docs/COMMUNITY.md) (Chinese).
+- **Community libraries**: browse and download libraries others share, and upload your own in one tap after signing
+  in with GitHub; add several community servers as sources. Anyone can run a server; see
+  [the community notes](docs/COMMUNITY.md) (Chinese). They can be switched off in Settings.
 - **Live**: settings reach the launcher through LSPosed remote preferences and the icons refresh in place, without a
   restart; the settings app needs no root.
 - **Crash guard**: the module turns itself off if the launcher keeps crashing; one tap in the app turns it back on.
@@ -62,8 +62,7 @@ Download: [GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases), or 
 (`moe.shiomi.hometint`).
 
 1. Install LSPosed (API 102 or newer).
-2. Install `HomeTint-v*-offline.apk` (no network) or `HomeTint-v*-online.apk` (adds the
-   community libraries and needs network access). Both share the same data; install either over the other at any time.
+2. Install `HomeTint-v*.apk`.
 3. LSPosed → Modules → enable HomeTint with the launcher you use in scope (ColorOS' System Launcher, or Pixel
    Launcher / Launcher3).
 4. Keep the system icon style on ART+, then tap "Restart launcher" on HomeTint's start page, or reboot.
@@ -79,14 +78,14 @@ JDK 17+ and the Android SDK (compileSdk 37.2: `platforms/android-37.2`).
 ./gradlew distApk
 ```
 
-The APKs go to `dist/`: `HomeTint-v<version>-online.apk` and `HomeTint-v<version>-offline.apk`.
-`./gradlew :format:test :server:test testOfflineDebugUnitTest` runs the unit tests; `./gradlew :server:serverJar` builds
+The APK goes to `dist/HomeTint-v<version>.apk`.
+`./gradlew :format:test :server:test testDebugUnitTest` runs the unit tests; `./gradlew :server:serverJar` builds
 the community server (see [the community notes](docs/COMMUNITY.md)).
 
 UI text: one file per language in `tools/i18n/<language>.json` (`en.json` is the source, `NOTES.md` is for translators, shared
 terms are in `tools/i18n/GLOSSARY.md`). Edit them and run `python tools/strings_gen.py`: it checks for missing
-entries, placeholders and plural forms, then writes the `strings.xml` files (also the online version's own in
-`app/src/online/res`, the icon pack template's and the community server's page text). Don't edit generated files.
+entries, placeholders and plural forms, then writes the `strings.xml` files (also the icon pack template's and the
+community server's page text). Don't edit generated files.
 
 Release signing: `keystore.properties` in the project root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
 or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `HOMETINT_KEY_ALIAS`,

@@ -307,6 +307,7 @@
   "open_source": "オープンソース ライセンス",
   "loading": "読み込み中",
   "community": "コミュニティのライブラリ",
+  "community_setting_summary": "コミュニティのサーバーに接続して、ライブラリの閲覧、アップロード、更新の確認を行います",
   "community_unavailable": "コミュニティのライブラリに接続できませんでした",
   "community_offline": "接続できません。前回取得したリストを表示しています。",
   "community_newer": "リストは新しい形式で作成されています。すべてを表示するには HomeTint を更新してください。",

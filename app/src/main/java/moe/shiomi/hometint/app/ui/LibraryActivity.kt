@@ -431,8 +431,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         }
                     },
                 ) {
-                    // Online build only.
-                    if (CommunityFeature.AVAILABLE) FloatingActionButtonMenuItem(
+                    // (Unless the community libraries are switched off.)
+                    if (CommunityFeature.enabled) FloatingActionButtonMenuItem(
                         onClick = {
                             fabMenu = false
                             CommunityFeature.browse(ctx)
@@ -614,8 +614,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     if (lib.source != null) add(Triple(R.string.update, R.drawable.ic_refresh) { update(lib) })
                     add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(lib.id, lib.title(locale)) })
                     add(Triple(R.string.share, R.drawable.ic_share) { share(lib) })
-                    // Online build only; one installed from the community is there already.
-                    if (CommunityFeature.AVAILABLE && lib.community == null) add(Triple(R.string.upload_title, R.drawable.ic_backup) {
+                    // Unless switched off; one installed from the community is there already.
+                    if (CommunityFeature.enabled && lib.community == null) add(Triple(R.string.upload_title, R.drawable.ic_backup) {
                         CommunityFeature.upload(ctx, lib.id)
                     })
                     add(Triple(R.string.export, R.drawable.ic_download) {

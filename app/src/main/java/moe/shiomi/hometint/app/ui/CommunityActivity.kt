@@ -64,7 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The community libraries: a source's catalog, signing in with GitHub, the user's own uploads. Online build only. */
+/** The community libraries: a source's catalog, signing in with GitHub, the user's own uploads. */
 class CommunityActivity : ComposeActivity() {
     @Composable
     override fun Content() = CommunityScreen(ActivityNav(this))

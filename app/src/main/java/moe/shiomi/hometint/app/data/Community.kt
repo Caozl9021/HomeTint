@@ -37,7 +37,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * The community libraries (docs/COMMUNITY.md): catalogs on community servers ("sources"), downloading, and signing in
- * with GitHub to upload, delete and report. Online build only.
+ * with GitHub to upload, delete and report. Not used while switched off in Settings (CommunityFeature.enabled).
  *
  * Everything from a server is untrusted: https only (http only to this device, for a local test server), limited sizes,
  * cleaned text, and a zip must match the size and SHA-256 its catalog states before it reaches the import preview,

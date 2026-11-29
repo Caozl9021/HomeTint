@@ -51,7 +51,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Uploading one library to a community source; published as soon as the server's checks pass. Online build only. */
+/** Uploading one library to a community source; published as soon as the server's checks pass. */
 class UploadActivity : ComposeActivity() {
     @Composable
     override fun Content() = UploadScreen(ActivityNav(this), intent.getStringExtra(EXTRA_LIBRARY))

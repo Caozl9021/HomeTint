@@ -45,7 +45,7 @@ fun AboutScreen(nav: Nav) {
     val openSource = stringResource(R.string.open_source)
     val copyright = stringResource(R.string.copyright)
     var supporting by rememberSaveable { mutableStateOf(false) }
-    // The author's GitHub picture: the copy cached last time, then a new one when that is a week old (online build).
+    // The author's GitHub picture: the copy cached last time, then a new one when that is a week old.
     val avatar by produceState<ImageBitmap?>(null) {
         value = withContext(Dispatchers.IO) { AuthorAvatar.cached(ctx) }?.asImageBitmap()
         withContext(Dispatchers.IO) { AuthorAvatar.refresh(ctx) }?.let { value = it.asImageBitmap() }

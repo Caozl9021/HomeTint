@@ -11,7 +11,7 @@ plugins {
 val versionNameProp = providers.gradleProperty("hometint.versionName").get()
 val versionCodeProp = providers.gradleProperty("hometint.versionCode").get().toInt()
 val repoUrl = providers.gradleProperty("hometint.repoUrl").orElse("").get()
-// The community server the online build starts with (docs/COMMUNITY.md); empty: none until the user adds one.
+// The community server new installs start with (docs/COMMUNITY.md); empty: none until the user adds one.
 val communityServer = providers.gradleProperty("hometint.communityServer").orElse("").get()
 
 // Release signing: keystore.properties (local, untracked) or environment variables (CI).
@@ -37,20 +37,8 @@ android {
         versionCode = versionCodeProp
         versionName = versionNameProp
         buildConfigField("String", "REPO_URL", "\"$repoUrl\"")
-    }
-
-    // Two builds with the same package, signature, version and data: "online" adds the community libraries (network
-    // access, src/online); "offline" has no network code and no network permission (src/offline). Installing
-    // one over the other keeps every setting and library.
-    flavorDimensions += "network"
-    productFlavors {
-        create("online") {
-            dimension = "network"
-            buildConfigField("String", "COMMUNITY_SERVER", "\"$communityServer\"")
-        }
-        create("offline") {
-            dimension = "network"
-        }
+        // The community server new installs list first (empty: the user adds one); the community can be switched off.
+        buildConfigField("String", "COMMUNITY_SERVER", "\"$communityServer\"")
     }
 
     androidResources {
