@@ -102,6 +102,9 @@ abstract class ComposeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) entered.value = true
+        // (A safety net, as NavTint has: a window that never gets onEnterAnimationComplete, such as an embedded pane,
+        // still starts its entrance animations after a second instead of keeping them at their start.)
+        else window.decorView.postDelayed({ entered.value = true }, ENTER_FALLBACK_MS)
         val page = dest
         moe.shiomi.hometint.app.data.Previews.sync(this)
         openKey = page?.key?.let { Embedding.openKey(taskId, it) }?.also { Embedding.open.add(it) }
@@ -148,6 +151,9 @@ fun UndoShortcutEffect(host: SnackbarHostState) {
         onDispose { hosts -= host }
     }
 }
+
+/** How long a window may go without onEnterAnimationComplete before it counts as on screen (the same in NavTint). */
+private const val ENTER_FALLBACK_MS = 1000L
 
 /** The activity's window has finished animating in (see ComposeActivity.entered); true outside a ComposeActivity. */
 val LocalEntered = compositionLocalOf { true }
