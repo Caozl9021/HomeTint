@@ -7,8 +7,12 @@ package moe.shiomi.hometint.app.ui
 import androidx.compose.material3.FilterChipDefaults
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -266,13 +270,24 @@ class IconPickerActivity : ComposeActivity() {
             )
         }
         val r = c.replace
-        if (r != null) DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        // The Expressive menu, as the library and icon pack rows have (DropdownMenuPopup + DropdownMenuGroup +
+        // position-shaped items, each with its icon): every choice opens the file picker for an image.
+        if (r != null) DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
             val options = if (r.icon.color) listOf(HOW_COLOR to R.string.replace_with_image)
             else listOf(HOW_GENERATE to R.string.opt_image, HOW_MONO to R.string.opt_mono)
-            for ((how, label) in options) DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
-                menu = false
-                onReplace(r, how)
-            })
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                options.forEachIndexed { index, (how, label) ->
+                    DropdownMenuItem(
+                        onClick = {
+                            menu = false
+                            onReplace(r, how)
+                        },
+                        text = { Text(stringResource(label)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_file_open), contentDescription = null) },
+                        shape = MenuDefaults.itemShape(index, options.size).shape,
+                    )
+                }
+            }
         }
         }
     }
