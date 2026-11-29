@@ -57,7 +57,7 @@
     <string name="reset_app">Bu uygulamayı sıfırla</string>
     <string name="mode_default">Varsayılan</string>
     <string name="launcher_version">Başlatıcı %s</string>
-    <string name="navigate_up">Yukarı git</string>
+    <string name="navigate_up">Geri</string>
     <string name="back">Geri</string>
     <string name="clear">Temizle</string>
     <string name="move_up">Yukarı taşı</string>

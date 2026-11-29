@@ -17,15 +17,15 @@ ru, tr, ar (right to left), vi, id (resource folder `values-in`, locale config `
 | zh-HK | 你 | Quotes 「」. Hong Kong words: 記錄, 新增, 剔選, 上載, 讚好, 舉報, 帳戶, 私隱. |
 | ja | です・ます | Quotes 「」. Buttons are noun or 〜する forms; snackbars end without 。. |
 | ko | -요 / -습니다 polite | Quotes ‘’. Buttons: noun forms (저장, 삭제). |
-| de | du | Infinitive for buttons (Speichern); no Sie. |
-| es | tú | Neutral Spanish (no vosotros, no regionalisms); infinitive for buttons. |
-| fr | vous | Infinitive for buttons; non-breaking space before : ? ! ; is not required in UI. |
-| pt-BR | você | Brazilian Portuguese; infinitive for buttons. |
-| ru | вы (lowercase) | Infinitive for buttons (Сохранить); ё where Android uses it (Тёмная). |
-| tr | siz (imperative -in) | Buttons: verb stem (Kaydet). |
-| ar | neutral MSA | Quotes «». Right to left; a left-to-right mark (U+200E) after https:// and before @login so they don't flip; no arrows (→ points the wrong way). |
-| vi | bạn | Buttons: short verbs (Lưu). |
-| id | Anda | Buttons: short verbs (Simpan). |
+| de | du | Quotes „“. Infinitive for buttons (Speichern); no Sie. |
+| es | tú | Quotes “”. Neutral Spanish (no vosotros, no regionalisms); infinitive for buttons. |
+| fr | vous | Quotes « » with no-break spaces inside, and a no-break space before : ? ; !. Infinitive for buttons. Undo is Annuler, as in Android (the same word as Cancel). |
+| pt-BR | você | Quotes “”. Brazilian Portuguese; infinitive for buttons. |
+| ru | вы (lowercase) | Quotes «». Infinitive for buttons (Сохранить); ё where Android uses it (Тёмная). |
+| tr | siz (imperative -in) | Quotes “”. Buttons: verb stem (Kaydet); no case suffix on a placeholder (reword instead). |
+| ar | neutral MSA | Quotes «». Start every text with an Arabic word (a text that starts with a Latin name lays out left to right). Right to left; a left-to-right mark (U+200E) after https:// and before @login so they don't flip; no arrows (→ points the wrong way). |
+| vi | bạn | Quotes “”. Buttons: short verbs (Lưu). |
+| id | Anda | Quotes “”. Buttons: short verbs (Simpan). |
 
 ## Terms
 
@@ -72,3 +72,5 @@ ru, tr, ar (right to left), vi, id (resource folder `values-in`, locale config `
 | Report | flag content | 举报 | 檢舉 | 舉報 | 報告 | 신고 | Melden | Denunciar | Signaler | Denunciar | Пожаловаться | Bildir | إبلاغ | Báo cáo | Laporkan |
 | Upload / Download | | 上传 / 下载 | 上傳 / 下載 | 上載 / 下載 | アップロード / ダウンロード | 업로드 / 다운로드 | Hochladen / Herunterladen | Subir / Descargar | Publier / Télécharger | Enviar / Baixar | Загрузить / Скачать | Karşıya yükle / İndir | رفع / تنزيل | Tải lên / Tải xuống | Unggah / Unduh |
 | Apply | use a library or pack | 应用 | 套用 | 套用 | 適用 | 적용 | Anwenden | Aplicar | Appliquer | Aplicar | Применить | Uygula | تطبيق | Áp dụng | Terapkan |
+| Back / Navigate up | the app bar's back arrow (its accessible label is the language's "Back", not Android's "Navigate up" wording, which collides with Move up and reads oddly in fr/es) | 返回 | 返回 | 返回 | 戻る | 뒤로 | Zurück | Atrás | Retour | Voltar | Назад | Geri | رجوع | Quay lại | Kembali |
+| Auto | a choice that picks for you (segmented rows: keep it short) | 自动 | 自動 | 自動 | 自動 | 자동 | Auto | Automático | Auto | Automático | Авто | Otomatik | تلقائي | Tự động | Otomatis |

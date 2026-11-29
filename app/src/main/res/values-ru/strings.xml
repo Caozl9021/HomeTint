@@ -57,7 +57,7 @@
     <string name="reset_app">Сбросить настройки приложения</string>
     <string name="mode_default">По умолчанию</string>
     <string name="launcher_version">Лаунчер %s</string>
-    <string name="navigate_up">Перейти вверх</string>
+    <string name="navigate_up">Назад</string>
     <string name="back">Назад</string>
     <string name="clear">Очистить</string>
     <string name="move_up">Переместить вверх</string>

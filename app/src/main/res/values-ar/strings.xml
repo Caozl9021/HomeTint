@@ -57,7 +57,7 @@
     <string name="reset_app">إعادة ضبط هذا التطبيق</string>
     <string name="mode_default">الافتراضي</string>
     <string name="launcher_version">مشغّل التطبيقات %s</string>
-    <string name="navigate_up">التنقل إلى أعلى</string>
+    <string name="navigate_up">رجوع</string>
     <string name="back">رجوع</string>
     <string name="clear">محو</string>
     <string name="move_up">نقل لأعلى</string>
@@ -269,7 +269,7 @@
     <string name="current_icon">الأيقونة الحالية</string>
     <string name="export_log">تصدير السجلات</string>
     <string name="copyright">© 2026 汐見未央 (ShiomiMio)</string>
-    <string name="license_summary">GPL-3.0 أو إصدار أحدث: يمكنك مشاركته وتعديله بحرية، دون أي ضمان</string>
+    <string name="license_summary">مرخّص بموجب GPL-3.0 أو إصدار أحدث: يمكنك مشاركته وتعديله بحرية، دون أي ضمان</string>
     <string name="import_library">الاستيراد كمكتبة أيقونات</string>
     <string name="apply">تطبيق</string>
     <string name="add">إضافة</string>

@@ -57,7 +57,7 @@
     <string name="reset_app">Redefinir este app</string>
     <string name="mode_default">Padrão</string>
     <string name="launcher_version">Launcher %s</string>
-    <string name="navigate_up">Navegar para cima</string>
+    <string name="navigate_up">Voltar</string>
     <string name="back">Voltar</string>
     <string name="clear">Limpar</string>
     <string name="move_up">Mover para cima</string>

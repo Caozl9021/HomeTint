@@ -57,7 +57,7 @@
     <string name="reset_app">Đặt lại ứng dụng này</string>
     <string name="mode_default">Mặc định</string>
     <string name="launcher_version">Trình khởi chạy %s</string>
-    <string name="navigate_up">Điều hướng lên trên</string>
+    <string name="navigate_up">Quay lại</string>
     <string name="back">Quay lại</string>
     <string name="clear">Xóa</string>
     <string name="move_up">Di chuyển lên</string>

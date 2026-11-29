@@ -57,7 +57,7 @@
     <string name="reset_app">Restablecer esta aplicación</string>
     <string name="mode_default">Predeterminado</string>
     <string name="launcher_version">Launcher %s</string>
-    <string name="navigate_up">Desplazarse hacia arriba</string>
+    <string name="navigate_up">Atrás</string>
     <string name="back">Atrás</string>
     <string name="clear">Borrar</string>
     <string name="move_up">Mover hacia arriba</string>

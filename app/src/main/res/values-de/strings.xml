@@ -47,7 +47,7 @@
     <string name="no_matching_icons">Keine passenden Symbole</string>
     <string name="suggested">Vorschläge</string>
     <string name="all_icons">Alle</string>
-    <string name="opt_auto">Automatisch</string>
+    <string name="opt_auto">Auto</string>
     <string name="opt_pack">Symbolpaket</string>
     <string name="opt_image">Aus Bild generieren</string>
     <string name="opt_mono">Monochromes Bild</string>
@@ -57,7 +57,7 @@
     <string name="reset_app">Diese App zurücksetzen</string>
     <string name="mode_default">Standard</string>
     <string name="launcher_version">Launcher %s</string>
-    <string name="navigate_up">Nach oben</string>
+    <string name="navigate_up">Zurück</string>
     <string name="back">Zurück</string>
     <string name="clear">Löschen</string>
     <string name="move_up">Nach oben verschieben</string>
@@ -67,7 +67,7 @@
     <string name="restart_launcher">Launcher neu starten</string>
     <string name="restarting">Launcher wird neu gestartet</string>
     <string name="restart_failed">Launcher konnte nicht neu gestartet werden. Gewähre HomeTint im Root-Manager Root-Zugriff oder starte das Gerät neu.</string>
-    <string name="mode_auto">Automatisch</string>
+    <string name="mode_auto">Auto</string>
     <string name="mode_silhouette">Silhouette</string>
     <string name="mode_luma">Helle Bereiche</string>
     <string name="mode_luma_inverse">Dunkle Bereiche</string>

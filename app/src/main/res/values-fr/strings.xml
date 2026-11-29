@@ -47,7 +47,7 @@
     <string name="no_matching_icons">Aucune icône correspondante</string>
     <string name="suggested">Suggestions</string>
     <string name="all_icons">Toutes</string>
-    <string name="opt_auto">Automatique</string>
+    <string name="opt_auto">Auto</string>
     <string name="opt_pack">Pack d\'icônes</string>
     <string name="opt_image">Générer à partir d\'une image</string>
     <string name="opt_mono">Image monochrome</string>
@@ -57,7 +57,7 @@
     <string name="reset_app">Réinitialiser cette application</string>
     <string name="mode_default">Par défaut</string>
     <string name="launcher_version">Lanceur %s</string>
-    <string name="navigate_up">Revenir en haut de la page</string>
+    <string name="navigate_up">Retour</string>
     <string name="back">Retour</string>
     <string name="clear">Effacer</string>
     <string name="move_up">Déplacer vers le haut</string>
@@ -67,7 +67,7 @@
     <string name="restart_launcher">Redémarrer le lanceur</string>
     <string name="restarting">Redémarrage du lanceur</string>
     <string name="restart_failed">Impossible de redémarrer le lanceur. Accordez l\'accès root à HomeTint dans votre gestionnaire root, ou redémarrez l\'appareil.</string>
-    <string name="mode_auto">Automatique</string>
+    <string name="mode_auto">Auto</string>
     <string name="mode_silhouette">Silhouette</string>
     <string name="mode_luma">Parties claires</string>
     <string name="mode_luma_inverse">Parties sombres</string>

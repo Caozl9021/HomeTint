@@ -57,7 +57,7 @@
     <string name="reset_app">Setel ulang aplikasi ini</string>
     <string name="mode_default">Default</string>
     <string name="launcher_version">Peluncur %s</string>
-    <string name="navigate_up">Navigasi ke atas</string>
+    <string name="navigate_up">Kembali</string>
     <string name="back">Kembali</string>
     <string name="clear">Hapus</string>
     <string name="move_up">Pindahkan ke atas</string>
