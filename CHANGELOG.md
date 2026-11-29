@@ -15,6 +15,17 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   bottom sheet). The avatar is loaded from the author's GitHub profile (not part of the APK; at most once a week);
   until then, or without network, their initial.
 - The back button is a round filled icon button in neutral colours.
+- Tablets and unfolded foldables: two panes also when HomeTint is opened from its launcher icon (the icon starts it
+  through an alias the pane rules didn't name, so only one pane showed).
+- Icon preview: only the rows on screen are drawn; filters All / No Monet icon (No color icon) / Custom; "Generate
+  for these apps" gives every app without a Monet icon a generated one at once (Undo); apps without one show the
+  launcher's icon in the system shape, as on the home screen.
+- Icon packs: name and description in other languages (21 to choose from), which launchers and the pack's page show
+  in the phone's language.
+- Choice rows: the overflow button has a tooltip.
+- Tools: hook_precheck.py checks the hook targets (hook_targets.json) against a launcher APK before a restart;
+  ui_langs.sh shoots every page in every language and lists page titles cut short; design_sync.py compares the UI
+  pieces shared with NavTint.
 
 - Start page: when HomeTint itself fails in the launcher (anything but a launcher lacking what the hooks need), the
   card says it is HomeTint's problem, not the launcher's, shows the error and offers Export logs; a launcher

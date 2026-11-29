@@ -29,7 +29,10 @@ Checklist for the first public release (1.0.0) and later ones.
    The release key is `signing/hometint.p12` (alias `hometint`, `CN=ShiomiMio`, certificate SHA-256
    `79:62:35:4C:C2:20:18:3E:08:C3:FA:4C:AA:A9:FE:EE:53:AD:0C:E8:4A:F0:F1:81:89:D9:0C:4A:95:58:1C:19`); its passwords
    are in `keystore.properties`. Keep both backed up outside the project.
-2. Tag `v<version>` and push; the workflow builds and creates a draft release with the APK and the community server jar.
+2. Before the first push: no backups of rewritten history may be left (`git for-each-ref refs/original` prints
+   nothing; delete them with `git update-ref -d`, then `git gc --prune=now`), and nothing in the history may be
+   someone else's work that the repository can't carry.
+3. Tag `v<version>` and push; the workflow builds and creates a draft release with the APK and the community server jar.
 
 ## LSPosed module repository (modules.lsposed.org)
 
