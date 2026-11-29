@@ -307,17 +307,21 @@ object IconPackExport {
     }
 
     /**
-     * What a pack made now would be made from: the icon settings, the apps' entry points, the style. A pack whose stamp
-     * differs no longer shows what HomeTint shows (an app's own new icon isn't noticed).
+     * What a pack made now would be made from: the icon settings, the apps' entry points, the style and HomeTint's
+     * version (its page template). A pack whose stamp differs no longer matches what HomeTint makes (an app's own new
+     * icon isn't noticed).
      */
     @WorkerThread
     fun stamp(ctx: Context, style: Style): String {
         val c = Store.config
         val apps = Apps.load(ctx)
         val installed = apps.mapTo(HashSet()) { it.pkg }
+        // (HomeTint's version too: a pack carries this version's page template, its text and languages, so an update
+        // of HomeTint makes the packs that update by themselves again.)
         val text = listOf(
             c.rulesText(), Store.libraryMap(c, installed).toString(), c.chainText(), c.scale, c.genMode.id,
             Store.colorMap(c, installed).toString(), apps.map { it.activityTarget }.sorted(), style.id,
+            moe.shiomi.hometint.BuildConfig.VERSION_CODE,
         ).toString()
         return MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     }
@@ -662,6 +666,8 @@ object IconPackExport {
             queryIntents = if (!r.page) emptyList() else listOf(
                 Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf(Intent.CATEGORY_LAUNCHER)),
                 Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf(Intent.CATEGORY_HOME)),
+                // (ColorOS applies icon packs in its theme editor, which the page opens for its launcher.)
+                Manifests.IntentFilter(listOf(moe.shiomi.hometint.core.Keys.COLOROS_THEME_EDIT)),
             ),
             activities = listOf(
                 // Its page, or the dialog when it was made without one. Either way the page answers apps asking for one of

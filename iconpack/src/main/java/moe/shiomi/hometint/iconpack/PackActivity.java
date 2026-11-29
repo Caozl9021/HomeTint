@@ -72,12 +72,11 @@ public final class PackActivity extends AppCompatActivity {
     private static final int CHOICE = 3;
     private static final int GAP = 4;
 
-    /**
-     * The launchers HomeTint hooks itself (HomeTint's core/Keys.LAUNCHERS: ColorOS, Pixel, AOSP Launcher3), which have
-     * no icon pack support: not offered.
-     */
-    private static final List<String> NO_ICON_PACKS =
-            List.of("com.android.launcher", "com.google.android.apps.nexuslauncher", "com.android.launcher3");
+    /** Launchers HomeTint hooks that read no icon packs (HomeTint's core/Keys.NO_ICON_PACKS: Pixel, AOSP Launcher3): not offered. */
+    private static final List<String> NO_ICON_PACKS = List.of("com.google.android.apps.nexuslauncher", "com.android.launcher3");
+    /** ColorOS' launcher, whose icon packs are applied in the theme editor (Home screen › Icons) rather than its settings. */
+    private static final String COLOROS_LAUNCHER = "com.android.launcher";
+    private static final String COLOROS_THEME_EDIT = "com.oplus.wallpapers.action.THEME_EDIT";
 
     /** One line of the page: a group's header, a list item (with its place in its group), a choice, an icon. */
     private static final class Item {
@@ -495,7 +494,7 @@ public final class PackActivity extends AppCompatActivity {
 
     /**
      * The launchers on this phone the pack can be chosen in: those with a settings screen (where icon packs are
-     * chosen), except the ones without icon pack support; the default one first.
+     * chosen), and ColorOS' through its theme editor, except the ones without icon pack support; the default one first.
      */
     private List<Item> launchers() {
         PackageManager pm = getPackageManager();
@@ -509,11 +508,19 @@ public final class PackActivity extends AppCompatActivity {
             // (Settings' FallbackHome answers HOME as well.)
             if (!seen.add(p) || NO_ICON_PACKS.contains(p) || p.equals(getPackageName()) || p.equals("com.android.settings")) continue;
             if (p.startsWith("app.lawnchair")) lawnchair = true;
-            Intent settings = new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(p);
-            ResolveInfo s = pm.resolveActivity(settings, 0);
-            if (s == null) continue;
-            Intent open = new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setClassName(p, s.activityInfo.name)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent open;
+            if (p.equals(COLOROS_LAUNCHER)) {
+                ResolveInfo edit = pm.resolveActivity(new Intent(COLOROS_THEME_EDIT), 0);
+                if (edit == null) continue;
+                open = new Intent(COLOROS_THEME_EDIT).setClassName(edit.activityInfo.packageName, edit.activityInfo.name)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            } else {
+                Intent settings = new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(p);
+                ResolveInfo s = pm.resolveActivity(settings, 0);
+                if (s == null) continue;
+                open = new Intent(Intent.ACTION_APPLICATION_PREFERENCES).setClassName(p, s.activityInfo.name)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
             Item item = row(r.loadLabel(pm), p.equals(currentPackage) ? getString(R.string.hometint_current_launcher) : null);
             item.image = r.activityInfo.applicationInfo.loadIcon(pm);
             item.appImage = true;

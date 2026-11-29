@@ -6,6 +6,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Icon packs on ColorOS: its launcher does use icon packs (in the theme editor, Home screen › Icons; owner-tested),
+  so Icon packs no longer says the current launcher doesn't (only the Pixel and AOSP launchers, which don't), and a
+  pack's page lists the system launcher under "Use in a launcher", opening the theme editor. Packs that update by
+  themselves are made again after a HomeTint update, so they get the new page template (languages, fixes).
 - Empty states: one centred block, the message in title medium with an optional supporting line in body medium
   under it; alone on a page (Icon libraries, Icon packs with nothing in them) it sits in the middle of the list, and
   Icon packs puts "the current launcher doesn't use icon packs" under it instead of a separate start-aligned

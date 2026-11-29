@@ -17,6 +17,10 @@ public final class Keys {
 
     /** Every launcher the module hooks (also its static scope, META-INF/xposed/scope.list). */
     public static final java.util.List<String> LAUNCHERS = java.util.List.of(LAUNCHER, PIXEL_LAUNCHER, AOSP_LAUNCHER);
+    /** The ones among them that read no icon packs (Launcher3); ColorOS' applies them in its theme editor. */
+    public static final java.util.List<String> NO_ICON_PACKS = java.util.List.of(PIXEL_LAUNCHER, AOSP_LAUNCHER);
+    /** ColorOS' theme editor (Wallpapers & themes › edit): its Home screen › Icons is where an icon pack is applied. */
+    public static final String COLOROS_THEME_EDIT = "com.oplus.wallpapers.action.THEME_EDIT";
     public static final String GROUP = "hometint";
 
     /** long; changes on every applied edit (the launcher reloads when it changes). */

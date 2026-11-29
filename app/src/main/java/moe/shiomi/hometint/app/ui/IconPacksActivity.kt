@@ -106,9 +106,10 @@ fun IconPacksScreen(nav: Nav) {
         }
     }
     val newText = stringResource(R.string.new_icon_pack)
-    // A launcher HomeTint hooks (ColorOS, Pixel, AOSP) has no icon pack support: said, since then a pack does nothing here.
+    // The Pixel and AOSP launchers read no icon packs: said, since then a pack does nothing here. (ColorOS' launcher
+    // does, through its theme editor; owner-tested.)
     val home = remember(resumed) { Launchers.current(ctx) }
-    val unsupported = home in Keys.LAUNCHERS && runCatching { ctx.packageManager.getPackageInfo(home, 0) }.isSuccess
+    val unsupported = home in Keys.NO_ICON_PACKS && runCatching { ctx.packageManager.getPackageInfo(home, 0) }.isSuccess
 
     Page(
         title = stringResource(R.string.icon_packs),
