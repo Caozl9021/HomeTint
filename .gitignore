@@ -28,3 +28,4 @@ signing/
 
 # Agent worktrees (Claude Code)
 /.claude/
+__pycache__/

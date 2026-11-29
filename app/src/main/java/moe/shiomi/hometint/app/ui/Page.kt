@@ -163,13 +163,19 @@ fun Page(
                 // The flexible bar draws the title twice: large when expanded, in title large when collapsed. The
                 // expanded one starts on the content edge (as the back button and the list); so does the collapsed
                 // one when no back button is before it.
-                val onEdge = LocalTextStyle.current.fontSize != smallTitle || !(onBack != null && back)
+                val expanded = LocalTextStyle.current.fontSize != smallTitle
+                val onEdge = expanded || !(onBack != null && back)
                 val edge = when {
                     !onEdge || titleShift == 0.dp -> Modifier
                     titleShift > 0.dp -> Modifier.padding(start = titleShift)
                     else -> Modifier.offset(x = titleShift)
                 }
-                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = edge)
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = edge, onTextLayout = {
+                    // (With debug logging on, a title cut short says so once: tools/ui_langs.sh collects these.)
+                    if (it.hasVisualOverflow && moe.shiomi.hometint.app.data.Store.config.debug) {
+                        TitleCuts.report(title, if (expanded) "expanded" else "collapsed")
+                    }
+                })
             }
             val nav = @Composable { if (onBack != null && back) BackButton(onBack) }
             if (large) {
@@ -261,4 +267,13 @@ fun listPadding(padding: PaddingValues): PaddingValues {
 @Composable
 fun StatusBarProtection() {
     Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(pageColor()))
+}
+
+/** Page titles drawn shorter than they are (an ellipsis), logged once each for the language checks. */
+internal object TitleCuts {
+    private val seen = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    fun report(title: String, where: String) {
+        if (seen.add("$where|$title")) android.util.Log.w("HomeTintUi", "title cut ($where, ${java.util.Locale.getDefault().toLanguageTag()}): $title")
+    }
 }
