@@ -155,12 +155,14 @@ fun filterCheck(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
  */
 @Composable
 fun SearchPage(
+    title: String,
     hint: String,
     onBack: (() -> Unit)?,
     snackbar: SnackbarHostState? = null,
     results: @Composable (terms: List<String>) -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
+    ActivityTitle(title)
     val text = rememberTextFieldState()
     val searchState = rememberContainedSearchBarState()
     SearchShortcutEffect(searchState)

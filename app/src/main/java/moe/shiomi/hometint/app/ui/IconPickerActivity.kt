@@ -175,6 +175,7 @@ class IconPickerActivity : ComposeActivity() {
             )
         }
         val loading = stringResource(R.string.loading)
+        ActivityTitle(title)
         Box {
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

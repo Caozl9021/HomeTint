@@ -138,6 +138,7 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val (colors, expandedColors) = searchBarColors(searchState)
     val hint = stringResource(if (pick) R.string.pick_app else R.string.search_apps)
+    ActivityTitle(stringResource(if (pick) R.string.pick_app else R.string.apps))
     val loading = stringResource(R.string.loading)
     val open: (AppItem) -> Unit = { item ->
         if (pick) onPick(item.entry.component.flattenToString()) else nav.open(Dest.AppDetail(item.entry.component.flattenToString()))

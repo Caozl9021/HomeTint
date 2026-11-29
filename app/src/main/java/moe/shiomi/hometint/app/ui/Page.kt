@@ -47,6 +47,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -154,6 +155,7 @@ fun Page(
     fabSpace: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
+    ActivityTitle(title)
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val page = pageColor()
     val barColors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page)
@@ -286,6 +288,16 @@ internal object TextCuts {
             android.util.Log.w("HomeTintUi", "text cut ($where, ${java.util.Locale.getDefault().toLanguageTag()}): $text")
         }
     }
+}
+
+/**
+ * The page's activity takes the page's title: screen readers announce it when the page opens (not the app's name on
+ * every page), and recents and the window list show it.
+ */
+@Composable
+fun ActivityTitle(title: String) {
+    val activity = LocalActivity.current
+    SideEffect { if (activity != null && activity.title?.toString() != title) activity.title = title }
 }
 
 /** A chip's label: one line, an ellipsis when it can't fit (reported, see TextCuts). */

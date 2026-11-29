@@ -316,6 +316,7 @@ fun CommunityScreen(nav: Nav) {
         }
     }
     SearchPage(
+        title = stringResource(R.string.community),
         hint = stringResource(R.string.community_search),
         onBack = nav.back,
         snackbar = snackbar,
