@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.data.Community
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Store
@@ -54,7 +55,7 @@ import kotlinx.coroutines.withContext
 /** Uploading one library to a community source; published as soon as the server's checks pass. */
 class UploadActivity : ComposeActivity() {
     @Composable
-    override fun Content() = UploadScreen(ActivityNav(this), intent.getStringExtra(EXTRA_LIBRARY))
+    override fun Content() = CommunityFeature.Page(this) { UploadScreen(ActivityNav(this), intent.getStringExtra(EXTRA_LIBRARY)) }
 
     companion object {
         const val EXTRA_LIBRARY = "library"

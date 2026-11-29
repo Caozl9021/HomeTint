@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.app.data
+
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import moe.shiomi.hometint.app.TestContext
+import moe.shiomi.hometint.app.UiPrefs
+import moe.shiomi.hometint.core.GenMode
+import moe.shiomi.hometint.core.Rules
+import moe.shiomi.hometint.format.Safe
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Backups: what an export holds, and that a restore keeps only what it can check. (Images are decoded and drawn again
+ * by Android's BitmapFactory, which unit tests don't have: here every image counts as unreadable, so only files already
+ * on the phone stay referenced. That part is checked on a device.)
+ */
+class BackupTest {
+    private val ctx = TestContext()
+
+    private val mask = "i" + "a".repeat(40)
+    private val missing = "i" + "b".repeat(40)
+    private val color = "c" + "c".repeat(40)
+    private val source = "s" + "d".repeat(40)
+
+    private val config = Config(
+        rules = linkedMapOf(
+            "com.a" to AppRule(Rules.Kind.GENERATED, mode = GenMode.LUMA),
+            "com.b" to AppRule(Rules.Kind.FILE, arg = mask, origin = Origin(Origin.KIND_IMAGE, src = source, name = "b.png")),
+            "com.c" to AppRule(Rules.Kind.FILE, arg = missing),
+            "com.d/com.d.Main" to AppRule(Rules.Kind.REDRAW, arg = "com.e", scale = 0.9f),
+        ),
+        libraries = listOf(LibraryRef("L1", "One", true, 2, 1, author = "Mio"), LibraryRef("L2", "Two", false, 0, 0)),
+        colorRules = linkedMapOf("com.a" to ColorRule(color, ColorShape.SYSTEM, "library", "A"), "com.f" to ColorRule(null)),
+        systemIcons = true,
+    )
+    private val l1 = listOf(LibIcon("x", mask, "com.x"), LibIcon("y", missing, "com.y"), LibIcon("z", color, "com.z", color = true))
+
+    private val other = TestContext()
+
+    @Before
+    fun setUp() {
+        Store.init(ctx)
+        Store.replaceAll(Config())
+        // (File.renameTo doesn't replace a file on Windows, where these tests run; Android's rename does. So every file
+        // the store saves is written once per test: the configuration saved here goes again.)
+        File(ctx.filesDir, "config.json").delete()
+    }
+
+    @After
+    fun tearDown() {
+        UiPrefs.setCommunity(ctx, true)
+        ctx.delete()
+        other.delete()
+    }
+
+    private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray = ByteArrayOutputStream().also { out ->
+        ZipOutputStream(out).use { z -> entries.forEach { (n, b) -> z.putNextEntry(ZipEntry(n)); z.write(b); z.closeEntry() } }
+    }.toByteArray()
+
+    private fun names(zip: ByteArray): Set<String> = ZipInputStream(ByteArrayInputStream(zip)).use { z ->
+        generateSequence { z.nextEntry }.map { it.name }.toSet()
+    }
+
+    private fun here(dir: File, id: String) = File(dir, "$id.png").writeBytes(byteArrayOf(1, 2, 3))
+
+    @Test
+    fun restoreKeepsWhatItCanCheck() {
+        here(Store.iconsDir, mask)
+        here(Store.colorsDir, color)
+        val ui = JSONObject().put("night_mode", "DARK")
+        val backup = zip(
+            "config.json" to config.toJson().toString().toByteArray(),
+            "ui.json" to ui.toString().toByteArray(),
+            "libraries/L1.json" to Config.libIconsToJson(l1).toString().toByteArray(),
+            "libraries/x.json" to "{}".toByteArray(),
+        )
+        var got: JSONObject? = null
+        val count = Backup.import(ByteArrayInputStream(backup)) { got = it }
+        val c = Store.config
+        // com.c's mask is neither in the backup nor on the phone; L2 has no icon list in it. (Sets: the org.json used
+        // in unit tests keeps no key order, Android's does.)
+        assertEquals(setOf("com.a", "com.b", "com.d/com.d.Main"), c.rules.keys)
+        assertEquals(listOf("L1"), c.libraries.map { it.id })
+        assertEquals(4, count)
+        assertEquals(config.rules["com.a"], c.rules["com.a"])
+        assertEquals(config.rules["com.d/com.d.Main"], c.rules["com.d/com.d.Main"])
+        // The source image is gone: the rule stays, without a way to make the mask again.
+        assertNull(c.rules.getValue("com.b").origin?.src)
+        assertEquals("b.png", c.rules.getValue("com.b").origin?.name)
+        assertEquals(listOf("x", "z"), Store.libraryIcons("L1").map { it.name })
+        assertEquals(config.colorRules, c.colorRules)
+        // System icon files need root: a restore never switches them on.
+        assertFalse(c.systemIcons)
+        assertEquals(ui.toString(), got.toString())
+        // Saved for the next start.
+        assertEquals(c, Config.fromJson(JSONObject(File(ctx.filesDir, "config.json").readText())))
+    }
+
+    @Test
+    fun exportHoldsEverythingTheConfigurationUses() {
+        here(Store.iconsDir, mask)
+        here(Store.colorsDir, color)
+        here(Store.sourcesDir, source)
+        Store.writeLibrary("L1", l1)
+        Store.writeLibrary("L2", emptyList())
+        Store.replaceAll(config)
+        UiPrefs.setCommunity(ctx, false)
+        val out = ByteArrayOutputStream()
+        Backup.export(out)
+        val backup = out.toByteArray()
+        assertEquals(
+            setOf("config.json", "ui.json", "libraries/L1.json", "libraries/L2.json", "icons/$mask.png", "colors/$color.png", "sources/$source.png"),
+            names(backup),
+        )
+
+        // And back, on a phone that has the images already (see the class comment): everything but com.c's missing mask.
+        Store.init(other)
+        for ((dir, id) in listOf(Store.iconsDir to mask, Store.colorsDir to color, Store.sourcesDir to source)) here(dir, id)
+        UiPrefs.setCommunity(ctx, true)
+        var got: JSONObject? = null
+        Backup.import(ByteArrayInputStream(backup)) { got = it }
+        assertEquals(config.copy(rules = config.rules - "com.c", systemIcons = false), Store.config)
+        assertEquals(listOf("x", "z"), Store.libraryIcons("L1").map { it.name })
+        assertEquals(false, got?.getBoolean("community"))
+    }
+
+    @Test
+    fun uiChoicesAreOptionalAndChecked() {
+        val cfg = "config.json" to Config().toJson().toString().toByteArray()
+        val calls = ArrayList<JSONObject>()
+        Backup.import(ByteArrayInputStream(zip(cfg))) { calls += it }
+        Backup.import(ByteArrayInputStream(zip(cfg, "ui.json" to "not json".toByteArray()))) { calls += it }
+        val big = JSONObject().put("night_mode", "DARK").put("pad", "x".repeat(5000))
+        Backup.import(ByteArrayInputStream(zip(cfg, "ui.json" to big.toString().toByteArray()))) { calls += it }
+        assertTrue(calls.toString(), calls.isEmpty())
+    }
+
+    @Test
+    fun notABackup() {
+        assertThrows(Backup.NotABackupException::class.java) {
+            Backup.import(ByteArrayInputStream(zip("hello.txt" to "hi".toByteArray(), "ui.json" to "{}".toByteArray())))
+        }
+        assertThrows(Backup.NotABackupException::class.java) { Backup.import(ByteArrayInputStream("not a zip".toByteArray())) }
+        assertEquals(Config(), Store.config)
+    }
+
+    @Test
+    fun entriesOutsideTheArchiveAreRefused() {
+        for (name in listOf("../config.json", "/config.json", "icons/../../x.png", "a\\..\\config.json")) {
+            assertThrows(name, Safe.UnsafeZipException::class.java) {
+                Backup.import(ByteArrayInputStream(zip(name to Config().toJson().toString().toByteArray())))
+            }
+        }
+    }
+}

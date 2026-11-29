@@ -68,21 +68,37 @@ object UiPrefs {
      * The settings app's own choices for a backup: theme, colour spec, style and the community switch (not the hidden
      * launcher entry: a restore must never take away the way back in).
      */
-    fun toJson(): JSONObject = JSONObject().put("night_mode", night.name).put("color_mode", colorMode.key)
-        .put("scheme_style", style.key).put("community", community)
+    fun toJson(): JSONObject = Choices(night, colorMode, style, community).toJson()
 
     /** Applies [o] from a backup (or Undo), each value only if it is one this version knows; on the main thread. */
     fun fromJson(ctx: Context, o: JSONObject) {
         val app = ctx.applicationContext
-        val n = NightMode.entries.firstOrNull { it.name == o.optString("night_mode") }
-        val c = ColorMode.entries.firstOrNull { it.key == o.optString("color_mode") }
-        val s = SchemeStyle.entries.firstOrNull { it.key == o.optString("scheme_style") }
-        val community = if (o.has("community")) o.optBoolean("community", true) else null
+        val c = Choices.from(o)
         Handler(Looper.getMainLooper()).post {
-            n?.let { setNight(app, it) }
-            c?.let { setColorMode(app, it) }
-            s?.let { setStyle(app, it) }
-            community?.let { setCommunity(app, it) }
+            c.night?.let { setNight(app, it) }
+            c.colorMode?.let { setColorMode(app, it) }
+            c.style?.let { setStyle(app, it) }
+            c.community?.let { setCommunity(app, it) }
+        }
+    }
+
+    /** The choices a backup carries; null: not in it, or a value this version doesn't know (left as it is). */
+    internal data class Choices(val night: NightMode?, val colorMode: ColorMode?, val style: SchemeStyle?, val community: Boolean?) {
+        fun toJson(): JSONObject = JSONObject().apply {
+            night?.let { put("night_mode", it.name) }
+            colorMode?.let { put("color_mode", it.key) }
+            style?.let { put("scheme_style", it.key) }
+            community?.let { put("community", it) }
+        }
+
+        companion object {
+            fun from(o: JSONObject) = Choices(
+                NightMode.entries.firstOrNull { it.name == o.opt("night_mode") },
+                ColorMode.entries.firstOrNull { it.key == o.opt("color_mode") },
+                SchemeStyle.entries.firstOrNull { it.key == o.opt("scheme_style") },
+                // (Only a real true/false: optBoolean would read "yes" or 1 as its default and turn the community on.)
+                o.opt("community") as? Boolean,
+            )
         }
     }
 

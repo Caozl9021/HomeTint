@@ -2,9 +2,12 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package moe.shiomi.hometint.app
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.WorkerThread
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import moe.shiomi.hometint.app.data.Community
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Store
@@ -19,6 +22,15 @@ import moe.shiomi.hometint.app.ui.UploadActivity
 object CommunityFeature {
     /** On unless switched off in Settings (Compose state: pages follow the switch). */
     val enabled: Boolean get() = UiPrefs.community
+
+    /**
+     * A community page: closes as soon as the switch is off (a page left open beside Settings in two panes, or brought
+     * back from Recents), so it never connects then.
+     */
+    @Composable
+    fun Page(activity: Activity, content: @Composable () -> Unit) {
+        if (enabled) content() else LaunchedEffect(Unit) { activity.finish() }
+    }
 
     fun browse(ctx: Context) = ctx.startActivity(Intent(ctx, CommunityActivity::class.java))
 

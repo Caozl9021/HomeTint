@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.withLink
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.data.Community
 import moe.shiomi.hometint.app.data.Store
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,7 @@ import kotlinx.coroutines.withContext
 /** The community libraries: a source's catalog, signing in with GitHub, the user's own uploads. */
 class CommunityActivity : ComposeActivity() {
     @Composable
-    override fun Content() = CommunityScreen(ActivityNav(this))
+    override fun Content() = CommunityFeature.Page(this) { CommunityScreen(ActivityNav(this)) }
 }
 
 @Composable
