@@ -6,6 +6,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Empty states: the shape turns slowly (one turn in 20 s) while the symbol stays upright (m3 Shape: "apply motion and
+  shape differently on each layer"; rotation is spatial motion); it is there and turning from the first frame and
+  still with animations off.
 - Home screen preview became Icon preview: every app's icon as HomeTint draws it, Monet icons (in light or dark, as
   the launcher colours them in each mode, on a card of that mode's colours) or colour icons (from the applied
   libraries and those set app by app, cut to the system shape when asked, else the app's own), switched with two
