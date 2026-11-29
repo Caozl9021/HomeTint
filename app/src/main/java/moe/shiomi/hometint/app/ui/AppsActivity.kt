@@ -227,7 +227,9 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                     }
                 }
             }
-            appGroup(shown, d, pick, open, selection)
+            // (The filter chosen may show nothing once its apps were changed; picking, no app may have its own layer.)
+            if (shown.isEmpty()) item(contentType = "empty") { NoResults(stringResource(R.string.no_matching_apps)) }
+            else appGroup(shown, d, pick, open, selection)
         }
     }
     StatusBarProtection()

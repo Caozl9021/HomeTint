@@ -6,6 +6,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- App icons: a filter left with no apps (after changing them) says "No matching apps" instead of showing an empty
+  page; so does picking an app to borrow from when none has a monochrome layer of its own.
 - Home screen preview: screen readers stop once per app and read its name once (the icon and its label each read the
   name before).
 - App page › Add to icon library: when only one kind of icon can be saved (often just the generated one), the row
