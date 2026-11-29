@@ -6,6 +6,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Text settings edited in a dialog (licence, website): the keyboard's Done saves, as in the rename dialog; it did
+  nothing.
 - An empty name (new library, icon pack, renaming a library) says "Enter a name" under the field; the field only
   turned red, while the create button went away.
 - App icons, choosing several apps: unticking the last one ends choosing (there was a "0 selected" bar with a

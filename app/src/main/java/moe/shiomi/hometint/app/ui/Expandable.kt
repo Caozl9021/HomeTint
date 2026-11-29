@@ -178,6 +178,12 @@ private fun TextFieldDialog(
                 state = field,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
+                // The keyboard's Done saves, as in the rename dialog (closes when nothing changed; stays while invalid).
+                onKeyboardAction = {
+                    if (ok) {
+                        if (text != initial.trim()) onSave(text) else onDismiss()
+                    }
+                },
                 isError = !ok,
                 supportingText = if (!ok && error != null) ({ Text(error) }) else null,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
