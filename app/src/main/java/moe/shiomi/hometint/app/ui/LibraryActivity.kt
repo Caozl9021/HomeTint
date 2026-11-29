@@ -544,7 +544,9 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         }
         // Nothing yet (no library, nothing to move over): the empty state above the add button.
         if (!importing && moving == 0 && libs.isEmpty()) {
-            item(contentType = "empty") { EmptyState(stringResource(R.string.libraries_empty), R.drawable.ic_collections) }
+            item(contentType = "empty") {
+                EmptyState(stringResource(R.string.libraries_empty), R.drawable.ic_collections, modifier = Modifier.fillParentMaxHeight())
+            }
         }
         group(if (!importing && moving > 0 && libs.isNotEmpty()) librariesHeader else null, libs.size,
             key = { libs[it].id }, id = "libraries") { i, shapes ->

@@ -122,7 +122,17 @@ fun IconPacksScreen(nav: Nav) {
             )
         },
     ) {
-        if (unsupported) {
+        val list = rows.orEmpty()
+        if (rows != null && list.isEmpty()) {
+            item(contentType = "empty") {
+                EmptyState(
+                    stringResource(R.string.packs_empty), R.drawable.ic_grid_view,
+                    supporting = if (unsupported) stringResource(R.string.packs_launcher_unsupported) else null,
+                    modifier = Modifier.fillParentMaxHeight(),
+                )
+            }
+        }
+        if (unsupported && list.isNotEmpty()) {
             item(contentType = "notice", key = "unsupported") {
                 Text(
                     stringResource(R.string.packs_launcher_unsupported),
@@ -131,10 +141,6 @@ fun IconPacksScreen(nav: Nav) {
                     modifier = Modifier.padding(bottom = Spacing.Space200),
                 )
             }
-        }
-        val list = rows.orEmpty()
-        if (rows != null && list.isEmpty()) {
-            item(contentType = "empty") { EmptyState(stringResource(R.string.packs_empty), R.drawable.ic_grid_view) }
         }
         group(null, list.size, key = { list[it].pkg }, id = "packs") { i, shapes ->
             val row = list[i]

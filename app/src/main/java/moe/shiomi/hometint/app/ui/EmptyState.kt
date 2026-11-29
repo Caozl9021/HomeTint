@@ -11,6 +11,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,8 +42,10 @@ private val SHAPE_SIZE = 96.dp
 private const val TURN_MS = 20_000
 
 /**
- * A page with nothing to show: a Material shape holding the page's [icon], then [text], then an optional [action] (a
- * button that fills the page). m3 Shape: abstract shapes belong on decorative, non-interactive UI; this one is
+ * A page with nothing to show: a Material shape holding the page's [icon], then [text] (title medium, the message),
+ * an optional [supporting] line (body medium, what to know about it) and an optional [action] (a button that fills the
+ * page), one centred block. Given the list's height ([modifier] = fillParentMaxHeight) when nothing else is on the
+ * page, it sits in the middle of it. m3 Shape: abstract shapes belong on decorative, non-interactive UI; this one is
  * decorative (screen readers read the line). The shape turns slowly while the symbol stays upright: m3's "shape can
  * be 2.5D: apply motion and shape differently on each layer", rotation being a spatial motion; shapes carry no fixed
  * meaning ("versatile, not semantic"), and the symbol standing still keeps it from reading as a loading indicator.
@@ -50,12 +53,20 @@ private const val TURN_MS = 20_000
  * [error]: something went wrong rather than nothing being there (error container colours).
  */
 @Composable
-fun EmptyState(text: String, icon: Int, error: Boolean = false, action: (@Composable () -> Unit)? = null) {
+fun EmptyState(
+    text: String,
+    icon: Int,
+    modifier: Modifier = Modifier,
+    error: Boolean = false,
+    supporting: String? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val container = if (error) colors.errorContainer else colors.primaryContainer
     val onContainer = if (error) colors.onErrorContainer else colors.onPrimaryContainer
     Column(
-        Modifier.fillMaxWidth().padding(top = Spacing.Space700, start = Spacing.Space200, end = Spacing.Space200),
+        modifier.fillMaxWidth().padding(vertical = Spacing.Space700, horizontal = Spacing.Space200),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val turn by rememberInfiniteTransition(label = "emptyState")
@@ -66,9 +77,15 @@ fun EmptyState(text: String, icon: Int, error: Boolean = false, action: (@Compos
             Icon(painterResource(icon), contentDescription = null, tint = onContainer, modifier = Modifier.size(FloatingActionButtonDefaults.LargeIconSize))
         }
         Text(
-            text, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
+            text, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = Spacing.Space300).semantics { liveRegion = LiveRegionMode.Polite },
         )
+        if (supporting != null) {
+            Text(
+                supporting, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing.Space100),
+            )
+        }
         if (action != null) Box(Modifier.padding(top = Spacing.Space300)) { action() }
     }
 }

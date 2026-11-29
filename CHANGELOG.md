@@ -6,6 +6,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Empty states: one centred block, the message in title medium with an optional supporting line in body medium
+  under it; alone on a page (Icon libraries, Icon packs with nothing in them) it sits in the middle of the list, and
+  Icon packs puts "the current launcher doesn't use icon packs" under it instead of a separate start-aligned
+  paragraph above (that one stays above the list once there are packs).
 - Empty states: the shape turns slowly (one turn in 20 s) while the symbol stays upright (m3 Shape: "apply motion and
   shape differently on each layer"; rotation is spatial motion); it is there and turning from the first frame and
   still with animations off.
