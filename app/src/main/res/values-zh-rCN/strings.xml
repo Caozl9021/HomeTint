@@ -246,6 +246,7 @@
     <string name="color_image">图片</string>
     <string name="import_zip">导入</string>
     <string name="library_name">名称</string>
+    <string name="name_required">请输入名称</string>
     <string name="importing">正在安装…</string>
     <string name="browse">浏览</string>
     <string name="rename">重命名</string>

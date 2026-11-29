@@ -671,6 +671,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         onKeyboardAction = { confirm() },
+                        isError = name.isEmpty(),
+                        supportingText = if (name.isEmpty()) ({ Text(stringResource(R.string.name_required)) }) else null,
                         modifier = Modifier.focusRequester(focus),
                     )
                     LaunchedEffect(Unit) { focus.requestFocus() }

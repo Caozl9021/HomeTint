@@ -144,6 +144,8 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
                 lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 isError = nameText.isEmpty(),
+                // (Said, not only shown in the error colour: the create button waits for a name.)
+                supportingText = if (nameText.isEmpty()) ({ Text(stringResource(R.string.name_required)) }) else null,
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
             )
         }

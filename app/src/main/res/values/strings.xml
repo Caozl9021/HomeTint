@@ -250,6 +250,7 @@
     <string name="color_image">Image</string>
     <string name="import_zip">Import</string>
     <string name="library_name">Name</string>
+    <string name="name_required">Enter a name</string>
     <string name="importing">Installing…</string>
     <string name="browse">Browse</string>
     <string name="rename">Rename</string>
