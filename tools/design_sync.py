@@ -30,7 +30,7 @@ NAVTINT_UI = os.path.join("app", "src", "main", "java", "moe", "shiomi", "navtin
 
 # The shared pieces, by declaration name, "HomeTint name=NavTint name" where they differ (docs/design-sync/shared.md says
 # what each one is). Embedding.kt is shared too but holds each app's own page rules: compared by eye.
-SHARED = ["EmptyState", "ChoiceRow", "ChoiceGroup", "BackButton", "listItemAlignment", "secondaryClick",
+SHARED = ["EmptyState", "ChoiceRow", "ChoiceGroup", "BackButton=LeadingButton", "listItemAlignment", "secondaryClick",
           "segmentedColors=segmentedItemColors"]
 
 # Each app's own names for the same thing: (pattern, replacement) applied to both sides.
