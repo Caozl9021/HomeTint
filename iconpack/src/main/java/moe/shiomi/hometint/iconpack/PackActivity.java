@@ -196,8 +196,8 @@ public final class PackActivity extends AppCompatActivity {
     private TextView noResults;
 
     /**
-     * HomeTint's back button (a round tonal icon button, its 40 dp container from the content edge, the collapsed title
-     * 8 dp after it) when another app opened the page; none when it was opened from its launcher entry.
+     * HomeTint's back button (the standard icon button, its arrow from the content edge, the collapsed title 4 dp after
+     * the button) when another app opened the page; none when it was opened from its launcher entry.
      */
     private void setUpBack() {
         if (getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)) return;
@@ -205,11 +205,12 @@ public final class PackActivity extends AppCompatActivity {
         View back = findViewById(R.id.back);
         back.setVisibility(View.VISIBLE);
         back.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
-        // (The small icon button is 48 dp with its 40 dp container inset 4 dp all round.)
-        int inset = Math.round(4 * getResources().getDisplayMetrics().density);
-        toolbar.setContentInsetsRelative(getResources().getDimensionPixelSize(R.dimen.pack_margin) - inset,
+        // (The small icon button is 48 dp: its 40 dp container inset 4 dp all round, the 24 dp arrow 8 dp inside that.)
+        float density = getResources().getDisplayMetrics().density;
+        int arrow = Math.round(12 * density);
+        toolbar.setContentInsetsRelative(Math.max(0, getResources().getDimensionPixelSize(R.dimen.pack_margin) - arrow),
                 toolbar.getContentInsetEnd());
-        toolbar.setTitleMarginStart(inset);
+        toolbar.setTitleMarginStart(Math.round(4 * density));
     }
 
     /** The search bar and the search it opens (the icons by app name or package). */

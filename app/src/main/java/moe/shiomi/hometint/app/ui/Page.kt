@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -73,24 +72,24 @@ import androidx.compose.ui.unit.dp
 import moe.shiomi.hometint.R
 
 /**
- * Back: in an app bar that doesn't fill on scroll, icon buttons get a container fill (app bar guidelines); tonal, round
+ * Back: the standard icon button (no container colour; the owner's choice, 2026-11-29), round on press
  * (IconButtonDefaults.shapes()). Tooltip below the button, as for every element in an app bar (m3 Tooltips › Placement).
  *
- * Its round container's edge is on the page's content edge, as the title and the list (the owner's choice, 2026-11-28).
- * The app bar puts the button's 48 dp target 4 dp in (app bar specs), so the 40 dp container would start 8 dp from the
- * window edge, 8 dp outside the content on a phone (16 dp margin) and 16 dp on wider windows (24 dp): moved by that.
+ * The arrow is on the page's content edge, as the title and the list. The app bar puts the button's 48 dp target 4 dp in
+ * (app bar specs) and the 24 dp icon sits 12 dp inside it, so the arrow starts 16 dp from the window edge: on the
+ * content edge on a phone (16 dp margin), moved by the rest on wider windows (24 dp).
  */
 @Composable
 fun BackButton(onBack: () -> Unit, icon: Int = R.drawable.ic_arrow_back, description: String? = null) {
     val label = description ?: stringResource(R.string.navigate_up)
-    val shift = (contentMargins().first - BACK_CONTAINER_INSET).coerceAtLeast(0.dp)
+    val shift = (contentMargins().first - BACK_ICON_INSET).coerceAtLeast(0.dp)
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
         modifier = Modifier.padding(start = shift),
     ) {
-        FilledTonalIconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(icon), contentDescription = label)
         }
     }
@@ -107,10 +106,10 @@ private fun titleShift(): Dp = contentMargins().first - BAR_TITLE_INSET
 private val BAR_TITLE_INSET = 16.dp
 
 /**
- * Where a small icon button's container starts in an app bar: the bar's 4 dp leading padding plus half the difference
- * between the 48 dp target and the 40 dp container (app bar specs; SmallIconButtonTokens.ContainerHeight).
+ * Where a small icon button's icon starts in an app bar: the bar's 4 dp leading padding plus half the difference between
+ * the 48 dp target and the 24 dp icon (app bar specs; SmallIconButtonTokens.IconSize).
  */
-private val BACK_CONTAINER_INSET = 8.dp
+private val BACK_ICON_INSET = 16.dp
 
 /**
  * Expressive icon button (shape morph on press, IconButtonDefaults.shapes()) with the tooltip the official samples

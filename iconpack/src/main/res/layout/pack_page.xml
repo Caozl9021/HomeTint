@@ -43,10 +43,10 @@
                 app:layout_collapseMode="pin"
                 app:titleMarginStart="0dp">
 
-                <!-- Back (HomeTint's: a round tonal icon button, its container on the content edge; set in code). -->
+                <!-- Back (HomeTint's: the standard icon button, its arrow on the content edge; set in code). -->
                 <Button
                     android:id="@+id/back"
-                    style="?attr/materialIconButtonFilledTonalStyle"
+                    style="?attr/materialIconButtonStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="start|center_vertical"
