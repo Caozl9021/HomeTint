@@ -6,6 +6,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Fixed: on ColorOS 17 the module didn't start at all ("Cannot hook abstract methods": the per-app icon state getter
+  is abstract in BaseIconCache there; IconCache has the body). The getter is now hooked in IconCache, abstract methods
+  are never hooked, and an optional hook that fails is left out with a line in the log instead of stopping every
+  hook. Tested on the phone: hooks installed, launcher started, themed bitmaps active, nothing skipped.
 - Empty pages show an Expressive shape (EmptyState): the page's symbol in a Material shape that morphs from a circle
   into a nine-sided cookie when it comes into view (m3 Shape: abstract shapes on decorative UI; shape morph on the
   expressive spatial spring), then stays still, so it never reads as loading. Error pages use the error container

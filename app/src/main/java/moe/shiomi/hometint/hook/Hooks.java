@@ -52,21 +52,39 @@ final class Hooks {
     private static final class Plan {
         private final List<Executable> targets = new ArrayList<>();
         private final List<XposedInterface.Hooker> hookers = new ArrayList<>();
+        /** Names of the optional hooks (null for a required one). */
+        private final List<String> optional = new ArrayList<>();
 
+        /** A required hook (false when [target] is missing or abstract: an abstract method can't be hooked). */
         boolean add(Executable target, XposedInterface.Hooker hooker) {
-            if (target == null) return false;
+            return add(target, hooker, null);
+        }
+
+        boolean add(Executable target, XposedInterface.Hooker hooker, String optionalName) {
+            if (target == null || java.lang.reflect.Modifier.isAbstract(target.getModifiers())) return false;
             targets.add(target);
             hookers.add(hooker);
+            optional.add(optionalName);
             return true;
         }
 
+        /**
+         * Hooks everything: a required hook that fails undoes them all (the module stays off rather than half on); an
+         * optional one that fails is left out with a line in the log, and the rest go on.
+         */
         void apply(XposedInterface x) {
             List<XposedInterface.HookHandle> done = new ArrayList<>();
-            try {
-                for (int i = 0; i < targets.size(); i++) done.add(x.hook(targets.get(i)).intercept(hookers.get(i)));
-            } catch (Throwable t) {
-                for (XposedInterface.HookHandle h : done) h.unhook();
-                throw t;
+            for (int i = 0; i < targets.size(); i++) {
+                try {
+                    done.add(x.hook(targets.get(i)).intercept(hookers.get(i)));
+                } catch (Throwable t) {
+                    if (optional.get(i) != null) {
+                        ModuleMain.log("skip hook " + optional.get(i) + ": " + t);
+                        continue;
+                    }
+                    for (XposedInterface.HookHandle h : done) h.unhook();
+                    throw t;
+                }
             }
         }
     }
@@ -159,7 +177,10 @@ final class Hooks {
         // The getter entries are compared with, per package: the whole state when the system state couldn't carry the
         // global part; else the app's part when the provider hook didn't add it (a launcher whose IconProvider subclass
         // answers getSystemStateForPackage without the base class).
-        boolean getter = optional(plan, Ref.declared(cCache, "getIconSystemState", String.class), chain -> {
+        // (Declared abstract in BaseIconCache on ColorOS 17 and newer Launcher3; IconCache has the body that runs.)
+        Method stateGetter = Ref.declared(Ref.find("com.android.launcher3.icons.IconCache", cl), "getIconSystemState", String.class);
+        if (stateGetter == null) stateGetter = Ref.declared(cCache, "getIconSystemState", String.class);
+        boolean getter = optional(plan, stateGetter, chain -> {
             Object s = chain.proceed();
             Object pkg = chain.getArg(0);
             if (!(s instanceof String)) return s;
@@ -168,7 +189,7 @@ final class Hooks {
             if (!state.contains(STATE_TAG)) return state + STATE_TAG + LiveConfig.forPackage(name);
             String app = perApp ? LiveConfig.appPart(name) : "";
             return app.isEmpty() || state.endsWith(app) ? state : state + app;
-        }, "BaseIconCache.getIconSystemState");
+        }, "IconCache.getIconSystemState");
         if (!stamped && !getter) {
             ModuleMain.log("no config stamp in the icon cache: changes reach cached icons only on a live refresh");
         }
@@ -217,7 +238,7 @@ final class Hooks {
                 Object r = chain.proceed();
                 CrashGuard.startupFinished();
                 return r;
-            });
+            }, name + ".finishBindingItems");
         }
         if (!signal) ModuleMain.log("startup signal not found, crash streak resets after the launcher stays up");
 
@@ -230,7 +251,7 @@ final class Hooks {
     }
 
     private static boolean optional(Plan plan, Method m, XposedInterface.Hooker h, String what) {
-        if (plan.add(m, h)) return true;
+        if (plan.add(m, h, what)) return true;
         ModuleMain.log("skip hook " + what + ": not in this launcher version");
         return false;
     }
