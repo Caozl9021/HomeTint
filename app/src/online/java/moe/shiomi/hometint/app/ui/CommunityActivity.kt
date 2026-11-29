@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.withLink
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.data.Community
@@ -211,9 +212,9 @@ fun CommunityScreen(nav: Nav) {
     val accountHeader = stringResource(R.string.community_account)
     val catalogHeader = stringResource(R.string.libraries)
     Page(title = stringResource(R.string.community), onBack = nav.back, snackbar = snackbar) {
-        // Where the libraries come from, and who is signed in there.
-        group(null, if (source == null) 1 else 3, id = "account") { i, shapes ->
-            if (i == 2) {
+        // Where the libraries come from, signing in there (once signed in, the account has its own group), its privacy policy.
+        group(null, if (source == null) 1 else if (login != null) 2 else 3, id = "account") { i, shapes ->
+            if (i == (if (login != null) 1 else 2)) {
                 NavItem(R.drawable.ic_gavel, stringResource(R.string.community_privacy), null, shapes) { open(privacy) }
                 return@group
             }
@@ -230,15 +231,6 @@ fun CommunityScreen(nav: Nav) {
                             ?: stringResource(R.string.community_no_source))
                     },
                 ) { Text(stringResource(R.string.community_source)) }
-            } else if (login != null) {
-                // Signed in: who (what can be done with the account is in its own group below).
-                SegmentedListItem(
-                    verticalAlignment = listItemAlignment(),
-                    shapes = shapes,
-                    colors = segmentedColors(),
-                    leadingContent = { IconRes(R.drawable.ic_info) },
-                    supportingContent = { Text(stringResource(R.string.community_signed_in_as, login)) },
-                ) { Text(stringResource(R.string.community_account)) }
             } else {
                 SegmentedListItem(
                     verticalAlignment = listItemAlignment(),
@@ -246,7 +238,7 @@ fun CommunityScreen(nav: Nav) {
                     enabled = !signIn.waiting,
                     shapes = shapes,
                     colors = segmentedColors(),
-                    leadingContent = { IconRes(R.drawable.ic_info) },
+                    leadingContent = { IconRes(R.drawable.ic_account_circle) },
                     supportingContent = {
                         Text(when {
                             signIn.waiting -> stringResource(R.string.community_signing_in)
@@ -270,11 +262,12 @@ fun CommunityScreen(nav: Nav) {
         }
         // Signed in: what the user can do with their account (docs/PRIVACY.md §8).
         val account = me
-        if (account != null) {
+        if (login != null) {
             val rows = buildList {
-                if (account.deleteAt > 0) add("deleting")
-                add("tip"); add("export"); add("sign_out")
-                if (account.deleteAt == 0L) add("delete")
+                if (account != null && account.deleteAt > 0) add("deleting")
+                if (account != null) { add("tip"); add("export") }
+                add("sign_out")
+                if (account != null && account.deleteAt == 0L) add("delete")
             }
             group(accountHeader, rows.size, key = { rows[it] }, id = "me") { i, shapes ->
                 when (rows[i]) {
@@ -287,15 +280,16 @@ fun CommunityScreen(nav: Nav) {
                             FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = ::restoreAccount) { Text(stringResource(R.string.undo)) }
                         },
                     ) {
-                        Text(stringResource(R.string.community_deleting, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(account.deleteAt))),
+                        Text(stringResource(R.string.community_deleting, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(account!!.deleteAt))),
                             color = MaterialTheme.colorScheme.error)
                     }
-                    "tip" -> NavItem(R.drawable.ic_share, stringResource(R.string.community_tip_link),
-                        account.tip?.removePrefix("https://")?.removeSuffix("/"), shapes) { dialog = "tip" }
+                    "tip" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip_link),
+                        account?.tip?.removePrefix("https://")?.removeSuffix("/"), shapes) { dialog = "tip" }
                     "export" -> NavItem(R.drawable.ic_download, stringResource(R.string.community_export), null, shapes) {
-                        exportJson.launch("hometint-community-${account.login}.json")
+                        exportJson.launch("hometint-community-$login.json")
                     }
-                    "sign_out" -> NavItem(R.drawable.ic_close, stringResource(R.string.community_sign_out), null, shapes) {
+                    "sign_out" -> NavItem(R.drawable.ic_close, stringResource(R.string.community_sign_out),
+                        stringResource(R.string.community_signed_in_as, login), shapes) {
                         val s = source
                         scope.launch {
                             withContext(Dispatchers.IO) { Community.logout(ctx, s) }
@@ -371,17 +365,17 @@ fun CommunityScreen(nav: Nav) {
             item(contentType = "empty") { NoResults(stringResource(R.string.community_empty), icon = R.drawable.ic_collections) }
             return@Page
         }
-        // Newest, most liked or by name; the kept ones alone (once there are some).
+        // Under the catalog's header: newest, most liked or by name; the kept ones alone (once there are some). The chips
+        // wrap rather than scroll, so none is cut off at the margin.
+        item(contentType = "header", key = "catalog:header") { GroupHeader(catalogHeader) }
         item(contentType = "chips", key = "sort") {
-            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space100),
-                modifier = Modifier.padding(top = Spacing.Space200)) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space100)) {
                 val options = listOf("new" to R.string.community_sort_new, "likes" to R.string.community_sort_likes, "name" to R.string.community_sort_name)
-                items(options.size) { k ->
-                    val (key, label) = options[k]
+                options.forEach { (key, label) ->
                     FilterChip(shapes = FilterChipDefaults.shapes(), selected = sort == key, onClick = { sort = key },
                         label = { Text(stringResource(label)) }, leadingIcon = filterCheck(sort == key))
                 }
-                if (kept.isNotEmpty() || keptOnly) item {
+                if (kept.isNotEmpty() || keptOnly) {
                     FilterChip(shapes = FilterChipDefaults.shapes(), selected = keptOnly, onClick = { keptOnly = !keptOnly },
                         label = { Text(stringResource(R.string.community_kept)) }, leadingIcon = filterCheck(keptOnly))
                 }
@@ -393,7 +387,7 @@ fun CommunityScreen(nav: Nav) {
             "name" -> all.sortedWith(compareBy(java.text.Collator.getInstance(locale)) { it.title(locale) })
             else -> all.sortedByDescending { it.updated }
         }
-        group(catalogHeader, entries.size, key = { entries[it].id }, id = "catalog") { i, shapes ->
+        group(null, entries.size, key = { entries[it].id }, id = "catalog") { i, shapes ->
             val e = entries[i]
             val local = installed.filter { it.community == e.id }
             val current = local.any { it.version == e.version }
@@ -415,11 +409,11 @@ fun CommunityScreen(nav: Nav) {
                     supportingContent = {
                         val parts = buildList {
                             e.owner?.let { add("@$it") }
+                            (counts[e.id] ?: e.likes).takeIf { it > 0 }?.let { add(pluralStringResource(R.plurals.community_likes, it, it)) }
                             if (e.mono > 0 || e.color == 0) add(pluralStringResource(R.plurals.mono_count, e.mono, e.mono))
                             if (e.color > 0) add(pluralStringResource(R.plurals.color_count, e.color, e.color))
                             if (e.license.isNotEmpty()) add(e.license)
                             add(Formatter.formatShortFileSize(ctx, e.size))
-                            (counts[e.id] ?: e.likes).takeIf { it > 0 }?.let { add(pluralStringResource(R.plurals.community_likes, it, it)) }
                             if (local.isNotEmpty() && !current) add(stringResource(R.string.community_update))
                         }
                         Text(parts.joinToString(" · "))
@@ -447,11 +441,11 @@ fun CommunityScreen(nav: Nav) {
                     val own = login != null && e.owner.equals(login, ignoreCase = true)
                     if (!own) {
                         val on = e.id in liked
-                        add(Triple(if (on) R.string.community_unlike else R.string.community_like, R.drawable.ic_check_circle) { like(e, !on) })
+                        add(Triple(if (on) R.string.community_unlike else R.string.community_like, if (on) R.drawable.ic_favorite_fill else R.drawable.ic_favorite) { like(e, !on) })
                     }
                     val isKept = e.id in kept
-                    add(Triple(if (isKept) R.string.community_unfavorite else R.string.community_favorite, R.drawable.ic_collections) { keep(e, !isKept) })
-                    e.tip?.let { url -> add(Triple(R.string.community_tip, R.drawable.ic_share) { open(url) }) }
+                    add(Triple(if (isKept) R.string.community_unfavorite else R.string.community_favorite, if (isKept) R.drawable.ic_bookmark_fill else R.drawable.ic_bookmark) { keep(e, !isKept) })
+                    e.tip?.let { url -> add(Triple(R.string.community_tip, R.drawable.ic_volunteer_activism) { open(url) }) }
                     if (!own) add(Triple(R.string.community_report, R.drawable.ic_error) {
                         if (login == null) signInAsked() else {
                             target = e.id
@@ -513,12 +507,17 @@ fun CommunityScreen(nav: Nav) {
             onDismissRequest = { dialog = null },
             title = { Text(stringResource(R.string.community_consent_title)) },
             text = {
-                Column {
-                    Text(stringResource(R.string.community_consent_body))
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { open(privacy) }, modifier = Modifier.padding(top = Spacing.Space100)) {
-                        Text(stringResource(R.string.community_privacy))
+                val body = stringResource(R.string.community_consent_body)
+                val policy = stringResource(R.string.community_privacy)
+                val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
+                    color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+                Text(androidx.compose.ui.text.buildAnnotatedString {
+                    append(body)
+                    if (privacy != null) {
+                        append("\n\n")
+                        withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("privacy", link) { open(privacy) }) { append(policy) }
                     }
-                }
+                })
             },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {

@@ -205,7 +205,7 @@ S = {
     "community_exported": ("Data exported", "已导出数据", "已匯出資料", "已匯出資料", "データをエクスポートしました"),
     "community_privacy": ("Privacy policy", "隐私政策", "隱私權政策", "私隱政策", "プライバシーポリシー"),
     "community_delete_account": ("Delete account", "删除账户", "刪除帳戶", "刪除帳戶", "アカウントを削除"),
-    "community_deleting": ("Account deleted on %1$s", "账户将于 %1$s 删除", "帳戶將於 %1$s 刪除", "帳戶將於 %1$s 刪除", "%1$s にアカウントを削除します"),
+    "community_deleting": ("Account will be deleted on %1$s", "账户将于 %1$s 删除", "帳戶將於 %1$s 刪除", "帳戶將於 %1$s 刪除", "%1$s にアカウントを削除します"),
     "community_consent_title": ("Before you sign in", "登录前请阅读", "登入前請閱讀", "登入前請閱讀", "サインインの前に"),
     "community_consent_body": ("This server will keep your GitHub user name and user number, and the libraries you upload, like, keep and report. Your data is stored where its privacy policy says, possibly outside your country or region. You can export it or delete your account at any time.",
                                "此服务器会保存你的 GitHub 用户名和用户编号，以及你上传、点赞、收藏和举报的内容。数据存放在其隐私政策所述的地点，可能位于你所在的国家或地区之外。你可以随时导出数据或删除账户。",

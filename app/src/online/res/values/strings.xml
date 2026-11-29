@@ -16,7 +16,7 @@
     <string name="community_exported">Data exported</string>
     <string name="community_privacy">Privacy policy</string>
     <string name="community_delete_account">Delete account</string>
-    <string name="community_deleting">Account deleted on %1$s</string>
+    <string name="community_deleting">Account will be deleted on %1$s</string>
     <string name="community_consent_title">Before you sign in</string>
     <string name="community_consent_body">This server will keep your GitHub user name and user number, and the libraries you upload, like, keep and report. Your data is stored where its privacy policy says, possibly outside your country or region. You can export it or delete your account at any time.</string>
     <string name="community_consent_agree">Agree and sign in</string>
