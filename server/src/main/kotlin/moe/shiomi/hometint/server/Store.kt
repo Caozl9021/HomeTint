@@ -48,6 +48,12 @@ data class Report(val library: String, val by: String, val reason: String, val n
 data class Session(val hash: String, val login: String, val userId: Long, val expires: Long)
 
 /**
+ * What a user set about themselves (by GitHub user id): [tip], a https link where people can support them, shown with
+ * their libraries; [deleteAt], when the account is to be deleted (0: not asked).
+ */
+data class Profile(val userId: Long, val login: String, val tip: String? = null, val deleteAt: Long = 0)
+
+/**
  * Everything the server keeps, in [dir]: state.json (libraries, reports, sessions) written whole and atomically on
  * every change, and files/ with the zips (named by SHA-256, byte for byte what was uploaded) and previews. Small
  * communities only need this; all access is synchronized.
@@ -58,6 +64,11 @@ class Store(private val dir: File) {
     private val libraries = LinkedHashMap<String, Library>()
     private val reports = ArrayList<Report>()
     private val sessions = HashMap<String, Session>()
+    /** Library id -> the user ids that like it (only the count is ever shown). */
+    private val likes = HashMap<String, MutableSet<Long>>()
+    /** User id -> the libraries they keep (private to them). */
+    private val favorites = HashMap<Long, LinkedHashSet<String>>()
+    private val profiles = HashMap<Long, Profile>()
     private val random = SecureRandom()
 
     init {
@@ -83,15 +94,30 @@ class Store(private val dir: File) {
         save()
     }
 
-    /** Removes [id] and the files no other library uses. */
+    /** Removes [id] and the files no other library uses (its likes and its place in favourites too). */
     @Synchronized
     fun remove(id: String): Library? {
         val l = libraries.remove(id) ?: return null
         reports.removeAll { it.library == id }
+        likes.remove(id)
+        favorites.values.forEach { it.remove(id) }
         save()
         val used = libraries.values.flatMap { listOf("${it.sha256}.zip") + it.previews }.toSet()
         (listOf("${l.sha256}.zip") + l.previews).filter { it !in used }.forEach { File(files, it).delete() }
         return l
+    }
+
+    /**
+     * A new version [new] of [old] (same id): its likes and places in favourites stay, its reports go (they were about
+     * the old content), and the old files no other library uses are deleted.
+     */
+    @Synchronized
+    fun replace(old: Library, new: Library) {
+        libraries[new.id] = new
+        reports.removeAll { it.library == new.id }
+        save()
+        val used = libraries.values.flatMap { listOf("${it.sha256}.zip") + it.previews }.toSet()
+        (listOf("${old.sha256}.zip") + old.previews).filter { it !in used }.forEach { File(files, it).delete() }
     }
 
     @Synchronized
@@ -110,6 +136,81 @@ class Store(private val dir: File) {
     @Synchronized
     fun clearReports(id: String) {
         reports.removeAll { it.library == id }
+        save()
+    }
+
+    // ---- likes, favourites, profiles ----------------------------------------------------------------------------
+
+    @Synchronized
+    fun likeCount(id: String): Int = likes[id]?.size ?: 0
+
+    @Synchronized
+    fun likedBy(userId: Long): List<String> = likes.filterValues { userId in it }.keys.toList()
+
+    /** Sets whether [userId] likes [id]; returns the library's count. */
+    @Synchronized
+    fun setLike(id: String, userId: Long, on: Boolean): Int {
+        val set = likes.getOrPut(id) { HashSet() }
+        if (if (on) set.add(userId) else set.remove(userId)) save()
+        if (set.isEmpty()) likes.remove(id)
+        return set.size
+    }
+
+    @Synchronized
+    fun favoritesOf(userId: Long): List<String> = favorites[userId]?.filter { it in libraries }.orEmpty()
+
+    @Synchronized
+    fun setFavorite(id: String, userId: Long, on: Boolean) {
+        val set = favorites.getOrPut(userId) { LinkedHashSet() }
+        if (if (on) set.add(id) else set.remove(id)) save()
+        if (set.isEmpty()) favorites.remove(userId)
+    }
+
+    @Synchronized
+    fun profile(userId: Long): Profile? = profiles[userId]
+
+    @Synchronized
+    fun putProfile(p: Profile) {
+        if (p.tip == null && p.deleteAt == 0L) profiles.remove(p.userId) else profiles[p.userId] = p
+        save()
+    }
+
+    /** The tip link of the user who uploaded [l], if they set one (and aren't leaving). */
+    @Synchronized
+    fun tipFor(l: Library): String? = profiles[l.ownerId]?.takeIf { it.deleteAt == 0L }?.tip
+
+    /** Ends every session of [userId] but the one with hash [keep]. */
+    @Synchronized
+    fun endSessionsOf(userId: Long, keep: String? = null) {
+        if (sessions.values.removeIf { it.userId == userId && it.hash != keep }) save()
+    }
+
+    @Synchronized
+    fun sessionsOf(userId: Long): List<Session> = sessions.values.filter { it.userId == userId }
+
+    @Synchronized
+    fun reportsBy(login: String): List<Report> = reports.filter { it.by.equals(login, ignoreCase = true) }
+
+    /** Accounts whose deletion time has come. */
+    @Synchronized
+    fun dueDeletions(now: Long): List<Profile> = profiles.values.filter { it.deleteAt in 1..now }
+
+    /**
+     * Deletes everything about user [userId] ([login]): their libraries (and files no one else uses), likes, favourites,
+     * profile and sessions; their reports stay for the libraries' sake but no longer say who made them.
+     */
+    @Synchronized
+    fun deleteAccount(userId: Long, login: String) {
+        libraries.values.filter { it.ownerId == userId || (it.ownerId == 0L && it.owner.equals(login, ignoreCase = true)) }
+            .map { it.id }.forEach { remove(it) }
+        likes.values.forEach { it.remove(userId) }
+        likes.values.removeIf { it.isEmpty() }
+        favorites.remove(userId)
+        profiles.remove(userId)
+        sessions.values.removeIf { it.userId == userId }
+        val anonymous = reports.map { if (it.by.equals(login, ignoreCase = true)) it.copy(by = "") else it }
+        reports.clear()
+        reports += anonymous
         save()
     }
 
@@ -164,6 +265,14 @@ class Store(private val dir: File) {
             "reports" to reports.map { mapOf("library" to it.library, "by" to it.by, "reason" to it.reason, "note" to it.note, "at" to it.at) },
             "sessions" to sessions.values.filter { it.expires > now }
                 .map { mapOf("hash" to it.hash, "login" to it.login, "user" to it.userId, "expires" to it.expires) },
+            "likes" to likes.map { (id, users) -> mapOf("library" to id, "users" to users.sorted()) },
+            "favorites" to favorites.map { (user, ids) -> mapOf("user" to user, "libraries" to ids.toList()) },
+            "profiles" to profiles.values.map { p ->
+                linkedMapOf<String, Any?>("user" to p.userId, "login" to p.login).apply {
+                    p.tip?.let { put("tip", it) }
+                    if (p.deleteAt > 0) put("deleteAt", p.deleteAt)
+                }
+            },
         )
         val tmp = File(dir, "state.json.tmp")
         tmp.writeText(Json.write(o))
@@ -192,6 +301,21 @@ class Store(private val dir: File) {
             val m = v.asObject() ?: continue
             val s = Session(m.str("hash"), m.str("login"), m.long("user"), m.long("expires"))
             if (s.hash.isNotEmpty()) sessions[s.hash] = s
+        }
+        for (v in o.list("likes")) {
+            val m = v.asObject() ?: continue
+            val users = m.list("users").mapNotNull { (it as? Number)?.toLong() }.toMutableSet()
+            if (m.str("library").isNotEmpty() && users.isNotEmpty()) likes[m.str("library")] = users
+        }
+        for (v in o.list("favorites")) {
+            val m = v.asObject() ?: continue
+            val ids = m.list("libraries").filterIsInstance<String>().toCollection(LinkedHashSet())
+            if (ids.isNotEmpty()) favorites[m.long("user")] = ids
+        }
+        for (v in o.list("profiles")) {
+            val m = v.asObject() ?: continue
+            val p = Profile(m.long("user"), m.str("login"), m.str("tip").ifEmpty { null }, m.long("deleteAt"))
+            if (p.userId != 0L) profiles[p.userId] = p
         }
     }
 

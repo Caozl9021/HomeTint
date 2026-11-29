@@ -29,6 +29,14 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+// The privacy policy (docs/PRIVACY*.md), served at /privacy: bundled as resources, so the page always matches the docs.
+tasks.named<ProcessResources>("processResources") {
+    from(rootProject.file("docs")) {
+        include("PRIVACY.md", "PRIVACY.en.md")
+        into("privacy")
+    }
+}
+
 // One jar with everything it needs (the Kotlin standard library and ":format").
 val serverJar = tasks.register<Jar>("serverJar") {
     group = "distribution"

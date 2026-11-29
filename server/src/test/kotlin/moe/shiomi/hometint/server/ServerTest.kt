@@ -4,6 +4,7 @@ package moe.shiomi.hometint.server
 
 import moe.shiomi.hometint.format.Json
 import moe.shiomi.hometint.format.list
+import moe.shiomi.hometint.format.long
 import moe.shiomi.hometint.format.obj
 import moe.shiomi.hometint.format.str
 import java.awt.image.BufferedImage
@@ -67,7 +68,7 @@ class ServerTest {
         val pending = send("POST", "api/v1/login/$request", ByteArray(0))
         assertEquals(202, pending.statusCode())
         val page = String(send("GET", start.str("url")).body())
-        val authorize = Regex("href=\"([^\"]+)\"").find(page)!!.groupValues[1].replace("&amp;", "&")
+        val authorize = Regex("href=\"([^\"]*authorize[^\"]*)\"").find(page)!!.groupValues[1].replace("&amp;", "&")
         val q = Server.parseForm(authorize.substringAfter('?'))
         assertEquals(request, q["state"])
         val approve = send("GET", "mock/github/approve?" + Server.form("user" to user, "redirect_uri" to q["redirect_uri"]!!, "state" to request))
@@ -160,6 +161,121 @@ class ServerTest {
         assertEquals(404, send("GET", "files/state.json").statusCode())
         assertEquals(404, send("GET", "files/..%2Fstate.json").statusCode())
         assertEquals(404, send("GET", "files/" + "0".repeat(64) + ".zip").statusCode())
+    }
+
+    private fun body(vararg pairs: Pair<String, Any?>) = Json.write(mapOf(*pairs)).toByteArray()
+
+    private fun entryOf(id: String): Map<*, *>? =
+        json(send("GET", "api/v1/catalog")).list("libraries").map { it as Map<*, *> }.firstOrNull { it["id"] == id }
+
+    @Test
+    fun likesFavouritesAndTipLinks() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val id = json(send("POST", "api/v1/libraries", library("Liked"), alice, "application/zip")).obj("library")!!.str("id")
+        assertEquals(0L, entryOf(id)!!["likes"])
+
+        // One like per user, never one's own; only the count is public.
+        assertEquals(1L, json(send("PUT", "api/v1/libraries/$id/like", ByteArray(0), bob)).long("likes"))
+        assertEquals(1L, json(send("PUT", "api/v1/libraries/$id/like", ByteArray(0), bob)).long("likes"))
+        assertEquals(403, send("PUT", "api/v1/libraries/$id/like", ByteArray(0), alice).statusCode())
+        assertEquals(401, send("PUT", "api/v1/libraries/$id/like", ByteArray(0)).statusCode())
+        assertEquals(1L, entryOf(id)!!["likes"])
+        assertEquals(listOf(id), json(send("GET", "api/v1/me", session = bob)).list("liked"))
+
+        // Favourites are only one's own to see.
+        assertEquals(200, send("PUT", "api/v1/libraries/$id/favorite", ByteArray(0), bob).statusCode())
+        assertEquals(listOf(id), json(send("GET", "api/v1/me", session = bob)).list("favorites"))
+        assertTrue(json(send("GET", "api/v1/me", session = alice)).list("favorites").isEmpty())
+
+        // A new version keeps its likes.
+        json(send("POST", "api/v1/libraries?replace=$id", library("Liked v2"), alice, "application/zip"))
+        assertEquals(1L, entryOf(id)!!["likes"])
+        assertEquals(0L, json(send("DELETE", "api/v1/libraries/$id/like", session = bob)).long("likes"))
+
+        // A tip link: https only, shown with the uploader's libraries, removed when emptied.
+        assertEquals("bad_link", json(send("PUT", "api/v1/me/profile", body("tip" to "http://example.com/tip"), alice)).str("error"))
+        assertEquals("bad_link", json(send("PUT", "api/v1/me/profile", body("tip" to "javascript:alert(1)"), alice)).str("error"))
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("tip" to "https://ko-fi.com/alice"), alice).statusCode())
+        assertEquals("https://ko-fi.com/alice", entryOf(id)!!["tip"])
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("tip" to ""), alice).statusCode())
+        assertEquals(null, entryOf(id)!!["tip"])
+    }
+
+    @Test
+    fun deletingAnAccountCanBeTakenBackThenPurges() {
+        val alice = signIn("alice")
+        val other = signIn("alice")
+        val bob = signIn("bob")
+        val zip = library("Alice's")
+        val mine = json(send("POST", "api/v1/libraries", zip, alice, "application/zip")).obj("library")!!.str("id")
+        val bobs = json(send("POST", "api/v1/libraries", library("Bob's"), bob, "application/zip")).obj("library")!!.str("id")
+        send("PUT", "api/v1/libraries/$mine/like", ByteArray(0), bob)
+        send("PUT", "api/v1/libraries/$bobs/like", ByteArray(0), alice)
+        send("PUT", "api/v1/libraries/$bobs/favorite", ByteArray(0), alice)
+        send("POST", "api/v1/libraries/$bobs/report", body("reason" to "broken", "note" to ""), alice)
+
+        // Asked: hidden at once, other sessions end, this one stays to take it back.
+        val at = json(send("DELETE", "api/v1/me", session = alice)).long("deleteAt")
+        assertTrue(at > System.currentTimeMillis() + 13 * 86_400_000L)
+        assertEquals(null, entryOf(mine))
+        assertEquals(401, send("GET", "api/v1/me", session = other).statusCode())
+        assertEquals(at, json(send("GET", "api/v1/me", session = alice)).long("deleteAt"))
+        assertEquals(204, send("POST", "api/v1/me/restore", ByteArray(0), alice).statusCode())
+        assertTrue(entryOf(mine) != null)
+
+        // Signing in again also takes it back.
+        send("DELETE", "api/v1/me", session = alice)
+        val again = signIn("alice")
+        assertEquals(0L, json(send("GET", "api/v1/me", session = again)).long("deleteAt"))
+        assertTrue(entryOf(mine) != null)
+
+        // Due: everything about the account goes; its report stays, no longer saying who made it.
+        send("DELETE", "api/v1/me", session = again)
+        server.purgeDue(System.currentTimeMillis() + 15 * 86_400_000L)
+        assertEquals(null, entryOf(mine))
+        assertFalse(File(dir, "files/${sha(zip)}.zip").exists())
+        assertEquals(0L, entryOf(bobs)!!["likes"])
+        assertEquals(401, send("GET", "api/v1/me", session = again).statusCode())
+        val admin = signIn("admin")
+        val reports = json(send("GET", "api/v1/admin/reports", session = admin)).list("reports").map { it as Map<*, *> }
+        assertEquals(listOf(""), reports.map { it["by"] })
+        // A new sign-in starts a new, empty account.
+        val fresh = signIn("alice")
+        val me = json(send("GET", "api/v1/me", session = fresh))
+        assertTrue(me.list("libraries").isEmpty() && me.list("favorites").isEmpty() && me.list("liked").isEmpty())
+    }
+
+    @Test
+    fun exportHoldsEverythingAboutTheUserAndNoSecrets() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val bobs = json(send("POST", "api/v1/libraries", library("Bob's"), bob, "application/zip")).obj("library")!!.str("id")
+        json(send("POST", "api/v1/libraries", library("Alice's"), alice, "application/zip"))
+        send("PUT", "api/v1/libraries/$bobs/like", ByteArray(0), alice)
+        send("PUT", "api/v1/libraries/$bobs/favorite", ByteArray(0), alice)
+        send("PUT", "api/v1/me/profile", body("tip" to "https://example.com/tip"), alice)
+        val r = send("GET", "api/v1/me/export", session = alice)
+        assertEquals(200, r.statusCode())
+        val e = json(r)
+        assertEquals("alice", e.obj("account")!!.str("login"))
+        assertEquals("https://example.com/tip", e.obj("profile")!!.str("tip"))
+        assertEquals(1, e.list("libraries").size)
+        assertEquals(listOf(bobs), e.list("liked"))
+        assertEquals(listOf(bobs), e.list("favorites"))
+        assertFalse(String(r.body()).contains(alice))
+        assertFalse(String(r.body()).contains(Store.hash(alice)))
+    }
+
+    @Test
+    fun privacyPageIsServedWithThisServersDetails() {
+        val r = send("GET", "privacy")
+        assertEquals(200, r.statusCode())
+        val html = String(r.body())
+        assertTrue(html.contains("<h1>"))
+        assertTrue(html.contains(base))
+        assertFalse(html.contains("{operator}") || html.contains("{contact}") || html.contains("{deleteDays}"))
+        assertEquals(base + "privacy", json(send("GET", "api/v1/catalog")).str("privacy"))
     }
 
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }

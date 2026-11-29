@@ -25,3 +25,6 @@ signing/
 *.jks
 *.p12
 *.keystore
+
+# Agent worktrees (Claude Code)
+/.claude/

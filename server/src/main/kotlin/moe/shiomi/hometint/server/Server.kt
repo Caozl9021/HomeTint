@@ -59,10 +59,22 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
         }
         server.start()
+        // Accounts whose deletion time came (also right away, for those due while the server was down).
+        purger.scheduleWithFixedDelay({ runCatching { purgeDue() } }, 0, 10, java.util.concurrent.TimeUnit.MINUTES)
         return server
     }
 
-    fun stop() = server.stop(0)
+    fun stop() {
+        purger.shutdownNow()
+        server.stop(0)
+    }
+
+    private val purger = Executors.newSingleThreadScheduledExecutor()
+
+    /** Deletes the accounts whose time has come. */
+    internal fun purgeDue(now: Long = System.currentTimeMillis()) {
+        for (p in store.dueDeletions(now)) store.deleteAccount(p.userId, p.login)
+    }
 
     // ---- routing ---------------------------------------------------------------------------------------------------
 
@@ -78,14 +90,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p.startsWith("/login/") -> loginPage(c, p.removePrefix("/login/"))
             m == "POST" && p == "/api/v1/logout" -> logout(c)
             m == "GET" && p == "/api/v1/me" -> me(c)
+            m == "DELETE" && p == "/api/v1/me" -> deleteAccount(c)
+            m == "POST" && p == "/api/v1/me/restore" -> restoreAccount(c)
+            m == "GET" && p == "/api/v1/me/export" -> export(c)
+            m == "PUT" && p == "/api/v1/me/profile" -> profile(c)
+            (m == "PUT" || m == "DELETE") && p.startsWith("/api/v1/libraries/") && p.endsWith("/like") ->
+                like(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/like"), m == "PUT")
+            (m == "PUT" || m == "DELETE") && p.startsWith("/api/v1/libraries/") && p.endsWith("/favorite") ->
+                favorite(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/favorite"), m == "PUT")
+            m == "GET" && p == "/privacy" -> privacy(c)
             m == "POST" && p == "/api/v1/libraries" -> upload(c)
-            m == "DELETE" && p.startsWith("/api/v1/libraries/") -> delete(c, p.removePrefix("/api/v1/libraries/"))
+            m == "DELETE" && p.startsWith("/api/v1/libraries/") && p.count { it == '/' } == 4 -> delete(c, p.removePrefix("/api/v1/libraries/"))
             m == "POST" && p.startsWith("/api/v1/libraries/") && p.endsWith("/report") ->
                 report(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/report"))
             m == "GET" && p == "/api/v1/admin/reports" -> adminReports(c)
             m == "POST" && p.startsWith("/api/v1/admin/libraries/") -> adminAction(c, p.removePrefix("/api/v1/admin/libraries/"))
             config.mockGithub && p.startsWith("/mock/github/") -> mockGithub(c, p.removePrefix("/mock/github"))
-            m == "GET" && p == "/" -> c.html(200, "HomeTint", "<p>${esc(config.name)}</p>")
+            m == "GET" && p == "/" -> c.html(200, "HomeTint", "<p>${esc(config.name)}</p><p><a href=\"${esc(config.publicUrl)}privacy\">Privacy · 隐私</a></p>")
             else -> c.error(404, "not_found")
         }
     }
@@ -98,11 +119,19 @@ class Server(private val config: ServerConfig, private val store: Store) {
         "license" to l.license, "homepage" to l.homepage, "version" to l.version, "mono" to l.mono, "color" to l.color,
         "size" to l.size, "sha256" to l.sha256, "url" to config.publicUrl + "files/${l.sha256}.zip",
         "previews" to l.previews.map { config.publicUrl + "files/$it" }, "owner" to l.owner, "updated" to l.updated,
-    ).apply { if (withState) put("hidden", l.hidden) }
+        "likes" to store.likeCount(l.id),
+    ).apply {
+        store.tipFor(l)?.let { put("tip", it) }
+        if (withState) put("hidden", l.hidden)
+    }
+
+    /** Shown in the catalog: not hidden (reports, an admin), its uploader not leaving. */
+    private fun listed(l: Library): Boolean = !l.hidden && (store.profile(l.ownerId)?.deleteAt ?: 0L) == 0L
 
     private fun catalog(c: Call) {
-        val list = store.all().filter { !it.hidden }.sortedByDescending { it.updated }
-        val body = Json.write(linkedMapOf("format" to 1, "name" to config.name, "libraries" to list.map { entry(it) })).toByteArray()
+        val list = store.all().filter(::listed).sortedByDescending { it.updated }
+        val body = Json.write(linkedMapOf("format" to 1, "name" to config.name, "privacy" to config.publicUrl + "privacy",
+            "libraries" to list.map { entry(it) })).toByteArray()
         val etag = "\"" + sha256(body).take(32) + "\""
         c.ex.responseHeaders.add("ETag", etag)
         c.ex.responseHeaders.add("Cache-Control", "no-cache")
@@ -158,8 +187,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val time = java.time.Instant.ofEpochMilli(r.created).toString().substring(11, 16)
         c.html(200, "HomeTint", """
             <h1>${esc(config.name)}</h1>
-            <p>Sign in with GitHub to upload icon libraries from HomeTint. HomeTint only learns your GitHub user name.</p>
-            <p>使用 GitHub 登录后即可在 HomeTint 中上传图标库。HomeTint 只会获得你的 GitHub 用户名。</p>
+            <p>Sign in with GitHub to upload, like and keep icon libraries in HomeTint. This server only learns your GitHub
+            user name and user number. <a href="${esc(config.publicUrl)}privacy">Privacy policy</a></p>
+            <p>使用 GitHub 登录后，即可在 HomeTint 中上传、点赞和收藏图标库。此服务器只会获得你的 GitHub 用户名和用户编号。
+            <a href="${esc(config.publicUrl)}privacy">隐私政策</a></p>
             <p>This request was made at $time UTC. If you did not start it in HomeTint, close this page.<br>
             此请求创建于 UTC $time。如果不是你在 HomeTint 中发起的，请关闭此页面。</p>
             <p><a class="button" href="${esc(authorize)}">Continue with GitHub · 使用 GitHub 继续</a></p>
@@ -187,6 +218,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val userId = user.long("id")
             if (!LOGIN.matches(login) || userId <= 0) throw IOException("bad user")
             revoke(token)
+            // (Signing in again within the deletion window keeps the account, as the privacy policy says.)
+            store.profile(userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
             val (secret, expires) = store.newSession(login, userId, config.sessionDays)
             r.login = login
             r.expires = expires
@@ -241,7 +274,97 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "login" to s.login, "admin" to isAdmin(s), "used" to mine.sumOf { it.size }, "quota" to config.quotaBytes,
             "uploadsPerDay" to config.uploadsPerDay, "maxSize" to config.maxZipBytes,
             "libraries" to mine.sortedByDescending { it.updated }.map { entry(it, withState = true) },
+            "liked" to store.likedBy(s.userId), "favorites" to store.favoritesOf(s.userId),
+            "tip" to store.profile(s.userId)?.tip, "deleteAt" to (store.profile(s.userId)?.deleteAt ?: 0L),
         ))
+    }
+
+    // ---- likes, favourites, the tip link ---------------------------------------------------------------------------
+
+    /** A library others can see (likes and favourites only go to those). */
+    private fun visible(id: String): Library = store.get(id)?.takeIf(::listed) ?: throw Rejected("not_found", 404)
+
+    private fun like(c: Call, id: String, on: Boolean) {
+        val s = user(c)
+        limiter.check("like:" + s.userId, 600, 86_400_000)
+        val l = visible(id)
+        // (Liking one's own library would only inflate its count.)
+        if (on && l.ownerId == s.userId) throw Rejected("own_library", 403)
+        c.json(200, mapOf("likes" to store.setLike(id, s.userId, on), "liked" to on))
+    }
+
+    private fun favorite(c: Call, id: String, on: Boolean) {
+        val s = user(c)
+        limiter.check("favorite:" + s.userId, 600, 86_400_000)
+        if (on) visible(id)
+        store.setFavorite(id, s.userId, on)
+        c.json(200, mapOf("favorite" to on))
+    }
+
+    /** `{"tip": "https://…"}` sets the link shown with one's libraries; an empty one removes it. */
+    private fun profile(c: Call) {
+        val s = user(c)
+        val o = Json.obj(c.body(2048)) ?: throw Rejected("bad_request")
+        val raw = o.str("tip").trim()
+        val tip = if (raw.isEmpty()) null else Safe.https(raw)?.takeIf { it.length <= TIP_MAX } ?: throw Rejected("bad_link")
+        val p = store.profile(s.userId) ?: Profile(s.userId, s.login)
+        store.putProfile(p.copy(login = s.login, tip = tip))
+        c.json(200, mapOf("tip" to tip))
+    }
+
+    // ---- the account: deletion, export (docs/PRIVACY.md) -----------------------------------------------------------
+
+    /**
+     * Deletes the account after [ServerConfig.deleteAfterDays] days: its libraries leave the catalog and its other
+     * sessions end at once; this session stays so the app can take it back (restore), and signing in again does too.
+     */
+    private fun deleteAccount(c: Call) {
+        val s = user(c)
+        val at = System.currentTimeMillis() + config.deleteAfterDays * 86_400_000L
+        val p = store.profile(s.userId) ?: Profile(s.userId, s.login)
+        store.putProfile(p.copy(login = s.login, deleteAt = at))
+        store.endSessionsOf(s.userId, keep = s.hash)
+        c.json(200, mapOf("deleteAt" to at))
+    }
+
+    private fun restoreAccount(c: Call) {
+        val s = user(c)
+        store.profile(s.userId)?.let { store.putProfile(it.copy(deleteAt = 0)) }
+        c.send(204, null, ByteArray(0))
+    }
+
+    /** Everything the server keeps about the signed-in user, as JSON (no secrets: sessions only say when they end). */
+    private fun export(c: Call) {
+        val s = user(c)
+        limiter.check("export:" + s.userId, 10, 86_400_000)
+        val p = store.profile(s.userId)
+        c.ex.responseHeaders.add("Content-Disposition", "attachment; filename=\"hometint-community-${s.login}.json\"")
+        c.json(200, linkedMapOf(
+            "server" to config.publicUrl,
+            "exported" to System.currentTimeMillis(),
+            "account" to linkedMapOf("login" to s.login, "githubUserId" to s.userId),
+            "profile" to linkedMapOf("tip" to p?.tip, "deleteAt" to (p?.deleteAt ?: 0L)),
+            "libraries" to store.byOwner(s.login).map { l -> entry(l, withState = true) + mapOf("created" to l.created) },
+            "liked" to store.likedBy(s.userId),
+            "favorites" to store.favoritesOf(s.userId),
+            "reports" to store.reportsBy(s.login).map { mapOf("library" to it.library, "reason" to it.reason, "note" to it.note, "at" to it.at) },
+            "sessions" to store.sessionsOf(s.userId).map { mapOf("expires" to it.expires, "current" to (it.hash == s.hash)) },
+        ))
+    }
+
+    // ---- the privacy page ------------------------------------------------------------------------------------------
+
+    /** docs/PRIVACY.md and PRIVACY.en.md, bundled with the server, as a page; this server's operator and contact filled in. */
+    private fun privacy(c: Call) {
+        val parts = listOf("privacy/PRIVACY.en.md", "privacy/PRIVACY.md").mapNotNull { r ->
+            Server::class.java.classLoader.getResourceAsStream(r)?.use { String(it.readBytes(), Charsets.UTF_8) }
+        }
+        if (parts.isEmpty()) return c.error(404, "not_found")
+        val filled = parts.joinToString("\n\n---\n\n") {
+            it.replace("{operator}", config.operator.ifEmpty { "—" }).replace("{contact}", config.contact.ifEmpty { "—" })
+                .replace("{server}", config.publicUrl).replace("{deleteDays}", config.deleteAfterDays.toString())
+        }
+        c.html(200, "Privacy · 隐私", Markdown.toHtml(filled))
     }
 
     private fun upload(c: Call) {
@@ -299,8 +422,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 color = checked.color, size = total, sha256 = sha, previews = previews,
                 created = replace?.created ?: now, updated = now,
             )
-            if (replace != null) store.remove(replace.id)
-            store.put(lib)
+            // (A new version keeps its likes and places in favourites.)
+            if (replace != null) store.replace(replace, lib) else store.put(lib)
             synchronized(recent) { recent += now }
             c.json(201, mapOf("library" to entry(lib, withState = true)))
         } finally {
@@ -458,6 +581,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val USER_AGENT = "HomeTint-Community-Server"
         private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
         private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
+        /** Longest tip link kept. */
+        private const val TIP_MAX = 300
 
         fun esc(s: String): String = buildString {
             for (ch in s) when (ch) {

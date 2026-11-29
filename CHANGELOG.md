@@ -6,6 +6,16 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Community server: likes (one per user, never one's own; only the count is public, kept by GitHub user number),
+  favourites (private), a tip link per account (https only, shown with that user's libraries; HomeTint handles no
+  money), and the catalog carries each library's likes and tip link. A new version of a library keeps its likes.
+- Privacy: docs/PRIVACY.md and PRIVACY.en.md, one policy written to the strictest of GDPR, UK GDPR, PIPL, CCPA/CPRA,
+  LGPD, APPI, PIPEDA, PIPA and the Australian Privacy Act, served by every community server at /privacy with its own
+  operator and contact (config keys `operator`, `contact`). The catalog links it. Account deletion (DELETE
+  /api/v1/me): the user's libraries leave the catalog and their other sessions end at once, everything is deleted
+  after `deleteAfterDays` (14) days, which the user can take back (restore, or by signing in again); their reports
+  stay without their name. Data export (GET /api/v1/me/export): everything kept about the user as JSON, no secrets.
+  docs/COMMUNITY.md has the deployment checklist (no access logs, backups at most 30 days, storage location).
 - tools/ui_regress.sh: screenshot regression for the settings app on a userdebug emulator (every page, light and
   dark; `baseline`, then `check` lists the pages that look different, the status bar left out).
 - Package name `moe.shiomi.hometint` (the author's domain, shiomi.moe), and `moe.shiomi.hometint.iconpack.*` for

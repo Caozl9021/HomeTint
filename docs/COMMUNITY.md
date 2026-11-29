@@ -26,6 +26,9 @@ HomeTint 提供两个版本，包名、签名、版本号和数据完全相同�
 - **登录**：上传、删除和举报需要用 GitHub 账号登录。应用会打开浏览器，你在 GitHub 页面上确认后返回应用即可。
 - **上传**：在“图标库”页点按图标库 →“上传到社区”。必须填写许可协议，上传后立即公开。再次上传同一个图标库会更新社区中的版本。
 - **举报和删除**：可以举报别人的图标库（侵犯版权、不当内容、无法使用、其他），也可以删除自己上传的图标库。被足够多的不同用户举报后，图标库会先隐藏，等待管理员处理。
+- **点赞和收藏**：登录后可以给别人的图标库点赞（只公开总数，不能给自己点），也可以收藏（只有自己看得到）。目录可以按最新、赞数或名称排序，也可以只看收藏。
+- **打赏**：作者可以在账户中填写一个 https 打赏链接（如爱发电、Ko-fi、GitHub Sponsors），显示在他的图标库旁。HomeTint 不经手任何款项。
+- **隐私**：每个来源的隐私政策在其 `/privacy` 页面（内容见 [PRIVACY.md](PRIVACY.md)）。首次在某个来源登录前，应用会请用户阅读并同意。账户菜单中可以导出自己的数据，或删除账户：删除后立即隐藏、14 天后彻底删除，期间可以撤销，重新登录也会撤销。
 
 ## 3. 安全与隐私
 
@@ -44,6 +47,7 @@ HomeTint 提供两个版本，包名、签名、版本号和数据完全相同�
 - 会话凭证只保存哈希值。GitHub 令牌只用一次（读取用户名），用完立即撤销，服务器不保存。
 - 网页设置了严格的内容安全策略，所有输出都经过转义；文件只按内容哈希命名提供，无法访问其他文件。
 - 服务器不记录访问者的 IP 地址（频率限制只保存在内存中）。
+- 点赞只保存用户编号，只公开总数；收藏和导出的数据只有本人能取得。删除账户到期后，库、文件、赞、收藏和资料全部删除，举报保留但去掉账户名（见 [PRIVACY.md](PRIVACY.md) 第 6 节）。
 
 ## 4. 服务器接口（v1）
 
@@ -56,7 +60,14 @@ HomeTint 提供两个版本，包名、签名、版本号和数据完全相同�
 | `POST /api/v1/login` | 否 | 开始登录：返回 `request`、`url`（在浏览器中打开）、`interval`、`expires` |
 | `POST /api/v1/login/<request>` | 否 | 查询登录：202 等待中；200 返回 `session`、`login`、`expires`（只返回一次） |
 | `POST /api/v1/logout` | 是 | 注销当前会话 |
-| `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏的）、已用空间、限额 |
+| `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏的）、已用空间、限额、`liked`、`favorites`、`tip`、`deleteAt` |
+| `PUT /api/v1/me/profile` | 是 | `{"tip": "https://…"}` 设置打赏链接，空字符串删除 |
+| `GET /api/v1/me/export` | 是 | 导出服务器保存的本人全部数据（JSON，不含任何凭证） |
+| `DELETE /api/v1/me` | 是 | 删除账户：立即隐藏、其他会话失效，`deleteAfterDays` 天后彻底删除；返回 `deleteAt` |
+| `POST /api/v1/me/restore` | 是 | 撤销删除（重新登录也会撤销） |
+| `PUT` / `DELETE /api/v1/libraries/<id>/like` | 是 | 点赞 / 取消；返回 `likes`（不能给自己的图标库点赞） |
+| `PUT` / `DELETE /api/v1/libraries/<id>/favorite` | 是 | 收藏 / 取消 |
+| `GET /privacy` | 否 | 隐私政策（填入本服务器的运营者和联系方式） |
 | `POST /api/v1/libraries[?replace=<id>]` | 是 | 上传（请求体为 zip）；`replace` 更新自己的图标库 |
 | `DELETE /api/v1/libraries/<id>` | 是 | 删除自己的图标库（管理员可删除任何图标库） |
 | `POST /api/v1/libraries/<id>/report` | 是 | 举报：`{"reason": "copyright\|inappropriate\|broken\|other", "note": "…"}` |
@@ -65,7 +76,7 @@ HomeTint 提供两个版本，包名、签名、版本号和数据完全相同�
 
 登录凭证放在请求头 `Authorization: Bearer <session>` 中。
 
-错误代码：`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`server_error`。
+错误代码：`bad_link`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`server_error`。
 
 ## 5. 目录格式
 
@@ -73,6 +84,7 @@ HomeTint 提供两个版本，包名、签名、版本号和数据完全相同�
 {
   "format": 1,
   "name": "HomeTint Community",
+  "privacy": "https://example.org/privacy",
   "libraries": [
     {
       "id": "28661a5c00f9",
@@ -90,7 +102,9 @@ HomeTint 提供两个版本，包名、签名、版本号和数据完全相同�
       "url": "https://example.org/files/5dfbf968….zip",
       "previews": ["https://example.org/files/5dfbf968…-0.png"],
       "owner": "github-login",
-      "updated": 1795782579277
+      "updated": 1795782579277,
+      "likes": 12,
+      "tip": "https://ko-fi.com/github-login"
     }
   ]
 }
@@ -134,7 +148,17 @@ icons.example.org {
 - 命令行（先停止服务器）：`list`、`reports`、`hide <id>`、`show <id>`、`delete <id>`。
 - 备份：所有数据都在 `dataDir` 中（`state.json` 和 `files/`），直接复制即可。
 
-### 6.5 本地测试
+### 6.5 隐私合规清单
+
+上线前逐项确认（[PRIVACY.md](PRIVACY.md) 是对用户的承诺）：
+
+- 在配置中填写 `operator` 和 `contact`，它们会出现在 `/privacy` 页面上。
+- 数据实际存放的地点与 PRIVACY.md 第 7 节一致（官方服务器：Azure 日本东部 + Cloudflare）。不一致时先修改文档。
+- 反向代理不保存访问日志（Caddy 默认不写访问日志，不要加 `log` 指令）。
+- `dataDir` 的备份最多保留 30 天。
+- 收到导出、删除或更正请求时，在 15 天内处理。账户删除可以直接用 `DELETE /api/v1/me` 的流程（需要用户登录），也可以在服务器停止时手动编辑 `state.json`。
+
+### 6.6 本地测试
 
 把 `mockGithub=true` 写入配置，服务器会在 `/mock/github` 提供一个模拟的 GitHub 登录页（只允许在本机使用）。构建测试用的联网版时加上 `-Phometint.communityServer=http://127.0.0.1:8787/`，再用 `adb reverse tcp:8787 tcp:8787` 把端口转发到手机或模拟器。
 

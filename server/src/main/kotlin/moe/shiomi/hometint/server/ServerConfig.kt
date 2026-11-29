@@ -31,6 +31,11 @@ data class ServerConfig(
     /** A library reported by this many different users is hidden until an admin looks at it. */
     val hideAfterReports: Int = 3,
     val sessionDays: Int = 90,
+    /** An account asked to be deleted goes after this many days (its libraries are hidden at once; signing in cancels). */
+    val deleteAfterDays: Int = 14,
+    /** Who runs this server and how to reach them, for the privacy page; empty: the page names no one (fill it in). */
+    val operator: String = "",
+    val contact: String = "",
 ) {
     val githubBase: String get() = if (mockGithub) publicUrl + "mock/github" else "https://github.com"
     val githubApi: String get() = if (mockGithub) publicUrl + "mock/github" else "https://api.github.com"
@@ -69,6 +74,9 @@ data class ServerConfig(
                 quotaBytes = s("quotaMB", "200").toLong() shl 20,
                 hideAfterReports = s("hideAfterReports", d.hideAfterReports.toString()).toInt(),
                 sessionDays = s("sessionDays", d.sessionDays.toString()).toInt(),
+                deleteAfterDays = s("deleteAfterDays", d.deleteAfterDays.toString()).toInt(),
+                operator = s("operator", ""),
+                contact = s("contact", ""),
             )
         }
     }
