@@ -79,7 +79,7 @@ object UiPrefs {
         if (languageSupported) ctx.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tags)
     }
 
-    private fun launcherEntry(ctx: Context) = ComponentName(ctx, "moe.shiomi.hometint.app.ui.LauncherEntry")
+    private fun launcherEntry(ctx: Context) = ComponentName(ctx, moe.shiomi.hometint.app.ui.Embedding.LAUNCHER_ENTRY)
 
     /**
      * The status line from the last time the module was active, shown at once on the next start until the service

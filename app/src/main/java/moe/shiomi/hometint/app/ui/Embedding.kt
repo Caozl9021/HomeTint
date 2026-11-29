@@ -45,6 +45,9 @@ import moe.shiomi.hometint.app.UiPrefs
  * the panes; narrower windows (phones, also turned sideways) open pages over one another.
  */
 internal object Embedding {
+    /** The launcher icon's alias of MainActivity (the manifest's activity-alias; "hide launcher icon" disables it). */
+    const val LAUNCHER_ENTRY = "moe.shiomi.hometint.app.ui.LauncherEntry"
+
     /** m3 expanded width: two panes from here. */
     private const val MIN_WIDTH_DP = 840
     /** Not on a phone turned sideways (a short window), whatever its width. */
@@ -64,7 +67,11 @@ internal object Embedding {
             val split = SplitController.getInstance(app)
             if (split.splitSupportStatus != SplitController.SplitSupportStatus.SPLIT_AVAILABLE) return
             fun c(cls: Class<*>) = ComponentName(app, cls)
-            fun pair(primary: Class<*>, secondary: Class<*>) = SplitPairRule.Builder(setOf(SplitPairFilter(c(primary), c(secondary), null)))
+            // The start page under both its names: opened from the launcher icon it runs as the alias
+            // (Activity.getComponentName is LauncherEntry then), and the rules match by that name.
+            val starts = listOf(c(MainActivity::class.java), ComponentName(app, LAUNCHER_ENTRY))
+            fun pair(primaries: List<ComponentName>, secondary: Class<*>) =
+                SplitPairRule.Builder(primaries.map { SplitPairFilter(it, c(secondary), null) }.toSet())
                 .setMinWidthDp(MIN_WIDTH_DP)
                 .setMinSmallestWidthDp(MIN_SMALLEST_DP)
                 .setMaxAspectRatioInPortrait(EmbeddingAspectRatio.ALWAYS_ALLOW)
@@ -73,7 +80,7 @@ internal object Embedding {
                 // Another page opened from the list takes the detail pane's place.
                 .setClearTop(true)
                 .build()
-            val home = SplitPlaceholderRule.Builder(setOf(ActivityFilter(c(MainActivity::class.java), null)), Intent(app, AppsActivity::class.java))
+            val home = SplitPlaceholderRule.Builder(starts.map { ActivityFilter(it, null) }.toSet(), Intent(app, AppsActivity::class.java))
                 .setMinWidthDp(MIN_WIDTH_DP)
                 .setMinSmallestWidthDp(MIN_SMALLEST_DP)
                 .setMaxAspectRatioInPortrait(EmbeddingAspectRatio.ALWAYS_ALLOW)
@@ -87,7 +94,7 @@ internal object Embedding {
             val pages = listOf(AppsActivity::class.java, ChainActivity::class.java, LibraryActivity::class.java,
                 IconPacksActivity::class.java, SettingsActivity::class.java, AboutActivity::class.java, PreviewActivity::class.java)
             RuleController.getInstance(app).setRules(
-                pages.map { pair(MainActivity::class.java, it) }.toSet() + pair(AppsActivity::class.java, AppDetailActivity::class.java) + home,
+                pages.map { pair(starts, it) }.toSet() + pair(listOf(c(AppsActivity::class.java)), AppDetailActivity::class.java) + home,
             )
             // The list pane at m3's fixed width (with its margin and half the space between panes); at a separating
             // fold (a foldable half open, as a book) the panes meet at the fold instead, so neither runs across it.
