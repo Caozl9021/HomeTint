@@ -7,58 +7,196 @@ package moe.shiomi.hometint.app.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Matrix
 import android.os.Build
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
+import androidx.core.text.BidiFormatter
+import androidx.core.text.TextDirectionHeuristicsCompat
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.toPath
 import moe.shiomi.hometint.R
 
-/** The author as About shows them: name and GitHub profile (the avatar is res/drawable-nodpi/author_avatar.png). */
+/** The author as About shows them: name, GitHub account and profile (the avatar is res/drawable-nodpi/author_avatar.png). */
 const val AUTHOR_NAME = "汐見未央"
-const val AUTHOR_URL = "https://github.com/ShiomiMio"
+const val AUTHOR_ACCOUNT = "ShiomiMio"
+const val AUTHOR_URL = "https://github.com/$AUTHOR_ACCOUNT"
 
 /**
- * The author: their avatar (a list item's leading avatar, 40 dp round: m3 Lists, ListTokens.ItemLeadingAvatarSize),
- * name, and GitHub profile, which a tap opens. The same row as NavTint's.
+ * The top of About: the app's icon, name and version with its copyright (GPL "appropriate legal notices"), centred.
+ * The same as NavTint's.
  */
 @Composable
-fun AuthorItem(shapes: ListItemShapes) {
+fun AboutHeader(version: String) {
     val ctx = LocalContext.current
-    SegmentedListItem(
-        onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, AUTHOR_URL.toUri())) } },
-        verticalAlignment = listItemAlignment(),
-        shapes = shapes,
-        colors = segmentedColors(),
-        // (Decorative: the name follows.)
-        leadingContent = {
-            Image(painterResource(R.drawable.author_avatar), contentDescription = null, modifier = Modifier.size(40.dp).clip(CircleShape))
-        },
-        supportingContent = { Text(AUTHOR_URL.removePrefix("https://")) },
-    ) { Text(AUTHOR_NAME) }
+    val colors = MaterialTheme.colorScheme
+    val px = with(LocalDensity.current) { HEADER_ICON.roundToPx() }
+    val icon = remember(px) { runCatching { ctx.packageManager.getApplicationIcon(ctx.packageName).toBitmap(px, px).asImageBitmap() }.getOrNull() }
+    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.Space300), horizontalAlignment = Alignment.CenterHorizontally) {
+        icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(HEADER_ICON)) }
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = colors.onSurface,
+            modifier = Modifier.padding(top = Spacing.Space200))
+        Text(version, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
 }
 
-/** A way to support the author, listed under About (none until the author gives them). */
+private val HEADER_ICON = 96.dp
+
+/**
+ * The author on a card of the list items' colour: "Author" over their name (emphasized type: m3's styles for
+ * highlighted moments) and GitHub account, their avatar beside them (pressed, it morphs and opens the GitHub page), then
+ * a GitHub button and, when there are ways to support them, a button that opens those ([onSupport]). The same as
+ * NavTint's.
+ */
+@Composable
+fun AuthorCard(onSupport: (() -> Unit)?) {
+    val ctx = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val openProfile = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, AUTHOR_URL.toUri())) }; Unit }
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(colors.surfaceBright).padding(Spacing.Space300)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LayeredAvatar(AVATAR, colors.tertiaryContainer, openProfile)
+            Column(Modifier.padding(start = Spacing.Space200)) {
+                Text(stringResource(R.string.library_author), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                Text(AUTHOR_NAME, style = MaterialTheme.typography.headlineSmallEmphasized, color = colors.onSurface)
+                // (Kept left-to-right: in RTL languages the @ would otherwise move to the end.)
+                Text(ltr("@$AUTHOR_ACCOUNT"), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        }
+        // (Side by side while they fit, else the second one goes under the first.)
+        FlowRow(
+            Modifier.padding(top = Spacing.Space200),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Space100),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Space100),
+        ) {
+            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = openProfile, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+                Icon(painterResource(R.drawable.ic_code), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text("GitHub", maxLines = 1)
+            }
+            if (onSupport != null) {
+                Button(shapes = ButtonDefaults.shapes(), onClick = onSupport, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+                    Icon(painterResource(R.drawable.ic_volunteer_activism), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.about_support), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+private val AVATAR = 72.dp
+
+/** [text] kept left-to-right in a right-to-left layout (a version, an account name); as it is elsewhere. */
+@Composable
+fun ltr(text: String): String =
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) BidiFormatter.getInstance(true).unicodeWrap(text, TextDirectionHeuristicsCompat.LTR) else text
+
+/**
+ * The author's avatar in two layers (m3 Shape: abstract shapes for "personalized avatar masking"; "apply motion and
+ * shape differently on each layer"): the picture cut to the nine-sided cookie, a larger twelve-sided cookie in [back]
+ * behind it turning slowly (as the empty states' shape; still with animations off). Pressed, the cookie morphs to a
+ * circle and back (m3 Shape: shape morph responds to interaction) with the expressive fast spatial spring; a tap runs
+ * [onClick] (decorative for screen readers: the card's GitHub button does the same).
+ */
+@Composable
+private fun LayeredAvatar(size: Dp, back: Color, onClick: () -> Unit) {
+    val turn by rememberInfiniteTransition(label = "avatar").animateFloat(
+        0f, 360f, infiniteRepeatable(tween(TURN_MS, easing = LinearEasing)), label = "avatarTurn",
+    )
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val progress by animateFloatAsState(if (pressed) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "avatarMorph")
+    val morph = remember { Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Circle) }
+    Box(Modifier.size(size * 1.3f), contentAlignment = Alignment.Center) {
+        Box(Modifier.matchParentSize().graphicsLayer { rotationZ = turn }.background(back, MaterialShapes.Cookie12Sided.toShape()))
+        Image(
+            painterResource(R.drawable.author_avatar),
+            contentDescription = null,
+            modifier = Modifier.size(size).clip(MorphShape(morph, progress))
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .clearAndSetSemantics {},
+        )
+    }
+}
+
+/** One turn of the shape behind the avatar (as the empty states' one). */
+private const val TURN_MS = 20_000
+
+/** [morph] at [progress] as a shape: Material shapes are in the unit square, scaled here to the size drawn. */
+private class MorphShape(private val morph: Morph, private val progress: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val path = morph.toPath(progress, android.graphics.Path())
+        path.transform(Matrix().apply { setScale(size.width, size.height) })
+        return Outline.Generic(path.asComposePath())
+    }
+}
+
+/** A way to support the author (none until the author gives them). */
 sealed interface Support {
     /** What the row says: the service, the payment app, or the chain (their own names, not translated). */
     val label: String
@@ -73,12 +211,32 @@ sealed interface Support {
     class Address(override val label: String, val address: String) : Support
 }
 
-/** The ways to support the author; About shows its "Support development" group only while there are any. */
+/** The ways to support the author; the author card's "Support development" button shows only while there are any. */
 val SUPPORT: List<Support> = emptyList()
+
+/** The ways to support the author in a bottom sheet (m3 Bottom sheets: supplementary content), as a list group. */
+@Composable
+fun SupportSheet(onDismiss: () -> Unit, copied: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = Spacing.Space200).padding(bottom = Spacing.Space300).navigationBarsPadding()) {
+            Text(
+                stringResource(R.string.about_support),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = Spacing.Space200, bottom = Spacing.Space200),
+            )
+            SUPPORT.forEachIndexed { i, s ->
+                Box(Modifier.padding(bottom = if (i < SUPPORT.size - 1) ListItemDefaults.SegmentedGap else 0.dp)) {
+                    SupportItem(s, ListItemDefaults.segmentedShapes(index = i, count = SUPPORT.size), copied)
+                }
+            }
+        }
+    }
+}
 
 /**
  * One way to support the author: a page opens, a code opens large in a dialog, an address is copied (Android 13 and
- * later confirm a copy themselves, so [copied] only runs before that: m3 says not to confirm twice).
+ * later confirm a copy themselves, so [copied] only runs before that: not twice).
  */
 @Composable
 fun SupportItem(s: Support, shapes: ListItemShapes, copied: () -> Unit) {

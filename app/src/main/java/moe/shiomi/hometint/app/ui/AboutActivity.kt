@@ -5,12 +5,15 @@
 package moe.shiomi.hometint.app.ui
 
 import android.content.Intent
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -34,25 +37,20 @@ fun AboutScreen(nav: Nav) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val openSource = stringResource(R.string.open_source)
-    val supportHeader = stringResource(R.string.about_support)
+    val copyright = stringResource(R.string.copyright)
+    var supporting by rememberSaveable { mutableStateOf(false) }
     val app = buildList {
-        add("version")
-        add("author")
         if (BuildConfig.REPO_URL.isNotBlank()) add("source")
         add("translation")
         add("license")
     }
     Page(title = stringResource(R.string.about), onBack = nav.back, snackbar = snackbar) {
+        // The app (icon, name, version, copyright), then its author on a card of their own.
+        // (The version isolated left-to-right, so RTL languages keep "0.6.0 (123)" in that order.)
+        item(key = "header") { AboutHeader(ltr("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") + " · " + copyright) }
+        item(key = "author") { AuthorCard(onSupport = if (SUPPORT.isEmpty()) null else ({ supporting = true })) }
         group(null, app.size) { i, shapes ->
             when (app[i]) {
-                "version" -> SegmentedListItem(
-                    verticalAlignment = listItemAlignment(),
-                    shapes = shapes,
-                    colors = segmentedColors(),
-                    leadingContent = { IconRes(R.drawable.ic_info) },
-                    supportingContent = { Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · " + stringResource(R.string.copyright)) },
-                ) { Text(stringResource(R.string.app_name)) }
-                "author" -> AuthorItem(shapes)
                 "source" -> NavItem(R.drawable.ic_code, stringResource(R.string.source_code), BuildConfig.REPO_URL, shapes) {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, BuildConfig.REPO_URL.toUri())) }
                 }
@@ -74,18 +72,15 @@ fun AboutScreen(nav: Nav) {
                 }
             }
         }
-        // Ways to support the author, once there are any.
-        if (SUPPORT.isNotEmpty()) {
-            group(supportHeader, SUPPORT.size) { i, shapes ->
-                SupportItem(SUPPORT[i], shapes) { scope.launch { snackbar.showSnackbar(resources.getString(R.string.copied)) } }
-            }
-        }
         group(openSource, COMPONENTS.size) { i, shapes ->
             val c = COMPONENTS[i]
             // (m3 Lists: a short label; what it bundles goes with the licence in the supporting text.)
             val detail = listOfNotNull(c.detail, c.license.id).joinToString(" · ")
             NavItem(R.drawable.ic_gavel, c.title, detail, shapes) { nav.open(Dest.License(c.license.id)) }
         }
+    }
+    if (supporting) {
+        SupportSheet(onDismiss = { supporting = false }) { scope.launch { snackbar.showSnackbar(resources.getString(R.string.copied)) } }
     }
 }
 
@@ -122,3 +117,4 @@ val COMPONENTS = listOf(
 
 /** The author's public contact (the privacy policy's), for word on translations. */
 private const val CONTACT = "mio@shiomi.moe"
+
