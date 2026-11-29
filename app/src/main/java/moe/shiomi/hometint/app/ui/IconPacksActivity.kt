@@ -60,7 +60,7 @@ import moe.shiomi.hometint.app.data.Store
 import moe.shiomi.hometint.core.Keys
 
 /**
- * Icon packs made from HomeTint's icons (app/data/IconPackExport.kt): each one an app of its own that launchers using
+ * Icon packs made from HomeTint's icons (app/data/IconPackExport.kt, IconPackBuild.kt): each one an app of its own that launchers using
  * icon packs apply, without root. Made and installed from here, updated when the icons have changed since, opened
  * (its own screen hides its launcher entry), removed.
  */

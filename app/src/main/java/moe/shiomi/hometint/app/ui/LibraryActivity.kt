@@ -4,50 +4,30 @@
 
 package moe.shiomi.hometint.app.ui
 
-import androidx.compose.ui.platform.LocalDensity
-import androidx.core.graphics.drawable.toBitmap
-import androidx.compose.runtime.produceState
-import androidx.core.graphics.scale
-import moe.shiomi.hometint.app.data.ColorShape
-import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.RadioButton
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonMenuItem
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.activity.compose.BackHandler
-import androidx.compose.material3.ButtonDefaults
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndSelectAll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.FloatingActionButtonMenu
+import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -57,32 +37,37 @@ import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -91,8 +76,9 @@ import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.data.Covers
 import moe.shiomi.hometint.app.data.IconPacks
 import moe.shiomi.hometint.app.data.LauncherOverrides
-import moe.shiomi.hometint.app.data.Libraries
 import moe.shiomi.hometint.app.data.LibSource
+import moe.shiomi.hometint.app.data.Libraries
+import moe.shiomi.hometint.app.data.LibraryMaker
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Store
 
@@ -304,7 +290,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         Store.update { c -> c.copy(libraries = c.libraries.map { l -> counts[l.id]?.let { l.copy(matched = it) } ?: l }) }
     }
     LaunchedEffect(tick) {
-        packUpdates = withContext(Dispatchers.IO) { Libraries.packUpdates(ctx, Store.config.libraries) }
+        packUpdates = withContext(Dispatchers.IO) { LibraryMaker.packUpdates(ctx, Store.config.libraries) }
     }
     /** A new version of a library made here: the create page with its info and choices, the version raised. */
     fun update(lib: LibraryRef) = ctx.startActivity(Intent(ctx, CreateLibraryActivity::class.java).putExtra(CreateLibraryActivity.EXTRA_UPDATE, lib.id))
@@ -649,125 +635,15 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     }
 
     when (val d = dialog) {
-        is LibDialog.Name -> {
-            val field = rememberTextFieldState()
-            var filled by rememberSaveable(d) { mutableStateOf(false) }
-            LaunchedEffect(d) {
-                if (!filled) field.setTextAndSelectAll(d.initial)
-                filled = true
-            }
-            val name = field.text.toString().trim()
-            fun confirm() {
-                if (name.isEmpty()) return
-                // (A name the user gives wins over the author's translations of the old one.)
-                Store.update { c ->
-                    c.copy(libraries = c.libraries.map {
-                        if (it.id != d.libId) it
-                        else it.copy(name = name, renamed = true, translations = it.translations.mapValues { (_, t) -> t.copy(name = null) }.filterValues { t -> t.description != null })
-                    })
-                }
-                dialog = null
-            }
-            AlertDialog(
-                onDismissRequest = { dialog = null },
-                title = { Text(stringResource(R.string.rename)) },
-                text = {
-                    // The field is what the dialog is for: focused (keyboard up) when it opens; Done confirms.
-                    val focus = remember { FocusRequester() }
-                    OutlinedTextField(
-                        state = field,
-                        lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        onKeyboardAction = { confirm() },
-                        isError = name.isEmpty(),
-                        supportingText = if (name.isEmpty()) ({ Text(stringResource(R.string.name_required)) }) else null,
-                        modifier = Modifier.focusRequester(focus),
-                    )
-                    LaunchedEffect(Unit) { focus.requestFocus() }
-                },
-                confirmButton = {
-                    TextButton(shapes = ButtonDefaults.shapes(), enabled = name.isNotEmpty(), onClick = { confirm() }) {
-                        Text(stringResource(R.string.rename))
-                    }
-                },
-                dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
-            )
-        }
+        is LibDialog.Name -> RenameLibraryDialog(d.libId, d.initial) { dialog = null }
         is LibDialog.Apply -> {
             val lib = libs.firstOrNull { it.id == d.libId }
-            if (lib == null) {
-                dialog = null
-                return
-            }
-            val (monoConflicts, colorConflicts) = remember(lib.id, tick) { conflictsOf(lib) }
-            val conflicting = monoConflicts.map { it.substringBefore('/') }.toSet() + colorConflicts.map { it.substringBefore('/') }
-            var shape by rememberSaveable { mutableStateOf(lib.shape) }
-            var keep by rememberSaveable { mutableStateOf(true) }
-            AlertDialog(
-                onDismissRequest = { dialog = null },
-                title = { Text(stringResource(R.string.apply_library, lib.title(locale))) },
-                text = {
-                    Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
-                        if (lib.color > 0) {
-                            ChoiceLabel(stringResource(R.string.color_shape))
-                            RadioRow(stringResource(R.string.shape_keep), shape == ColorShape.KEEP) { shape = ColorShape.KEEP }
-                            RadioRow(stringResource(R.string.shape_system), shape == ColorShape.SYSTEM) { shape = ColorShape.SYSTEM }
-                        }
-                        if (conflicting.isNotEmpty()) {
-                            ChoiceLabel(pluralStringResource(R.plurals.set_apps, conflicting.size, conflicting.size))
-                            RadioRow(stringResource(R.string.keep_app_settings), keep) { keep = true }
-                            RadioRow(stringResource(R.string.use_library_for_all), !keep) { keep = false }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
-                        dialog = null
-                        // Each kind is replaced only where this library has that kind of icon.
-                        val beforeMono = Store.config.rules.filterKeys { it in monoConflicts }
-                        val beforeColor = Store.config.colorRules.filterKeys { it in colorConflicts }
-                        val replacing = !keep && (beforeMono.isNotEmpty() || beforeColor.isNotEmpty())
-                        if (replacing) Store.keepFilesForUndo()
-                        Store.update { cfg ->
-                            cfg.copy(
-                                libraries = cfg.libraries.map { if (it.id == lib.id) it.copy(enabled = true, shape = shape) else it },
-                                rules = if (keep) cfg.rules else cfg.rules.filterKeys { it !in monoConflicts },
-                                colorRules = if (keep) cfg.colorRules else cfg.colorRules.filterKeys { it !in colorConflicts },
-                            )
-                        }
-                        // Settings replaced: Undo brings them back.
-                        if (replacing) scope.launch {
-                            snackbar.currentSnackbarData?.dismiss()
-                            val r = snackbar.showSnackbar(resources.getString(R.string.library_applied, lib.title(resources.configuration.locales[0])), actionLabel = undoText,
-                                duration = SnackbarDuration.Long)
-                            if (r == SnackbarResult.ActionPerformed) {
-                                Store.update { cfg -> cfg.copy(rules = cfg.rules + beforeMono, colorRules = cfg.colorRules + beforeColor) }
-                            }
-                        }
-                    }) { Text(stringResource(R.string.apply)) }
-                },
-                dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
-            )
+            if (lib == null) dialog = null else ApplyLibraryDialog(lib, tick, snackbar, scope) { dialog = null }
         }
         null -> Unit
     }
 }
 
-/**
- * Apps set one by one that a library covers: Monet rules where it has Monet icons, colour choices where it has colour
- * icons (an entry for a package covers its activities and the other way round).
- */
-private fun conflictsOf(lib: LibraryRef): Pair<List<String>, List<String>> {
-    val c = Store.config
-    val icons = Store.libraryIcons(lib.id)
-    fun covered(keys: Set<String>, targets: Set<String>): List<String> {
-        val pkgs = targets.mapTo(HashSet()) { it.substringBefore('/') }
-        return keys.filter { it in targets || it.substringBefore('/') in targets || it in pkgs }
-    }
-    val mono = icons.filter { !it.color }.mapNotNullTo(HashSet()) { it.target }
-    val color = icons.filter { it.color }.mapNotNullTo(HashSet()) { it.target }
-    return covered(c.rules.keys, mono) to covered(c.colorRules.keys, color)
-}
 
 /** A heading above a group of choices in a dialog. */
 @Composable

@@ -4,58 +4,59 @@
 
 package moe.shiomi.hometint.app.ui
 
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import moe.shiomi.hometint.app.LogExport
-import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.platform.LocalDensity
-import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.core.graphics.drawable.toBitmap
 import io.github.libxposed.service.HookedTarget
-import moe.shiomi.hometint.app.Launchers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.LauncherBridge
 import moe.shiomi.hometint.app.LauncherControl
+import moe.shiomi.hometint.app.Launchers
+import moe.shiomi.hometint.app.LogExport
 import moe.shiomi.hometint.app.UiPrefs
 import moe.shiomi.hometint.app.Xposed
-import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.data.Covers
-import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Libraries
+import moe.shiomi.hometint.app.data.LibraryMaker
+import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Store
 
 /** Start page. On large screens it is the list pane, with the page opened from it beside it (see [Embedding]). */
@@ -213,7 +214,7 @@ fun MainScreen(nav: Nav) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val libs = Store.config.libraries
-                val packs = Libraries.packUpdates(ctx, libs)
+                val packs = LibraryMaker.packUpdates(ctx, libs)
                 val community = CommunityFeature.updates(ctx, libs)
                 libs.mapNotNull { l -> packs[l.id]?.let { Triple(l, it, false) } ?: community[l.id]?.let { Triple(l, it, true) } }
             }.getOrDefault(emptyList())

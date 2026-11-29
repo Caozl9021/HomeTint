@@ -1,0 +1,513 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.app.data
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.util.Log
+import androidx.annotation.WorkerThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import java.io.File
+import java.security.MessageDigest
+import moe.shiomi.hometint.R
+import moe.shiomi.hometint.apk.AndroidAttrs
+import moe.shiomi.hometint.apk.ApkWriter
+import moe.shiomi.hometint.apk.Axml
+import moe.shiomi.hometint.apk.Manifests
+import moe.shiomi.hometint.apk.RawZip
+import moe.shiomi.hometint.apk.ResConfig
+import moe.shiomi.hometint.apk.ResTable
+import moe.shiomi.hometint.apk.ResValue
+import moe.shiomi.hometint.app.data.IconPackExport.ACTIVITY
+import moe.shiomi.hometint.app.data.IconPackExport.DIALOG_ACTIVITY
+import moe.shiomi.hometint.app.data.IconPackExport.Keys
+import moe.shiomi.hometint.app.data.IconPackExport.LANGUAGES
+import moe.shiomi.hometint.app.data.IconPackExport.MIN_SDK
+import moe.shiomi.hometint.app.data.IconPackExport.PAGE_THEME
+import moe.shiomi.hometint.app.data.IconPackExport.Record
+import moe.shiomi.hometint.app.data.IconPackExport.Style
+import moe.shiomi.hometint.app.data.IconPackExport.TAG
+import moe.shiomi.hometint.app.data.IconPackExport.TEMPLATE
+import moe.shiomi.hometint.app.data.IconPackExport.THEME
+import moe.shiomi.hometint.app.data.IconPackExport.configOf
+import moe.shiomi.hometint.app.data.IconPackExport.stamp
+import moe.shiomi.hometint.core.Resolver
+
+/**
+ * Making an icon pack (IconPackExport.build): the template's code and resources, every icon as the pack's own drawable,
+ * the icon maps launchers read, the pack's values and names (per language), signed with the pack key.
+ */
+internal object IconPackBuild {
+    // ---- making a pack ------------------------------------------------------------------------------------------
+
+    private val THEME_ACTIONS = listOf(
+        "org.adw.launcher.THEMES", "org.adw.ActivityStarter.THEMES", "com.novalauncher.THEME", "com.gau.go.launcherex.theme",
+        "com.dlto.atom.launcher.THEME",
+    )
+
+    internal val MONET_CATEGORIES = listOf(
+        "org.icontheme.CHANGES_WITH_MATERIAL_YOU_COLORS", "org.icontheme.CHANGES_WITH_DARK_MODE", "org.icontheme.FALLBACK_TO_THEMED_ICON",
+    )
+
+    /** What Lawnchair lists themed-icon sources by (Lawnicons' filter). */
+    internal const val THEMED_ICON_ACTION = "app.lawnchair.icons.THEMED_ICON"
+
+    /**
+     * An app's icon's name in the pack (after "ht_"): [prefix] ("a_" a Monet icon, "c_" a colour icon), the package of
+     * [target] ("pkg" or "pkg/Activity") and, for an activity, a short hash of its class. Each app has its own, so names
+     * stay the same from one version to the next whatever other apps come and go or share a picture (numbered in order,
+     * they moved when an app was added, and an icon picked app by app in a launcher, which keeps the name, became
+     * another one), and launchers' own pickers, which show and search the names, say whose icon it is. (A number is
+     * added only when two packages read the same, "com.a_b" and "com_a.b".)
+     */
+    internal fun drawableName(prefix: String, target: String, used: MutableSet<String>): String {
+        val pkg = target.substringBefore('/')
+        val act = target.substringAfter('/', "")
+        val base = prefix + pkg.lowercase(java.util.Locale.ROOT).map { if (it.isLetterOrDigit() && it.code < 128) it else '_' }.joinToString("") +
+            if (act.isEmpty()) "" else "_" + Integer.toHexString(act.hashCode())
+        var name = base
+        var n = 2
+        while (!used.add(name)) name = base + "_" + n++
+        return name
+    }
+
+    /**
+     * Apps asking for one of the pack's icons: ADW's action, and Nova's picker (Lawnchair's "open in the icon pack"
+     * sends it to the launcher entry); the page answers with the icon as a resource of the pack and as a picture.
+     */
+    private val PICKER_FILTERS = listOf(
+        Manifests.IntentFilter(listOf("org.adw.launcher.icons.ACTION_PICK_ICON"), listOf(Intent.CATEGORY_DEFAULT)),
+        Manifests.IntentFilter(listOf("com.novalauncher.THEME"), listOf(Intent.CATEGORY_DEFAULT, "com.novalauncher.category.CUSTOM_ICON_PICKER")),
+    )
+
+    /** The themed-icon map's resource name (res/xml), as launchers look it up. */
+    internal const val GRAYSCALE_MAP = "grayscale_icon_map"
+
+    /** Builds pack [r] as a signed APK in the cache; returns it and the record with what it holds. */
+    @WorkerThread
+    fun build(ctx: Context, r: Record, progress: (Int) -> Unit): Pair<File, Record> {
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        // A folder of its own (another pack may be installing from its folder); folders left by a stopped build go.
+        val root = File(ctx.cacheDir, "iconpack")
+        val now = System.currentTimeMillis()
+        root.listFiles()?.forEach { if (now - it.lastModified() > 3_600_000L) it.deleteRecursively() }
+        val dir = File(root, "${r.pkg}-${r.versionCode}").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val c = Store.config
+        val rules = Store.previewRules(c)
+        val apps = Apps.load(ctx, refresh = true)
+        val installed = apps.mapTo(HashSet()) { it.pkg }
+        val colors = Store.colorMap(c, installed)
+        val stamp = stamp(ctx, r.style)
+        // The template: its resources (the dialog's theme, strings, MDC's own) under the pack's package, ids unchanged
+        // (its code refers to them), and the pack's own added after them.
+        val template = template(ctx)
+        val table = RawZip(template).use { z ->
+            ResTable.load(z.bytes(z.entry(ApkWriter.RESOURCES) ?: error("template without a resource table")), r.pkg)
+        }
+        val nodpi = ResConfig(density = ResConfig.DENSITY_NONE)
+        // Files of the pack, kept until the zip is started (its manifest, written first, needs their resource ids).
+        val files = LinkedHashMap<String, ByteArray>()
+        // (Names and paths of the pack's own resources start with "ht_", apart from the template's.)
+        fun png(name: String, bytes: ByteArray): Int {
+            val path = "res/drawable-nodpi/ht_$name.png"
+            files[path] = bytes
+            return table.file("drawable", "ht_$name", path, nodpi)
+        }
+        // Theme colours by day and at night, as the system's themed icons use them.
+        val bg = table.colorRef("ht_bg", android.R.color.system_accent1_100)
+        table.colorRef("ht_bg", android.R.color.system_neutral1_800, ResConfig(night = true))
+        val fg = table.colorRef("ht_fg", android.R.color.system_neutral2_700)
+        table.colorRef("ht_fg", android.R.color.system_accent1_100, ResConfig(night = true))
+        // Each Monet icon's glyph (its mask image), by the icon's name.
+        val maskIds = HashMap<String, Int>()
+        /** A Monet icon: the glyph tinted on the theme colour, the glyph again as the monochrome layer. */
+        fun themed(name: String, mask: ByteArray): Int {
+            val m = png("m$name", mask)
+            maskIds[name] = m
+            val xml = Axml.document {
+                element("adaptive-icon") {
+                    element("background") { ref(AndroidAttrs.drawable, bg) }
+                    element("foreground") {
+                        element("bitmap") {
+                            ref(AndroidAttrs.src, m)
+                            ref(AndroidAttrs.tint, fg)
+                        }
+                    }
+                    element("monochrome") { ref(AndroidAttrs.drawable, m) }
+                }
+            }
+            val path = "res/drawable/ht_$name.xml"
+            files[path] = xml
+            return table.file("drawable", "ht_$name", path)
+        }
+
+        val masks = HashMap<String, String>()
+        val colorDrawables = HashMap<String, String>()
+        val usedNames = HashSet<String>()
+        // Calendars with a Monet icon per day: component and the prefix of its 31 drawables.
+        val calendars = ArrayList<Pair<ComponentName, String>>()
+        val map = ArrayList<Triple<ComponentName, String, String>>()
+        // The apps with a Monet icon, for the themed-icon map: component, glyph drawable, name.
+        val themedIcons = ArrayList<Triple<ComponentName, Int, String>>()
+        val glyphIds = HashMap<String, Int>()
+        /**
+         * Icon [name]'s glyph as launchers' themed-icon maps take one (Android 12's grayscale_icon_map, which Lawnchair
+         * reads): the drawable is the glyph's own area, which they inset by 20 % within the icon, so the 108 dp mask is
+         * drawn 2.5 times the drawable's size (an inset of -75 %), at the size it has in the icon's monochrome layer.
+         */
+        fun glyph(name: String): Int = glyphIds.getOrPut(name) {
+            val xml = Axml.document {
+                element("inset") {
+                    ref(AndroidAttrs.drawable, maskIds.getValue(name))
+                    attr(AndroidAttrs.inset, ResValue.fraction(-75f))
+                }
+            }
+            val path = "res/drawable/ht_g$name.xml"
+            files[path] = xml
+            table.file("drawable", "ht_g$name", path)
+        }
+        // The first four different icons: the pack's own icon is made of them.
+        val samples = ArrayList<ByteArray>()
+        val sampled = HashSet<String>()
+        fun colorFor(e: AppEntry): String? {
+            val v = colors[e.activityTarget] ?: colors[e.pkg] ?: return null
+            if (v == "-") return null
+            val id = v.substringBefore(':')
+            val f = File(Store.colorsDir, "$id.png").takeIf { it.isFile } ?: return null
+            // (Each app its own drawable, even where apps share a picture: see drawableName.)
+            return colorDrawables.getOrPut(Apps.targetOf(e)) {
+                val name = drawableName("c_", Apps.targetOf(e), usedNames)
+                val bytes = f.readBytes()
+                png(name, bytes)
+                if (r.style == Style.COLOR && samples.size < 4 && sampled.add(id)) samples += bytes
+                "ht_$name"
+            }
+        }
+        // Each app's glyph, resolved and rendered on every core (the slow part: a drawable drawn and a PNG written per
+        // app), in order; the resource table is filled in from them on this thread.
+        val rendered: List<java.util.concurrent.Future<ByteArray?>> = if (r.style != Style.MONET) emptyList() else {
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 8))
+            try {
+                apps.map { e ->
+                    pool.submit<ByteArray?> {
+                        val glyph = runCatching { Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles).glyph }.getOrNull()
+                        glyph?.let { runCatching { Glyphs.render(it) }.getOrNull() }
+                    }
+                }
+            } finally {
+                pool.shutdown()
+            }
+        }
+        for ((n, e) in apps.withIndex()) {
+            var glyphOf: String? = null
+            val drawable = when (r.style) {
+                Style.MONET -> {
+                    val mask = runCatching { rendered[n].get() }.getOrNull()
+                    mask?.let { b ->
+                        val target = Apps.targetOf(e)
+                        val name = masks[target] ?: drawableName("a_", target, usedNames).also { name ->
+                            themed(name, b)
+                            if (samples.size < 4 && sampled.add(sha(b))) samples += b
+                            masks[target] = name
+                        }
+                        glyphOf = name
+                        "ht_$name"
+                    } ?: colorFor(e)
+                }
+                Style.COLOR -> colorFor(e)
+            }
+            if (drawable != null) map += Triple(e.component, drawable, e.label)
+            glyphOf?.let { themedIcons += Triple(e.component, glyph(it), e.label) }
+            // A calendar with an icon per day whose Monet icon is its own: one per day too (launchers take
+            // <calendar prefix> and add the day), so the pack shows the date as the app's own icon does.
+            if (glyphOf != null && Resolver.dayIconsArray(ctx.packageManager, e.info) != 0) {
+                val res = runCatching { Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles) }.getOrNull()
+                if (res?.source == Resolver.Source.NATIVE) {
+                    val prefix = "cal_" + glyphOf + "_"
+                    var all = true
+                    for (day in 1..31) {
+                        val mono = Resolver.dayMono(ctx.packageManager, e.info, day) ?: run { all = false; null } ?: break
+                        val g = if (res.scale == 1f) mono else android.graphics.drawable.InsetDrawable(mono, (1f - res.scale) / 2f)
+                        val bytes = runCatching { Glyphs.render(g) }.getOrNull() ?: run { all = false; null } ?: break
+                        themed(prefix + day, bytes)
+                    }
+                    if (all) calendars += e.component to "ht_$prefix"
+                }
+            }
+            if (n % 10 == 0) progress(map.size)
+        }
+        if (map.isEmpty()) throw Libraries.NoIconsException()
+
+        // The pack's own icon: four of its icons on the theme colour (glyphs tinted like the others, colour icons as they
+        // are); HomeTint's glyph while it holds fewer than four.
+        val icon = if (samples.size >= 4) {
+            if (r.style == Style.MONET) themed("icon", grid(samples, glyphs = true))
+            else {
+                val art = grid(samples, glyphs = false)
+                val fgId = png("icon_fg", art)
+                val monoId = png("icon_mono", tintedWhite(art))
+                val xml = Axml.document {
+                    element("adaptive-icon") {
+                        element("background") { ref(AndroidAttrs.drawable, bg) }
+                        element("foreground") { ref(AndroidAttrs.drawable, fgId) }
+                        element("monochrome") { ref(AndroidAttrs.drawable, monoId) }
+                    }
+                }
+                val path = "res/drawable/ht_icon.xml"
+                files[path] = xml
+                table.file("drawable", "ht_icon", path)
+            }
+        } else {
+            val own = (ctx.packageManager.getApplicationIcon(ctx.packageName) as? AdaptiveIconDrawable)?.let {
+                (if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) it.monochrome else null) ?: it.foreground
+            }
+            own?.let { themed("icon", Glyphs.render(it)) } ?: themed("icon", Glyphs.render(ctx.getDrawable(R.drawable.ic_grid_view)!!))
+        }
+
+        // The name as the user gave it, the number of icons, and what the pack's page shows (the template says the
+        // rest in its languages).
+        val label = table.string("ht_app_name", r.name)
+        table.integer("hometint_icon_count", map.size)
+        table.bool("hometint_show_preview", r.preview)
+        table.bool("hometint_show_about", r.about)
+        table.bool("hometint_show_guide", r.guide)
+        table.bool("hometint_monet", r.style == Style.MONET)
+        if (r.author.isNotEmpty()) table.string("hometint_author", r.author)
+        if (r.description.isNotEmpty()) table.string("hometint_description", r.description)
+        r.homepage?.let { table.string("hometint_homepage", it) }
+        table.string("hometint_made_with", "HomeTint " + moe.shiomi.hometint.BuildConfig.VERSION_NAME)
+        table.string("hometint_made_at", java.time.LocalDate.now().toString())
+        // The same details where icon-pack dashboards (CandyBar) keep them, for tools that read those.
+        table.string("theme_title", r.name)
+        if (r.author.isNotEmpty()) table.string("theme_author", r.author)
+        if (r.description.isNotEmpty()) table.string("theme_description", r.description)
+        r.homepage?.let { table.string("authorLink", it) }
+        // Name and description in the other languages given: the same resources for that locale. (A description only
+        // in another language still needs a default value, or the resource wouldn't resolve elsewhere: an empty one.)
+        for ((tag, t) in r.translations) {
+            if (tag !in LANGUAGES) continue
+            val config = configOf(tag)
+            if (t.name.isNotEmpty()) {
+                table.string("ht_app_name", t.name, config)
+                table.string("theme_title", t.name, config)
+            }
+            if (t.description.isNotEmpty()) {
+                if (r.description.isEmpty()) {
+                    table.string("hometint_description", "")
+                    table.string("theme_description", "")
+                }
+                table.string("hometint_description", t.description, config)
+                table.string("theme_description", t.description, config)
+            }
+        }
+
+        // The icon map, compiled (res/xml) and as text (assets), the two places launchers read it from.
+        // (With the app's name, as Lawnicons writes it: the pack's page and launchers show it.)
+        val appfilter = Axml.document {
+            element("resources") {
+                for ((cn, d, name) in map) element("item") {
+                    attr("component", "ComponentInfo{${cn.packageName}/${cn.className}}")
+                    attr("drawable", d)
+                    attr("name", name)
+                }
+                for ((cn, prefix) in calendars) element("calendar") {
+                    attr("component", "ComponentInfo{${cn.packageName}/${cn.className}}")
+                    attr("prefix", prefix)
+                }
+            }
+        }
+        // Every icon once, for launchers' "choose an icon" pickers (res/xml/drawable.xml, as icon-pack dashboards write it).
+        val drawables = Axml.document {
+            element("resources") {
+                for (d in map.map { it.second }.distinct()) element("item") { attr("drawable", d) }
+            }
+        }
+        files["res/xml/ht_drawable.xml"] = drawables
+        table.file("xml", "drawable", "res/xml/ht_drawable.xml")
+        val appfilterPath = "res/xml/ht_appfilter.xml"
+        files[appfilterPath] = appfilter
+        table.file("xml", "appfilter", appfilterPath)
+        // Monet packs are a themed-icon source too: package (and, where an app has more than one entry, component) ->
+        // glyph, as Lawnicons writes it; launchers look a component up first, then its package.
+        if (themedIcons.isNotEmpty()) {
+            val grayscale = Axml.document {
+                element("icons") {
+                    for ((pkg, entries) in themedIcons.groupBy { it.first.packageName }) {
+                        element("icon") {
+                            attr("drawable", ResValue.reference(entries[0].second))
+                            attr("package", pkg)
+                            attr("name", entries[0].third)
+                        }
+                        if (entries.size > 1) for ((cn, id, name) in entries) element("icon") {
+                            attr("drawable", ResValue.reference(id))
+                            attr("package", pkg)
+                            attr("component", cn.className)
+                            attr("name", name)
+                        }
+                    }
+                }
+            }
+            val path = "res/xml/ht_grayscale_icon_map.xml"
+            files[path] = grayscale
+            table.file("xml", GRAYSCALE_MAP, path)
+        }
+        val text = buildString {
+            append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n")
+            // (Class names may hold any character: escaped.)
+            for ((cn, d, name) in map) append("    <item component=\"ComponentInfo{").append(xml(cn.packageName)).append('/').append(xml(cn.className))
+                .append("}\" drawable=\"").append(d).append("\" name=\"").append(xml(name)).append("\" />\n")
+            for ((cn, prefix) in calendars) append("    <calendar component=\"ComponentInfo{").append(xml(cn.packageName)).append('/')
+                .append(xml(cn.className)).append("}\" prefix=\"").append(prefix).append("\" />\n")
+            append("</resources>\n")
+        }
+
+        val versionCode = r.versionCode
+        val launcher = Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf(Intent.CATEGORY_LAUNCHER))
+        // Monet icons change with the wallpaper colours and dark mode, and apps the pack has no icon for are best shown
+        // with the launcher's own themed icon: said on the ADW filter, as Lawnicons does (the "M3 icon pack" categories),
+        // so launchers that read it act on it.
+        val changes = if (r.style == Style.MONET) MONET_CATEGORIES else emptyList()
+        val filters = THEME_ACTIONS.map { Manifests.IntentFilter(listOf(it), listOf(Intent.CATEGORY_DEFAULT) + if (it == THEME_ACTIONS[0]) changes else emptyList()) } + listOf(
+            Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf("com.anddoes.launcher.THEME")),
+            Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf("com.teslacoilsw.launcher.THEME")),
+        ) + if (themedIcons.isEmpty()) emptyList() else listOf(
+            // Listed as a themed-icon source (Lawnchair's "Themed icon pack"), which reads the map above.
+            Manifests.IntentFilter(listOf(THEMED_ICON_ACTION), listOf(Intent.CATEGORY_DEFAULT)),
+        )
+        val manifest = Manifests.iconPack(
+            packageName = r.pkg,
+            versionCode = versionCode,
+            versionName = versionCode.toString(),
+            minSdk = MIN_SDK,
+            targetSdk = ctx.applicationInfo.targetSdkVersion,
+            label = label,
+            icon = icon,
+            roundIcon = icon,
+            hasCode = true,
+            allowBackup = false,
+            // (MDC's Expressive buttons take their padding as paddingStart/End: ignored without RTL support.)
+            supportsRtl = true,
+            queries = listOf(ctx.packageName),
+            // The page names the apps in the phone's language, lists the apps the pack has no icon for, and the
+            // launchers it can be chosen in: it sees launchable apps and launchers (no other package visibility).
+            queryIntents = if (!r.page) emptyList() else listOf(
+                Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf(Intent.CATEGORY_LAUNCHER)),
+                Manifests.IntentFilter(listOf(Intent.ACTION_MAIN), listOf(Intent.CATEGORY_HOME)),
+                // (ColorOS applies icon packs in its theme editor, which the page opens for its launcher.)
+                Manifests.IntentFilter(listOf(moe.shiomi.hometint.core.Keys.COLOROS_THEME_EDIT)),
+            ),
+            activities = listOf(
+                // Its page, or the dialog when it was made without one. Either way the page answers apps asking for one of
+                // its icons (its icons only, then: the dialog hands such a request to it).
+                if (r.page) Manifests.Activity(ACTIVITY, exported = true, theme = table.id("style", PAGE_THEME), filters = filters + PICKER_FILTERS)
+                else Manifests.Activity(DIALOG_ACTIVITY, exported = true, theme = table.id("style", THEME), excludeFromRecents = true, filters = filters),
+            ) + (if (r.page) emptyList() else listOf(
+                Manifests.Activity(ACTIVITY, exported = true, theme = table.id("style", PAGE_THEME), filters = PICKER_FILTERS),
+            )) + listOf(
+                // The launcher entry the pack's own switch turns on and off.
+                Manifests.Activity("${r.pkg}.Launcher", exported = true, enabled = !r.hidden, targetActivity = if (r.page) ACTIVITY else DIALOG_ACTIVITY, filters = listOf(launcher)),
+            ),
+        )
+        val unsigned = File(dir, "unsigned.apk")
+        val signed = File(dir, "pack.apk")
+        ApkWriter(unsigned, manifest).use { w ->
+            // The template's code and resource files as they are stored there (its manifest, table and signature are
+            // the pack's own): deflated ones copied as they are, the dex left uncompressed as the template has it.
+            RawZip(template).use { z ->
+                for (e in z.entries) {
+                    if (e.isDirectory || !(e.name.startsWith("res/") || DEX.matches(e.name))) continue
+                    w.copy(z, e)
+                }
+            }
+            for ((path, bytes) in files) w.add(path, bytes)
+            w.add("assets/appfilter.xml", text.toByteArray())
+            w.add("resources.arsc", table.build())
+            w.finish()
+        }
+        val (key, cert) = Keys.get()
+        ApkWriter.sign(unsigned, signed, key, cert)
+        unsigned.delete()
+        Log.i(TAG, "icon pack: ${map.size} icons from ${apps.size} apps built in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
+        return signed to r.copy(icons = map.size, stamp = stamp, at = System.currentTimeMillis())
+    }
+
+    private val DEX = Regex("classes\\d*\\.dex")
+
+    /**
+     * The template APK out of HomeTint's assets, once per HomeTint version (it is stored compressed in the APK, so it
+     * can't be read in place); earlier versions' copies go.
+     */
+    @Synchronized
+    internal fun template(ctx: Context): File {
+        val dir = File(ctx.cacheDir, "iconpack-template").apply { mkdirs() }
+        val file = File(dir, "${moe.shiomi.hometint.BuildConfig.VERSION_CODE}.apk")
+        if (file.isFile && file.length() > 0) return file
+        dir.listFiles()?.forEach { it.delete() }
+        val tmp = File(dir, "${file.name}.tmp")
+        ctx.assets.open(TEMPLATE).use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        check(tmp.renameTo(file)) { "template not saved" }
+        return file
+    }
+
+    private fun xml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
+
+    /**
+     * Four icons in a 2 x 2 grid on the 108 dp canvas, inside the circle every launcher shape keeps (a square of 42 % of
+     * the canvas, each icon filling most of its cell): [glyphs] are cut to their shapes first.
+     */
+    private fun grid(images: List<ByteArray>, glyphs: Boolean): ByteArray {
+        val size = moe.shiomi.hometint.core.MonoGenerator.CANVAS
+        val out = androidx.core.graphics.createBitmap(size, size)
+        val canvas = android.graphics.Canvas(out)
+        val side = size * 0.42f
+        val cell = side / 2
+        val origin = (size - side) / 2
+        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG)
+        images.take(4).forEachIndexed { i, bytes ->
+            val b = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@forEachIndexed
+            val box = if (glyphs) shapeOf(b) else android.graphics.Rect(0, 0, b.width, b.height)
+            if (box.isEmpty) return@forEachIndexed
+            val k = cell * (if (glyphs) 0.8f else 0.9f) / maxOf(box.width(), box.height())
+            val w = box.width() * k
+            val h = box.height() * k
+            val cx = origin + (i % 2) * cell + cell / 2
+            val cy = origin + (i / 2) * cell + cell / 2
+            canvas.drawBitmap(b, box, android.graphics.RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), paint)
+        }
+        return Store.png(out)
+    }
+
+    /** The part of [b] that isn't see-through. */
+    private fun shapeOf(b: android.graphics.Bitmap): android.graphics.Rect {
+        val px = IntArray(b.width * b.height)
+        b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        var l = b.width; var t = b.height; var r = -1; var btm = -1
+        for (y in 0 until b.height) for (x in 0 until b.width) {
+            if ((px[y * b.width + x] ushr 24) > 16) {
+                if (x < l) l = x
+                if (x > r) r = x
+                if (y < t) t = y
+                if (y > btm) btm = y
+            }
+        }
+        return if (r < l) android.graphics.Rect() else android.graphics.Rect(l, t, r + 1, btm + 1)
+    }
+
+    /** [png] as a white shape with its alpha (a monochrome layer). */
+    private fun tintedWhite(png: ByteArray): ByteArray {
+        val b = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size)
+        val out = androidx.core.graphics.createBitmap(b.width, b.height)
+        val p = android.graphics.Paint().apply { colorFilter = android.graphics.PorterDuffColorFilter(0xFFFFFFFF.toInt(), android.graphics.PorterDuff.Mode.SRC_IN) }
+        android.graphics.Canvas(out).drawBitmap(b, 0f, 0f, p)
+        return Store.png(out)
+    }
+
+    private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02x".format(it) }
+
+}

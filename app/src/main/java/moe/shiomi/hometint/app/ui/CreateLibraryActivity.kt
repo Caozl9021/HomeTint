@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,8 +41,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
@@ -49,18 +48,19 @@ import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.data.AppEntry
 import moe.shiomi.hometint.app.data.Apps
+import moe.shiomi.hometint.app.data.ColorShape
 import moe.shiomi.hometint.app.data.IconPacks
+import moe.shiomi.hometint.app.data.LibSource
 import moe.shiomi.hometint.app.data.Libraries
+import moe.shiomi.hometint.app.data.LibraryMaker
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Previews
 import moe.shiomi.hometint.app.data.Sources
 import moe.shiomi.hometint.app.data.Store
-import moe.shiomi.hometint.app.data.ColorShape
-import moe.shiomi.hometint.app.data.LibSource
-import moe.shiomi.hometint.format.Safe
-import moe.shiomi.hometint.format.Versions
 import moe.shiomi.hometint.core.Resolver
 import moe.shiomi.hometint.core.Rules
+import moe.shiomi.hometint.format.Safe
+import moe.shiomi.hometint.format.Versions
 
 /**
  * A new icon library to share, or a new version of one made here: its info (name, author, description, version, and
@@ -131,7 +131,7 @@ private fun loadPackCandidates(ctx: Context, pack: String): PackCandidates {
     val items = runCatching { IconPacks.items(ctx, pack) }.getOrDefault(emptyList())
     val apps = Apps.load(ctx).filter { e -> items.any { IconPacks.matches(it, e.pkg, e.component.className) } }
     val themed = IconPacks.themed(ctx, pack)
-    val whole = Libraries.wholeTargets(items, themed.associateBy { it.pkg }).size
+    val whole = LibraryMaker.wholeTargets(items, themed.associateBy { it.pkg }).size
     return PackCandidates(pack, items, apps, whole, themed.reversed().associateBy { it.pkg })
 }
 
@@ -166,10 +166,10 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
     // Picked apps (activity targets) for each source, kept across rotation; null until a first choice is made for it.
     var pickedCurrent by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var pickedPack by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    val madeContent = made?.let { Libraries.Content.of(it.mono, it.color) }
-        ?: updating?.let { Libraries.Content.of(it.count > 0, it.color > 0) }
-    var contentCurrent by rememberSaveable { mutableStateOf(madeContent?.takeIf { made?.kind != LibSource.PACK } ?: Libraries.Content.MONO) }
-    var contentPack by rememberSaveable { mutableStateOf(madeContent?.takeIf { made?.kind == LibSource.PACK } ?: Libraries.Content.COLOR) }
+    val madeContent = made?.let { LibraryMaker.Content.of(it.mono, it.color) }
+        ?: updating?.let { LibraryMaker.Content.of(it.count > 0, it.color > 0) }
+    var contentCurrent by rememberSaveable { mutableStateOf(madeContent?.takeIf { made?.kind != LibSource.PACK } ?: LibraryMaker.Content.MONO) }
+    var contentPack by rememberSaveable { mutableStateOf(madeContent?.takeIf { made?.kind == LibSource.PACK } ?: LibraryMaker.Content.COLOR) }
     // Every icon of the pack, or only this phone's apps (Monet icons only: colour icons of a whole pack would be huge).
     var whole by rememberSaveable { mutableStateOf(made?.whole == true || (updateId == null && migrate != null)) }
     val defaultName = stringResource(R.string.default_library_name)
@@ -233,11 +233,11 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
         license.setTextAndPlaceCursorAtEnd(m.license)
         homepage.setTextAndPlaceCursorAtEnd(m.homepage.orEmpty())
         // A monochrome pack is a library of Monet icons.
-        contentPack = if (m.mono) Libraries.Content.MONO else Libraries.Content.COLOR
+        contentPack = if (m.mono) LibraryMaker.Content.MONO else LibraryMaker.Content.COLOR
     }
 
     val content = if (source == IconSource.PACK) contentPack else contentCurrent
-    val allIcons = source == IconSource.PACK && whole && content == Libraries.Content.MONO
+    val allIcons = source == IconSource.PACK && whole && content == LibraryMaker.Content.MONO
     // Current icons: a Monet icon needs a glyph (any source but the ART+ icon); a colour icon every app has.
     val currentApps = cur?.let { it.custom + it.other }.orEmpty().filter { content.color || it.source != Resolver.Source.ORIGINAL }
     val shownTargets = if (source == IconSource.PACK) pd?.apps.orEmpty().map { it.activityTarget } else currentApps.map { it.entry.activityTarget }
@@ -266,7 +266,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                 onClick = {
                     val a = author.text.toString().trim()
                     authorPrefs(ctx).edit { putString("author", a) }
-                    val info = Libraries.NewLibrary(
+                    val info = LibraryMaker.NewLibrary(
                         nameText.take(LibraryRef.NAME_MAX), a.take(LibraryRef.AUTHOR_MAX),
                         description.text.toString().trim().take(LibraryRef.DESCRIPTION_MAX),
                         version = Safe.text(version.text.toString(), LibraryRef.VERSION_MAX),
@@ -276,7 +276,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                         libId = updating?.libId,
                     )
                     if (source == IconSource.PACK && pd != null) {
-                        val options = Libraries.PackOptions(pd.pack, whole = allIcons, direct = meta?.mono == true && content.mono)
+                        val options = LibraryMaker.PackOptions(pd.pack, whole = allIcons, direct = meta?.mono == true && content.mono)
                         Libraries.Task.create(ctx, info, content, pd.apps.filter { it.activityTarget in chosen }, options, replace = updating?.id)
                     } else {
                         Libraries.Task.create(ctx, info, content, currentApps.filter { it.entry.activityTarget in chosen }.map { it.entry }, replace = updating?.id)
@@ -343,7 +343,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
         }
         // Where the icons come from (with the pack, when it is one), what the library holds, and for Monet icons from a
         // pack how many of them.
-        val packRows = if (source == IconSource.PACK) (if (contentPack == Libraries.Content.MONO) 4 else 3) else 2
+        val packRows = if (source == IconSource.PACK) (if (contentPack == LibraryMaker.Content.MONO) 4 else 3) else 2
         group(null, packRows, id = "source") { i, shapes ->
             when {
                 // (A new version is made the way the library was: shown, not chosen.)
@@ -374,9 +374,9 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                 i == 2 && source == IconSource.PACK -> ChoiceRow(
                     stringResource(R.string.library_content), shapes,
                     listOf(
-                        Libraries.Content.MONO to stringResource(R.string.section_mono),
-                        Libraries.Content.COLOR to stringResource(R.string.section_color),
-                        Libraries.Content.BOTH to stringResource(R.string.content_both),
+                        LibraryMaker.Content.MONO to stringResource(R.string.section_mono),
+                        LibraryMaker.Content.COLOR to stringResource(R.string.section_color),
+                        LibraryMaker.Content.BOTH to stringResource(R.string.content_both),
                     ),
                     contentPack,
                 ) { contentPack = it }
@@ -391,9 +391,9 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                 else -> ChoiceRow(
                     stringResource(R.string.library_content), shapes,
                     listOf(
-                        Libraries.Content.MONO to stringResource(R.string.section_mono),
-                        Libraries.Content.COLOR to stringResource(R.string.section_color),
-                        Libraries.Content.BOTH to stringResource(R.string.content_both),
+                        LibraryMaker.Content.MONO to stringResource(R.string.section_mono),
+                        LibraryMaker.Content.COLOR to stringResource(R.string.section_color),
+                        LibraryMaker.Content.BOTH to stringResource(R.string.content_both),
                     ),
                     contentCurrent,
                 ) { contentCurrent = it }
@@ -474,7 +474,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                     // The icon the library will hold for it (in the wallpaper's colours when it is a Monet icon).
                     leadingContent = {
                         PreviewImage("pack:${pd.pack}:${meta?.versionCode}:$target:$size:${content.name}:$direct:${Store.config.genMode.id}", Spacing.Space700) {
-                            Libraries.packPreview(ctx, pd.pack, pd.items, pd.themed, e, content, direct, size)
+                            LibraryMaker.packPreview(ctx, pd.pack, pd.items, pd.themed, e, content, direct, size)
                         }
                     },
                     trailingContent = { Checkbox(checked = on, onCheckedChange = null) },
@@ -503,7 +503,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                                     Previews.forApp(ctx, cand.entry, cur.rules, size).bitmap
                                 }
                             } else {
-                                PreviewImage("app-color:$target:$size", Spacing.Space700) { Libraries.colorPreview(ctx, cand.entry, size) }
+                                PreviewImage("app-color:$target:$size", Spacing.Space700) { LibraryMaker.colorPreview(ctx, cand.entry, size) }
                             }
                         },
                         supportingContent = { Text(Labels.source(ctx, cand.source)) },

@@ -105,9 +105,9 @@ class LibraryUpdateTest {
 
     @Test
     fun packTargets() {
-        assertEquals("com.x/com.x.Main", Libraries.packTarget("ComponentInfo{com.x/com.x.Main}"))
-        assertEquals("com.x/com.x.Main", Libraries.packTarget("ComponentInfo{com.x/.Main}"))
-        assertEquals("com.x", Libraries.packTarget("ComponentInfo{com.x}"))
-        assertEquals(null, Libraries.packTarget("ComponentInfo{{bad/x}"))
+        assertEquals("com.x/com.x.Main", LibraryMaker.packTarget("ComponentInfo{com.x/com.x.Main}"))
+        assertEquals("com.x/com.x.Main", LibraryMaker.packTarget("ComponentInfo{com.x/.Main}"))
+        assertEquals("com.x", LibraryMaker.packTarget("ComponentInfo{com.x}"))
+        assertEquals(null, LibraryMaker.packTarget("ComponentInfo{{bad/x}"))
     }
 }

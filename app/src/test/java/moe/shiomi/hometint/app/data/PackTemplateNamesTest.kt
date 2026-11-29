@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The values a pack is made with (IconPackExport.build) are added to the template's own resources: a name the template
+ * The values a pack is made with (IconPackBuild.build) are added to the template's own resources: a name the template
  * already has fails the build ("already has a value"), and one it has while the pack leaves the value out would show
  * the template's text in its place.
  */
@@ -17,7 +17,7 @@ class PackTemplateNamesTest {
 
     @Test
     fun packValuesAreNotTemplateNames() {
-        val source = File(root, "app/src/main/java/moe/shiomi/hometint/app/data/IconPackExport.kt").readText()
+        val source = File(root, "app/src/main/java/moe/shiomi/hometint/app/data/IconPackBuild.kt").readText()
         val written = Regex("""table\.(?:string|bool|integer|colorRef)\("([A-Za-z0-9_]+)"""").findAll(source).map { it.groupValues[1] }.toSet()
         assertTrue(written.containsAll(listOf("hometint_author", "hometint_description", "hometint_made_with")))
         val template = File(root, "iconpack/src/main/res").listFiles().orEmpty().filter { it.name.startsWith("values") }
