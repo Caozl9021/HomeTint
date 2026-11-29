@@ -245,6 +245,9 @@
     <string name="color_icon_system">系统图标</string>
     <string name="color_from">来自“%1$s”</string>
     <string name="home_preview">图标预览</string>
+    <string name="preview_no_mono">无莫奈图标</string>
+    <string name="preview_no_color">无彩色图标</string>
+    <string name="preview_generate">为这些应用生成图标</string>
     <string name="replace_with_image">换成图片</string>
     <string name="icon_replaced">已替换图标</string>
     <string name="color_image">图片</string>

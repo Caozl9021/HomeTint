@@ -245,6 +245,9 @@
     <string name="color_icon_system">系統圖示</string>
     <string name="color_from">來自「%1$s」</string>
     <string name="home_preview">圖示預覽</string>
+    <string name="preview_no_mono">無 Monet 圖示</string>
+    <string name="preview_no_color">無彩色圖示</string>
+    <string name="preview_generate">為這些應用程式產生圖示</string>
     <string name="replace_with_image">換成圖片</string>
     <string name="icon_replaced">已取代圖示</string>
     <string name="color_image">圖片</string>

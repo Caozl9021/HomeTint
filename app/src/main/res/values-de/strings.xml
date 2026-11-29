@@ -245,6 +245,9 @@
     <string name="color_icon_system">Systemsymbol</string>
     <string name="color_from">Aus %1$s</string>
     <string name="home_preview">Symbolvorschau</string>
+    <string name="preview_no_mono">Ohne Monet-Symbol</string>
+    <string name="preview_no_color">Ohne Farbsymbol</string>
+    <string name="preview_generate">Für diese Apps generieren</string>
     <string name="replace_with_image">Durch Bild ersetzen</string>
     <string name="icon_replaced">Symbol ersetzt</string>
     <string name="color_image">Bild</string>

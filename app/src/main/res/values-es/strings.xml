@@ -245,6 +245,9 @@
     <string name="color_icon_system">Icono del sistema</string>
     <string name="color_from">De %1$s</string>
     <string name="home_preview">Vista previa de iconos</string>
+    <string name="preview_no_mono">Sin icono Monet</string>
+    <string name="preview_no_color">Sin icono a color</string>
+    <string name="preview_generate">Generar para estas aplicaciones</string>
     <string name="replace_with_image">Reemplazar por una imagen</string>
     <string name="icon_replaced">Icono reemplazado</string>
     <string name="color_image">Imagen</string>

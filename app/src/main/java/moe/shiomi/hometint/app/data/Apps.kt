@@ -15,6 +15,7 @@ import android.os.Process
 import android.util.LruCache
 import androidx.annotation.WorkerThread
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.core.graphics.scale
 import java.text.Collator
 import moe.shiomi.hometint.app.LauncherBridge
@@ -134,13 +135,37 @@ object Previews {
     @WorkerThread
     fun drawerIcon(ctx: Context, entry: AppEntry, size: Int): Bitmap? {
         LauncherBridge.drawerIcon(ctx, entry.activityTarget)?.let {
-            return if (it.width == size && it.height == size) it else it.scale(size, size)
+            return shaped(ctx, if (it.width == size && it.height == size) it else it.scale(size, size))
         }
         val d = runCatching { entry.lai.getIcon(ctx.resources.displayMetrics.densityDpi) }.getOrNull() ?: return null
-        return createBitmap(size, size).also { b ->
+        return shaped(ctx, createBitmap(size, size).also { b ->
             d.setBounds(0, 0, size, size)
             d.draw(Canvas(b))
-        }
+        })
+    }
+
+    /**
+     * [b] in the system icon shape when it comes full-bleed (all four corners opaque): launchers since Android 16 keep
+     * their icons that way and put the shape on as they draw them, so a preview has to as well. Icons that already
+     * have their shape (ColorOS' cache) are left as they are.
+     */
+    @WorkerThread
+    private fun shaped(ctx: Context, b: Bitmap): Bitmap {
+        val w = b.width
+        val h = b.height
+        if (w < 8 || h < 8) return b
+        val inset = maxOf(1, w / 32)
+        val corners = listOf(inset to inset, w - 1 - inset to inset, inset to h - 1 - inset, w - 1 - inset to h - 1 - inset)
+        if (corners.any { (x, y) -> android.graphics.Color.alpha(b[x, y]) < 250 }) return b
+        val shape = plate(ctx, w) ?: return b
+        // The shape first, then the icon only where it is (as IconRender.compose puts a glyph on its plate).
+        val out = createBitmap(w, h)
+        val c = Canvas(out)
+        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG)
+        c.drawBitmap(shape, 0f, 0f, paint)
+        paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+        c.drawBitmap(b, 0f, 0f, paint)
+        return out
     }
 
     fun cached(key: String): Bitmap? = cache.get(key)

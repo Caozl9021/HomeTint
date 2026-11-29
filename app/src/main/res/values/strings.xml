@@ -249,6 +249,9 @@
     <string name="color_icon_system">System icon</string>
     <string name="color_from">From %1$s</string>
     <string name="home_preview">Icon preview</string>
+    <string name="preview_no_mono">No Monet icon</string>
+    <string name="preview_no_color">No color icon</string>
+    <string name="preview_generate">Generate for these apps</string>
     <string name="replace_with_image">Replace with an image</string>
     <string name="icon_replaced">Icon replaced</string>
     <string name="color_image">Image</string>

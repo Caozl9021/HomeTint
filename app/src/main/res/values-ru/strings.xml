@@ -245,6 +245,9 @@
     <string name="color_icon_system">Системный значок</string>
     <string name="color_from">Из «%1$s»</string>
     <string name="home_preview">Предпросмотр значков</string>
+    <string name="preview_no_mono">Без значка Monet</string>
+    <string name="preview_no_color">Без цветного значка</string>
+    <string name="preview_generate">Создать для этих приложений</string>
     <string name="replace_with_image">Заменить изображением</string>
     <string name="icon_replaced">Значок заменён</string>
     <string name="color_image">Изображение</string>

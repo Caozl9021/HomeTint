@@ -245,6 +245,9 @@
     <string name="color_icon_system">أيقونة النظام</string>
     <string name="color_from">من «%1$s»</string>
     <string name="home_preview">معاينة الأيقونات</string>
+    <string name="preview_no_mono">بلا أيقونة Monet</string>
+    <string name="preview_no_color">بلا أيقونة ملونة</string>
+    <string name="preview_generate">إنشاء أيقونات لهذه التطبيقات</string>
     <string name="replace_with_image">الاستبدال بصورة</string>
     <string name="icon_replaced">تم استبدال الأيقونة</string>
     <string name="color_image">صورة</string>

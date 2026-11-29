@@ -245,6 +245,9 @@
     <string name="color_icon_system">Ikon sistem</string>
     <string name="color_from">Dari “%1$s”</string>
     <string name="home_preview">Pratinjau ikon</string>
+    <string name="preview_no_mono">Tanpa ikon Monet</string>
+    <string name="preview_no_color">Tanpa ikon berwarna</string>
+    <string name="preview_generate">Buat untuk aplikasi ini</string>
     <string name="replace_with_image">Ganti dengan gambar</string>
     <string name="icon_replaced">Ikon diganti</string>
     <string name="color_image">Gambar</string>

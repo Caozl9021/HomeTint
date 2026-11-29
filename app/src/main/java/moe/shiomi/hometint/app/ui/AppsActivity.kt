@@ -276,7 +276,7 @@ private val BATCH = listOf(
  * Sets apps [targets] (activity targets) to source [kind], each keeping its size (and a generated icon its mode); what
  * their rules were, for Undo, or null if nothing changed.
  */
-private fun batchSet(ctx: Context, targets: List<String>, kind: Rules.Kind): Map<String, moe.shiomi.hometint.app.data.AppRule?>? {
+internal fun batchSet(ctx: Context, targets: List<String>, kind: Rules.Kind): Map<String, moe.shiomi.hometint.app.data.AppRule?>? {
     val apps = Apps.load(ctx).associateBy { it.activityTarget }
     val c = Store.config
     val next = LinkedHashMap<String, moe.shiomi.hometint.app.data.AppRule?>()
