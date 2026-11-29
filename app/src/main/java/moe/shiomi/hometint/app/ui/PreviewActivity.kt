@@ -107,9 +107,13 @@ fun PreviewScreen(nav: Nav) {
     val wantNoMono = !color && filter == Filter.MISSING
     val noMono by produceState<Set<String>?>(null, data, wantNoMono) {
         val d = data
-        value = if (d == null || !wantNoMono) null else withContext(Dispatchers.IO) {
-            d.apps.filter { e -> runCatching { Resolver.resolve(ctx, e.component, e.info, d.rules, Store.localFiles).glyph == null }.getOrDefault(true) }
-                .mapTo(HashSet()) { it.activityTarget }
+        value = if (d == null || !wantNoMono) null else {
+            // (Once per configuration and app list: switching the filter again, or coming back, is instant.)
+            val key = d.revision to d.apps.map { it.activityTarget }
+            MissingMono.get(key) ?: withContext(Dispatchers.IO) {
+                d.apps.filter { e -> runCatching { Resolver.resolve(ctx, e.component, e.info, d.rules, Store.localFiles).glyph == null }.getOrDefault(true) }
+                    .mapTo(HashSet()) { it.activityTarget }
+            }.also { MissingMono.put(key, it) }
         }
     }
     val showDark = !color && dark
@@ -141,7 +145,7 @@ fun PreviewScreen(nav: Nav) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100), modifier = Modifier.padding(top = Spacing.Space200)) {
                 options.forEach { (f, label) ->
                     FilterChip(shapes = FilterChipDefaults.shapes(), selected = filter == f, onClick = { filter = f },
-                        label = { Text(label) }, leadingIcon = filterCheck(filter == f))
+                        label = { ChipLabel(label) }, leadingIcon = filterCheck(filter == f))
                 }
             }
         }
@@ -250,3 +254,15 @@ private fun IconCell(e: AppEntry, d: PreviewData, color: Boolean, dark: Boolean,
 
 /** A launcher cell's width. */
 private val CELL = 80.dp
+
+/** The apps without a Monet icon, for the configuration revision and app list it was worked out for. */
+private object MissingMono {
+    @Volatile
+    private var entry: Pair<Any, Set<String>>? = null
+
+    fun get(key: Any): Set<String>? = entry?.takeIf { it.first == key }?.second
+
+    fun put(key: Any, apps: Set<String>) {
+        entry = key to apps
+    }
+}

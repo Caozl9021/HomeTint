@@ -67,6 +67,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -177,12 +178,8 @@ fun Page(
                     titleShift > 0.dp -> Modifier.padding(start = titleShift)
                     else -> Modifier.offset(x = titleShift)
                 }
-                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = edge, onTextLayout = {
-                    // (With debug logging on, a title cut short says so once: tools/ui_langs.sh collects these.)
-                    if (it.hasVisualOverflow && moe.shiomi.hometint.app.data.Store.config.debug) {
-                        TitleCuts.report(title, if (expanded) "expanded" else "collapsed")
-                    }
-                })
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = edge,
+                    onTextLayout = TextCuts.watch(title, if (expanded) "title expanded" else "title collapsed"))
             }
             val nav = @Composable { if (onBack != null && back) BackButton(onBack) }
             if (large) {
@@ -276,11 +273,21 @@ fun StatusBarProtection() {
     Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(pageColor()))
 }
 
-/** Page titles drawn shorter than they are (an ellipsis), logged once each for the language checks. */
-internal object TitleCuts {
+/**
+ * Single-line text drawn shorter than it is (page titles, chip and button labels): with debug logging on, each logs
+ * "text cut (<where>, <locale>): <text>" once, which tools/ui_langs.sh collects for every language.
+ */
+internal object TextCuts {
     private val seen = java.util.Collections.synchronizedSet(HashSet<String>())
 
-    fun report(title: String, where: String) {
-        if (seen.add("$where|$title")) android.util.Log.w("HomeTintUi", "title cut ($where, ${java.util.Locale.getDefault().toLanguageTag()}): $title")
+    /** For a Text's onTextLayout. */
+    fun watch(text: String, where: String): (TextLayoutResult) -> Unit = {
+        if (it.hasVisualOverflow && moe.shiomi.hometint.app.data.Store.config.debug && seen.add("$where|$text")) {
+            android.util.Log.w("HomeTintUi", "text cut ($where, ${java.util.Locale.getDefault().toLanguageTag()}): $text")
+        }
     }
 }
+
+/** A chip's label: one line, an ellipsis when it can't fit (reported, see TextCuts). */
+@Composable
+fun ChipLabel(text: String) = Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = TextCuts.watch(text, "chip"))

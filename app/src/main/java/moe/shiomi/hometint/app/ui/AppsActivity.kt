@@ -221,7 +221,7 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                 item(contentType = "chips") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                         items(filters) { f ->
-                            FilterChip(shapes = FilterChipDefaults.shapes(), selected = f == filter, onClick = { filter = f }, label = { Text(stringResource(f.label)) },
+                            FilterChip(shapes = FilterChipDefaults.shapes(), selected = f == filter, onClick = { filter = f }, label = { ChipLabel(stringResource(f.label)) },
                                 leadingIcon = filterCheck(f == filter))
                         }
                     }

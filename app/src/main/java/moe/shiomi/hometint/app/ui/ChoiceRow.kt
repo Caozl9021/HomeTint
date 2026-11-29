@@ -128,7 +128,7 @@ private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selec
                     trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-            ) { Text(label, maxLines = 1, softWrap = false) }
+            ) { Text(label, maxLines = 1, softWrap = false, onTextLayout = TextCuts.watch(label, "choice")) }
         }
 
         val fits = listOf(ToggleButtonSize.Small, ToggleButtonSize.ExtraSmall).firstOrNull { s ->

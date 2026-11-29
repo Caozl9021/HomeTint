@@ -490,11 +490,11 @@ fun CommunityScreen(nav: Nav) {
                 val options = listOf("new" to R.string.community_sort_new, "likes" to R.string.community_sort_likes, "name" to R.string.community_sort_name)
                 options.forEach { (key, label) ->
                     FilterChip(shapes = FilterChipDefaults.shapes(), selected = sort == key, onClick = { sort = key },
-                        label = { Text(stringResource(label)) }, leadingIcon = filterCheck(sort == key))
+                        label = { ChipLabel(stringResource(label)) }, leadingIcon = filterCheck(sort == key))
                 }
                 if (kept.isNotEmpty() || keptOnly) {
                     FilterChip(shapes = FilterChipDefaults.shapes(), selected = keptOnly, onClick = { keptOnly = !keptOnly },
-                        label = { Text(stringResource(R.string.community_kept)) }, leadingIcon = filterCheck(keptOnly))
+                        label = { ChipLabel(stringResource(R.string.community_kept)) }, leadingIcon = filterCheck(keptOnly))
                 }
             }
         }

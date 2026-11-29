@@ -214,7 +214,7 @@ class IconPickerActivity : ComposeActivity() {
                         val selected = group ?: d.options.first().first
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                             items(d.options) { (key, label) ->
-                                FilterChip(shapes = FilterChipDefaults.shapes(), selected = key == selected, onClick = { group = key }, label = { Text(label) },
+                                FilterChip(shapes = FilterChipDefaults.shapes(), selected = key == selected, onClick = { group = key }, label = { ChipLabel(label) },
                                     leadingIcon = filterCheck(key == selected))
                             }
                         }
