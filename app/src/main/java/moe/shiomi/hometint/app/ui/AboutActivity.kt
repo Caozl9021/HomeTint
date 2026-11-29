@@ -10,18 +10,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.AuthorAvatar
 
 class AboutActivity : ComposeActivity() {
     override val dest get() = Dest.About
@@ -39,6 +45,11 @@ fun AboutScreen(nav: Nav) {
     val openSource = stringResource(R.string.open_source)
     val copyright = stringResource(R.string.copyright)
     var supporting by rememberSaveable { mutableStateOf(false) }
+    // The author's GitHub picture: the copy cached last time, then a new one when that is a week old (online build).
+    val avatar by produceState<ImageBitmap?>(null) {
+        value = withContext(Dispatchers.IO) { AuthorAvatar.cached(ctx) }?.asImageBitmap()
+        withContext(Dispatchers.IO) { AuthorAvatar.refresh(ctx) }?.let { value = it.asImageBitmap() }
+    }
     val app = buildList {
         if (BuildConfig.REPO_URL.isNotBlank()) add("source")
         add("translation")
@@ -48,7 +59,7 @@ fun AboutScreen(nav: Nav) {
         // The app (icon, name, version, copyright), then its author on a card of their own.
         // (The version isolated left-to-right, so RTL languages keep "0.6.0 (123)" in that order.)
         item(key = "header") { AboutHeader(ltr("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") + " · " + copyright) }
-        item(key = "author") { AuthorCard(onSupport = if (SUPPORT.isEmpty()) null else ({ supporting = true })) }
+        item(key = "author") { AuthorCard(avatar, onSupport = if (SUPPORT.isEmpty()) null else ({ supporting = true })) }
         group(null, app.size) { i, shapes ->
             when (app[i]) {
                 "source" -> NavItem(R.drawable.ic_code, stringResource(R.string.source_code), BuildConfig.REPO_URL, shapes) {

@@ -56,11 +56,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -81,7 +83,7 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
 import moe.shiomi.hometint.R
 
-/** The author as About shows them: name, GitHub account and profile (the avatar is res/drawable-nodpi/author_avatar.png). */
+/** The author as About shows them: name, GitHub account and profile (the avatar: AuthorAvatar, loaded from there). */
 const val AUTHOR_NAME = "汐見未央"
 const val AUTHOR_ACCOUNT = "ShiomiMio"
 const val AUTHOR_URL = "https://github.com/$AUTHOR_ACCOUNT"
@@ -109,17 +111,17 @@ private val HEADER_ICON = 96.dp
 /**
  * The author on a card of the list items' colour: "Author" over their name (emphasized type: m3's styles for
  * highlighted moments) and GitHub account, their avatar beside them (pressed, it morphs and opens the GitHub page), then
- * a GitHub button and, when there are ways to support them, a button that opens those ([onSupport]). The same as
- * NavTint's.
+ * a GitHub button and, when there are ways to support them, a button that opens those ([onSupport]). [avatar]: their
+ * GitHub picture once loaded, else their initial. The same as NavTint's.
  */
 @Composable
-fun AuthorCard(onSupport: (() -> Unit)?) {
+fun AuthorCard(avatar: ImageBitmap?, onSupport: (() -> Unit)?) {
     val ctx = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val openProfile = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, AUTHOR_URL.toUri())) }; Unit }
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(colors.surfaceBright).padding(Spacing.Space300)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LayeredAvatar(AVATAR, colors.tertiaryContainer, openProfile)
+            LayeredAvatar(avatar, AVATAR, colors.tertiaryContainer, openProfile)
             Column(Modifier.padding(start = Spacing.Space200)) {
                 Text(stringResource(R.string.library_author), style = MaterialTheme.typography.labelLarge, color = colors.primary)
                 Text(AUTHOR_NAME, style = MaterialTheme.typography.headlineSmallEmphasized, color = colors.onSurface)
@@ -158,13 +160,14 @@ fun ltr(text: String): String =
 
 /**
  * The author's avatar in two layers (m3 Shape: abstract shapes for "personalized avatar masking"; "apply motion and
- * shape differently on each layer"): the picture cut to the nine-sided cookie, a larger twelve-sided cookie in [back]
+ * shape differently on each layer"): the picture ([image], else the initial on the primary container) cut to the
+ * nine-sided cookie, a larger twelve-sided cookie in [back]
  * behind it turning slowly (as the empty states' shape; still with animations off). Pressed, the cookie morphs to a
  * circle and back (m3 Shape: shape morph responds to interaction) with the expressive fast spatial spring; a tap runs
  * [onClick] (decorative for screen readers: the card's GitHub button does the same).
  */
 @Composable
-private fun LayeredAvatar(size: Dp, back: Color, onClick: () -> Unit) {
+private fun LayeredAvatar(image: ImageBitmap?, size: Dp, back: Color, onClick: () -> Unit) {
     val turn by rememberInfiniteTransition(label = "avatar").animateFloat(
         0f, 360f, infiniteRepeatable(tween(TURN_MS, easing = LinearEasing)), label = "avatarTurn",
     )
@@ -174,13 +177,17 @@ private fun LayeredAvatar(size: Dp, back: Color, onClick: () -> Unit) {
     val morph = remember { Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Circle) }
     Box(Modifier.size(size * 1.3f), contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().graphicsLayer { rotationZ = turn }.background(back, MaterialShapes.Cookie12Sided.toShape()))
-        Image(
-            painterResource(R.drawable.author_avatar),
-            contentDescription = null,
-            modifier = Modifier.size(size).clip(MorphShape(morph, progress))
-                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-                .clearAndSetSemantics {},
-        )
+        val front = Modifier.size(size).clip(MorphShape(morph, progress))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .clearAndSetSemantics {}
+        if (image != null) {
+            Image(image, contentDescription = null, modifier = front, contentScale = ContentScale.Crop)
+        } else {
+            val colors = MaterialTheme.colorScheme
+            Box(front.background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+                Text(AUTHOR_NAME.take(1), style = MaterialTheme.typography.headlineLarge, color = colors.onPrimaryContainer)
+            }
+        }
     }
 }
 
