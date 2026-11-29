@@ -153,9 +153,10 @@ class LibraryActivity : ComposeActivity() {
 /** A zip handed to the page and when it arrived. */
 data class Incoming(val uri: Uri, val at: Long)
 
-/** Open dialog; [libId] names the library being renamed. Kept across rotation and window changes. */
+/** Open dialog, kept across rotation and window changes. */
 private sealed interface LibDialog {
-    data class Name(val uri: Uri?, val libId: String?, val initial: String) : LibDialog
+    /** Renaming library [libId], whose name is [initial]. */
+    data class Name(val libId: String, val initial: String) : LibDialog
 
     /** Turning a library on: how its colour icons are drawn, and what happens to apps set one by one. */
     data class Apply(val libId: String) : LibDialog
@@ -164,14 +165,15 @@ private sealed interface LibDialog {
 private val libDialogSaver = listSaver<LibDialog?, Any?>(
     save = { d ->
         when (d) {
-            is LibDialog.Name -> listOf("name", d.uri, d.libId, d.initial)
+            is LibDialog.Name -> listOf("name", d.libId, d.initial)
             is LibDialog.Apply -> listOf("apply", d.libId)
             null -> emptyList()
         }
     },
     restore = { l ->
         when (l.firstOrNull()) {
-            "name" -> LibDialog.Name(l[1] as Uri?, l[2] as String?, l[3] as String)
+            // (Counted from the end: states saved by earlier builds carry an unused address before these two.)
+            "name" -> (l[l.size - 2] as? String)?.let { LibDialog.Name(it, l.last() as? String ?: "") }
             "apply" -> LibDialog.Apply(l[1] as String)
             else -> null
         }
@@ -192,21 +194,21 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val failedText = stringResource(R.string.import_failed)
-    // The name a shared library carries, else the file's name (both read off the main thread).
-    // A zip to import: shown first (its info and icons); installed only when confirmed there.
-    fun askName(uri: Uri) = scope.launch {
+    // A zip to import: shown first (its info and icons); installed only when confirmed there. The file's name (read
+    // off the main thread) stands in for a library without a name of its own.
+    fun preview(uri: Uri) = scope.launch {
         val name = withContext(Dispatchers.IO) { displayName(ctx, uri) } ?: resources.getString(R.string.libraries)
         ImportPreviewActivity.open(ctx, uri, name)
     }
     val pickZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) askName(uri)
+        if (uri != null) preview(uri)
     }
     // A zip opened or shared from another app: asked about once (not again after rotating).
     var asked by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(incoming) {
         if (incoming != null && asked != incoming.at) {
             asked = incoming.at
-            askName(incoming.uri)
+            preview(incoming.uri)
         }
     }
     val shareText = stringResource(R.string.share)
@@ -399,7 +401,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     }
     val librariesHeader = stringResource(R.string.libraries)
     // Drag and drop: a zip dropped on the page is imported like a picked one.
-    DropTarget(accept = { it.endsWith("zip") || it == "application/octet-stream" }, onDrop = { uri -> askName(uri) }) {
+    DropTarget(accept = { it.endsWith("zip") || it == "application/octet-stream" }, onDrop = { uri -> preview(uri) }) {
     Page(
         title = stringResource(R.string.libraries),
         onBack = nav.back,
@@ -604,7 +606,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     })
                     // Made here: a new version can be made (from the same apps or the same pack, which may be newer).
                     if (lib.source != null) add(Triple(R.string.update, R.drawable.ic_refresh) { update(lib) })
-                    add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(null, lib.id, lib.title(locale)) })
+                    add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(lib.id, lib.title(locale)) })
                     add(Triple(R.string.share, R.drawable.ic_share) { share(lib) })
                     // Online build only; one installed from the community is there already.
                     if (CommunityFeature.AVAILABLE && lib.community == null) add(Triple(R.string.upload_title, R.drawable.ic_backup) {
@@ -662,7 +664,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
             }
             AlertDialog(
                 onDismissRequest = { dialog = null },
-                title = { Text(stringResource(if (d.libId != null) R.string.rename else R.string.library_name)) },
+                title = { Text(stringResource(R.string.rename)) },
                 text = {
                     // The field is what the dialog is for: focused (keyboard up) when it opens; Done confirms.
                     val focus = remember { FocusRequester() }
@@ -671,13 +673,15 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         onKeyboardAction = { confirm() },
+                        isError = name.isEmpty(),
+                        supportingText = if (name.isEmpty()) ({ Text(stringResource(R.string.name_required)) }) else null,
                         modifier = Modifier.focusRequester(focus),
                     )
                     LaunchedEffect(Unit) { focus.requestFocus() }
                 },
                 confirmButton = {
                     TextButton(shapes = ButtonDefaults.shapes(), enabled = name.isNotEmpty(), onClick = { confirm() }) {
-                        Text(stringResource(if (d.uri != null) R.string.import_zip else R.string.rename))
+                        Text(stringResource(R.string.rename))
                     }
                 },
                 dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },

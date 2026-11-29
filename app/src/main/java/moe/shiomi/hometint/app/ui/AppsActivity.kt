@@ -10,18 +10,15 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -128,7 +125,11 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
             choosing = true
             chosen = listOf(target)
         },
-        toggle = { target -> chosen = if (target in chosen) chosen - target else chosen + target },
+        toggle = { target ->
+            chosen = if (target in chosen) chosen - target else chosen + target
+            // The last one unticked ends choosing, as it began with the first (no bar for none, with nothing to do).
+            if (chosen.isEmpty()) choosing = false
+        },
     )
     val text = rememberTextFieldState()
     val searchState = rememberContainedSearchBarState()
@@ -171,9 +172,12 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                         }, R.drawable.ic_close, stringResource(R.string.close))
                     },
                     actions = {
-                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { chosen = all }) { Text(stringResource(R.string.select_all)) }
-                        IconButton(shapes = IconButtonDefaults.shapes(), enabled = chosen.isNotEmpty(), onClick = { editing = true }) {
-                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.batch_source))
+                        // (Each only while it would do something: Select all until the apps shown are the ones chosen.)
+                        if (all.isNotEmpty() && chosen.toSet() != all.toSet()) {
+                            TextButton(shapes = ButtonDefaults.shapes(), onClick = { chosen = all }) { Text(stringResource(R.string.select_all)) }
+                        }
+                        if (chosen.isNotEmpty()) {
+                            TooltipIconButton(R.drawable.ic_edit, stringResource(R.string.batch_source), TooltipAnchorPosition.Below) { editing = true }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = pageColor(), scrolledContainerColor = pageColor()),
@@ -223,7 +227,9 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                     }
                 }
             }
-            appGroup(shown, d, pick, open, selection)
+            // (The filter chosen may show nothing once its apps were changed; picking, no app may have its own layer.)
+            if (shown.isEmpty()) item(contentType = "empty") { NoResults(stringResource(R.string.no_matching_apps)) }
+            else appGroup(shown, d, pick, open, selection)
         }
     }
     StatusBarProtection()
@@ -331,13 +337,7 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
             onLongClick = selection?.let { s -> { s.start(target) } },
             shapes = shapes,
             colors = segmentedColors(),
-            leadingContent = {
-                val size = resources.getDimensionPixelSize(R.dimen.list_icon)
-                PreviewImage("app:${item.entry.activityTarget}:${d.revision}:$pick", Spacing.Space700, { Previews.drawerIcon(ctx, item.entry, size) }) {
-                    if (pick) Previews.themed(ctx, Resolver.nativeMono(ctx.packageManager, item.entry.info), size)
-                    else Previews.forApp(ctx, item.entry, d.rules, size).bitmap
-                }
-            },
+            leadingContent = leading,
             supportingContent = { Text(if (pick) item.entry.pkg else parts.joinToString(" · ")) },
         ) { Text(item.entry.label) }
     }

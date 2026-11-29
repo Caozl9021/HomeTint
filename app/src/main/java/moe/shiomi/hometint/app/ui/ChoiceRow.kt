@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
@@ -100,7 +99,8 @@ private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selec
         val density = LocalDensity.current
         val dir = LocalLayoutDirection.current
         val names = options.map { it.second }
-        val labels = remember(names, style, density) { names.map { measurer.measure(it, style, maxLines = 1).size.width.toFloat() } }
+        val measured = remember(names, style, density) { names.map { measurer.measure(it, style, maxLines = 1).size } }
+        val labels = measured.map { it.width.toFloat() }
         val gap = with(density) { ButtonGroupDefaults.ConnectedSpaceBetween.toPx() }
         fun padding(size: ToggleButtonSize): Float {
             val p: PaddingValues = ToggleButtonDefaults.contentPaddingFor(size)
@@ -144,7 +144,13 @@ private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selec
             val hidden = options.drop(visible)
             val hiddenPick = hidden.firstOrNull { it.first == selected }
             val menu = remember { ButtonGroupMenuState() }
-            // The group shares one height: buttons grow with the font size, so the indicator follows them.
+            // The indicator as tall as the buttons look: extra small's container height, or the label's line with the
+            // button's vertical padding once that is taller (larger fonts). (Filling the row's height made it as tall
+            // as the buttons' 48 dp touch targets, which aren't drawn: 48 dp beside 32 dp buttons.)
+            val buttonHeight = with(density) {
+                val p = ToggleButtonDefaults.contentPaddingFor(xs)
+                maxOf(xs.height, measured.maxOf { it.height }.toDp() + p.calculateTopPadding() + p.calculateBottomPadding())
+            }
             Row(
                 Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -152,7 +158,7 @@ private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selec
             ) {
                 // The overflow indicator ends the group, so no visible button takes the trailing shape.
                 (0 until visible).forEach { Choice(it, xs, pad, trailing = false) }
-                Box(Modifier.fillMaxHeight()) {
+                Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
                     // In the checked colours while the current choice is one of the collapsed ones, so it is never out
                     // of sight.
                     val shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
@@ -161,7 +167,7 @@ private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selec
                     ButtonGroupDefaults.OverflowIndicator(
                         menuState = menu,
                         // Replaces the indicator's own "More options" so TalkBack reads one name, not two.
-                        modifier = Modifier.width(moreSize.width).fillMaxHeight().clearAndSetSemantics {
+                        modifier = Modifier.size(moreSize.width, buttonHeight).clearAndSetSemantics {
                             role = Role.Button
                             contentDescription = labelled(title, moreLabel)
                             hiddenPick?.let { stateDescription = it.second }

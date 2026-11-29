@@ -114,12 +114,13 @@ private val BACK_CONTAINER_INSET = 8.dp
 
 /**
  * Expressive icon button (shape morph on press, IconButtonDefaults.shapes()) with the tooltip the official samples
- * pair with every icon button.
+ * pair with every icon button; in an app bar the tooltip goes [below][TooltipAnchorPosition.Below] (m3 Tooltips ›
+ * Placement).
  */
 @Composable
-fun TooltipIconButton(icon: Int, label: String, onClick: () -> Unit) {
+fun TooltipIconButton(icon: Int, label: String, position: TooltipAnchorPosition = TooltipAnchorPosition.Above, onClick: () -> Unit) {
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(position),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {

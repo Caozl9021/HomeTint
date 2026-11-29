@@ -22,6 +22,27 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   after `deleteAfterDays` (14) days, which the user can take back (restore, or by signing in again); their reports
   stay without their name. Data export (GET /api/v1/me/export): everything kept about the user as JSON, no secrets.
   docs/COMMUNITY.md has the deployment checklist (no access logs, backups at most 30 days, storage location).
+- App icons: a filter left with no apps (after changing them) says "No matching apps" instead of showing an empty
+  page; so does picking an app to borrow from when none has a monochrome layer of its own.
+- Home screen preview: screen readers stop once per app and read its name once (the icon and its label each read the
+  name before).
+- App page › Add to icon library: when only one kind of icon can be saved (often just the generated one), the row
+  says which and saves it at once, instead of asking in a dialog with that single choice.
+- Icon libraries › Browse: the search bar names the library being browsed, instead of "Icon library".
+- Icon libraries › Browse: the menu on an icon is the Expressive menu the library rows use (rounded group, an icon
+  per item), not the older square one.
+- Source order › Reset and Settings › Reset to defaults show only while there is something to reset.
+- Text settings edited in a dialog (licence, website): the keyboard's Done saves, as in the rename dialog; it did
+  nothing.
+- An empty name (new library, icon pack, renaming a library) says "Enter a name" under the field; the field only
+  turned red, while the create button went away.
+- App icons, choosing several apps: unticking the last one ends choosing (there was a "0 selected" bar with a
+  greyed-out button); Select all shows only while it would change the choice; the change button names itself on long
+  press, like the other icon buttons.
+- Choice rows whose last choices fold into a ⋮ menu (Generation, Color spec): the ⋮ button is as tall as the choices
+  beside it, at every font size; it was as tall as their 48 dp touch targets.
+- Start page: the status card's button (Restart launcher, Request, Turn back on…) sits under its text instead of
+  beside it, so the text keeps the card's width; at larger font sizes it broke into a word or two per line.
 - tools/ui_regress.sh: screenshot regression for the settings app on a userdebug emulator (every page, light and
   dark; `baseline`, then `check` lists the pages that look different, the status bar left out).
 - Package name `moe.shiomi.hometint` (the author's domain, shiomi.moe), and `moe.shiomi.hometint.iconpack.*` for

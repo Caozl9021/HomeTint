@@ -252,6 +252,11 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
             SaveKind.CURRENT -> rule?.kind == Rules.Kind.FILE && rule.origin?.kind != Origin.KIND_LIBRARY
         }
     }
+    /** Saves this app's glyph of [kind] into the saved library; the snackbar says where (or that it couldn't). */
+    fun save(kind: SaveKind) = scope.launch {
+        val lib = editor.save(kind, rule, resources.getString(kind.label), savedName)
+        snackbar.showSnackbar(if (lib != null) resources.getString(R.string.added_to_library, lib) else unusable)
+    }
     val sourceHeader = stringResource(R.string.section_mono)
     val scaleHeader = stringResource(R.string.scale)
     val colorHeader = stringResource(R.string.section_color)
@@ -361,7 +366,12 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
         }
         group(null, actions.size, id = "actions") { i, shapes ->
             if (actions[i] == "save") {
-                NavItem(R.drawable.ic_library_add, stringResource(R.string.add_to_library), null, shapes) { saving = true }
+                // With one kind to save, it is saved at once (a dialog with a single choice is a step for nothing);
+                // the row says which.
+                val only = saveKinds.singleOrNull()
+                NavItem(R.drawable.ic_library_add, stringResource(R.string.add_to_library), only?.let { stringResource(it.label) }, shapes) {
+                    if (only != null) save(only) else saving = true
+                }
             } else {
                 // At once, with Undo (m3 snackbar), instead of asking first.
                 NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_app), null, shapes) {
@@ -410,10 +420,7 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
             onDismiss = { saving = false },
         ) { kind ->
             saving = false
-            scope.launch {
-                val lib = editor.save(kind, rule, resources.getString(kind.label), savedName)
-                snackbar.showSnackbar(if (lib != null) resources.getString(R.string.added_to_library, lib) else unusable)
-            }
+            save(kind)
         }
     }
 }
@@ -488,10 +495,10 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
         Store.setRule(target, r)
     }
 
-    /** Drops this app's rules (package and activity); returns what they were, for [restore]. */
     /** This app's settings before a reset (Monet icon and colour icon), for Undo. */
     class Before(val rules: Map<String, AppRule?>, val colors: Map<String, ColorRule?>)
 
+    /** Drops this app's rules and colour icons (package and activity); returns what they were, for [restore]. */
     fun reset(): Before {
         val c = Store.config
         val before = Before(

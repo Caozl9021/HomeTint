@@ -246,6 +246,7 @@
     <string name="color_image">画像</string>
     <string name="import_zip">インポート</string>
     <string name="library_name">名前</string>
+    <string name="name_required">名前を入力してください</string>
     <string name="importing">インストール中…</string>
     <string name="browse">表示</string>
     <string name="rename">名前を変更</string>
