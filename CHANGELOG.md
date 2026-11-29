@@ -6,6 +6,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Choice rows whose last choices fold into a ⋮ menu (Generation, Color spec): the ⋮ button is as tall as the choices
+  beside it, at every font size; it was as tall as their 48 dp touch targets.
 - Start page: the status card's button (Restart launcher, Request, Turn back on…) sits under its text instead of
   beside it, so the text keeps the card's width; at larger font sizes it broke into a word or two per line.
 - tools/ui_regress.sh: screenshot regression for the settings app on a userdebug emulator (every page, light and
