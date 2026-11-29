@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -114,9 +115,10 @@ fun PreviewScreen(nav: Nav) {
 private fun HomeCell(e: AppEntry, d: PreviewData, label: Color, modifier: Modifier) {
     val ctx = LocalContext.current
     val size = LocalResources.current.getDimensionPixelSize(R.dimen.list_icon)
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    // One stop per app for screen readers, read by its name once (the label below the icon names it).
+    Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
         // Its Monet icon, else (no glyph: the launcher keeps it) its own icon.
-        PreviewImage("app:${e.activityTarget}:${d.revision}:false", Spacing.Space700, { Previews.drawerIcon(ctx, e, size) }, description = e.label) {
+        PreviewImage("app:${e.activityTarget}:${d.revision}:false", Spacing.Space700, { Previews.drawerIcon(ctx, e, size) }) {
             Previews.forApp(ctx, e, d.rules, size).bitmap
         }
         Text(
