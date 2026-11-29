@@ -221,6 +221,9 @@
     <string name="update_instead">“%1$s” kitaplığını güncelle</string>
     <string name="library_info_unreadable">Kitaplık bilgi dosyası (hometint-library.json) okunamadı. Ad ve ayrıntılar eksik olabilir.</string>
     <string name="library_description">Açıklama</string>
+    <string name="pack_languages">Diğer diller</string>
+    <string name="add_language">Dil ekle</string>
+    <string name="remove">Kaldır</string>
     <string name="library_content">İçerik</string>
     <string name="section_mono">Monet simgeleri</string>
     <string name="section_color">Renkli simgeler</string>

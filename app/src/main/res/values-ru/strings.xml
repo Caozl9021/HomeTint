@@ -221,6 +221,9 @@
     <string name="update_instead">Обновить «%1$s»</string>
     <string name="library_info_unreadable">Не удалось прочитать файл сведений о библиотеке (hometint-library.json). Название и сведения могут быть неполными.</string>
     <string name="library_description">Описание</string>
+    <string name="pack_languages">Другие языки</string>
+    <string name="add_language">Добавить язык</string>
+    <string name="remove">Удалить</string>
     <string name="library_content">Содержимое</string>
     <string name="section_mono">Значки Monet</string>
     <string name="section_color">Цветные значки</string>

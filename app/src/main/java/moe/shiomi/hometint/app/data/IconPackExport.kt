@@ -72,6 +72,25 @@ object IconPackExport {
     const val DIALOG_ACTIVITY = "moe.shiomi.hometint.iconpack.PackDialogActivity"
     private const val MIN_SDK = 31
 
+    /**
+     * The languages a pack's name and description can be given in besides its own (BCP 47, language or language-region),
+     * written as the pack's resources for that locale: launchers show the name in the phone's language.
+     */
+    val LANGUAGES = listOf(
+        "en", "zh-CN", "zh-TW", "zh-HK", "ja", "ko", "de", "es", "fr", "it", "nl", "pl", "pt-BR", "ru", "uk", "tr", "ar",
+        "hi", "th", "vi", "id",
+    )
+
+    /** A pack's name and description in one more language (either may be empty: the pack's own is shown then). */
+    data class Text(val name: String, val description: String)
+
+    /** The resource configuration for [tag]: Android looks resources up with the old ISO codes (in = Indonesian). */
+    internal fun configOf(tag: String): ResConfig {
+        val parts = tag.split('-')
+        val language = when (parts[0]) { "id" -> "in"; "he" -> "iw"; "yi" -> "ji"; else -> parts[0] }
+        return ResConfig(language, parts.getOrElse(1) { "" })
+    }
+
     /** What a pack holds for an app: its Monet icon (its colour icon where it has none), or its colour icon only. */
     enum class Style(val id: String) {
         MONET("monet"), COLOR("color");
@@ -102,6 +121,8 @@ object IconPackExport {
         val preview: Boolean = true,
         val about: Boolean = true,
         val guide: Boolean = true,
+        /** Name and description in other languages (tag from [LANGUAGES] -> text). */
+        val translations: Map<String, Text> = emptyMap(),
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
@@ -129,9 +150,22 @@ object IconPackExport {
                 o.optString("stamp"), o.optLong("at"), o.optBoolean("auto", true),
                 Safe.text(o.optString("author"), LibraryRef.AUTHOR_MAX), Safe.text(o.optString("desc"), LibraryRef.DESCRIPTION_MAX, multiline = true),
                 Safe.https(o.optString("home")), o.optBoolean("page", true), o.optBoolean("preview", true), o.optBoolean("about", true),
-                o.optBoolean("guide", true))
+                o.optBoolean("guide", true), translations(o.optJSONObject("tr")))
         }
     }.getOrElse { emptyList() }
+
+    /** Stored translations, only of the offered languages and within the usual lengths. */
+    private fun translations(o: JSONObject?): Map<String, Text> {
+        if (o == null) return emptyMap()
+        val out = LinkedHashMap<String, Text>()
+        for (tag in LANGUAGES) {
+            val t = o.optJSONObject(tag) ?: continue
+            val text = Text(Safe.text(t.optString("name"), LibraryRef.NAME_MAX),
+                Safe.text(t.optString("desc"), LibraryRef.DESCRIPTION_MAX, multiline = true))
+            if (text.name.isNotEmpty() || text.description.isNotEmpty()) out[tag] = text
+        }
+        return out
+    }
 
     @Synchronized
     private fun save(ctx: Context, packs: List<Record>, pending: List<Record>) {
@@ -140,7 +174,12 @@ object IconPackExport {
                 put(JSONObject().put("pkg", it.pkg).put("name", it.name).put("vc", it.versionCode).put("style", it.style.id)
                     .put("hidden", it.hidden).put("icons", it.icons).put("stamp", it.stamp).put("at", it.at).put("auto", it.auto)
                     .put("author", it.author).put("desc", it.description).put("page", it.page).put("preview", it.preview)
-                    .put("about", it.about).put("guide", it.guide).apply { it.homepage?.let { h -> put("home", h) } })
+                    .put("about", it.about).put("guide", it.guide).apply {
+                        it.homepage?.let { h -> put("home", h) }
+                        if (it.translations.isNotEmpty()) put("tr", JSONObject().apply {
+                            it.translations.forEach { (tag, t) -> put(tag, JSONObject().put("name", t.name).put("desc", t.description)) }
+                        })
+                    })
             }
         }
         val f = file(ctx)
@@ -573,6 +612,24 @@ object IconPackExport {
         if (r.author.isNotEmpty()) table.string("theme_author", r.author)
         if (r.description.isNotEmpty()) table.string("theme_description", r.description)
         r.homepage?.let { table.string("authorLink", it) }
+        // Name and description in the other languages given: the same resources for that locale. (A description only
+        // in another language still needs a default value, or the resource wouldn't resolve elsewhere: an empty one.)
+        for ((tag, t) in r.translations) {
+            if (tag !in LANGUAGES) continue
+            val config = configOf(tag)
+            if (t.name.isNotEmpty()) {
+                table.string("ht_app_name", t.name, config)
+                table.string("theme_title", t.name, config)
+            }
+            if (t.description.isNotEmpty()) {
+                if (r.description.isEmpty()) {
+                    table.string("hometint_description", "")
+                    table.string("theme_description", "")
+                }
+                table.string("hometint_description", t.description, config)
+                table.string("theme_description", t.description, config)
+            }
+        }
 
         // The icon map, compiled (res/xml) and as text (assets), the two places launchers read it from.
         // (With the app's name, as Lawnicons writes it: the pack's page and launchers show it.)

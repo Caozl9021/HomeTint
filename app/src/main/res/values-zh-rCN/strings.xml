@@ -221,6 +221,9 @@
     <string name="update_instead">改为更新“%1$s”</string>
     <string name="library_info_unreadable">无法读取图标库信息文件（hometint-library.json），名称和详细信息可能不完整。</string>
     <string name="library_description">简介</string>
+    <string name="pack_languages">其他语言</string>
+    <string name="add_language">添加语言</string>
+    <string name="remove">移除</string>
     <string name="library_content">包含内容</string>
     <string name="section_mono">莫奈图标</string>
     <string name="section_color">彩色图标</string>

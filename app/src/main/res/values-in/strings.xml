@@ -221,6 +221,9 @@
     <string name="update_instead">Perbarui “%1$s” saja</string>
     <string name="library_info_unreadable">File informasi pustaka (hometint-library.json) tidak dapat dibaca. Nama dan detailnya mungkin tidak lengkap.</string>
     <string name="library_description">Deskripsi</string>
+    <string name="pack_languages">Bahasa lain</string>
+    <string name="add_language">Tambahkan bahasa</string>
+    <string name="remove">Hapus</string>
     <string name="library_content">Isi</string>
     <string name="section_mono">Ikon Monet</string>
     <string name="section_color">Ikon berwarna</string>

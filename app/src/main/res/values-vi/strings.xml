@@ -221,6 +221,9 @@
     <string name="update_instead">Cập nhật “%1$s” hiện có</string>
     <string name="library_info_unreadable">Không đọc được tệp thông tin thư viện (hometint-library.json). Tên và thông tin chi tiết có thể không đầy đủ.</string>
     <string name="library_description">Mô tả</string>
+    <string name="pack_languages">Ngôn ngữ khác</string>
+    <string name="add_language">Thêm ngôn ngữ</string>
+    <string name="remove">Xóa</string>
     <string name="library_content">Nội dung</string>
     <string name="section_mono">Biểu tượng Monet</string>
     <string name="section_color">Biểu tượng màu</string>

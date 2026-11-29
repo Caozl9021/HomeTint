@@ -29,6 +29,17 @@ class PackTemplateNamesTest {
         assertTrue("in the template and written by the export: $both", both.isEmpty())
     }
 
+    /** Every language a pack's name can be given in is a locale its resources can be written for. */
+    @Test
+    fun translationLanguagesAreResourceLocales() {
+        val configs = IconPackExport.LANGUAGES.map { IconPackExport.configOf(it) }
+        assertEquals(IconPackExport.LANGUAGES.size, configs.toSet().size)
+        assertEquals("in", IconPackExport.configOf("id").language)
+        assertEquals("zh-rTW", IconPackExport.configOf("zh-TW").qualifiers)
+        assertEquals("pt-rBR", IconPackExport.configOf("pt-BR").qualifiers)
+        assertEquals("ja", IconPackExport.configOf("ja").qualifiers)
+    }
+
     /** Icons are named by their app (stable across versions, readable in launchers' pickers), never twice. */
     @Test
     fun iconNamesFollowTheApp() {

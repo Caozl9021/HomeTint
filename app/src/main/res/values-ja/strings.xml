@@ -221,6 +221,9 @@
     <string name="update_instead">代わりに「%1$s」を更新</string>
     <string name="library_info_unreadable">アイコンライブラリの情報ファイル（hometint-library.json）を読み込めませんでした。名前と詳細が不完全な場合があります。</string>
     <string name="library_description">説明</string>
+    <string name="pack_languages">他の言語</string>
+    <string name="add_language">言語を追加</string>
+    <string name="remove">削除</string>
     <string name="library_content">内容</string>
     <string name="section_mono">Monet アイコン</string>
     <string name="section_color">カラーアイコン</string>

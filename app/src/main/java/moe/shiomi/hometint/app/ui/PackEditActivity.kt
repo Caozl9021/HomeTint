@@ -6,23 +6,34 @@ package moe.shiomi.hometint.app.ui
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -39,12 +50,13 @@ import moe.shiomi.hometint.app.data.IconPackExport.Record
 import moe.shiomi.hometint.app.data.IconPackExport.Style
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.format.Safe
+import java.util.Locale
 
 /**
  * A new icon pack, or another version of one: its name; who made it and what it is (shown on the pack's page); which
  * icons it holds; whether it updates by itself; its launcher entry (when it is made: afterwards the pack switches that
  * itself); and its page: shown or not (a small dialog instead), and with the icons, the author and such, and how to
- * use it, each as chosen.
+ * use it, each as chosen. Name and description can be given in other languages too, which launchers show in those.
  */
 class PackEditActivity : ComposeActivity() {
     @Composable
@@ -97,6 +109,12 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
     var about by rememberSaveable { mutableStateOf(r?.about ?: true) }
     var guide by rememberSaveable { mutableStateOf(r?.guide ?: true) }
     var advanced by rememberSaveable { mutableStateOf(false) }
+    // Name and description in other languages; the language being added or edited in a dialog.
+    var translations by rememberSaveable(stateSaver = TranslationsSaver) { mutableStateOf(r?.translations ?: emptyMap()) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    val uiLocale = LocalConfiguration.current.locales[0]
+    fun languageName(tag: String) = Locale.forLanguageTag(tag).getDisplayName(uiLocale)
     val nameText = name.text.toString().trim()
     val homepageText = homepage.text.toString().trim()
     val homepageOk = homepageText.isEmpty() || Safe.https(homepageText) != null
@@ -104,6 +122,7 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
     val ready = nameText.isNotEmpty() && homepageOk && !busy
     val action = stringResource(if (r == null) R.string.create else R.string.update)
     val pageHeader = stringResource(R.string.pack_page)
+    val languagesHeader = stringResource(R.string.pack_languages)
 
     Page(
         title = stringResource(if (r == null) R.string.new_icon_pack else R.string.edit),
@@ -129,6 +148,7 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
                         preview = preview,
                         about = about,
                         guide = guide,
+                        translations = translations,
                     )
                     IconPackExport.Task.export(ctx, made)
                     done()
@@ -165,6 +185,17 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 5),
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
             )
+        }
+        // The same in other languages: one row each (its name, else its description), and one to add another.
+        val languages = translations.keys.sortedBy { languageName(it) }
+        val canAdd = languages.size < IconPackExport.LANGUAGES.size
+        group(languagesHeader, languages.size + if (canAdd) 1 else 0, id = "languages") { i, shapes ->
+            if (i < languages.size) {
+                val t = translations.getValue(languages[i])
+                NavItem(R.drawable.ic_language, languageName(languages[i]), t.name.ifEmpty { t.description }, shapes) { editing = languages[i] }
+            } else {
+                NavItem(R.drawable.ic_add, stringResource(R.string.add_language), null, shapes) { picking = true }
+            }
         }
         // Less used: the homepage, folded away in an expandable group.
         expandableGroup("advanced", R.string.advanced_options, advanced, { advanced = !advanced }, 1) { _, shapes ->
@@ -204,6 +235,72 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
             }
         }
     }
+    if (picking) {
+        val options = IconPackExport.LANGUAGES.filter { it !in translations }.map { it to languageName(it) }.sortedBy { it.second }
+        ChoiceDialog(stringResource(R.string.add_language), options, null, stringResource(R.string.add), onDismiss = { picking = false }) {
+            picking = false
+            editing = it
+        }
+    }
+    editing?.let { tag ->
+        TranslationDialog(languageName(tag), translations[tag], onDismiss = { editing = null }) { t ->
+            translations = if (t == null) translations - tag else translations + (tag to t)
+            editing = null
+        }
+    }
+}
+
+/** Kept across rotation: tag, name, description, tag, … */
+private val TranslationsSaver = Saver<Map<String, IconPackExport.Text>, ArrayList<String>>(
+    save = { m -> ArrayList<String>().apply { m.forEach { (tag, t) -> add(tag); add(t.name); add(t.description) } } },
+    restore = { l -> l.chunked(3).filter { it.size == 3 }.associate { (tag, name, description) -> tag to IconPackExport.Text(name, description) } },
+)
+
+/**
+ * The pack's name and description in one language ([title]): saved once either is filled in and something changed;
+ * with both cleared, an added language is removed again.
+ */
+@Composable
+private fun TranslationDialog(title: String, initial: IconPackExport.Text?, onDismiss: () -> Unit, onSave: (IconPackExport.Text?) -> Unit) {
+    val name = rememberTextFieldState(initial?.name.orEmpty())
+    val description = rememberTextFieldState(initial?.description.orEmpty())
+    val n = Safe.text(name.text.toString(), LibraryRef.NAME_MAX)
+    val d = Safe.text(description.text.toString(), LibraryRef.DESCRIPTION_MAX, multiline = true)
+    val empty = n.isEmpty() && d.isEmpty()
+    val changed = n != initial?.name.orEmpty() || d != initial?.description.orEmpty()
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
+                OutlinedTextField(
+                    state = name,
+                    label = { Text(stringResource(R.string.library_name)) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                OutlinedTextField(
+                    state = description,
+                    label = { Text(stringResource(R.string.library_description)) },
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 5),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            if (empty && initial != null) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { onSave(null) }) { Text(stringResource(R.string.remove)) }
+            } else {
+                TextButton(shapes = ButtonDefaults.shapes(), enabled = !empty && changed, onClick = { onSave(IconPackExport.Text(n, d)) }) {
+                    Text(stringResource(R.string.save))
+                }
+            }
+        },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }
 
 /** A row that is a switch (the row's click changes it), as on HomeTint's other pages. */

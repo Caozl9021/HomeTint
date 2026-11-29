@@ -221,6 +221,9 @@
     <string name="update_instead">대신 ‘%1$s’ 업데이트</string>
     <string name="library_info_unreadable">라이브러리 정보 파일(hometint-library.json)을 읽을 수 없습니다. 이름과 세부정보가 불완전할 수 있습니다.</string>
     <string name="library_description">설명</string>
+    <string name="pack_languages">다른 언어</string>
+    <string name="add_language">언어 추가</string>
+    <string name="remove">삭제</string>
     <string name="library_content">구성</string>
     <string name="section_mono">Monet 아이콘</string>
     <string name="section_color">컬러 아이콘</string>

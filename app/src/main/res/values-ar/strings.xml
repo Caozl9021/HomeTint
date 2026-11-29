@@ -221,6 +221,9 @@
     <string name="update_instead">تحديث «%1$s» بدلًا من ذلك</string>
     <string name="library_info_unreadable">تعذّرت قراءة ملف معلومات المكتبة (hometint-library.json). قد تكون معلومات الاسم والتفاصيل ناقصة.</string>
     <string name="library_description">الوصف</string>
+    <string name="pack_languages">لغات أخرى</string>
+    <string name="add_language">إضافة لغة</string>
+    <string name="remove">إزالة</string>
     <string name="library_content">المحتوى</string>
     <string name="section_mono">أيقونات Monet</string>
     <string name="section_color">الأيقونات الملونة</string>

@@ -221,6 +221,9 @@
     <string name="update_instead">Mettre à jour « %1$s » à la place</string>
     <string name="library_info_unreadable">Impossible de lire le fichier d\'informations de la bibliothèque (hometint-library.json). Le nom et les détails peuvent être incomplets.</string>
     <string name="library_description">Description</string>
+    <string name="pack_languages">Autres langues</string>
+    <string name="add_language">Ajouter une langue</string>
+    <string name="remove">Supprimer</string>
     <string name="library_content">Contenu</string>
     <string name="section_mono">Icônes Monet</string>
     <string name="section_color">Icônes en couleur</string>
