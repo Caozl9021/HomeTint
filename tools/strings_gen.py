@@ -15,6 +15,11 @@ RES = os.path.join(SRC, "main", "res")
 # carries none of it.
 ONLINE_RES = os.path.join(SRC, "online", "res")
 ONLINE = {
+    "community_like", "community_unlike", "community_favorite", "community_unfavorite", "community_tip",
+    "community_sort_new", "community_sort_likes", "community_sort_name", "community_kept", "community_tip_link",
+    "community_tip_invalid", "community_export", "community_exported", "community_privacy", "community_delete_account",
+    "community_deleting", "community_consent_title", "community_consent_body", "community_consent_agree",
+    "community_likes",
     "community_account", "community_add_source", "community_delete_body", "community_delete_title",
     "community_deleted", "community_empty", "community_hidden", "community_mine", "community_mismatch", "community_newer",
     "community_no_source", "community_notice", "community_offline", "community_report", "community_report_reason",
@@ -185,6 +190,29 @@ S = {
     "new_library": ("New icon library", "新建图标库", "新增圖示庫", "新增圖示庫", "アイコンライブラリを作成"),
     "create": ("Create", "创建", "建立", "建立", "作成"),
     "batch_source": ("Change Monet icons", "更改莫奈图标", "變更 Monet 圖示", "更改 Monet 圖示", "Monet アイコンを変更"),
+    "community_like": ("Like", "点赞", "按讚", "讚好", "いいね"),
+    "community_unlike": ("Remove like", "取消点赞", "收回讚", "取消讚好", "いいねを取り消す"),
+    "community_favorite": ("Keep", "收藏", "收藏", "收藏", "お気に入りに追加"),
+    "community_unfavorite": ("Remove from kept", "取消收藏", "取消收藏", "取消收藏", "お気に入りから削除"),
+    "community_tip": ("Support the author", "打赏作者", "贊助作者", "贊助作者", "作者を支援"),
+    "community_sort_new": ("Newest", "最新", "最新", "最新", "新着"),
+    "community_sort_likes": ("Most liked", "赞最多", "最多讚", "最多讚好", "いいねが多い順"),
+    "community_sort_name": ("Name", "名称", "名稱", "名稱", "名前"),
+    "community_kept": ("Kept", "收藏", "收藏", "收藏", "お気に入り"),
+    "community_tip_link": ("Tip link", "打赏链接", "贊助連結", "贊助連結", "支援リンク"),
+    "community_tip_invalid": ("Use a link that starts with https://", "请使用以 https:// 开头的链接", "請使用以 https:// 開頭的連結", "請使用以 https:// 開頭的連結", "https:// で始まるリンクを使ってください"),
+    "community_export": ("Export my data", "导出我的数据", "匯出我的資料", "匯出我的資料", "自分のデータをエクスポート"),
+    "community_exported": ("Data exported", "已导出数据", "已匯出資料", "已匯出資料", "データをエクスポートしました"),
+    "community_privacy": ("Privacy policy", "隐私政策", "隱私權政策", "私隱政策", "プライバシーポリシー"),
+    "community_delete_account": ("Delete account", "删除账户", "刪除帳戶", "刪除帳戶", "アカウントを削除"),
+    "community_deleting": ("Account deleted on %1$s", "账户将于 %1$s 删除", "帳戶將於 %1$s 刪除", "帳戶將於 %1$s 刪除", "%1$s にアカウントを削除します"),
+    "community_consent_title": ("Before you sign in", "登录前请阅读", "登入前請閱讀", "登入前請閱讀", "サインインの前に"),
+    "community_consent_body": ("This server will keep your GitHub user name and user number, and the libraries you upload, like, keep and report. Your data is stored where its privacy policy says, possibly outside your country or region. You can export it or delete your account at any time.",
+                               "此服务器会保存你的 GitHub 用户名和用户编号，以及你上传、点赞、收藏和举报的内容。数据存放在其隐私政策所述的地点，可能位于你所在的国家或地区之外。你可以随时导出数据或删除账户。",
+                               "此伺服器會儲存你的 GitHub 使用者名稱和使用者編號，以及你上傳、按讚、收藏和檢舉的內容。資料存放在其隱私權政策所述的地點，可能位於你所在的國家或地區之外。你可以隨時匯出資料或刪除帳戶。",
+                               "此伺服器會儲存你的 GitHub 使用者名稱和使用者編號，以及你上載、讚好、收藏和舉報的內容。資料存放在其私隱政策所述的地點，可能位於你所在的國家或地區以外。你可以隨時匯出資料或刪除帳戶。",
+                               "このサーバーは、あなたの GitHub ユーザー名とユーザー番号、およびアップロード・いいね・お気に入り・報告した内容を保存します。データはプライバシーポリシーに記載の場所に保存され、お住まいの国や地域の外にある場合があります。データのエクスポートやアカウントの削除はいつでもできます。"),
+    "community_consent_agree": ("Agree and sign in", "同意并登录", "同意並登入", "同意並登入", "同意してサインイン"),
     "select_all": ("Select all", "全选", "全選", "全選", "すべて選択"),
     "section_other": ("Other apps", "其他应用", "其他應用程式", "其他應用程式", "その他のアプリ"),
     "creating": ("Making icons…", "正在生成图标…", "正在產生圖示…", "正在產生圖示…", "アイコンを作成中…"),
@@ -416,6 +444,7 @@ P = {
     "library_count": ("%d library", "%d libraries", "%d 个图标库", "%d 個圖示庫", "%d 個圖示庫", "%d 個のライブラリ"),
     "icon_count": ("%d icon", "%d icons", "%d 个图标", "%d 個圖示", "%d 個圖示", "%d 個のアイコン"),
     "restored_count": ("Restored %d setting", "Restored %d settings", "已恢复 %d 项设置", "已還原 %d 項設定", "已還原 %d 項設定", "%d 件の設定を復元しました"),
+    "community_likes": ("%d like", "%d likes", "%d 个赞", "%d 個讚", "%d 個讚好", "いいね %d 件"),
     "changed_apps": ("Changed %d app", "Changed %d apps", "已更改 %d 个应用", "已變更 %d 個應用程式", "已更改 %d 個應用程式", "%d 個のアプリを変更しました"),
     "selected_count": ("%d selected", "%d selected", "已选择 %d 项", "已選取 %d 項", "已選取 %d 項", "%d 件を選択中"),
     "mono_count": ("%d Monet icon", "%d Monet icons", "%d 个莫奈图标", "%d 個 Monet 圖示", "%d 個 Monet 圖示", "Monet アイコン %d 件"),
@@ -460,8 +489,9 @@ def write(folder, idx, plural_mode, extra_note=None, only=None, only_plurals=Non
         v = only[k] if only is not None else vals[idx]
         out.append('    <string name="%s">%s</string>' % (k, esc(v)))
     for k, vals in P.items():
-        if online:
-            break
+        # (Plurals only the online build shows go to its resources, like its strings.)
+        if (k in ONLINE) != online:
+            continue
         if only_plurals is not None and k not in only_plurals or k in TEMPLATE_ONLY:
             continue
         out.append('    <plurals name="%s">' % k)

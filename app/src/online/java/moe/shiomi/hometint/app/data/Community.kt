@@ -59,6 +59,8 @@ object Community {
     private const val KEY_ALIAS = "hometint-community"
 
     private val SHA256 = Regex("[0-9a-f]{64}")
+    /** Longest tip link taken from a server. */
+    private const val TIP_MAX = 300
     private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
 
     fun isId(s: String?): Boolean = Safe.communityId(s) != null
@@ -83,6 +85,12 @@ object Community {
         val previews: List<String>,
         val owner: String?,
         val hidden: Boolean,
+        /** How many users like it (only the count is public). */
+        val likes: Int = 0,
+        /** Where its uploader can be supported (https), if they set it. */
+        val tip: String? = null,
+        /** When it was last updated (ms), for sorting. */
+        val updated: Long = 0,
     ) {
         fun title(locale: Locale): String = local(locale)?.name ?: name
 
@@ -92,10 +100,17 @@ object Community {
     }
 
     /** [stale]: the server could not be reached; this is the copy from the last visit. [newer]: a later format. */
-    class Catalog(val name: String, val entries: List<Entry>, val stale: Boolean, val newer: Boolean)
+    class Catalog(val name: String, val entries: List<Entry>, val stale: Boolean, val newer: Boolean, val privacy: String? = null)
 
     /** The signed-in user's view: own libraries (hidden ones too), space used, limits. */
-    class Me(val login: String, val admin: Boolean, val used: Long, val quota: Long, val maxSize: Long, val libraries: List<Entry>)
+    /**
+     * [liked] / [favorites]: the user's likes and kept libraries; [tip]: their tip link; [deleteAt]: when the account is
+     * to be deleted (0: not asked).
+     */
+    class Me(
+        val login: String, val admin: Boolean, val used: Long, val quota: Long, val maxSize: Long, val libraries: List<Entry>,
+        val liked: Set<String> = emptySet(), val favorites: Set<String> = emptySet(), val tip: String? = null, val deleteAt: Long = 0,
+    )
 
     class LoginStart(val request: String, val url: String, val interval: Long, val expiresAt: Long)
 
@@ -221,7 +236,7 @@ object Community {
         val seen = HashSet<String>()
         val entries = o.list("libraries").take(MAX_ENTRIES).mapNotNull { entry(source, it.asObject()) }.filter { seen.add(it.id) }
         val name = Safe.text(o.str("name"), Limits.NAME_MAX).ifEmpty { URL(source).host }
-        return Catalog(name, entries, stale, format > FORMAT)
+        return Catalog(name, entries, stale, format > FORMAT, fileUrl(source, o.str("privacy")))
     }
 
     private fun entry(source: String, e: Map<String, Any?>?): Entry? {
@@ -247,6 +262,9 @@ object Community {
             url = url,
             previews = e.list("previews").take(4).mapNotNull { fileUrl(source, it as? String) },
             owner = e.str("owner").takeIf { LOGIN.matches(it) },
+            likes = e.long("likes").coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
+            tip = Safe.https(e.str("tip"))?.takeIf { it.length <= TIP_MAX },
+            updated = e.long("updated").coerceAtLeast(0),
             hidden = e.bool("hidden"),
         )
     }
@@ -397,8 +415,53 @@ object Community {
         return Me(
             login = o.str("login"), admin = o.bool("admin"), used = o.long("used"), quota = o.long("quota"),
             maxSize = o.long("maxSize"), libraries = o.list("libraries").mapNotNull { entry(source, it.asObject()) },
+            liked = o.list("liked").filterIsInstance<String>().filter(::isId).toSet(),
+            favorites = o.list("favorites").filterIsInstance<String>().filter(::isId).toSet(),
+            tip = Safe.https(o.str("tip"))?.takeIf { it.length <= TIP_MAX }, deleteAt = o.long("deleteAt").coerceAtLeast(0),
         )
     }
+
+    // ---- likes, favourites, the tip link, the account (docs/PRIVACY.md) ------------------------------------------
+
+    /** Likes (or stops liking) [id]; the library's new count. */
+    @WorkerThread
+    fun like(ctx: Context, source: String, id: String, on: Boolean): Int {
+        require(isId(id))
+        return authed(ctx, source, if (on) "PUT" else "DELETE", "api/v1/libraries/$id/like", if (on) ByteArray(0) else null).int("likes")
+    }
+
+    @WorkerThread
+    fun favorite(ctx: Context, source: String, id: String, on: Boolean) {
+        require(isId(id))
+        authed(ctx, source, if (on) "PUT" else "DELETE", "api/v1/libraries/$id/favorite", if (on) ByteArray(0) else null)
+    }
+
+    /** Sets the user's tip link (https), or removes it (null). */
+    @WorkerThread
+    fun setTip(ctx: Context, source: String, tip: String?) {
+        authed(ctx, source, "PUT", "api/v1/me/profile", Json.write(mapOf("tip" to tip.orEmpty())).toByteArray())
+    }
+
+    /** Asks the server to delete the account; when it will be deleted (the session stays, to take it back). */
+    @WorkerThread
+    fun deleteAccount(ctx: Context, source: String): Long = authed(ctx, source, "DELETE", "api/v1/me", null).long("deleteAt")
+
+    @WorkerThread
+    fun restoreAccount(ctx: Context, source: String) {
+        authed(ctx, source, "POST", "api/v1/me/restore", ByteArray(0))
+    }
+
+    /** Everything the server keeps about the user, as it sends it (JSON), written to [out]. */
+    @WorkerThread
+    fun export(ctx: Context, source: String, out: java.io.OutputStream) {
+        val o = authed(ctx, source, "GET", "api/v1/me/export", null)
+        out.write(Json.write(o).toByteArray())
+    }
+
+    /** The user agreed to [source]'s privacy terms before signing in there (asked once per source). */
+    fun consented(ctx: Context, source: String): Boolean = prefs(ctx).getLong("consent:" + key(source), 0) > 0
+
+    fun consent(ctx: Context, source: String) = prefs(ctx).edit { putLong("consent:" + key(source), System.currentTimeMillis()) }
 
     /** Uploads [lib] (as the zip HomeTint exports) to [source], replacing the user's own library [replace] if given. */
     @WorkerThread

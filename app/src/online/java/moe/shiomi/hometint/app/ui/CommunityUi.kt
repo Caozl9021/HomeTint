@@ -68,6 +68,7 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "duplicate" -> R.string.err_duplicate
             "not_owner" -> R.string.err_not_owner
             "not_found" -> R.string.err_not_found
+            "bad_link" -> R.string.community_tip_invalid
             "login_denied", "login_github", "expired" -> R.string.community_sign_in_failed
             else -> R.string.err_server
         }

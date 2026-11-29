@@ -6,6 +6,12 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Community page (online build): a library's menu likes it (not one's own) and keeps it, and offers Support the author
+  where its uploader set a tip link; its line says how many likes it has. Filter chips sort the catalog by newest, most
+  liked or name, and show the kept ones alone. Signed in, an account group sets the tip link, exports one's data (a
+  JSON file), signs out and deletes the account at once with Undo (while the deletion is pending, a row says when, with
+  Undo). The privacy policy is a row of its own. Before the first sign-in at a source, a dialog says what the server
+  keeps and where, links its privacy policy and asks to agree (PIPL's separate consent to a transfer abroad).
 - Community server: likes (one per user, never one's own; only the count is public, kept by GitHub user number),
   favourites (private), a tip link per account (https only, shown with that user's libraries; HomeTint handles no
   money), and the catalog carries each library's likes and tip link. A new version of a library keeps its likes.
