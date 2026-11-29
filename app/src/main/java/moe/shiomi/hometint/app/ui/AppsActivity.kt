@@ -335,13 +335,7 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
             onLongClick = selection?.let { s -> { s.start(target) } },
             shapes = shapes,
             colors = segmentedColors(),
-            leadingContent = {
-                val size = resources.getDimensionPixelSize(R.dimen.list_icon)
-                PreviewImage("app:${item.entry.activityTarget}:${d.revision}:$pick", Spacing.Space700, { Previews.drawerIcon(ctx, item.entry, size) }) {
-                    if (pick) Previews.themed(ctx, Resolver.nativeMono(ctx.packageManager, item.entry.info), size)
-                    else Previews.forApp(ctx, item.entry, d.rules, size).bitmap
-                }
-            },
+            leadingContent = leading,
             supportingContent = { Text(if (pick) item.entry.pkg else parts.joinToString(" · ")) },
         ) { Text(item.entry.label) }
     }

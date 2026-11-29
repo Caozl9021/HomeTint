@@ -495,10 +495,10 @@ private class AppEditor(private val ctx: Context, private val entry: AppEntry) {
         Store.setRule(target, r)
     }
 
-    /** Drops this app's rules (package and activity); returns what they were, for [restore]. */
     /** This app's settings before a reset (Monet icon and colour icon), for Undo. */
     class Before(val rules: Map<String, AppRule?>, val colors: Map<String, ColorRule?>)
 
+    /** Drops this app's rules and colour icons (package and activity); returns what they were, for [restore]. */
     fun reset(): Before {
         val c = Store.config
         val before = Before(
