@@ -242,7 +242,7 @@
     <string name="system_icons_failed">Sistem simge dosyaları yazılamadı.</string>
     <string name="color_icon_system">Sistem simgesi</string>
     <string name="color_from">Kaynak: %1$s</string>
-    <string name="home_preview">Ana ekran önizlemesi</string>
+    <string name="home_preview">Simge önizlemesi</string>
     <string name="replace_with_image">Görselle değiştir</string>
     <string name="icon_replaced">Simge değiştirildi</string>
     <string name="color_image">Görsel</string>

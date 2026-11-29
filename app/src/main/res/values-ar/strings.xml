@@ -242,7 +242,7 @@
     <string name="system_icons_failed">تعذّرت كتابة ملفات أيقونات النظام.</string>
     <string name="color_icon_system">أيقونة النظام</string>
     <string name="color_from">من «%1$s»</string>
-    <string name="home_preview">معاينة الشاشة الرئيسية</string>
+    <string name="home_preview">معاينة الأيقونات</string>
     <string name="replace_with_image">الاستبدال بصورة</string>
     <string name="icon_replaced">تم استبدال الأيقونة</string>
     <string name="color_image">صورة</string>

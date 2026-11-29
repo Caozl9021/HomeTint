@@ -242,7 +242,7 @@
     <string name="system_icons_failed">Systemsymboldateien konnten nicht geschrieben werden.</string>
     <string name="color_icon_system">Systemsymbol</string>
     <string name="color_from">Aus %1$s</string>
-    <string name="home_preview">Vorschau des Startbildschirms</string>
+    <string name="home_preview">Symbolvorschau</string>
     <string name="replace_with_image">Durch Bild ersetzen</string>
     <string name="icon_replaced">Symbol ersetzt</string>
     <string name="color_image">Bild</string>

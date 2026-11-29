@@ -77,8 +77,8 @@ object Previews {
     private fun dark(ctx: Context) =
         ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    /** Background / foreground of themed icons, as the launcher picks them from the system palette. */
-    fun colors(ctx: Context): Pair<Int, Int> = if (dark(ctx)) {
+    /** Background / foreground of themed icons in light or [dark] mode, as the launcher picks them from the system palette. */
+    fun colors(ctx: Context, dark: Boolean = dark(ctx)): Pair<Int, Int> = if (dark) {
         ctx.getColor(android.R.color.system_neutral1_800) to ctx.getColor(android.R.color.system_accent1_100)
     } else {
         ctx.getColor(android.R.color.system_accent1_100) to ctx.getColor(android.R.color.system_neutral2_700)
@@ -97,19 +97,34 @@ object Previews {
 
     /** A glyph drawn on the themed plate. */
     @WorkerThread
-    fun themed(ctx: Context, glyph: Drawable?, size: Int): Bitmap? {
+    fun themed(ctx: Context, glyph: Drawable?, size: Int, dark: Boolean = dark(ctx)): Bitmap? {
         if (glyph == null) return null
         LauncherShape.plate(ctx) // loads the reported glyph scale before the first render
         val mask = IconRender.toAlpha8(IconRender.render(ctx, glyph, size)) ?: return null
         val plate = plate(ctx, size) ?: return null
-        val (bg, fg) = colors(ctx)
+        val (bg, fg) = colors(ctx, dark)
         return IconRender.compose(plate, mask, bg, fg)
     }
 
     @WorkerThread
-    fun forApp(ctx: Context, entry: AppEntry, rules: Rules, size: Int): Result {
+    fun forApp(ctx: Context, entry: AppEntry, rules: Rules, size: Int, dark: Boolean = dark(ctx)): Result {
         val r = Resolver.resolve(ctx, entry.component, entry.info, rules, Store.localFiles)
-        return Result(themed(ctx, r.glyph, size), r.source)
+        return Result(themed(ctx, r.glyph, size, dark), r.source)
+    }
+
+    /**
+     * The colour icon the launcher shows for [entry] (drawer, search, recents; the home screen where it has no Monet
+     * icon): the one [colors] gives it (Store.colorMap: "file:shape", "-" for the system's own), drawn as the launcher
+     * draws it (IconRender.renderColor: cut to the system shape, or kept as made in the square an icon covers); else
+     * its own icon.
+     */
+    @WorkerThread
+    fun colorIcon(ctx: Context, entry: AppEntry, colors: Map<String, String>, size: Int): Bitmap? {
+        val spec = colors[entry.activityTarget] ?: colors[entry.pkg]
+        val image = spec?.takeIf { it != "-" }?.let { Store.color(it.substringBefore(':')) } ?: return drawerIcon(ctx, entry, size)
+        val plate = plate(ctx, size)
+        val shaped = spec.substringAfter(':', "") == "system"
+        return IconRender.renderColor(ctx, image, size, shaped, plate?.let { IconRender.opaqueSquare(it) }, plate)
     }
 
     /**

@@ -280,7 +280,7 @@
   "system_icons_failed": "Systemsymboldateien konnten nicht geschrieben werden.",
   "color_icon_system": "Systemsymbol",
   "color_from": "Aus %1$s",
-  "home_preview": "Vorschau des Startbildschirms",
+  "home_preview": "Symbolvorschau",
   "replace_with_image": "Durch Bild ersetzen",
   "icon_replaced": "Symbol ersetzt",
   "color_image": "Bild",

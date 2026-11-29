@@ -53,11 +53,6 @@ object LauncherBridge {
     fun drawerIcon(ctx: Context, target: String): Bitmap? =
         call(ctx, Keys.BRIDGE_ICON, target)?.getByteArray(Keys.B_ICON)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
 
-    /** The home screen's static wallpaper, at most [width] px wide, as the launcher reads it; null if it can't tell. */
-    @WorkerThread
-    fun wallpaper(ctx: Context, width: Int): Bitmap? =
-        call(ctx, Keys.BRIDGE_WALLPAPER, width.toString())?.getByteArray(Keys.B_WALLPAPER)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-
     /** The module's state and recent log lines inside the launcher. */
     @WorkerThread
     fun log(ctx: Context): String? = call(ctx, Keys.BRIDGE_LOG, null)?.getString(Keys.B_LOG)

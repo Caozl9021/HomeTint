@@ -242,7 +242,7 @@
     <string name="system_icons_failed">Tidak dapat menulis file ikon sistem.</string>
     <string name="color_icon_system">Ikon sistem</string>
     <string name="color_from">Dari “%1$s”</string>
-    <string name="home_preview">Pratinjau layar utama</string>
+    <string name="home_preview">Pratinjau ikon</string>
     <string name="replace_with_image">Ganti dengan gambar</string>
     <string name="icon_replaced">Ikon diganti</string>
     <string name="color_image">Gambar</string>

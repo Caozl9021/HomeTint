@@ -280,7 +280,7 @@
   "system_icons_failed": "无法写入系统图标文件。",
   "color_icon_system": "系统图标",
   "color_from": "来自“%1$s”",
-  "home_preview": "主屏幕预览",
+  "home_preview": "图标预览",
   "replace_with_image": "换成图片",
   "icon_replaced": "已替换图标",
   "color_image": "图片",

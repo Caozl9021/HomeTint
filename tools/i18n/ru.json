@@ -280,7 +280,7 @@
   "system_icons_failed": "Не удалось записать файлы системных значков.",
   "color_icon_system": "Системный значок",
   "color_from": "Из «%1$s»",
-  "home_preview": "Предпросмотр главного экрана",
+  "home_preview": "Предпросмотр значков",
   "replace_with_image": "Заменить изображением",
   "icon_replaced": "Значок заменён",
   "color_image": "Изображение",

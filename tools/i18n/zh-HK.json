@@ -280,7 +280,7 @@
   "system_icons_failed": "無法寫入系統圖示檔案。",
   "color_icon_system": "系統圖示",
   "color_from": "來自「%1$s」",
-  "home_preview": "主畫面預覽",
+  "home_preview": "圖示預覽",
   "replace_with_image": "換成圖片",
   "icon_replaced": "已替換圖示",
   "color_image": "圖片",

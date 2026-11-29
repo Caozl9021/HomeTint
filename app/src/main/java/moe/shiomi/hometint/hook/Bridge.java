@@ -84,7 +84,6 @@ final class Bridge {
             case Keys.BRIDGE_LOG: return log();
             case Keys.BRIDGE_RESTART: return restart();
             case Keys.BRIDGE_THEMED_ON: return themedOn();
-            case Keys.BRIDGE_WALLPAPER: return wallpaper(arg);
             default: return null;
         }
     }
@@ -110,56 +109,6 @@ final class Bridge {
             return b;
         } catch (Throwable t) {
             ModuleMain.debug("cached icon unavailable for " + component + ": " + t);
-            return null;
-        }
-    }
-
-    private static boolean granted(Context ctx, String permission) {
-        return ctx.checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED;
-    }
-
-    /** Widest wallpaper picture handed over (the binder answer stays far below its 1 MB limit). */
-    private static final int WALLPAPER_MAX = 1080;
-
-    /**
-     * The home screen's wallpaper for the settings app's preview, scaled to [width] pixels at most and sent as JPEG.
-     * Null for a live wallpaper (the picture would be the system's default, not what the home screen shows) or when
-     * the launcher can't read it either.
-     */
-    // Runs inside the launcher, which holds READ_WALLPAPER_INTERNAL (the settings app doesn't, hence the bridge).
-    @SuppressLint("MissingPermission")
-    private static Bundle wallpaper(String width) {
-        Context ctx = StatusReport.application();
-        if (ctx == null) return null;
-        int w;
-        try {
-            w = Math.max(1, Math.min(WALLPAPER_MAX, Integer.parseInt(width)));
-        } catch (RuntimeException e) {
-            return null;
-        }
-        try {
-            // Without the permission the system hands out its default wallpaper instead: a picture that isn't the home
-            // screen's (the Pixel launcher has none; ColorOS' has READ_WALLPAPER_INTERNAL).
-            boolean allowed = android.os.Build.VERSION.SDK_INT >= 33
-                    ? granted(ctx, "android.permission.READ_WALLPAPER_INTERNAL") || granted(ctx, "android.permission.MANAGE_EXTERNAL_STORAGE")
-                    : granted(ctx, "android.permission.READ_EXTERNAL_STORAGE");
-            if (!allowed) return null;
-            android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(ctx);
-            if (wm.getWallpaperInfo() != null) return null;
-            android.graphics.drawable.Drawable d = wm.getDrawable();
-            if (d == null || d.getIntrinsicWidth() <= 0 || d.getIntrinsicHeight() <= 0) return null;
-            int h = Math.max(1, Math.round((float) d.getIntrinsicHeight() * w / d.getIntrinsicWidth()));
-            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            d.setBounds(0, 0, w, h);
-            d.draw(new Canvas(b));
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            b.compress(Bitmap.CompressFormat.JPEG, 85, out);
-            b.recycle();
-            Bundle r = new Bundle();
-            r.putByteArray(Keys.B_WALLPAPER, out.toByteArray());
-            return r;
-        } catch (Throwable t) {
-            ModuleMain.debug("wallpaper unavailable: " + t);
             return null;
         }
     }

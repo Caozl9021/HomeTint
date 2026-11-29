@@ -95,13 +95,6 @@ public final class Keys {
      */
     public static final String BRIDGE_THEMED_ON = "hometint:themed_on";
     public static final String B_LOG = "log";
-    /**
-     * arg: the width wanted, in pixels. Answer: B_WALLPAPER, the home screen's static wallpaper as the launcher reads it
-     * (JPEG, at most that wide); nothing for a live wallpaper. Apps can't read the wallpaper since Android 13, the
-     * launcher can, and the bridge answers HomeTint only.
-     */
-    public static final String BRIDGE_WALLPAPER = "hometint:wallpaper";
-    public static final String B_WALLPAPER = "wallpaper";
 
     public static final String DEFAULT_CHAIN = "native,system,generated";
     public static final float MIN_SCALE = 0.3f;

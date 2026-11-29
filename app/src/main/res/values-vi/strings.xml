@@ -242,7 +242,7 @@
     <string name="system_icons_failed">Không ghi được tệp biểu tượng hệ thống.</string>
     <string name="color_icon_system">Biểu tượng hệ thống</string>
     <string name="color_from">Từ %1$s</string>
-    <string name="home_preview">Xem trước màn hình chính</string>
+    <string name="home_preview">Xem trước biểu tượng</string>
     <string name="replace_with_image">Thay bằng hình ảnh</string>
     <string name="icon_replaced">Đã thay biểu tượng</string>
     <string name="color_image">Hình ảnh</string>

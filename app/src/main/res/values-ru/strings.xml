@@ -242,7 +242,7 @@
     <string name="system_icons_failed">Не удалось записать файлы системных значков.</string>
     <string name="color_icon_system">Системный значок</string>
     <string name="color_from">Из «%1$s»</string>
-    <string name="home_preview">Предпросмотр главного экрана</string>
+    <string name="home_preview">Предпросмотр значков</string>
     <string name="replace_with_image">Заменить изображением</string>
     <string name="icon_replaced">Значок заменён</string>
     <string name="color_image">Изображение</string>

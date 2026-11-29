@@ -6,6 +6,11 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Home screen preview became Icon preview: every app's icon as HomeTint draws it, Monet icons (in light or dark, as
+  the launcher colours them in each mode, on a card of that mode's colours) or colour icons (from the applied
+  libraries and those set app by app, cut to the system shape when asked, else the app's own), switched with two
+  choice rows. Tapping an icon opens the app's page to change it; the preview follows on coming back. No wallpaper
+  behind the icons any more (the WallpaperColors gradient wasn't recognisable as anything).
 - Fixed: on ColorOS 17 the module didn't start at all ("Cannot hook abstract methods": the per-app icon state getter
   is abstract in BaseIconCache there; IconCache has the body). The getter is now hooked in IconCache, abstract methods
   are never hooked, and an optional hook that fails is left out with a line in the log instead of stopping every

@@ -280,7 +280,7 @@
   "system_icons_failed": "Couldn't write the system icon files.",
   "color_icon_system": "System icon",
   "color_from": "From %1$s",
-  "home_preview": "Home screen preview",
+  "home_preview": "Icon preview",
   "replace_with_image": "Replace with an image",
   "icon_replaced": "Icon replaced",
   "color_image": "Image",

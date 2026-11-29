@@ -242,7 +242,7 @@
     <string name="system_icons_failed">Impossible d\'écrire les fichiers d\'icônes système.</string>
     <string name="color_icon_system">Icône système</string>
     <string name="color_from">Source : %1$s</string>
-    <string name="home_preview">Aperçu de l\'écran d\'accueil</string>
+    <string name="home_preview">Aperçu des icônes</string>
     <string name="replace_with_image">Remplacer par une image</string>
     <string name="icon_replaced">Icône remplacée</string>
     <string name="color_image">Image</string>
