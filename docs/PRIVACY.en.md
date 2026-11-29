@@ -34,7 +34,8 @@ The app handles the following on your device. None of it leaves the device unles
 - features that need root (restarting the launcher, colour icons in system screens, moving over from other
   launchers) run only when you use them and read or write only the files they need;
 - logs, backups or icon packs you export, which you save or share yourself;
-- automatic backups, written only to the folder you choose.
+- automatic backups, written only to the folder you choose;
+- searching the community catalog, which happens on the device: what you search for is never sent to the server.
 
 The offline build contains no network code and has no network permission.
 

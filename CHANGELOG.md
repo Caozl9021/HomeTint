@@ -6,6 +6,14 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Community page: a search bar (as on App icons) finds libraries by name and description in every language, author,
+  uploader and licence; libraries whose name holds the words come first. It searches the catalog already on the
+  device, so what is typed never reaches the server, and compares plain text only (`:format` Search: never a regular
+  expression or a query; NFKC, case and invisible characters folded; at most 100 characters and 8 words). Tested
+  with patterns, SQL and markup as queries.
+- Community server: a malformed %-escape in a query or form is a 400, not a server error; the error log writes the
+  path as sent with control characters replaced (no forged lines); the development sign-in goes back only to the
+  server's own callback.
 - Community page (online build): a library's menu likes it (a heart; not one's own) and keeps it (a bookmark), and
   offers Support the author where its uploader set a tip link; its line says how many likes it has, after the
   uploader. Filter chips under the catalog's header sort it by newest, most liked or name, and show the kept ones alone

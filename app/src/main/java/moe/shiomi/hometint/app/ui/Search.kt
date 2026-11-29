@@ -5,6 +5,23 @@
 // Search bar pieces shared by the searchable pages, and their empty and filter states.
 package moe.shiomi.hometint.app.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AppBarWithSearch
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.rememberContainedSearchBarState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import moe.shiomi.hometint.format.Search
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -130,3 +147,64 @@ fun NoResults(text: String, icon: Int = R.drawable.ic_search_off) {
 fun filterCheck(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
     { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
 } else null
+
+/**
+ * A page whose top bar is a search bar (m3 Search: app bar with search; the search view opens over the page), the
+ * page's list under it, as App icons. [results] fills the search view for the words typed, only while there are some:
+ * Search.terms (plain text, at most Search.MAX_QUERY characters looked at; the field takes no more).
+ */
+@Composable
+fun SearchPage(
+    hint: String,
+    onBack: (() -> Unit)?,
+    snackbar: SnackbarHostState? = null,
+    results: @Composable (terms: List<String>) -> Unit,
+    content: LazyListScope.() -> Unit,
+) {
+    val text = rememberTextFieldState()
+    val searchState = rememberContainedSearchBarState()
+    SearchShortcutEffect(searchState)
+    snackbar?.let { UndoShortcutEffect(it) }
+    val scope = rememberCoroutineScope()
+    val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
+    val (colors, expandedColors) = searchBarColors(searchState)
+    val inputField = @Composable {
+        SearchBarDefaults.InputField(
+            textFieldState = text,
+            searchBarState = searchState,
+            colors = colors.searchBarColors.inputFieldColors,
+            onSearch = { scope.launch { searchState.animateToCollapsed() } },
+            placeholder = { Text(hint, modifier = Modifier.clearAndSetSemantics {}) },
+            leadingIcon = { SearchLeading(searchState) },
+            trailingIcon = searchTrailing(text),
+            inputTransformation = InputTransformation.maxLength(Search.MAX_QUERY),
+        )
+    }
+    Box {
+        Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = pageColor(),
+            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+            snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+            topBar = {
+                AppBarWithSearch(
+                    state = searchState,
+                    inputField = inputField,
+                    colors = colors,
+                    windowInsets = SearchBarDefaults.windowInsets,
+                    scrollBehavior = scrollBehavior,
+                    navigationIcon = onBack?.takeIf { showsBack() }?.let { back -> { BackButton(back) } },
+                )
+                ExpandedSearch(state = searchState, inputField = inputField, colors = expandedColors) {
+                    val typed = text.text.toString()
+                    val terms = remember(typed) { Search.terms(typed) }
+                    if (terms.isNotEmpty()) results(terms)
+                }
+            },
+        ) { padding ->
+            val listState = rememberLazyListState()
+            LazyColumn(state = listState, contentPadding = listPadding(padding), modifier = Modifier.scrollbar(listState), content = content)
+        }
+        StatusBarProtection()
+    }
+}

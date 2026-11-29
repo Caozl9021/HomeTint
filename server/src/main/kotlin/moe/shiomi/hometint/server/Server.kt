@@ -52,7 +52,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
             } catch (e: Rejected) {
                 Call(ex).error(e.status, e.code)
             } catch (e: Exception) {
-                System.err.println("${ex.requestMethod} ${ex.requestURI.path}: $e")
+                // (The path as sent, cut, control characters replaced: a request can't write lines of its own into the log.)
+                val path = ex.requestURI.rawPath.orEmpty().take(200).map { if (it.isISOControl()) '?' else it }.joinToString("")
+                System.err.println("${ex.requestMethod} $path: ${e.javaClass.name}")
                 runCatching { Call(ex).error(500, "server_error") }
             } finally {
                 ex.close()
@@ -497,7 +499,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 val q = c.query
                 val user = q["user"].orEmpty()
                 val back = q["redirect_uri"].orEmpty()
-                if (!LOGIN.matches(user) || !back.startsWith(config.publicUrl)) return c.error(400, "bad_request")
+                // (Back to this server's sign-in callback only: never an address the request names.)
+                if (!LOGIN.matches(user) || back != config.publicUrl + "login/callback") return c.error(400, "bad_request")
                 c.ex.responseHeaders.add("Location", back + "?" + form("code" to "mock_$user", "state" to q["state"].orEmpty()))
                 c.send(302, null, ByteArray(0))
             }
@@ -598,10 +601,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
         fun form(vararg pairs: Pair<String, String>): String =
             pairs.joinToString("&") { (k, v) -> URLEncoder.encode(k, Charsets.UTF_8) + "=" + URLEncoder.encode(v, Charsets.UTF_8) }
 
+        /** A query string or form body; a malformed one (a bad %-escape) is the client's error, not the server's. */
         fun parseForm(s: String): Map<String, String> = s.split('&').filter { it.isNotEmpty() }.associate {
             val k = it.substringBefore('=')
             val v = it.substringAfter('=', "")
-            URLDecoder.decode(k, Charsets.UTF_8) to URLDecoder.decode(v, Charsets.UTF_8)
+            try {
+                URLDecoder.decode(k, Charsets.UTF_8) to URLDecoder.decode(v, Charsets.UTF_8)
+            } catch (_: IllegalArgumentException) {
+                throw Rejected("bad_request")
+            }
         }
 
         fun sha256(b: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }

@@ -15,6 +15,7 @@ RES = os.path.join(SRC, "main", "res")
 # carries none of it.
 ONLINE_RES = os.path.join(SRC, "online", "res")
 ONLINE = {
+    "community_search", "no_matching_libraries",
     "community_like", "community_unlike", "community_favorite", "community_unfavorite", "community_tip",
     "community_sort_new", "community_sort_likes", "community_sort_name", "community_kept", "community_tip_link",
     "community_tip_invalid", "community_export", "community_exported", "community_privacy", "community_delete_account",
@@ -190,6 +191,8 @@ S = {
     "new_library": ("New icon library", "新建图标库", "新增圖示庫", "新增圖示庫", "アイコンライブラリを作成"),
     "create": ("Create", "创建", "建立", "建立", "作成"),
     "batch_source": ("Change Monet icons", "更改莫奈图标", "變更 Monet 圖示", "更改 Monet 圖示", "Monet アイコンを変更"),
+    "community_search": ("Search community libraries", "搜索社区图标库", "搜尋社群圖示庫", "搜尋社群圖示庫", "コミュニティのライブラリを検索"),
+    "no_matching_libraries": ("No matching libraries", "没有匹配的图标库", "沒有相符的圖示庫", "沒有相符的圖示庫", "一致するライブラリはありません"),
     "community_like": ("Like", "点赞", "按讚", "讚好", "いいね"),
     "community_unlike": ("Remove like", "取消点赞", "收回讚", "取消讚好", "いいねを取り消す"),
     "community_favorite": ("Keep", "收藏", "收藏", "收藏", "お気に入りに追加"),

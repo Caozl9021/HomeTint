@@ -4,6 +4,10 @@
 
 package moe.shiomi.hometint.app.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ListItemShapes
+import moe.shiomi.hometint.format.Search
 import android.text.format.Formatter
 import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Box
@@ -124,6 +128,11 @@ fun CommunityScreen(nav: Nav) {
     var kept by remember(me) { mutableStateOf(me?.favorites.orEmpty()) }
     var counts by remember(catalog) { mutableStateOf(mapOf<String, Int>()) }
     var sort by rememberSaveable { mutableStateOf("new") }
+    fun sorted(list: List<Community.Entry>): List<Community.Entry> = when (sort) {
+        "likes" -> list.sortedByDescending { counts[it.id] ?: it.likes }
+        "name" -> list.sortedWith(compareBy(java.text.Collator.getInstance(locale)) { it.title(locale) })
+        else -> list.sortedByDescending { it.updated }
+    }
     var keptOnly by rememberSaveable { mutableStateOf(false) }
     fun like(e: Community.Entry, on: Boolean) {
         val s = source ?: return
@@ -211,7 +220,120 @@ fun CommunityScreen(nav: Nav) {
     val mineHeader = stringResource(R.string.community_mine)
     val accountHeader = stringResource(R.string.community_account)
     val catalogHeader = stringResource(R.string.libraries)
-    Page(title = stringResource(R.string.community), onBack = nav.back, snackbar = snackbar) {
+    // One catalog library, its row and its menu: the same in the catalog and in the search view.
+    val catalogRow: @Composable (String, Community.Entry, ListItemShapes) -> Unit = { src, e, shapes ->
+        val local = installed.filter { it.community == e.id }
+        val current = local.any { it.version == e.version }
+        val busy = downloading == e.id
+        val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
+        Box {
+            var menu by remember { mutableStateOf(false) }
+            SegmentedListItem(
+                verticalAlignment = listItemAlignment(),
+                onClick = { menu = true },
+                enabled = downloading == null || busy,
+                shapes = shapes,
+                colors = segmentedColors(),
+                leadingContent = {
+                    val preview = e.previews.firstOrNull()
+                    if (preview != null) PreviewImage("community:${e.sha256}:$px", Spacing.Space700) { Community.preview(ctx, src, preview, px) }
+                    else IconRes(R.drawable.ic_collections, Modifier.size(Spacing.Space700).padding(Spacing.Space150))
+                },
+                supportingContent = {
+                    val parts = buildList {
+                        e.owner?.let { add("@$it") }
+                        (counts[e.id] ?: e.likes).takeIf { it > 0 }?.let { add(pluralStringResource(R.plurals.community_likes, it, it)) }
+                        if (e.mono > 0 || e.color == 0) add(pluralStringResource(R.plurals.mono_count, e.mono, e.mono))
+                        if (e.color > 0) add(pluralStringResource(R.plurals.color_count, e.color, e.color))
+                        if (e.license.isNotEmpty()) add(e.license)
+                        add(Formatter.formatShortFileSize(ctx, e.size))
+                        if (local.isNotEmpty() && !current) add(stringResource(R.string.community_update))
+                    }
+                    Text(parts.joinToString(" · "))
+                },
+                trailingContent = {
+                    when {
+                        busy -> {
+                            val label = stringResource(R.string.downloading)
+                            CircularWavyProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.size(Spacing.Space300).semantics {
+                                    contentDescription = label
+                                    liveRegion = LiveRegionMode.Polite
+                                },
+                            )
+                        }
+                        current -> Icon(painterResource(R.drawable.ic_check_circle), contentDescription = stringResource(R.string.installed))
+                        else -> Icon(painterResource(R.drawable.ic_cloud_download), contentDescription = stringResource(R.string.download))
+                    }
+                },
+            ) { Text(e.title(locale)) }
+            // Expressive menu, as on the library page: download first; report; delete for its owner or an admin.
+            val actions = buildList<Triple<Int, Int, () -> Unit>> {
+                add(Triple(R.string.download, R.drawable.ic_cloud_download) { get(src, e) })
+                val own = login != null && e.owner.equals(login, ignoreCase = true)
+                if (!own) {
+                    val on = e.id in liked
+                    add(Triple(if (on) R.string.community_unlike else R.string.community_like, if (on) R.drawable.ic_favorite_fill else R.drawable.ic_favorite) { like(e, !on) })
+                }
+                val isKept = e.id in kept
+                add(Triple(if (isKept) R.string.community_unfavorite else R.string.community_favorite, if (isKept) R.drawable.ic_bookmark_fill else R.drawable.ic_bookmark) { keep(e, !isKept) })
+                e.tip?.let { url -> add(Triple(R.string.community_tip, R.drawable.ic_volunteer_activism) { open(url) }) }
+                if (!own) add(Triple(R.string.community_report, R.drawable.ic_error) {
+                    if (login == null) signInAsked() else {
+                        target = e.id
+                        dialog = "report"
+                    }
+                })
+                if (own || (login != null && me?.admin == true)) add(Triple(R.string.delete, R.drawable.ic_delete) {
+                    target = e.id
+                    dialog = "delete"
+                })
+            }
+            DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                    actions.forEachIndexed { index, (label, icon, run) ->
+                        DropdownMenuItem(
+                            onClick = {
+                                menu = false
+                                run()
+                            },
+                            text = { Text(stringResource(label)) },
+                            leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+                            shape = MenuDefaults.itemShape(index, actions.size).shape,
+                        )
+                    }
+                }
+            }
+        }
+    }
+    // What each library is searched by (folded once per catalog): its names and descriptions in every language, author,
+    // uploader and licence. Searching happens here, on the catalog already downloaded: what is typed never leaves the
+    // device, and is compared as plain text only (Search).
+    val haystacks = remember(catalog) {
+        catalog?.getOrNull()?.entries.orEmpty().associate { e ->
+            e.id to Search.haystack(listOf(e.name, e.description, e.author, e.owner?.let { "@$it" }, e.license) +
+                e.translations.values.flatMap { listOf(it.name, it.description) })
+        }
+    }
+    SearchPage(
+        hint = stringResource(R.string.community_search),
+        onBack = nav.back,
+        snackbar = snackbar,
+        results = { terms ->
+            val c = catalog?.getOrNull()
+            val s = source
+            if (c != null && s != null) {
+                // Libraries whose name holds the words first, then the others, each in the catalog's order.
+                val found = sorted(c.entries.filter { Search.matches(terms, haystacks[it.id].orEmpty()) })
+                    .sortedBy { if (Search.matches(terms, Search.haystack(listOf(it.title(locale), it.name)))) 0 else 1 }
+                if (found.isEmpty()) NoResults(stringResource(R.string.no_matching_libraries))
+                else LazyColumn(contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100)) {
+                    group(null, found.size, key = { found[it].id }, id = "found") { i, shapes -> catalogRow(s, found[i], shapes) }
+                }
+            }
+        },
+    ) {
         // Where the libraries come from, signing in there (once signed in, the account has its own group), its privacy policy.
         group(null, if (source == null) 1 else if (login != null) 2 else 3, id = "account") { i, shapes ->
             if (i == (if (login != null) 1 else 2)) {
@@ -258,7 +380,7 @@ fun CommunityScreen(nav: Nav) {
                     }
                 }
             }
-            return@Page
+            return@SearchPage
         }
         // Signed in: what the user can do with their account (docs/PRIVACY.md §8).
         val account = me
@@ -340,7 +462,7 @@ fun CommunityScreen(nav: Nav) {
                     LoadingIndicator(Modifier.semantics { contentDescription = loading })
                 }
             }
-            return@Page
+            return@SearchPage
         }
         val c = r.getOrNull()
         if (c == null) {
@@ -352,7 +474,7 @@ fun CommunityScreen(nav: Nav) {
                     }
                 }
             }
-            return@Page
+            return@SearchPage
         }
         // Said first, so it is read before the list it qualifies.
         listOfNotNull(R.string.community_offline.takeIf { c.stale }, R.string.community_newer.takeIf { c.newer }).forEach { n ->
@@ -363,7 +485,7 @@ fun CommunityScreen(nav: Nav) {
         }
         if (c.entries.isEmpty()) {
             item(contentType = "empty") { NoResults(stringResource(R.string.community_empty), icon = R.drawable.ic_collections) }
-            return@Page
+            return@SearchPage
         }
         // Under the catalog's header: newest, most liked or by name; the kept ones alone (once there are some). The chips
         // wrap rather than scroll, so none is cut off at the margin.
@@ -382,98 +504,8 @@ fun CommunityScreen(nav: Nav) {
             }
         }
         val all = c.entries.filter { !keptOnly || it.id in kept }
-        val entries = when (sort) {
-            "likes" -> all.sortedByDescending { counts[it.id] ?: it.likes }
-            "name" -> all.sortedWith(compareBy(java.text.Collator.getInstance(locale)) { it.title(locale) })
-            else -> all.sortedByDescending { it.updated }
-        }
-        group(null, entries.size, key = { entries[it].id }, id = "catalog") { i, shapes ->
-            val e = entries[i]
-            val local = installed.filter { it.community == e.id }
-            val current = local.any { it.version == e.version }
-            val busy = downloading == e.id
-            val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
-            Box {
-                var menu by remember { mutableStateOf(false) }
-                SegmentedListItem(
-                    verticalAlignment = listItemAlignment(),
-                    onClick = { menu = true },
-                    enabled = downloading == null || busy,
-                    shapes = shapes,
-                    colors = segmentedColors(),
-                    leadingContent = {
-                        val preview = e.previews.firstOrNull()
-                        if (preview != null) PreviewImage("community:${e.sha256}:$px", Spacing.Space700) { Community.preview(ctx, source, preview, px) }
-                        else IconRes(R.drawable.ic_collections, Modifier.size(Spacing.Space700).padding(Spacing.Space150))
-                    },
-                    supportingContent = {
-                        val parts = buildList {
-                            e.owner?.let { add("@$it") }
-                            (counts[e.id] ?: e.likes).takeIf { it > 0 }?.let { add(pluralStringResource(R.plurals.community_likes, it, it)) }
-                            if (e.mono > 0 || e.color == 0) add(pluralStringResource(R.plurals.mono_count, e.mono, e.mono))
-                            if (e.color > 0) add(pluralStringResource(R.plurals.color_count, e.color, e.color))
-                            if (e.license.isNotEmpty()) add(e.license)
-                            add(Formatter.formatShortFileSize(ctx, e.size))
-                            if (local.isNotEmpty() && !current) add(stringResource(R.string.community_update))
-                        }
-                        Text(parts.joinToString(" · "))
-                    },
-                    trailingContent = {
-                        when {
-                            busy -> {
-                                val label = stringResource(R.string.downloading)
-                                CircularWavyProgressIndicator(
-                                    progress = { progress },
-                                    modifier = Modifier.size(Spacing.Space300).semantics {
-                                        contentDescription = label
-                                        liveRegion = LiveRegionMode.Polite
-                                    },
-                                )
-                            }
-                            current -> Icon(painterResource(R.drawable.ic_check_circle), contentDescription = stringResource(R.string.installed))
-                            else -> Icon(painterResource(R.drawable.ic_cloud_download), contentDescription = stringResource(R.string.download))
-                        }
-                    },
-                ) { Text(e.title(locale)) }
-                // Expressive menu, as on the library page: download first; report; delete for its owner or an admin.
-                val actions = buildList<Triple<Int, Int, () -> Unit>> {
-                    add(Triple(R.string.download, R.drawable.ic_cloud_download) { get(source, e) })
-                    val own = login != null && e.owner.equals(login, ignoreCase = true)
-                    if (!own) {
-                        val on = e.id in liked
-                        add(Triple(if (on) R.string.community_unlike else R.string.community_like, if (on) R.drawable.ic_favorite_fill else R.drawable.ic_favorite) { like(e, !on) })
-                    }
-                    val isKept = e.id in kept
-                    add(Triple(if (isKept) R.string.community_unfavorite else R.string.community_favorite, if (isKept) R.drawable.ic_bookmark_fill else R.drawable.ic_bookmark) { keep(e, !isKept) })
-                    e.tip?.let { url -> add(Triple(R.string.community_tip, R.drawable.ic_volunteer_activism) { open(url) }) }
-                    if (!own) add(Triple(R.string.community_report, R.drawable.ic_error) {
-                        if (login == null) signInAsked() else {
-                            target = e.id
-                            dialog = "report"
-                        }
-                    })
-                    if (own || (login != null && me?.admin == true)) add(Triple(R.string.delete, R.drawable.ic_delete) {
-                        target = e.id
-                        dialog = "delete"
-                    })
-                }
-                DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                        actions.forEachIndexed { index, (label, icon, run) ->
-                            DropdownMenuItem(
-                                onClick = {
-                                    menu = false
-                                    run()
-                                },
-                                text = { Text(stringResource(label)) },
-                                leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
-                                shape = MenuDefaults.itemShape(index, actions.size).shape,
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        val entries = sorted(all)
+        group(null, entries.size, key = { entries[it].id }, id = "catalog") { i, shapes -> catalogRow(source, entries[i], shapes) }
         item(contentType = "footer") {
             Text(stringResource(R.string.community_notice), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.Space300, bottom = Spacing.Space100))

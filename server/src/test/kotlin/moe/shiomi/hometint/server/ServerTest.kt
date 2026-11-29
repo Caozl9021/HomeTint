@@ -278,5 +278,35 @@ class ServerTest {
         assertEquals(base + "privacy", json(send("GET", "api/v1/catalog")).str("privacy"))
     }
 
+    @Test
+    fun hostileRequestsAreRefusedNotServerErrors() {
+        // A malformed %-escape in a query or a form body.
+        // (Sent over a plain socket: an HTTP client refuses to send a malformed address.)
+        assertEquals(400, rawStatus("GET /login/callback?state=%zz&code=1 HTTP/1.1"))
+        assertEquals(400, send("POST", "mock/github/login/oauth/access_token", "code=%".toByteArray(), type = "application/x-www-form-urlencoded").statusCode())
+        // Paths that try to leave the files folder, or smuggle a line break.
+        assertEquals(404, send("GET", "files/..%2F..%2Fstate.json").statusCode())
+        assertEquals(404, send("GET", "files/%0Aabc").statusCode())
+        // The development sign-in page goes back to this server's callback only.
+        assertEquals(400, send("GET", "mock/github/approve?user=a&state=s&redirect_uri=" +
+            java.net.URLEncoder.encode(base + "login/callback\r\nSet-Cookie: x=1", Charsets.UTF_8)).statusCode())
+        assertEquals(400, send("GET", "mock/github/approve?user=a&state=s&redirect_uri=" +
+            java.net.URLEncoder.encode(base + "evil", Charsets.UTF_8)).statusCode())
+        // Markup in a library's text is escaped wherever the server writes HTML; JSON escapes it as text.
+        val page = String(send("GET", "login/%3Cscript%3E").body())
+        assertFalse(page.contains("<script>"))
+    }
+
+    /** The status a request line gets, sent as it is. */
+    private fun rawStatus(requestLine: String): Int {
+        val u = URI(base)
+        java.net.Socket(u.host, u.port).use { sock ->
+            sock.soTimeout = 5000
+            sock.getOutputStream().write("$requestLine\r\nHost: ${u.host}\r\nConnection: close\r\n\r\n".toByteArray())
+            val status = sock.getInputStream().bufferedReader().readLine().orEmpty()
+            return status.split(' ').getOrNull(1)?.toIntOrNull() ?: -1
+        }
+    }
+
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 }
