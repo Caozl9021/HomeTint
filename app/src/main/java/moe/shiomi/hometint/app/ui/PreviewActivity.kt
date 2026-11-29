@@ -37,6 +37,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
@@ -146,9 +148,9 @@ private fun HomeCell(e: AppEntry, d: PreviewData, label: Color, modifier: Modifi
  * contrast ratios: equal at a relative luminance of about 0.179), and the colour of its bottom edge for below it.
  */
 private fun wallpaperOf(b: Bitmap): Wallpaper {
-    val average = Color(Bitmap.createScaledBitmap(b, 1, 1, true).getPixel(0, 0))
+    val average = Color(b.scale(1, 1)[0, 0])
     val edge = maxOf(1, b.height / 20)
-    val bottom = Color(Bitmap.createScaledBitmap(Bitmap.createBitmap(b, 0, b.height - edge, b.width, edge), 1, 1, true).getPixel(0, 0))
+    val bottom = Color(Bitmap.createBitmap(b, 0, b.height - edge, b.width, edge).scale(1, 1)[0, 0])
     val l = average.luminance()
     val label = if ((l + 0.05f) / 0.05f > 1.05f / (l + 0.05f)) Color.Black else Color.White
     return Wallpaper(b.asImageBitmap(), bottom, label)
