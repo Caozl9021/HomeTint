@@ -61,7 +61,7 @@
     <string name="reset_app">Reset this app</string>
     <string name="mode_default">Default</string>
     <string name="launcher_version">Launcher %s</string>
-    <string name="navigate_up">Navigate up</string>
+    <string name="navigate_up">Back</string>
     <string name="back">Back</string>
     <string name="clear">Clear</string>
     <string name="move_up">Move up</string>
