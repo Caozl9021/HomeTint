@@ -4,7 +4,8 @@
 
 package moe.shiomi.hometint.app.ui
 
-import android.app.WallpaperManager
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,10 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -38,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.LauncherBridge
 import moe.shiomi.hometint.app.data.AppEntry
 import moe.shiomi.hometint.app.data.Apps
 import moe.shiomi.hometint.app.data.Previews
@@ -45,9 +48,9 @@ import moe.shiomi.hometint.app.data.Store
 import moe.shiomi.hometint.core.Rules
 
 /**
- * Every app's home-screen icon at once, as HomeTint draws them now, on the wallpaper's colours: how a change looks
- * together before it reaches the launcher. (Apps can't read the wallpaper picture itself since Android 13; its colours
- * are open to every app.)
+ * Every app's home-screen icon at once, as HomeTint draws them now: how a change looks together before it reaches the
+ * launcher. Behind them the home screen's own wallpaper, which the module reads inside the launcher (apps can't read
+ * it since Android 13); a plain card when there is none to show (a live wallpaper, the module not loaded there).
  */
 class PreviewActivity : ComposeActivity() {
     override val dest get() = Dest.Preview
@@ -57,6 +60,9 @@ class PreviewActivity : ComposeActivity() {
 }
 
 private class PreviewData(val apps: List<AppEntry>, val rules: Rules, val revision: Long)
+
+/** The wallpaper behind the icons: the picture, the colour of its bottom edge (below it), the label colour on it. */
+private class Wallpaper(val image: ImageBitmap, val below: Color, val label: Color)
 
 @Composable
 fun PreviewScreen(nav: Nav) {
@@ -68,12 +74,11 @@ fun PreviewScreen(nav: Nav) {
             runCatching { PreviewData(Apps.load(ctx), Store.previewRules(), Store.revision) }.getOrNull()
         }
     }
-    // The wallpaper's main colours, top to bottom (the first alone when it has one).
-    val wallpaper = remember(resumed) {
-        runCatching { WallpaperManager.getInstance(ctx).getWallpaperColors(WallpaperManager.FLAG_SYSTEM) }.getOrNull()
+    val width = LocalResources.current.displayMetrics.widthPixels
+    val wallpaper by produceState<Wallpaper?>(null, resumed) {
+        value = withContext(Dispatchers.IO) { LauncherBridge.wallpaper(ctx, width)?.let(::wallpaperOf) }
     }
-    val stops = listOfNotNull(wallpaper?.primaryColor, wallpaper?.secondaryColor, wallpaper?.tertiaryColor)
-        .map { Color(it.toArgb()) }.ifEmpty { listOf(MaterialTheme.colorScheme.primaryContainer) }
+    val wp = wallpaper
     val loading = stringResource(R.string.loading)
     Page(title = stringResource(R.string.home_preview), onBack = nav.back) {
         item(contentType = "preview") {
@@ -83,8 +88,14 @@ fun PreviewScreen(nav: Nav) {
                     .fillMaxWidth()
                     .padding(top = Spacing.Space100)
                     .clip(MaterialTheme.shapes.extraLarge)
-                    .background(if (stops.size > 1) Brush.verticalGradient(stops) else Brush.linearGradient(stops + stops)),
+                    .background(wp?.below ?: MaterialTheme.colorScheme.surfaceBright),
             ) {
+                // (Fitted to the width and anchored at the top, like the home screen; a longer list continues on the
+                // colour of its bottom edge.)
+                if (wp != null) {
+                    Image(wp.image, contentDescription = null, contentScale = ContentScale.FillWidth, alignment = Alignment.TopCenter,
+                        modifier = Modifier.matchParentSize())
+                }
                 if (d == null) {
                     LoadingIndicator(Modifier.align(Alignment.Center).padding(Spacing.Space700))
                     return@Box
@@ -94,12 +105,9 @@ fun PreviewScreen(nav: Nav) {
                     val columns = maxOf(4, (maxWidth / CELL).toInt())
                     val cell = maxWidth / columns
                     val rows = d.apps.chunked(columns)
+                    val label = wp?.label ?: MaterialTheme.colorScheme.onSurface
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Space200)) {
-                        for ((i, row) in rows.withIndex()) {
-                            // Labels in white or black, whichever contrasts more with the colour behind this row
-                            // (WCAG contrast ratios: equal at a relative luminance of about 0.179).
-                            val behind = colourAt(stops, (i + 0.5f) / rows.size)
-                            val label = if ((behind.luminance() + 0.05f) / 0.05f > 1.05f / (behind.luminance() + 0.05f)) Color.Black else Color.White
+                        for (row in rows) {
                             Row {
                                 for (e in row) HomeCell(e, d, label, Modifier.width(cell))
                             }
@@ -133,12 +141,17 @@ private fun HomeCell(e: AppEntry, d: PreviewData, label: Color, modifier: Modifi
     }
 }
 
-/** The colour of a top-to-bottom gradient through [stops] at [f] (0 top, 1 bottom). */
-private fun colourAt(stops: List<Color>, f: Float): Color {
-    if (stops.size == 1) return stops[0]
-    val x = f.coerceIn(0f, 1f) * (stops.size - 1)
-    val i = x.toInt().coerceAtMost(stops.size - 2)
-    return lerp(stops[i], stops[i + 1], x - i)
+/**
+ * [b] as the background: labels in white or black, whichever contrasts more with the picture's average colour (WCAG
+ * contrast ratios: equal at a relative luminance of about 0.179), and the colour of its bottom edge for below it.
+ */
+private fun wallpaperOf(b: Bitmap): Wallpaper {
+    val average = Color(Bitmap.createScaledBitmap(b, 1, 1, true).getPixel(0, 0))
+    val edge = maxOf(1, b.height / 20)
+    val bottom = Color(Bitmap.createScaledBitmap(Bitmap.createBitmap(b, 0, b.height - edge, b.width, edge), 1, 1, true).getPixel(0, 0))
+    val l = average.luminance()
+    val label = if ((l + 0.05f) / 0.05f > 1.05f / (l + 0.05f)) Color.Black else Color.White
+    return Wallpaper(b.asImageBitmap(), bottom, label)
 }
 
 /** A launcher cell's width. */
