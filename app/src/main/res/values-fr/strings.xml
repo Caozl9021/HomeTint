@@ -14,10 +14,12 @@
     <string name="rearm">Réactiver</string>
     <string name="status_incompatible">Cette version du lanceur n\'est pas prise en charge</string>
     <string name="status_incompatible_body">Lanceur %1$s : %2$s</string>
+    <string name="status_broken">HomeTint n\'a pas pu démarrer dans le lanceur</string>
+    <string name="status_broken_body">Un problème de HomeTint, pas de votre lanceur. Envoyez les journaux au développeur. (%1$s)</string>
     <string name="status_no_scope">« Lanceur système » n\'est pas dans la portée</string>
     <string name="turn_on">Activer</string>
     <string name="status_themed_off">Les icônes à thème sont désactivées</string>
-    <string name="status_themed_off_body">Les icônes Monet s\'affichent dès que vous choisissez « Minimaliste » dans Fond d\'écran et style › Icônes.</string>
+    <string name="status_themed_off_body">Les icônes Monet s\'affichent dès que vous choisissez « Minimal » dans Fond d\'écran et style › Icônes.</string>
     <string name="status_themed_off_body_older">Les icônes Monet s\'affichent dès que les icônes à thème du lanceur sont activées.</string>
     <string name="status_restart">Redémarrage du lanceur requis</string>
     <string name="status_stale_body">HomeTint a été mis à jour, mais le lanceur utilise encore la version précédente.</string>
@@ -255,6 +257,7 @@
     <string name="delete">Supprimer</string>
     <string name="library_deleted">« %s » supprimée</string>
     <string name="source_code">Code source</string>
+    <string name="about_translation">Signaler un problème de traduction</string>
     <string name="license">Licence</string>
     <string name="open_source">Licences open source</string>
     <string name="loading">Chargement</string>

@@ -14,11 +14,13 @@
     <string name="rearm">إعادة التفعيل</string>
     <string name="status_incompatible">إصدار مشغّل التطبيقات هذا غير مدعوم</string>
     <string name="status_incompatible_body">مشغّل التطبيقات %1$s: %2$s</string>
+    <string name="status_broken">تعذّر تشغيل HomeTint في المشغّل</string>
+    <string name="status_broken_body">هذه مشكلة في HomeTint وليست في المشغّل. أرسل السجلات إلى المطوّر. (%1$s)</string>
     <string name="status_no_scope">«مشغّل النظام» ليس ضمن النطاق</string>
     <string name="turn_on">تفعيل</string>
-    <string name="status_themed_off">الرموز ذات المظهر غير مفعّلة</string>
-    <string name="status_themed_off_body">تظهر أيقونات Monet بعد اختيار «بسيط» في «الخلفية والأسلوب» › «الرموز».</string>
-    <string name="status_themed_off_body_older">تظهر أيقونات Monet بعد تفعيل الرموز ذات المظهر في مشغّل التطبيقات.</string>
+    <string name="status_themed_off">الرموز المستوحاة من موضوع معيّن غير مفعّلة</string>
+    <string name="status_themed_off_body">تظهر أيقونات Monet بعد اختيار «مبسَّط» في «الخلفية والأسلوب» › «الرموز».</string>
+    <string name="status_themed_off_body_older">تظهر أيقونات Monet بعد تفعيل الرموز المستوحاة من موضوع معيّن في مشغّل التطبيقات.</string>
     <string name="status_restart">أعد تشغيل المشغّل لتطبيق التغييرات</string>
     <string name="status_stale_body">تم تحديث HomeTint، لكن مشغّل التطبيقات لا يزال يشغّل الإصدار السابق.</string>
     <string name="status_waiting_body">لم يحمّل مشغّل التطبيقات HomeTint بعد.</string>
@@ -255,6 +257,7 @@
     <string name="delete">حذف</string>
     <string name="library_deleted">تم حذف «%s»</string>
     <string name="source_code">الرمز المصدري</string>
+    <string name="about_translation">الإبلاغ عن مشكلة في الترجمة</string>
     <string name="license">الترخيص</string>
     <string name="open_source">تراخيص المصادر المفتوحة</string>
     <string name="loading">جارٍ التحميل</string>

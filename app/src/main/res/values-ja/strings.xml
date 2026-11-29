@@ -14,6 +14,8 @@
     <string name="rearm">再度有効にする</string>
     <string name="status_incompatible">このバージョンのランチャーには対応していません</string>
     <string name="status_incompatible_body">ランチャー %1$s：%2$s</string>
+    <string name="status_broken">HomeTint をランチャーで起動できませんでした</string>
+    <string name="status_broken_body">ランチャーではなく HomeTint の問題です。ログを開発者に送ってください。（%1$s）</string>
     <string name="status_no_scope">適用範囲に「システムランチャー」が含まれていません</string>
     <string name="turn_on">オンにする</string>
     <string name="status_themed_off">ランチャーのテーマアイコンがオフです</string>
@@ -255,6 +257,7 @@
     <string name="delete">削除</string>
     <string name="library_deleted">「%s」を削除しました</string>
     <string name="source_code">ソースコード</string>
+    <string name="about_translation">翻訳の問題を報告</string>
     <string name="license">ライセンス</string>
     <string name="open_source">オープンソース ライセンス</string>
     <string name="loading">読み込み中</string>

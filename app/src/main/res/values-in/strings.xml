@@ -8,13 +8,15 @@
     <string name="settings">Setelan</string>
     <string name="about">Tentang</string>
     <string name="status_inactive">LSPosed belum memuat HomeTint</string>
-    <string name="status_inactive_body">Aktifkan modul di LSPosed, lalu pilih “Peluncur sistem” di cakupannya.</string>
+    <string name="status_inactive_body">Aktifkan modul di LSPosed, lalu pilih “Peluncur Sistem” di cakupannya.</string>
     <string name="status_guard">Dijeda otomatis</string>
     <string name="status_guard_body">Peluncur beberapa kali mengalami error, sehingga HomeTint menjeda dirinya sendiri.</string>
     <string name="rearm">Aktifkan lagi</string>
     <string name="status_incompatible">Versi peluncur ini tidak didukung</string>
     <string name="status_incompatible_body">Peluncur %1$s: %2$s</string>
-    <string name="status_no_scope">“Peluncur sistem” tidak ada di cakupan</string>
+    <string name="status_broken">HomeTint tidak dapat dimulai di peluncur</string>
+    <string name="status_broken_body">Ini masalah HomeTint, bukan peluncur Anda. Kirim log ke pengembang. (%1$s)</string>
+    <string name="status_no_scope">“Peluncur Sistem” tidak ada di cakupan</string>
     <string name="turn_on">Aktifkan</string>
     <string name="status_themed_off">Ikon bertema nonaktif</string>
     <string name="status_themed_off_body">Ikon Monet akan muncul setelah Anda memilih “Minimal” di “Wallpaper &amp; gaya” › “Ikon”.</string>
@@ -25,7 +27,7 @@
     <string name="status_no_scope_body">HomeTint hanya berjalan di peluncur sistem.</string>
     <string name="status_scope_action">Minta</string>
     <string name="scope_requested">Permintaan dikirim. Setujui di LSPosed.</string>
-    <string name="scope_failed">Tidak dapat meminta cakupan (%1$s). Pilih “Peluncur sistem” secara manual di LSPosed.</string>
+    <string name="scope_failed">Tidak dapat meminta cakupan (%1$s). Pilih “Peluncur Sistem” secara manual di LSPosed.</string>
     <string name="status_failed">Tidak dapat memuat</string>
     <string name="status_failed_body">Mulai ulang peluncur, lalu coba lagi.</string>
     <string name="status_active">Aktif</string>
@@ -255,6 +257,7 @@
     <string name="delete">Hapus</string>
     <string name="library_deleted">“%s” dihapus</string>
     <string name="source_code">Kode sumber</string>
+    <string name="about_translation">Laporkan masalah terjemahan</string>
     <string name="license">Lisensi</string>
     <string name="open_source">Lisensi open source</string>
     <string name="loading">Memuat</string>

@@ -14,6 +14,8 @@
     <string name="rearm">重新啟用</string>
     <string name="status_incompatible">不支援這個版本的桌面</string>
     <string name="status_incompatible_body">桌面 %1$s：%2$s</string>
+    <string name="status_broken">HomeTint 無法在桌面中啟動</string>
+    <string name="status_broken_body">這是 HomeTint 本身的問題，不是桌面的問題。請將記錄傳送給開發者。（%1$s）</string>
     <string name="status_no_scope">範圍中未勾選「系統桌面」</string>
     <string name="turn_on">開啟</string>
     <string name="status_themed_off">桌面未開啟主題圖示</string>
@@ -255,6 +257,7 @@
     <string name="delete">刪除</string>
     <string name="library_deleted">已刪除「%s」</string>
     <string name="source_code">原始碼</string>
+    <string name="about_translation">回報翻譯問題</string>
     <string name="license">授權條款</string>
     <string name="open_source">開放原始碼授權</string>
     <string name="loading">載入中</string>

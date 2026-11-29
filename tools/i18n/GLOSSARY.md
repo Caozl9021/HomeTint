@@ -29,15 +29,19 @@ ru, tr, ar (right to left), vi, id (resource folder `values-in`, locale config `
 
 ## Terms
 
+Words marked as another app's own come from that app's resources (aapt2 dump): Pixel's Wallpaper & style
+(Wallpaper & style, Icons, Minimal, themed icons), ColorOS' launcher label (System Launcher), the LSPosed manager
+(scope, its switch names).
+
 | en-US | Meaning | zh-CN | zh-TW | zh-HK | ja | ko | de | es | fr | pt-BR | ru | tr | ar | vi | id |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Monet icons | icons drawn in the wallpaper colours (the name "Monet" stays) | 莫奈图标 | Monet 圖示 | Monet 圖示 | Monet アイコン | Monet 아이콘 | Monet-Symbole | iconos Monet | icônes Monet | ícones Monet | значки Monet | Monet simgeleri | أيقونات Monet | biểu tượng Monet | ikon Monet |
-| themed icons | Android's own setting name | 主题图标 | 主題圖示 | 主題圖示 | テーマアイコン | 테마 아이콘 | Designsymbole | iconos temáticos | icônes à thème | ícones com tema | тематические значки | temalı simgeler | الرموز ذات المظهر | biểu tượng theo chủ đề | ikon bertema |
+| themed icons | Android's own setting (Pixel's Wallpaper & style: themed_icon_title; zh keeps the general word) | 主题图标 | 主題圖示 | 主題圖示 | テーマアイコン | 테마 아이콘 | Symboldesigns | iconos temáticos | icônes à thème | ícones com tema | тематические значки | temalı simgeler | الرموز المستوحاة من موضوع معيّن | biểu tượng theo giao diện | ikon bertema |
 | color icons | full-colour icons (not Monet) | 彩色图标 | 彩色圖示 | 彩色圖示 | カラーアイコン | 컬러 아이콘 | Farbsymbole | iconos a color | icônes en couleur | ícones coloridos | цветные значки | renkli simgeler | الأيقونات الملونة | biểu tượng màu | ikon berwarna |
 | icon library | HomeTint's own set of icons | 图标库 | 圖示庫 | 圖示庫 | アイコンライブラリ | 아이콘 라이브러리 | Symbolbibliothek | biblioteca de iconos | bibliothèque d'icônes | biblioteca de ícones | библиотека значков | simge kitaplığı | مكتبة أيقونات | thư viện biểu tượng | pustaka ikon |
 | icon pack | the installable app other launchers read | 图标包 | 圖示包 | 圖示包 | アイコンパック | 아이콘 팩 | Symbolpaket | paquete de iconos | pack d'icônes | pacote de ícones | набор значков | simge paketi | حزمة أيقونات | gói biểu tượng | paket ikon |
 | launcher | the home screen app | 桌面 | 桌面 | 桌面 | ランチャー | 런처 | Launcher | launcher | lanceur | launcher | лаунчер | başlatıcı | مشغّل التطبيقات | trình khởi chạy | peluncur |
-| System Launcher | ColorOS launcher's name in LSPosed's scope list | 系统桌面 | 系統桌面 | 系統桌面 | システムランチャー | 시스템 런처 | System-Launcher | Launcher del sistema | Lanceur système | Launcher do sistema | Системный лаунчер | Sistem başlatıcısı | مشغّل النظام | Trình khởi chạy hệ thống | Peluncur sistem |
+| System Launcher | ColorOS launcher's application label, as LSPosed's scope list shows it (ru, tr: none, so English) | 系统桌面 | 系統桌面 | 系統桌面 | システムランチャー | 시스템 런처 | System-Launcher | Iniciador del sistema | Lanceur système | Iniciador do sistema | System Launcher | System Launcher | مشغّل النظام | Trình khởi tạo hệ thống | Peluncur Sistem |
 | home screen | | 主屏幕 | 主畫面 | 主畫面 | ホーム画面 | 홈 화면 | Startbildschirm | pantalla de inicio | écran d'accueil | tela inicial | главный экран | ana ekran | الشاشة الرئيسية | màn hình chính | layar utama |
 | app drawer | | 应用抽屉 | 應用程式匣 | 應用程式抽屜 | アプリドロワー | 앱 서랍 | App-Drawer | panel de aplicaciones | liste des applications | gaveta de apps | меню приложений | uygulama çekmecesi | درج التطبيقات | ngăn ứng dụng | laci aplikasi |
 | module | LSPosed module | 模块 | 模組 | 模組 | モジュール | 모듈 | Modul | módulo | module | módulo | модуль | modül | الوحدة | mô-đun | modul |
@@ -74,3 +78,32 @@ ru, tr, ar (right to left), vi, id (resource folder `values-in`, locale config `
 | Apply | use a library or pack | 应用 | 套用 | 套用 | 適用 | 적용 | Anwenden | Aplicar | Appliquer | Aplicar | Применить | Uygula | تطبيق | Áp dụng | Terapkan |
 | Back / Navigate up | the app bar's back arrow (its accessible label is the language's "Back", not Android's "Navigate up" wording, which collides with Move up and reads oddly in fr/es) | 返回 | 返回 | 返回 | 戻る | 뒤로 | Zurück | Atrás | Retour | Voltar | Назад | Geri | رجوع | Quay lại | Kembali |
 | Auto | a choice that picks for you (segmented rows: keep it short) | 自动 | 自動 | 自動 | 自動 | 자동 | Auto | Automático | Auto | Automático | Авто | Otomatik | تلقائي | Tự động | Otomatis |
+
+## Words not to use
+
+Checked by `python tools/glossary_check.py` (add `--res <NavTint res folder>` for NavTint's text). Patterns are
+regular expressions; the language is a tag (`zh-CN`) or a language (`de`, which also covers its regions).
+
+| Language | Not | Use instead |
+|---|---|---|
+| en | `\bthis phone\b` | this device |
+| en | `app by app` | for individual apps |
+| zh-CN | `账户` | 账号 |
+| zh-CN | `许可证` | 许可协议 |
+| zh-CN | `外形` | 形状 |
+| zh-TW | `帳戶` | 帳號 |
+| zh-TW | `作用域` | 範圍 (LSPosed's word) |
+| zh-HK | `作用域` | 範圍 (LSPosed's word) |
+| zh-HK | `帳號` | 帳戶 |
+| ja | `ホームアプリ` | ランチャー |
+| ja | `サインイン` | ログイン |
+| ja | `スコープ` | 適用範囲 (LSPosed's word) |
+| de | `Designsymbole` | Symboldesigns (Pixel's word) |
+| de | `Anwendungsbereich` | Geltungsbereich (LSPosed's word) |
+| de | `Wie System` | Systemstandard |
+| es | `Launcher del sistema` | Iniciador del sistema (ColorOS' label) |
+| pt | `Launcher do sistema` | Iniciador do sistema (ColorOS' label) |
+| ru | `Системный лаунчер` | System Launcher (ColorOS' label) |
+| tr | `Sistem başlatıcısı` | System Launcher (ColorOS' label) |
+| vi | `Trình khởi chạy hệ thống` | Trình khởi tạo hệ thống (ColorOS' label) |
+| fr | `Redessin système` | Redessinée par le système |

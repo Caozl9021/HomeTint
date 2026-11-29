@@ -8,13 +8,15 @@
     <string name="settings">Ajustes</string>
     <string name="about">Acerca de</string>
     <string name="status_inactive">LSPosed no ha cargado HomeTint</string>
-    <string name="status_inactive_body">Activa el módulo en LSPosed y selecciona “Launcher del sistema” en el ámbito.</string>
+    <string name="status_inactive_body">Activa el módulo en LSPosed y selecciona “Iniciador del sistema” en el ámbito.</string>
     <string name="status_guard">Pausado automáticamente</string>
     <string name="status_guard_body">El launcher ha fallado varias veces, así que HomeTint se ha puesto en pausa.</string>
     <string name="rearm">Volver a activar</string>
     <string name="status_incompatible">Esta versión del launcher no es compatible</string>
     <string name="status_incompatible_body">Launcher %1$s: %2$s</string>
-    <string name="status_no_scope">“Launcher del sistema” no está en el ámbito</string>
+    <string name="status_broken">HomeTint no se pudo iniciar en el launcher</string>
+    <string name="status_broken_body">Es un problema de HomeTint, no de tu launcher. Envía los registros al desarrollador. (%1$s)</string>
+    <string name="status_no_scope">“Iniciador del sistema” no está en el ámbito</string>
     <string name="turn_on">Activar</string>
     <string name="status_themed_off">Los iconos temáticos están desactivados</string>
     <string name="status_themed_off_body">Los iconos Monet aparecen cuando eliges “Minimalista” en Fondo de pantalla y estilo › Iconos.</string>
@@ -25,7 +27,7 @@
     <string name="status_no_scope_body">HomeTint solo funciona en el launcher del sistema.</string>
     <string name="status_scope_action">Solicitar</string>
     <string name="scope_requested">Solicitud enviada. Apruébala en LSPosed.</string>
-    <string name="scope_failed">No se pudo solicitar el ámbito (%1$s). Selecciona “Launcher del sistema” manualmente en LSPosed.</string>
+    <string name="scope_failed">No se pudo solicitar el ámbito (%1$s). Selecciona “Iniciador del sistema” manualmente en LSPosed.</string>
     <string name="status_failed">No se pudo cargar</string>
     <string name="status_failed_body">Reinicia el launcher y vuelve a intentarlo.</string>
     <string name="status_active">Activo</string>
@@ -255,6 +257,7 @@
     <string name="delete">Eliminar</string>
     <string name="library_deleted">Se ha eliminado “%s”</string>
     <string name="source_code">Código fuente</string>
+    <string name="about_translation">Informar de un error de traducción</string>
     <string name="license">Licencia</string>
     <string name="open_source">Licencias de código abierto</string>
     <string name="loading">Cargando</string>

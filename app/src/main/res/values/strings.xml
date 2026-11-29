@@ -18,6 +18,8 @@
     <string name="rearm">Turn back on</string>
     <string name="status_incompatible">This launcher version isn\'t supported</string>
     <string name="status_incompatible_body">Launcher %1$s: %2$s</string>
+    <string name="status_broken">HomeTint couldn\'t start in the launcher</string>
+    <string name="status_broken_body">A problem in HomeTint, not in your launcher. Send the logs to the developer. (%1$s)</string>
     <string name="status_no_scope">System Launcher is not in the scope</string>
     <string name="turn_on">Turn on</string>
     <string name="status_themed_off">Themed icons are off</string>
@@ -259,6 +261,7 @@
     <string name="delete">Delete</string>
     <string name="library_deleted">Deleted “%s”</string>
     <string name="source_code">Source code</string>
+    <string name="about_translation">Report a translation problem</string>
     <string name="license">License</string>
     <string name="open_source">Open source licenses</string>
     <string name="loading">Loading</string>

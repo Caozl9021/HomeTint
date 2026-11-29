@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
@@ -28,6 +29,7 @@ fun AboutScreen(nav: Nav) {
     val app = buildList {
         add("version")
         if (BuildConfig.REPO_URL.isNotBlank()) add("source")
+        add("translation")
         add("license")
     }
     Page(title = stringResource(R.string.about), onBack = nav.back) {
@@ -42,6 +44,18 @@ fun AboutScreen(nav: Nav) {
                 ) { Text(stringResource(R.string.app_name)) }
                 "source" -> NavItem(R.drawable.ic_code, stringResource(R.string.source_code), BuildConfig.REPO_URL, shapes) {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, BuildConfig.REPO_URL.toUri())) }
+                }
+                // A word on the wording, in the language shown now (most translations had no native speaker yet): an
+                // e-mail to the author with the language and version filled in.
+                "translation" -> {
+                    val locale = LocalConfiguration.current.locales[0]
+                    NavItem(R.drawable.ic_language, stringResource(R.string.about_translation), locale.getDisplayName(locale), shapes) {
+                        val subject = "HomeTint ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) translation: ${locale.toLanguageTag()}"
+                        val mail = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
+                            .putExtra(Intent.EXTRA_EMAIL, arrayOf(CONTACT))
+                            .putExtra(Intent.EXTRA_SUBJECT, subject)
+                        runCatching { ctx.startActivity(mail) }
+                    }
                 }
                 // GPL "appropriate legal notices" (GPL-3.0-or-later): copyright (above), no warranty, may be shared, how to read it.
                 else -> NavItem(R.drawable.ic_gavel, stringResource(R.string.license), stringResource(R.string.license_summary), shapes) {
@@ -88,3 +102,6 @@ val COMPONENTS = listOf(
     Component("JetBrains Java Annotations 23.0.0", "JetBrains s.r.o."),
     Component("Guava listenablefuture 1.0 (empty placeholder)", "The Guava Authors"),
 )
+
+/** The author's public contact (the privacy policy's), for word on translations. */
+private const val CONTACT = "mio@shiomi.moe"

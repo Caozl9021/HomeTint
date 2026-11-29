@@ -8,13 +8,15 @@
     <string name="settings">Настройки</string>
     <string name="about">О модуле</string>
     <string name="status_inactive">LSPosed не загрузил HomeTint</string>
-    <string name="status_inactive_body">Включите модуль в LSPosed и выберите «Системный лаунчер» в области действия.</string>
+    <string name="status_inactive_body">Включите модуль в LSPosed и выберите «System Launcher» в области действия.</string>
     <string name="status_guard">Приостановлен автоматически</string>
     <string name="status_guard_body">Лаунчер несколько раз аварийно завершил работу, поэтому HomeTint приостановил работу.</string>
     <string name="rearm">Включить снова</string>
     <string name="status_incompatible">Эта версия лаунчера не поддерживается</string>
     <string name="status_incompatible_body">Лаунчер %1$s: %2$s</string>
-    <string name="status_no_scope">«Системный лаунчер» не в области действия</string>
+    <string name="status_broken">HomeTint не удалось запустить в лаунчере</string>
+    <string name="status_broken_body">Это ошибка HomeTint, а не лаунчера. Отправьте журналы разработчику. (%1$s)</string>
+    <string name="status_no_scope">«System Launcher» не в области действия</string>
     <string name="turn_on">Включить</string>
     <string name="status_themed_off">Тематические значки отключены</string>
     <string name="status_themed_off_body">Значки Monet появятся, если выбрать «Минимализм» в разделе «Обои и стиль» › «Значки».</string>
@@ -25,7 +27,7 @@
     <string name="status_no_scope_body">HomeTint работает только в системном лаунчере.</string>
     <string name="status_scope_action">Запросить</string>
     <string name="scope_requested">Запрос отправлен. Подтвердите его в LSPosed.</string>
-    <string name="scope_failed">Не удалось запросить область действия (%1$s). Выберите «Системный лаунчер» в LSPosed вручную.</string>
+    <string name="scope_failed">Не удалось запросить область действия (%1$s). Выберите «System Launcher» в LSPosed вручную.</string>
     <string name="status_failed">Не удалось загрузить</string>
     <string name="status_failed_body">Перезапустите лаунчер и повторите попытку.</string>
     <string name="status_active">Активен</string>
@@ -255,6 +257,7 @@
     <string name="delete">Удалить</string>
     <string name="library_deleted">Библиотека «%s» удалена</string>
     <string name="source_code">Исходный код</string>
+    <string name="about_translation">Сообщить об ошибке перевода</string>
     <string name="license">Лицензия</string>
     <string name="open_source">Лицензии открытого ПО</string>
     <string name="loading">Загрузка</string>

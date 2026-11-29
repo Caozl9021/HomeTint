@@ -192,6 +192,10 @@ final class Hooks {
         }, "IconCache.getIconSystemState");
         if (!stamped && !getter) {
             ModuleMain.log("no config stamp in the icon cache: changes reach cached icons only on a live refresh");
+        } else {
+            // (One line to check on a device: after a change, only these apps' icons are drawn again, or all.)
+            ModuleMain.log("icon cache state: " + (perApp ? "per app (IconProvider)" : getter ? "per app (getter)" : "whole config")
+                    + (stamped ? ", global part in the system state" : ""));
         }
 
         XposedInterface.Hooker iconView = contextHook(chain -> isHomeIcon(chain.getThisObject(), chain.getArg(0)));

@@ -4,6 +4,9 @@
 
 package moe.shiomi.hometint.app.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import moe.shiomi.hometint.app.LogExport
 import android.content.Context
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -81,7 +84,10 @@ class MainActivity : ComposeActivity() {
 }
 
 private enum class Tone { CHECKING, GOOD, WARN, BAD }
-private enum class StatusAction(val label: Int) { REARM(R.string.rearm), SCOPE(R.string.status_scope_action), RESTART(R.string.restart_launcher), ICON_STYLE(R.string.open), THEMED_ON(R.string.turn_on) }
+private enum class StatusAction(val label: Int) {
+    REARM(R.string.rearm), SCOPE(R.string.status_scope_action), RESTART(R.string.restart_launcher), ICON_STYLE(R.string.open),
+    THEMED_ON(R.string.turn_on), EXPORT_LOG(R.string.export_log),
+}
 private class Status(val tone: Tone, val title: Int, val body: String?, val action: StatusAction?)
 
 /** Module status and the menu; beside a page (large screens), that page's row shows as selected. */
@@ -103,6 +109,18 @@ fun MainScreen(nav: Nav) {
     val restartingText = stringResource(R.string.restarting)
     val restartFailedText = stringResource(R.string.restart_failed)
     val requestedText = stringResource(R.string.scope_requested)
+    val loggedText = stringResource(R.string.log_exported)
+    val exportFailedText = stringResource(R.string.export_failed)
+    // (The logs from the card when HomeTint itself failed in the launcher: what the developer needs.)
+    val exportLog = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openOutputStream(uri)?.use { LogExport.write(ctx, it) } ?: error("no stream") }.isSuccess
+            }
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(if (ok) loggedText else exportFailedText)
+        }
+    }
 
     fun act(a: StatusAction) {
         when (a) {
@@ -132,6 +150,7 @@ fun MainScreen(nav: Nav) {
                 }
             }
             StatusAction.ICON_STYLE -> Launchers.stylePicker(ctx)?.let { runCatching { ctx.startActivity(it) } }
+            StatusAction.EXPORT_LOG -> exportLog.launch(LogExport.fileName())
             StatusAction.THEMED_ON -> scope.launch {
                 val done = withContext(Dispatchers.IO) { LauncherBridge.themedOn(ctx) }
                 if (!done) {
@@ -357,8 +376,11 @@ private fun liveStatus(ctx: Context, s: Xposed.Status): Status {
     return when {
         !s.scoped -> Status(Tone.WARN, R.string.status_no_scope, ctx.getString(R.string.status_no_scope_body), StatusAction.SCOPE)
         live?.guardDisabled == true -> Status(Tone.BAD, R.string.status_guard, ctx.getString(R.string.status_guard_body), StatusAction.REARM)
-        live?.error != null -> Status(Tone.BAD, R.string.status_incompatible,
+        // The launcher lacks something the hooks need (Hooks.require: "launcher has no …"): this launcher version.
+        live?.error != null && live.error.startsWith("launcher has no ") -> Status(Tone.BAD, R.string.status_incompatible,
             ctx.getString(R.string.status_incompatible_body, live.launcherVersion ?: "?", live.error), null)
+        // Anything else is HomeTint's own failure there: said so, with the logs the developer needs.
+        live?.error != null -> Status(Tone.BAD, R.string.status_broken, ctx.getString(R.string.status_broken_body, live.error), StatusAction.EXPORT_LOG)
         target?.state == HookedTarget.State.FAILED ->
             Status(Tone.BAD, R.string.status_failed, ctx.getString(R.string.status_failed_body), StatusAction.RESTART)
         target?.state == HookedTarget.State.STALE || (live != null && live.version < BuildConfig.VERSION_CODE) ->

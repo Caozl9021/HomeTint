@@ -6,6 +6,16 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Start page: when HomeTint itself fails in the launcher (anything but a launcher lacking what the hooks need), the
+  card says it is HomeTint's problem, not the launcher's, shows the error and offers Export logs; a launcher
+  version that lacks a hook target still says it isn't supported.
+- The module logs whether icon states are kept per app ("icon cache state: …"), and docs/DEVICE_CHECKS.md lists
+  what to check on a ColorOS phone, mostly from the LSPosed log.
+- Official wording from the apps the text names: Pixel's Wallpaper & style (its name, Icons, Minimal, the themed
+  icons switch) and ColorOS' launcher label in LSPosed's scope list (es, pt-BR, ru, tr, vi, id differed).
+- About › Report a translation problem: an e-mail to the author with the language and version.
+- tools/glossary_check.py: words the glossary says to avoid (its new "Words not to use" table), in HomeTint's text
+  and, with --res, NavTint's.
 - Icon packs on ColorOS: its launcher does use icon packs (in the theme editor, Home screen › Icons; owner-tested),
   so Icon packs no longer says the current launcher doesn't (only the Pixel and AOSP launchers, which don't), and a
   pack's page lists the system launcher under "Use in a launcher", opening the theme editor. Packs that update by
