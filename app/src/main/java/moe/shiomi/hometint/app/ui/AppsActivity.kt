@@ -10,18 +10,15 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -128,7 +125,11 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
             choosing = true
             chosen = listOf(target)
         },
-        toggle = { target -> chosen = if (target in chosen) chosen - target else chosen + target },
+        toggle = { target ->
+            chosen = if (target in chosen) chosen - target else chosen + target
+            // The last one unticked ends choosing, as it began with the first (no bar for none, with nothing to do).
+            if (chosen.isEmpty()) choosing = false
+        },
     )
     val text = rememberTextFieldState()
     val searchState = rememberContainedSearchBarState()
@@ -171,9 +172,12 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                         }, R.drawable.ic_close, stringResource(R.string.close))
                     },
                     actions = {
-                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { chosen = all }) { Text(stringResource(R.string.select_all)) }
-                        IconButton(shapes = IconButtonDefaults.shapes(), enabled = chosen.isNotEmpty(), onClick = { editing = true }) {
-                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.batch_source))
+                        // (Each only while it would do something: Select all until the apps shown are the ones chosen.)
+                        if (all.isNotEmpty() && chosen.toSet() != all.toSet()) {
+                            TextButton(shapes = ButtonDefaults.shapes(), onClick = { chosen = all }) { Text(stringResource(R.string.select_all)) }
+                        }
+                        if (chosen.isNotEmpty()) {
+                            TooltipIconButton(R.drawable.ic_edit, stringResource(R.string.batch_source), TooltipAnchorPosition.Below) { editing = true }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = pageColor(), scrolledContainerColor = pageColor()),

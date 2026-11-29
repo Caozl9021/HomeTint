@@ -6,6 +6,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- App icons, choosing several apps: unticking the last one ends choosing (there was a "0 selected" bar with a
+  greyed-out button); Select all shows only while it would change the choice; the change button names itself on long
+  press, like the other icon buttons.
 - Choice rows whose last choices fold into a ⋮ menu (Generation, Color spec): the ⋮ button is as tall as the choices
   beside it, at every font size; it was as tall as their 48 dp touch targets.
 - Start page: the status card's button (Restart launcher, Request, Turn back on…) sits under its text instead of
