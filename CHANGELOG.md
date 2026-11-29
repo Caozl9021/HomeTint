@@ -6,6 +6,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- App page › Add to icon library: when only one kind of icon can be saved (often just the generated one), the row
+  says which and saves it at once, instead of asking in a dialog with that single choice.
 - Icon libraries › Browse: the search bar names the library being browsed, instead of "Icon library".
 - Icon libraries › Browse: the menu on an icon is the Expressive menu the library rows use (rounded group, an icon
   per item), not the older square one.
