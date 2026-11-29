@@ -135,12 +135,15 @@ fun SettingsScreen(nav: Nav) {
      * Replaces the whole configuration at once (restore, reset) and offers Undo instead of asking first (m3 snackbar:
      * "Undo"); [block] runs on the store thread and its snapshot is what Undo brings back.
      */
-    fun replace(done: () -> String, block: () -> Store.Snapshot) = scope.launch {
+    fun replace(done: () -> String, undoAlso: () -> Unit = {}, block: () -> Store.Snapshot) = scope.launch {
         val r = withContext(Dispatchers.IO) { runCatching { Store.io.submit(java.util.concurrent.Callable { block() }).get() } }
         snackbar.currentSnackbarData?.dismiss()
         r.onSuccess { before ->
             val a = snackbar.showSnackbar(done(), actionLabel = undoText, duration = SnackbarDuration.Long)
-            if (a == SnackbarResult.ActionPerformed) Store.io.execute { Store.restore(before) }
+            if (a == SnackbarResult.ActionPerformed) {
+                Store.io.execute { Store.restore(before) }
+                undoAlso()
+            }
         }.onFailure { e ->
             val cause = (e as? java.util.concurrent.ExecutionException)?.cause ?: e
             snackbar.showSnackbar(
@@ -176,11 +179,13 @@ fun SettingsScreen(nav: Nav) {
     val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         // How much came back (custom apps and libraries), so a restore that brought nothing shows it.
         var count = 0
+        // (The theme and such come back with it; Undo puts them back as well.)
+        val uiBefore = UiPrefs.toJson()
         if (uri != null) replace({
             if (count > 0) resources.getQuantityString(R.plurals.restored_count, count, count) else resources.getString(R.string.restored)
-        }) {
+        }, undoAlso = { UiPrefs.fromJson(ctx, uiBefore) }) {
             val before = Store.snapshot()
-            count = ctx.contentResolver.openInputStream(uri)?.use { Backup.import(it) } ?: error("no stream")
+            count = ctx.contentResolver.openInputStream(uri)?.use { Backup.import(it) { ui -> UiPrefs.fromJson(ctx, ui) } } ?: error("no stream")
             before
         }
     }

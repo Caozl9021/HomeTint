@@ -7,13 +7,16 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
 import android.os.LocaleList
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import moe.shiomi.hometint.app.ui.Embedding
 import moe.shiomi.hometint.mcu.dynamiccolor.Variant
+import org.json.JSONObject
 
 enum class ColorMode(val key: String) { SYSTEM("system"), SPEC_2021("2021"), SPEC_2025("2025"), SPEC_2026("2026") }
 
@@ -59,6 +62,28 @@ object UiPrefs {
     fun setCommunity(ctx: Context, on: Boolean) {
         community = on
         p(ctx).edit { putBoolean("community", on) }
+    }
+
+    /**
+     * The settings app's own choices for a backup: theme, colour spec, style and the community switch (not the hidden
+     * launcher entry: a restore must never take away the way back in).
+     */
+    fun toJson(): JSONObject = JSONObject().put("night_mode", night.name).put("color_mode", colorMode.key)
+        .put("scheme_style", style.key).put("community", community)
+
+    /** Applies [o] from a backup (or Undo), each value only if it is one this version knows; on the main thread. */
+    fun fromJson(ctx: Context, o: JSONObject) {
+        val app = ctx.applicationContext
+        val n = NightMode.entries.firstOrNull { it.name == o.optString("night_mode") }
+        val c = ColorMode.entries.firstOrNull { it.key == o.optString("color_mode") }
+        val s = SchemeStyle.entries.firstOrNull { it.key == o.optString("scheme_style") }
+        val community = if (o.has("community")) o.optBoolean("community", true) else null
+        Handler(Looper.getMainLooper()).post {
+            n?.let { setNight(app, it) }
+            c?.let { setColorMode(app, it) }
+            s?.let { setStyle(app, it) }
+            community?.let { setCommunity(app, it) }
+        }
     }
 
     fun setNight(ctx: Context, m: NightMode) {

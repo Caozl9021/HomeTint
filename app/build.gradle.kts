@@ -157,3 +157,13 @@ val iconPackTemplate = tasks.register<IconPackTemplate>("iconPackTemplate") {
 androidComponents {
     onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(iconPackTemplate, IconPackTemplate::out) }
 }
+
+// Some unit tests read sources and data files rather than compiled classes (the hook code against
+// tools/hook_targets.json, the export's resource names against the icon pack template, the language lists): those
+// files are inputs too, or a change to them alone would leave the test task up to date and unrun.
+tasks.withType<Test>().configureEach {
+    inputs.dir(layout.projectDirectory.dir("src/main")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.layout.projectDirectory.dir("iconpack/src/main/res")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.layout.projectDirectory.file("tools/hook_targets.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.layout.projectDirectory.file("iconpack/build.gradle.kts")).withPathSensitivity(PathSensitivity.RELATIVE)
+}

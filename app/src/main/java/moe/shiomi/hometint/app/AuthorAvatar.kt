@@ -30,30 +30,43 @@ object AuthorAvatar {
 
     private fun file(ctx: Context) = File(ctx.cacheDir, "author_avatar")
 
+    /** Where the cached copy came from and its ETag (two lines), to ask next time only whether it changed. */
+    private fun meta(ctx: Context) = File(ctx.cacheDir, "author_avatar.meta")
+
     /** The copy loaded last time, if any. */
     @WorkerThread
     fun cached(ctx: Context): Bitmap? = runCatching { file(ctx).takeIf { it.isFile }?.readBytes()?.let(::decode) }.getOrNull()
 
-    /** A new copy when the cached one is a week old or missing; null when nothing new was loaded. */
+    /**
+     * A new copy when the cached one is a week old or missing; null when nothing new was loaded. With a cached copy,
+     * its address is asked first with its ETag: "not modified" only marks it fresh again (nothing is downloaded).
+     */
     @WorkerThread
     fun refresh(ctx: Context): Bitmap? {
         val f = file(ctx)
         if (f.isFile && System.currentTimeMillis() - f.lastModified() < MAX_AGE_MS) return null
+        val last = runCatching { meta(ctx).readLines() }.getOrNull()?.takeIf { it.size == 2 && f.isFile }
+        val lastUrl = last?.get(0)?.let { runCatching { URL(it) }.getOrNull() }?.takeIf { nextHop(it, it.toString()) != null }
         return runCatching {
-            var url = URL(SOURCE)
+            var url = lastUrl ?: URL(SOURCE)
+            var etag = if (lastUrl != null) last[1] else null
             repeat(MAX_REDIRECTS + 1) {
                 val c = (url.openConnection() as HttpURLConnection).apply {
                     instanceFollowRedirects = false
                     connectTimeout = TIMEOUT_MS
                     readTimeout = TIMEOUT_MS
                     setRequestProperty("User-Agent", "HomeTint/${BuildConfig.VERSION_NAME}")
+                    etag?.takeIf { it.isNotBlank() }?.let { setRequestProperty("If-None-Match", it) }
                 }
                 try {
                     when (c.responseCode) {
+                        HttpURLConnection.HTTP_NOT_MODIFIED -> {
+                            f.setLastModified(System.currentTimeMillis())
+                            return null
+                        }
                         in 300..399 -> {
-                            val next = URL(url, c.getHeaderField("Location") ?: return null)
-                            if (next.protocol != "https" || next.host !in HOSTS) return null
-                            url = next
+                            url = nextHop(url, c.getHeaderField("Location")) ?: return null
+                            etag = null
                         }
                         HttpURLConnection.HTTP_OK -> {
                             val bytes = c.inputStream.use(::readLimited) ?: return null
@@ -61,9 +74,14 @@ object AuthorAvatar {
                             val tmp = File(f.path + ".tmp")
                             tmp.writeBytes(bytes)
                             if (!tmp.renameTo(f)) tmp.delete()
+                            meta(ctx).writeText(url.toString() + "\n" + c.getHeaderField("ETag").orEmpty().take(200))
                             return bitmap
                         }
-                        else -> return null
+                        // (The address saved last time no longer answers: from the profile again next time.)
+                        else -> {
+                            meta(ctx).delete()
+                            return null
+                        }
                     }
                 } finally {
                     c.disconnect()
@@ -71,6 +89,13 @@ object AuthorAvatar {
             }
             null
         }.getOrNull()
+    }
+
+    /** Where a redirect from [base] to [location] may go: https on GitHub's two hosts only, else nowhere (null). */
+    internal fun nextHop(base: URL, location: String?): URL? {
+        if (location.isNullOrBlank()) return null
+        val next = runCatching { URL(base, location) }.getOrNull() ?: return null
+        return next.takeIf { it.protocol == "https" && it.host in HOSTS && it.userInfo == null }
     }
 
     /** An image of sensible size, else null (whatever the server sent). */

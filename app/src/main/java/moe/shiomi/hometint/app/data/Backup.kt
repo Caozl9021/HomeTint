@@ -11,14 +11,15 @@ import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import moe.shiomi.hometint.app.UiPrefs
 import moe.shiomi.hometint.core.Keys
 import moe.shiomi.hometint.core.Rules
 import moe.shiomi.hometint.format.Safe
 import org.json.JSONObject
 
 /**
- * Backup zip: config.json, libraries/<id>.json, icons/<id>.png, colors/<id>.png, sources/<id>.png. File names are
- * content hashes.
+ * Backup zip: config.json, libraries/<id>.json, icons/<id>.png, colors/<id>.png, sources/<id>.png, and ui.json (the
+ * settings app's own choices: UiPrefs.toJson). File names are content hashes.
  *
  * A backup may come from anywhere, so a restore trusts none of it: the configuration goes through the same checks as
  * any loaded one (Config.fromJson: plain targets, cleaned text), every image is decoded within limits and drawn again
@@ -28,11 +29,15 @@ import org.json.JSONObject
  */
 object Backup {
     private const val CONFIG = "config.json"
+    private const val UI = "ui.json"
     private const val MAX_ENTRY = 4 shl 20
     private const val MAX_ENTRIES = 50_000
     private const val MAX_TOTAL = 512L shl 20
     /** Largest side of a restored source image (they are only re-read to make a mask again). */
     private const val SOURCE_MAX = 1024
+
+    /** ui.json holds four short values. */
+    private const val UI_MAX = 4096
     private val SOURCE_ID = Regex("s[0-9a-f]{40}")
 
     @WorkerThread
@@ -51,6 +56,7 @@ object Backup {
                 z.closeEntry()
             }
             put(CONFIG, c.toJson().toString(1).toByteArray())
+            put(UI, UiPrefs.toJson().toString(1).toByteArray())
             val colors = HashSet<String>()
             for (lib in c.libraries) {
                 val list = Store.libraryIcons(lib.id)
@@ -68,10 +74,14 @@ object Backup {
     /** The file has no HomeTint configuration in it. */
     class NotABackupException : IOException("not a HomeTint backup")
 
-    /** Restores a backup, replacing the whole configuration; returns how many custom apps and libraries it brought. */
+    /**
+     * Restores a backup, replacing the whole configuration; returns how many custom apps and libraries it brought. The
+     * settings app's own choices, when the backup has them, go to [ui] (UiPrefs.fromJson checks each).
+     */
     @WorkerThread
-    fun import(input: InputStream): Int {
+    fun import(input: InputStream, ui: (JSONObject) -> Unit = {}): Int {
         var config: Config? = null
+        var uiJson: JSONObject? = null
         val libraries = HashMap<String, List<LibIcon>>()
         val masks = HashMap<String, ByteArray>()
         val colors = HashMap<String, ByteArray>()
@@ -90,6 +100,7 @@ object Backup {
                 if (total > MAX_TOTAL) break
                 when {
                     name == CONFIG -> config = Config.fromJson(JSONObject(String(bytes, Charsets.UTF_8)))
+                    name == UI && bytes.size <= UI_MAX -> uiJson = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull()
                     name.startsWith("libraries/") && name.endsWith(".json") -> {
                         val id = name.removePrefix("libraries/").removeSuffix(".json")
                         if (Config.isLibraryId(id)) libraries[id] = Config.libIconsFromJson(JSONObject(String(bytes, Charsets.UTF_8)))
@@ -133,6 +144,7 @@ object Backup {
         }
         // (System icon files need root and write outside the app: only the user turns them on, never a restore.)
         Store.replaceAll(c.copy(rules = rules, libraries = kept, colorRules = colorRules, systemIcons = Store.config.systemIcons))
+        uiJson?.let(ui)
         return rules.size + kept.size
     }
 
