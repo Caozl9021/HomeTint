@@ -15,7 +15,8 @@
   "content_both": "Monet and colour",
   "xposed_description": "Shows themed (Monet) icons on the home screen, with icon libraries and colour icons",
   "srv_cancelled": "Sign-in was cancelled.",
-  "preview_no_color": "No colour icon"
+  "preview_no_color": "No colour icon",
+  "pack_licenses": "Open-source licences"
  },
  "plurals": {
   "custom_count": {

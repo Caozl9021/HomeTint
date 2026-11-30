@@ -3,4 +3,5 @@
 <resources>
     <string name="hometint_guide_monet_title">Colours</string>
     <string name="hometint_guide_monet">They follow the wallpaper and dark mode. Some launchers show new colours after a restart.</string>
+    <string name="hometint_licenses">Open-source licences</string>
 </resources>

@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 汐見未央 (ShiomiMio). HomeTint's icon pack template, under its own licence (see iconpack/LICENSE).
 //
 // ":iconpack": the template every icon pack HomeTint exports is made from: its Material 3 Expressive page and small
 // dialog (MDC Views: the pack, the launchers it can be chosen in, hiding its launcher entry, a way back to HomeTint,

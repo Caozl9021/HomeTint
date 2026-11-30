@@ -43,6 +43,7 @@
     <string name="hometint_saved">Disimpan di Pictures</string>
     <string name="hometint_save_failed">Gambar tidak dapat disimpan</string>
     <string name="hometint_copied">Disalin</string>
+    <string name="hometint_licenses">Lisensi sumber terbuka</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d ikon · Dibuat dengan HomeTint</item>
     </plurals>

@@ -424,7 +424,8 @@
   "pack_save_image": "Galeriye kaydet",
   "pack_saved": "Pictures klasörüne kaydedildi",
   "pack_save_failed": "Resim kaydedilemedi",
-  "pack_copied": "Kopyalandı"
+  "pack_copied": "Kopyalandı",
+  "pack_licenses": "Açık kaynak lisansları"
  },
  "plurals": {
   "custom_count": {

@@ -424,7 +424,8 @@
   "pack_save_image": "갤러리에 저장",
   "pack_saved": "Pictures에 저장했습니다",
   "pack_save_failed": "이미지를 저장할 수 없습니다",
-  "pack_copied": "복사했습니다"
+  "pack_copied": "복사했습니다",
+  "pack_licenses": "오픈소스 라이선스"
  },
  "plurals": {
   "custom_count": {

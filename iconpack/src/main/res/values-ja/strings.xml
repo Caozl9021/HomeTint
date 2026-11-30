@@ -43,6 +43,7 @@
     <string name="hometint_saved">「Pictures」に保存しました</string>
     <string name="hometint_save_failed">画像を保存できませんでした</string>
     <string name="hometint_copied">コピーしました</string>
+    <string name="hometint_licenses">オープンソース ライセンス</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個のアイコン · HomeTint で作成</item>
     </plurals>

@@ -1,0 +1,23 @@
+HomeTint icon pack template
+Copyright 2026 汐見未央 (ShiomiMio)
+Licensed under the Apache License, Version 2.0 (see LICENSE in this folder).
+
+This template is the page and code of every icon pack HomeTint makes. HomeTint itself is licensed under the GNU
+General Public License, version 3 or later; this template is not: icon packs made with HomeTint may be shared,
+published and sold under the terms their authors choose, keeping this notice and the licence below with them.
+
+It includes software developed by third parties:
+
+Material Components for Android
+  https://github.com/material-components/material-components-android
+  Copyright Google LLC. Apache License 2.0.
+
+AndroidX libraries
+  https://developer.android.com/jetpack/androidx
+  Copyright The Android Open Source Project. Apache License 2.0.
+
+Kotlin standard library
+  https://kotlinlang.org
+  Copyright JetBrains s.r.o. and Kotlin Programming Language contributors. Apache License 2.0.
+
+The icons, texts and pictures an icon pack shows come from its author, under the terms the author gives.

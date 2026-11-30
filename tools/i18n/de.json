@@ -424,7 +424,8 @@
   "pack_save_image": "In Galerie speichern",
   "pack_saved": "In „Pictures“ gespeichert",
   "pack_save_failed": "Bild konnte nicht gespeichert werden",
-  "pack_copied": "Kopiert"
+  "pack_copied": "Kopiert",
+  "pack_licenses": "Open-Source-Lizenzen"
  },
  "plurals": {
   "custom_count": {

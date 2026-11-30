@@ -424,7 +424,8 @@
   "pack_save_image": "ギャラリーに保存",
   "pack_saved": "「Pictures」に保存しました",
   "pack_save_failed": "画像を保存できませんでした",
-  "pack_copied": "コピーしました"
+  "pack_copied": "コピーしました",
+  "pack_licenses": "オープンソース ライセンス"
  },
  "plurals": {
   "custom_count": {

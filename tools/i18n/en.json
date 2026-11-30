@@ -424,7 +424,8 @@
   "pack_save_image": "Save to gallery",
   "pack_saved": "Saved to Pictures",
   "pack_save_failed": "Couldn't save the picture",
-  "pack_copied": "Copied"
+  "pack_copied": "Copied",
+  "pack_licenses": "Open-source licenses"
  },
  "plurals": {
   "custom_count": {

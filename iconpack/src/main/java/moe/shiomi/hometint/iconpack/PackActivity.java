@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 汐見未央 (ShiomiMio). HomeTint's icon pack template, under its own licence (see iconpack/LICENSE).
 package moe.shiomi.hometint.iconpack;
 
 import android.content.ClipData;
@@ -434,8 +434,10 @@ public final class PackActivity extends AppCompatActivity {
         }
         group(info, getString(R.string.hometint_settings), settings);
 
+        // About: who made it and with what (when shown), and always the template's notice and licence, which travel
+        // with every pack (Apache License 2.0).
+        List<Item> rows = new ArrayList<>();
         if (about) {
-            List<Item> rows = new ArrayList<>();
             if (!author.isEmpty()) rows.add(row(getString(R.string.hometint_label_author), author));
             if (homepage.startsWith("https://")) {
                 Item site = row(getString(R.string.hometint_label_homepage), homepage);
@@ -446,8 +448,11 @@ public final class PackActivity extends AppCompatActivity {
             if (!madeWith.isEmpty()) rows.add(row(getString(R.string.hometint_label_made_with), madeWith));
             String madeAt = Pack.string(this, "hometint_made_at");
             if (!madeAt.isEmpty()) rows.add(row(getString(R.string.hometint_label_made_at), madeAt));
-            group(info, getString(R.string.hometint_about), rows);
         }
+        Item licences = row(getString(R.string.hometint_licenses), "Apache License 2.0");
+        licences.click = v -> showNotice();
+        rows.add(licences);
+        group(info, getString(R.string.hometint_about), rows);
 
         // Ways to support the author, as they gave them: a payment code (shown large, to scan or save), an address on a
         // chain (copied), a page (opened in the browser). Nothing is done without a tap, and all of it is shown first.
@@ -649,6 +654,24 @@ public final class PackActivity extends AppCompatActivity {
         } catch (RuntimeException ignored) {
             // gone meanwhile, or nothing to open it (no browser)
         }
+    }
+
+    /** The template's notice and the Apache License 2.0, as the pack carries them. */
+    private void showNotice() {
+        String text;
+        try (InputStream in = getResources().openRawResource(R.raw.hometint_notice)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[16 * 1024];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            text = out.toString("UTF-8");
+        } catch (java.io.IOException e) {
+            return;
+        }
+        Pack.wordBreaks(new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.hometint_licenses)
+                .setMessage(text)
+                .setPositiveButton(android.R.string.ok, null)
+                .show().getWindow().getDecorView());
     }
 
     /** The author's ways to support them (numbered resources the pack was made with), one row each. */

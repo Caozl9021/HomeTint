@@ -424,7 +424,8 @@
   "pack_save_image": "保存到相册",
   "pack_saved": "已保存到“图片”",
   "pack_save_failed": "无法保存图片",
-  "pack_copied": "已复制"
+  "pack_copied": "已复制",
+  "pack_licenses": "开源许可"
  },
  "plurals": {
   "custom_count": {

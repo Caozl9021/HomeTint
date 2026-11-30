@@ -424,7 +424,8 @@
   "pack_save_image": "Lưu vào thư viện",
   "pack_saved": "Đã lưu vào Pictures",
   "pack_save_failed": "Không lưu được ảnh",
-  "pack_copied": "Đã sao chép"
+  "pack_copied": "Đã sao chép",
+  "pack_licenses": "Giấy phép nguồn mở"
  },
  "plurals": {
   "custom_count": {

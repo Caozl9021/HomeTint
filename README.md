@@ -68,3 +68,5 @@ LSPosed 版的安装步骤（支持新版 Xposed API 102 的框架都可以，�
 ## 许可
 
 © 2026 汐見未央（ShiomiMio）。[GPL-3.0-or-later](LICENSE)。第三方组件见 [NOTICE](NOTICE)。
+
+图标包模板（`iconpack/`，即每个生成的图标包里的页面和代码）单独使用 [Apache-2.0](iconpack/LICENSE)，见 [iconpack/NOTICE](iconpack/NOTICE)。用 HomeTint 生成的图标包可以按作者自己定的条款分享、发布和出售，只需保留图标包里自带的许可声明（图标包页面 › 关于 › 开源许可）。图标包里的图标和文字来自作者本人；收录了来自其他图标库的图标时，以那些图标库的许可为准。

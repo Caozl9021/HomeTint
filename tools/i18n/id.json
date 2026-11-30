@@ -424,7 +424,8 @@
   "pack_save_image": "Simpan ke galeri",
   "pack_saved": "Disimpan di Pictures",
   "pack_save_failed": "Gambar tidak dapat disimpan",
-  "pack_copied": "Disalin"
+  "pack_copied": "Disalin",
+  "pack_licenses": "Lisensi sumber terbuka"
  },
  "plurals": {
   "custom_count": {

@@ -424,7 +424,8 @@
   "pack_save_image": "حفظ في المعرض",
   "pack_saved": "تم الحفظ في Pictures",
   "pack_save_failed": "تعذّر حفظ الصورة",
-  "pack_copied": "تم النسخ"
+  "pack_copied": "تم النسخ",
+  "pack_licenses": "تراخيص المصادر المفتوحة"
  },
  "plurals": {
   "custom_count": {

@@ -424,7 +424,8 @@
   "pack_save_image": "Сохранить в галерею",
   "pack_saved": "Сохранено в Pictures",
   "pack_save_failed": "Не удалось сохранить изображение",
-  "pack_copied": "Скопировано"
+  "pack_copied": "Скопировано",
+  "pack_licenses": "Лицензии открытого ПО"
  },
  "plurals": {
   "custom_count": {

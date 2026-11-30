@@ -18,6 +18,11 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - A HomeTint backup opened or shared from another app offers to restore it. Restoring shows its progress (a wavy
   progress bar); the start page waits for the framework with M3E's loading indicator.
 - Icon packs open the HomeTint that made them.
+- Icon packs for sharing and selling: the pack template (iconpack/) is now Apache-2.0 (HomeTint stays GPL), and every
+  pack carries the template's notice and licence (its page › About › Open-source licenses). Packs can offer ways to
+  support their author (payment codes, addresses on a chain, sponsor pages) and take icon requests by e-mail.
+- PackGuard checks every pack before it is installed: the template's code unchanged, only HomeTint's own data, no
+  permission or component beyond the template's pages; anything else is refused.
 
 - One build again: the online and offline builds are merged (both requested permissions since icon pack export, so
   the offline one no longer spared a hidden launcher icon its stand-in). The community libraries can be switched

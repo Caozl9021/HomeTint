@@ -43,6 +43,7 @@
     <string name="hometint_saved">In „Pictures“ gespeichert</string>
     <string name="hometint_save_failed">Bild konnte nicht gespeichert werden</string>
     <string name="hometint_copied">Kopiert</string>
+    <string name="hometint_licenses">Open-Source-Lizenzen</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d Symbol · Erstellt mit HomeTint</item>
         <item quantity="other">%d Symbole · Erstellt mit HomeTint</item>

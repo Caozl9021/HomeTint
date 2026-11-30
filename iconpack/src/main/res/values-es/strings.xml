@@ -43,6 +43,7 @@
     <string name="hometint_saved">Guardado en Pictures</string>
     <string name="hometint_save_failed">No se pudo guardar la imagen</string>
     <string name="hometint_copied">Copiado</string>
+    <string name="hometint_licenses">Licencias de código abierto</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d icono · Creado con HomeTint</item>
         <item quantity="many">%d de iconos · Creado con HomeTint</item>

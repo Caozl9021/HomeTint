@@ -43,6 +43,7 @@
     <string name="hometint_saved">Đã lưu vào Pictures</string>
     <string name="hometint_save_failed">Không lưu được ảnh</string>
     <string name="hometint_copied">Đã sao chép</string>
+    <string name="hometint_licenses">Giấy phép nguồn mở</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d biểu tượng · Tạo bằng HomeTint</item>
     </plurals>
