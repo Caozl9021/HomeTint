@@ -433,7 +433,25 @@
   "pack_share_apk": "Compartir instalador",
   "pack_licence_title": "Comprueba las licencias de los iconos",
   "pack_licence_body": "Estas bibliotecas de iconos no indican licencia, o prohíben el uso comercial o los cambios: %1$s. Antes de compartir o vender, asegúrate de que puedes usar sus iconos.",
-  "pack_share_anyway": "Compartir igualmente"
+  "pack_share_anyway": "Compartir igualmente",
+  "pack_key": "Clave de firma",
+  "pack_key_device": "Clave de este teléfono: los paquetes solo se actualizan desde aquí",
+  "pack_key_author": "Mi clave · %1$s",
+  "pack_key_author_hint": "Los paquetes nuevos se firman con ella. Expórtala antes de cambiar de teléfono para seguir actualizando los que compartiste.",
+  "pack_key_generate": "Generar clave",
+  "pack_key_import": "Importar clave",
+  "pack_key_export": "Exportar clave",
+  "pack_key_remove": "Quitar clave",
+  "pack_key_name": "Nombre en el certificado",
+  "pack_key_password": "Contraseña",
+  "pack_key_password_again": "Repite la contraseña",
+  "pack_key_password_rule": "Al menos 8 caracteres, iguales las dos veces",
+  "pack_key_import_failed": "Contraseña incorrecta o ninguna clave válida en el archivo",
+  "pack_key_generated": "Clave generada",
+  "pack_key_imported": "Clave importada",
+  "pack_key_exported": "Clave exportada",
+  "pack_key_removed": "Clave quitada",
+  "pack_key_missing": "La clave de firma de este paquete no está en este teléfono. Impórtala para actualizarlo."
  },
  "plurals": {
   "custom_count": {

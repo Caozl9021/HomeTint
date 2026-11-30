@@ -29,6 +29,10 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.OutlinedSecureTextField
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +61,7 @@ import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.Launchers
 import moe.shiomi.hometint.app.data.IconPackExport
+import moe.shiomi.hometint.app.data.PackKeys
 import moe.shiomi.hometint.app.data.IconPackExport.Record
 import moe.shiomi.hometint.app.data.IconPackExport.State
 import moe.shiomi.hometint.app.data.IconPackExport.Style
@@ -90,7 +95,9 @@ fun IconPacksScreen(nav: Nav) {
     // What is installed and whether each pack still matches HomeTint's icons, read off the main thread (again after
     // returning from the installer, or when a make-and-install ends).
     val recordsTick = IconPackExport.recordsTick.intValue
-    val rows by produceState<List<PackRow>?>(null, tick, resumed, running, reload, recordsTick, states.values.toList()) {
+    // (Read again when the author's key changes too: whether a pack is ours depends on it.)
+    val keyTick = PackKeys.tick.intValue
+    val rows by produceState<List<PackRow>?>(null, tick, resumed, running, reload, recordsTick, keyTick, states.values.toList()) {
         value = withContext(Dispatchers.IO) {
             val records = IconPackExport.records(ctx)
             val stamps = HashMap<Style, String>()
@@ -111,6 +118,7 @@ fun IconPacksScreen(nav: Nav) {
         }
     }
     val newText = stringResource(R.string.new_icon_pack)
+    val keyHeader = stringResource(R.string.pack_key)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -131,6 +139,65 @@ fun IconPacksScreen(nav: Nav) {
         val risky = withContext(Dispatchers.IO) { IconPackExport.licenceWarnings() }
         if (risky.isEmpty()) shareNow(pkg) else licenceWarning = pkg to risky
     }
+    // The author's signing key (PackKeys): made here, imported from or exported to a .p12 file, removed; each change
+    // can be undone from its snackbar.
+    val author by produceState<PackKeys.Author?>(null, keyTick) { value = withContext(Dispatchers.IO) { PackKeys.author(ctx) } }
+    var keyMenu by remember { mutableStateOf(false) }
+    var keyDialog by rememberSaveable { mutableStateOf<String?>(null) }
+    var importUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var exportPassword by remember { mutableStateOf<CharArray?>(null) }
+    fun say(text: String, before: ByteArray?, undo: Boolean) = scope.launch {
+        snackbar.currentSnackbarData?.dismiss()
+        val r = snackbar.showSnackbar(text, actionLabel = if (undo) resources.getString(R.string.undo) else null, duration = SnackbarDuration.Long)
+        if (undo && r == SnackbarResult.ActionPerformed) withContext(Dispatchers.IO) { PackKeys.restore(ctx, before) }
+    }
+    val pickKey = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            importUri = uri
+            keyDialog = "import"
+        }
+    }
+    val saveKey = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-pkcs12")) { uri ->
+        val password = exportPassword
+        exportPassword = null
+        if (uri != null && password != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openOutputStream(uri)?.use { PackKeys.export(ctx, it, password) } ?: error("no stream") }.isSuccess
+            }
+            password.fill('\u0000')
+            say(resources.getString(if (ok) R.string.pack_key_exported else R.string.export_failed), null, false)
+        }
+    }
+    when (keyDialog) {
+        "generate" -> KeyNameDialog(onDismiss = { keyDialog = null }) { name ->
+            keyDialog = null
+            scope.launch {
+                val before = withContext(Dispatchers.IO) { PackKeys.stored(ctx) }
+                val ok = withContext(Dispatchers.IO) { runCatching { PackKeys.generate(ctx, name) }.isSuccess }
+                say(resources.getString(if (ok) R.string.pack_key_generated else R.string.export_failed), before, ok && before != null)
+            }
+        }
+        "import" -> PasswordDialog(stringResource(R.string.pack_key_import), twice = false, onDismiss = { keyDialog = null; importUri = null }) { password ->
+            keyDialog = null
+            val uri = importUri ?: return@PasswordDialog
+            importUri = null
+            scope.launch {
+                val before = withContext(Dispatchers.IO) { PackKeys.stored(ctx) }
+                val got = withContext(Dispatchers.IO) {
+                    runCatching { ctx.contentResolver.openInputStream(uri)?.use { PackKeys.import(ctx, it, password) } }.getOrNull()
+                }
+                password.fill('\u0000')
+                if (got == null) say(resources.getString(R.string.pack_key_import_failed), null, false)
+                else say(resources.getString(R.string.pack_key_imported), before, true)
+            }
+        }
+        "export" -> PasswordDialog(stringResource(R.string.pack_key_export), twice = true, onDismiss = { keyDialog = null }) { password ->
+            keyDialog = null
+            exportPassword = password
+            saveKey.launch("hometint-key.p12")
+        }
+    }
+
     licenceWarning?.let { (pkg, libs) ->
         AlertDialog(
             onDismissRequest = { licenceWarning = null },
@@ -218,6 +285,8 @@ fun IconPacksScreen(nav: Nav) {
                                     when {
                                         inst == null -> add(stringResource(R.string.pack_not_installed))
                                         r == null -> add(stringResource(R.string.pack_unmanaged))
+                                        // (Made here with the author's key, which is gone: say how to get it back.)
+                                        !inst.ours && r.signer != null -> add(stringResource(R.string.pack_key_missing))
                                         !inst.ours -> add(stringResource(R.string.pack_conflict))
                                         inst.versionCode < r.versionCode -> add(stringResource(R.string.pack_not_installed))
                                         row.changed -> add(stringResource(R.string.pack_changed))
@@ -267,5 +336,106 @@ fun IconPacksScreen(nav: Nav) {
                 }
             }
         }
+
+        // What new packs are signed with, and the author's key's menu.
+        group(keyHeader, 1, id = "key") { _, shapes ->
+            Box {
+                SegmentedListItem(
+                    onClick = { keyMenu = true },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    verticalAlignment = listItemAlignment(),
+                    modifier = Modifier.secondaryClick { keyMenu = true },
+                    leadingContent = { IconRes(R.drawable.ic_account_circle) },
+                    supportingContent = {
+                        Text(author?.let { stringResource(R.string.pack_key_author_hint) } ?: stringResource(R.string.pack_key_device))
+                    },
+                ) { Text(author?.let { stringResource(R.string.pack_key_author, PackKeys.short(it.fingerprint)) } ?: stringResource(R.string.pack_key)) }
+                val keyActions = buildList<Triple<Int, Int, () -> Unit>> {
+                    if (author != null) add(Triple(R.string.pack_key_export, R.drawable.ic_download) { keyDialog = "export" })
+                    if (author == null) add(Triple(R.string.pack_key_generate, R.drawable.ic_add) { keyDialog = "generate" })
+                    add(Triple(R.string.pack_key_import, R.drawable.ic_file_open) {
+                        pickKey.launch(arrayOf("application/x-pkcs12", "application/octet-stream"))
+                    })
+                    if (author != null) add(Triple(R.string.pack_key_remove, R.drawable.ic_delete) {
+                        scope.launch {
+                            val before = withContext(Dispatchers.IO) { PackKeys.remove(ctx) }
+                            say(resources.getString(R.string.pack_key_removed), before, true)
+                        }
+                    })
+                }
+                DropdownMenuPopup(expanded = keyMenu, onDismissRequest = { keyMenu = false }) {
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                        keyActions.forEachIndexed { index, (label, icon, run) ->
+                            DropdownMenuItem(
+                                onClick = {
+                                    keyMenu = false
+                                    run()
+                                },
+                                text = { Text(stringResource(label)) },
+                                leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+                                shape = MenuDefaults.itemShape(index, keyActions.size).shape,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
+}
+
+/** The name written into a new key's certificate (the author's name, as packs show it). */
+@Composable
+private fun KeyNameDialog(onDismiss: () -> Unit, onDone: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val name = rememberTextFieldState(remember { ctx.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).getString("author", "").orEmpty() })
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pack_key_generate)) },
+        text = {
+            OutlinedTextField(
+                state = name,
+                label = { Text(stringResource(R.string.pack_key_name)) },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = { onDone(name.text.toString()) }) { Text(stringResource(R.string.pack_key_generate)) }
+        },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
+/** A key file's password (twice when it is being set), at least PackKeys.PASSWORD_MIN characters. */
+@Composable
+private fun PasswordDialog(title: String, twice: Boolean, onDismiss: () -> Unit, onDone: (CharArray) -> Unit) {
+    val first = rememberTextFieldState()
+    val second = rememberTextFieldState()
+    val ok = first.text.length >= PackKeys.PASSWORD_MIN && (!twice || second.text.toString() == first.text.toString())
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space100)) {
+                OutlinedSecureTextField(
+                    state = first,
+                    label = { Text(stringResource(R.string.pack_key_password)) },
+                    supportingText = if (twice) ({ Text(stringResource(R.string.pack_key_password_rule)) }) else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (twice) OutlinedSecureTextField(
+                    state = second,
+                    label = { Text(stringResource(R.string.pack_key_password_again)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = ok, onClick = { onDone(first.text.toString().toCharArray()) }) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }

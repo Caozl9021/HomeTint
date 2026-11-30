@@ -73,6 +73,7 @@ import moe.shiomi.hometint.app.data.IconPackExport
 import moe.shiomi.hometint.app.data.IconPackExport.Record
 import moe.shiomi.hometint.app.data.IconPackExport.Style
 import moe.shiomi.hometint.app.data.LibraryRef
+import moe.shiomi.hometint.app.data.PackKeys
 import moe.shiomi.hometint.app.data.PackNames
 import moe.shiomi.hometint.app.data.PackSupport
 import moe.shiomi.hometint.format.Safe
@@ -131,6 +132,8 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
     val packageName = rememberTextFieldState(r?.pkg ?: remember { IconPackExport.newPackage() })
     val versionName = rememberTextFieldState(r?.versionName.orEmpty())
     val ownPackages = others.mapTo(HashSet()) { it.pkg }
+    // A new pack is signed with the author's key when there is one, else this phone's (PackKeys).
+    val newSigner by produceState<String?>(null) { value = withContext(Dispatchers.IO) { runCatching { PackKeys.forNewPack(ctx) }.getOrNull() } }
     var style by rememberSaveable { mutableStateOf(r?.style ?: Style.MONET) }
     var auto by rememberSaveable { mutableStateOf(r?.auto ?: true) }
     // (A new pack keeps its launcher entry: the pack's page is an app of its own; its switch hides it.)
@@ -166,7 +169,7 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
     fun packageOk(p: String) = r != null || (p !in ownPackages && PackNames.free(ctx, p))
     val versionText = versionName.text.toString().trim()
     val versionOk = versionText.isEmpty() || PackNames.version(versionText) != null
-    val ready = nameText.isNotEmpty() && homepageOk && requestOk && packageOk(pkgText) && versionOk && !busy
+    val ready = nameText.isNotEmpty() && homepageOk && requestOk && packageOk(pkgText) && versionOk && !busy && (r != null || newSigner != null)
     val action = stringResource(if (r == null) R.string.create else R.string.update)
     val pageHeader = stringResource(R.string.pack_page)
     val supportHeader = stringResource(R.string.support_author)
@@ -201,6 +204,7 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
                         translations = translations,
                         request = PackSupport.email(requestText),
                         versionName = PackNames.version(versionText),
+                        signer = r?.signer ?: newSigner,
                         support = support,
                     )
                     IconPackExport.Task.export(ctx, made)

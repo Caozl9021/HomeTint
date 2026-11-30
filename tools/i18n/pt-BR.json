@@ -433,7 +433,25 @@
   "pack_share_apk": "Compartilhar instalador",
   "pack_licence_title": "Confira as licenças dos ícones",
   "pack_licence_body": "Estas bibliotecas de ícones não informam licença, ou proíbem uso comercial ou alterações: %1$s. Antes de compartilhar ou vender, confirme se você pode usar os ícones.",
-  "pack_share_anyway": "Compartilhar mesmo assim"
+  "pack_share_anyway": "Compartilhar mesmo assim",
+  "pack_key": "Chave de assinatura",
+  "pack_key_device": "Chave deste celular: os pacotes só podem ser atualizados daqui",
+  "pack_key_author": "Minha chave · %1$s",
+  "pack_key_author_hint": "Pacotes novos são assinados com ela. Exporte antes de trocar de celular para continuar atualizando os pacotes compartilhados.",
+  "pack_key_generate": "Gerar chave",
+  "pack_key_import": "Importar chave",
+  "pack_key_export": "Exportar chave",
+  "pack_key_remove": "Remover chave",
+  "pack_key_name": "Nome no certificado",
+  "pack_key_password": "Senha",
+  "pack_key_password_again": "Repita a senha",
+  "pack_key_password_rule": "Pelo menos 8 caracteres, iguais nas duas vezes",
+  "pack_key_import_failed": "Senha errada ou nenhuma chave utilizável no arquivo",
+  "pack_key_generated": "Chave gerada",
+  "pack_key_imported": "Chave importada",
+  "pack_key_exported": "Chave exportada",
+  "pack_key_removed": "Chave removida",
+  "pack_key_missing": "A chave de assinatura deste pacote não está neste celular. Importe-a para atualizá-lo."
  },
  "plurals": {
   "custom_count": {

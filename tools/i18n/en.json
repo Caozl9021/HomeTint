@@ -433,7 +433,25 @@
   "pack_share_apk": "Share installer",
   "pack_licence_title": "Check the icons' licenses",
   "pack_licence_body": "These icon libraries give no license, or one that forbids commercial use or changes: %1$s. Make sure you may share or sell their icons first.",
-  "pack_share_anyway": "Share anyway"
+  "pack_share_anyway": "Share anyway",
+  "pack_key": "Signing key",
+  "pack_key_device": "This device's key: packs can only be updated from this device",
+  "pack_key_author": "My key · %1$s",
+  "pack_key_author_hint": "New packs are signed with it. Export it before changing devices to keep updating the packs you shared.",
+  "pack_key_generate": "Generate key",
+  "pack_key_import": "Import key",
+  "pack_key_export": "Export key",
+  "pack_key_remove": "Remove key",
+  "pack_key_name": "Name in the certificate",
+  "pack_key_password": "Password",
+  "pack_key_password_again": "Password again",
+  "pack_key_password_rule": "At least 8 characters, the same both times",
+  "pack_key_import_failed": "Wrong password, or no usable key in this file",
+  "pack_key_generated": "Key generated",
+  "pack_key_imported": "Key imported",
+  "pack_key_exported": "Key exported",
+  "pack_key_removed": "Key removed",
+  "pack_key_missing": "This pack's signing key isn't on this device. Import it to update the pack."
  },
  "plurals": {
   "custom_count": {

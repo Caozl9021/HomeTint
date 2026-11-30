@@ -119,6 +119,8 @@ object IconPackExport {
         val support: List<PackSupport.Entry> = emptyList(),
         /** The version name the author gives it ("1.2.0"); null: its version code. */
         val versionName: String? = null,
+        /** SHA-256 of the certificate it is signed with (PackKeys); null: this phone's key (packs from before). */
+        val signer: String? = null,
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
@@ -148,7 +150,7 @@ object IconPackExport {
                 Safe.https(o.optString("home")), o.optBoolean("page", true), o.optBoolean("preview", true), o.optBoolean("about", true),
                 o.optBoolean("guide", true), translations(o.optJSONObject("tr")),
                 PackSupport.email(o.optString("req").ifEmpty { null }), support(ctx, o.optJSONArray("sup")),
-                PackNames.version(o.optString("vn").ifEmpty { null }))
+                PackNames.version(o.optString("vn").ifEmpty { null }), o.optString("sg").takeIf(PackKeys::isFingerprint))
         }
     }.getOrElse { emptyList() }
 
@@ -190,6 +192,7 @@ object IconPackExport {
                         })
                         it.request?.let { e -> put("req", e) }
                         it.versionName?.let { v -> put("vn", v) }
+                        it.signer?.let { f -> put("sg", f) }
                         if (it.support.isNotEmpty()) put("sup", JSONArray().apply {
                             it.support.forEach { s -> put(JSONObject().put("k", s.kind.id).put("l", s.label).put("v", s.value)) }
                         })
@@ -347,9 +350,10 @@ object IconPackExport {
     fun installed(ctx: Context, pkg: String): Installed? = runCatching {
         val pm = ctx.packageManager
         val pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
-        val mine = Keys.certificate()?.encoded
+        // (Ours: signed with this phone's key or the author's.)
+        val mine = listOfNotNull(Keys.certificate()?.encoded, PackKeys.author(ctx)?.cert?.encoded)
         val signers = pi.signingInfo?.apkContentsSigners.orEmpty()
-        Installed(pi.longVersionCode, mine != null && signers.any { it.toByteArray().contentEquals(mine) },
+        Installed(pi.longVersionCode, signers.any { s -> mine.any { it.contentEquals(s.toByteArray()) } },
             pi.applicationInfo?.loadLabel(pm)?.toString().orEmpty())
     }.getOrNull()
 

@@ -433,7 +433,25 @@
   "pack_share_apk": "Partager le fichier d'installation",
   "pack_licence_title": "Vérifiez les licences des icônes",
   "pack_licence_body": "Ces bibliothèques d'icônes n'indiquent pas de licence, ou interdisent l'usage commercial ou les modifications : %1$s. Avant de partager ou de vendre, vérifiez que vous pouvez utiliser leurs icônes.",
-  "pack_share_anyway": "Partager quand même"
+  "pack_share_anyway": "Partager quand même",
+  "pack_key": "Clé de signature",
+  "pack_key_device": "Clé de ce téléphone : les packs ne se mettent à jour que depuis ici",
+  "pack_key_author": "Ma clé · %1$s",
+  "pack_key_author_hint": "Les nouveaux packs sont signés avec. Exportez-la avant de changer de téléphone pour continuer à mettre à jour vos packs partagés.",
+  "pack_key_generate": "Générer une clé",
+  "pack_key_import": "Importer une clé",
+  "pack_key_export": "Exporter la clé",
+  "pack_key_remove": "Supprimer la clé",
+  "pack_key_name": "Nom dans le certificat",
+  "pack_key_password": "Mot de passe",
+  "pack_key_password_again": "Confirmez le mot de passe",
+  "pack_key_password_rule": "Au moins 8 caractères, identiques les deux fois",
+  "pack_key_import_failed": "Mot de passe incorrect, ou aucune clé utilisable dans ce fichier",
+  "pack_key_generated": "Clé générée",
+  "pack_key_imported": "Clé importée",
+  "pack_key_exported": "Clé exportée",
+  "pack_key_removed": "Clé supprimée",
+  "pack_key_missing": "La clé de signature de ce pack n'est pas sur ce téléphone. Importez-la pour le mettre à jour."
  },
  "plurals": {
   "custom_count": {

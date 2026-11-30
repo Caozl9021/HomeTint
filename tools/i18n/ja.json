@@ -433,7 +433,25 @@
   "pack_share_apk": "インストーラーを共有",
   "pack_licence_title": "アイコンのライセンスを確認",
   "pack_licence_body": "次のアイコンライブラリはライセンスの記載がないか、商用利用や改変を認めていません：%1$s。共有や販売の前に、使用してよいか確認してください。",
-  "pack_share_anyway": "共有する"
+  "pack_share_anyway": "共有する",
+  "pack_key": "署名鍵",
+  "pack_key_device": "この端末の鍵：アイコンパックはこの端末からしか更新できません",
+  "pack_key_author": "自分の鍵 · %1$s",
+  "pack_key_author_hint": "新しいアイコンパックはこの鍵で署名されます。共有したパックを更新し続けるには、機種変更の前に書き出してください。",
+  "pack_key_generate": "鍵を生成",
+  "pack_key_import": "鍵を読み込む",
+  "pack_key_export": "鍵を書き出す",
+  "pack_key_remove": "鍵を削除",
+  "pack_key_name": "証明書に入れる名前",
+  "pack_key_password": "パスワード",
+  "pack_key_password_again": "パスワード（確認）",
+  "pack_key_password_rule": "8 文字以上、2 回とも同じに",
+  "pack_key_import_failed": "パスワードが違うか、使える鍵がファイルにありません",
+  "pack_key_generated": "鍵を生成しました",
+  "pack_key_imported": "鍵を読み込みました",
+  "pack_key_exported": "鍵を書き出しました",
+  "pack_key_removed": "鍵を削除しました",
+  "pack_key_missing": "このアイコンパックの署名鍵はこの端末にありません。更新するには読み込んでください。"
  },
  "plurals": {
   "custom_count": {

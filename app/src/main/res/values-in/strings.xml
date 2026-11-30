@@ -397,6 +397,24 @@
     <string name="pack_licence_title">Periksa lisensi ikon</string>
     <string name="pack_licence_body">Pustaka ikon ini tidak mencantumkan lisensi, atau melarang penggunaan komersial atau perubahan: %1$s. Pastikan Anda boleh memakai ikonnya sebelum membagikan atau menjual.</string>
     <string name="pack_share_anyway">Tetap bagikan</string>
+    <string name="pack_key">Kunci penandatanganan</string>
+    <string name="pack_key_device">Kunci ponsel ini: paket hanya bisa diperbarui dari sini</string>
+    <string name="pack_key_author">Kunci saya · %1$s</string>
+    <string name="pack_key_author_hint">Paket baru ditandatangani dengannya. Ekspor sebelum ganti ponsel agar paket yang dibagikan tetap bisa diperbarui.</string>
+    <string name="pack_key_generate">Buat kunci</string>
+    <string name="pack_key_import">Impor kunci</string>
+    <string name="pack_key_export">Ekspor kunci</string>
+    <string name="pack_key_remove">Hapus kunci</string>
+    <string name="pack_key_name">Nama di sertifikat</string>
+    <string name="pack_key_password">Kata sandi</string>
+    <string name="pack_key_password_again">Ulangi kata sandi</string>
+    <string name="pack_key_password_rule">Minimal 8 karakter, sama di kedua kolom</string>
+    <string name="pack_key_import_failed">Kata sandi salah, atau tidak ada kunci yang bisa dipakai di file ini</string>
+    <string name="pack_key_generated">Kunci dibuat</string>
+    <string name="pack_key_imported">Kunci diimpor</string>
+    <string name="pack_key_exported">Kunci diekspor</string>
+    <string name="pack_key_removed">Kunci dihapus</string>
+    <string name="pack_key_missing">Kunci penandatanganan paket ini tidak ada di ponsel ini. Impor untuk memperbarui paket.</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

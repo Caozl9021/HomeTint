@@ -433,7 +433,25 @@
   "pack_share_apk": "Yükleyiciyi paylaş",
   "pack_licence_title": "Simge lisanslarını kontrol edin",
   "pack_licence_body": "Bu simge kitaplıkları lisans belirtmiyor veya ticari kullanımı ya da değişikliği yasaklıyor: %1$s. Paylaşmadan veya satmadan önce simgelerini kullanma hakkınız olduğundan emin olun.",
-  "pack_share_anyway": "Yine de paylaş"
+  "pack_share_anyway": "Yine de paylaş",
+  "pack_key": "İmza anahtarı",
+  "pack_key_device": "Bu telefonun anahtarı: paketler yalnızca buradan güncellenebilir",
+  "pack_key_author": "Anahtarım · %1$s",
+  "pack_key_author_hint": "Yeni paketler bununla imzalanır. Paylaştığınız paketleri güncellemeye devam etmek için telefon değiştirmeden önce dışa aktarın.",
+  "pack_key_generate": "Anahtar oluştur",
+  "pack_key_import": "Anahtarı içe aktar",
+  "pack_key_export": "Anahtarı dışa aktar",
+  "pack_key_remove": "Anahtarı kaldır",
+  "pack_key_name": "Sertifikadaki ad",
+  "pack_key_password": "Şifre",
+  "pack_key_password_again": "Şifreyi tekrarlayın",
+  "pack_key_password_rule": "En az 8 karakter, iki kez aynı",
+  "pack_key_import_failed": "Yanlış şifre veya dosyada kullanılabilir anahtar yok",
+  "pack_key_generated": "Anahtar oluşturuldu",
+  "pack_key_imported": "Anahtar içe aktarıldı",
+  "pack_key_exported": "Anahtar dışa aktarıldı",
+  "pack_key_removed": "Anahtar kaldırıldı",
+  "pack_key_missing": "Bu paketin imza anahtarı bu telefonda değil. Paketi güncellemek için içe aktarın."
  },
  "plurals": {
   "custom_count": {

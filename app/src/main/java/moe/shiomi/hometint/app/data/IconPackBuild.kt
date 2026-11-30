@@ -23,7 +23,6 @@ import moe.shiomi.hometint.apk.ResTable
 import moe.shiomi.hometint.apk.ResValue
 import moe.shiomi.hometint.app.data.IconPackExport.ACTIVITY
 import moe.shiomi.hometint.app.data.IconPackExport.DIALOG_ACTIVITY
-import moe.shiomi.hometint.app.data.IconPackExport.Keys
 import moe.shiomi.hometint.app.data.IconPackExport.LANGUAGES
 import moe.shiomi.hometint.app.data.IconPackExport.MIN_SDK
 import moe.shiomi.hometint.app.data.IconPackExport.PAGE_THEME
@@ -443,7 +442,8 @@ internal object IconPackBuild {
             w.add("resources.arsc", table.build())
             w.finish()
         }
-        val (key, cert) = Keys.get()
+        // The key it was signed with before (a pack never changes signer); missing here, it can't be made.
+        val (key, cert) = PackKeys.signerFor(ctx, r) ?: error(ctx.getString(moe.shiomi.hometint.R.string.pack_key_missing))
         ApkWriter.sign(unsigned, signed, key, cert)
         unsigned.delete()
         Log.i(TAG, "icon pack: ${map.size} icons from ${apps.size} apps built in ${android.os.SystemClock.elapsedRealtime() - t0} ms")

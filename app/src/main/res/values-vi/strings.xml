@@ -397,6 +397,24 @@
     <string name="pack_licence_title">Kiểm tra giấy phép biểu tượng</string>
     <string name="pack_licence_body">Các thư viện biểu tượng này không ghi giấy phép, hoặc cấm dùng thương mại hay chỉnh sửa: %1$s. Hãy chắc chắn bạn được phép dùng biểu tượng của chúng trước khi chia sẻ hoặc bán.</string>
     <string name="pack_share_anyway">Vẫn chia sẻ</string>
+    <string name="pack_key">Khóa ký</string>
+    <string name="pack_key_device">Khóa của điện thoại này: chỉ cập nhật được gói từ máy này</string>
+    <string name="pack_key_author">Khóa của tôi · %1$s</string>
+    <string name="pack_key_author_hint">Gói mới được ký bằng khóa này. Hãy xuất nó trước khi đổi điện thoại để tiếp tục cập nhật các gói đã chia sẻ.</string>
+    <string name="pack_key_generate">Tạo khóa</string>
+    <string name="pack_key_import">Nhập khóa</string>
+    <string name="pack_key_export">Xuất khóa</string>
+    <string name="pack_key_remove">Xóa khóa</string>
+    <string name="pack_key_name">Tên trong chứng chỉ</string>
+    <string name="pack_key_password">Mật khẩu</string>
+    <string name="pack_key_password_again">Nhập lại mật khẩu</string>
+    <string name="pack_key_password_rule">Ít nhất 8 ký tự, giống nhau cả hai lần</string>
+    <string name="pack_key_import_failed">Sai mật khẩu, hoặc tệp không có khóa dùng được</string>
+    <string name="pack_key_generated">Đã tạo khóa</string>
+    <string name="pack_key_imported">Đã nhập khóa</string>
+    <string name="pack_key_exported">Đã xuất khóa</string>
+    <string name="pack_key_removed">Đã xóa khóa</string>
+    <string name="pack_key_missing">Khóa ký của gói này không có trên điện thoại. Hãy nhập khóa để cập nhật gói.</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

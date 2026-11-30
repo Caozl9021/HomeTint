@@ -397,6 +397,24 @@
     <string name="pack_licence_title">請確認圖示授權</string>
     <string name="pack_licence_body">這些圖示庫沒有註明授權，或授權不允許商用、改作：%1$s。分享或出售前，請確認你有權使用這些圖示。</string>
     <string name="pack_share_anyway">仍要分享</string>
+    <string name="pack_key">簽署金鑰</string>
+    <string name="pack_key_device">本機金鑰：圖示包只能在這部手機上更新</string>
+    <string name="pack_key_author">我的金鑰 · %1$s</string>
+    <string name="pack_key_author_hint">新圖示包用它簽署。換手機前匯出它，才能繼續更新已分享的圖示包。</string>
+    <string name="pack_key_generate">產生金鑰</string>
+    <string name="pack_key_import">匯入金鑰</string>
+    <string name="pack_key_export">匯出金鑰</string>
+    <string name="pack_key_remove">移除金鑰</string>
+    <string name="pack_key_name">寫入憑證的名稱</string>
+    <string name="pack_key_password">密碼</string>
+    <string name="pack_key_password_again">再次輸入密碼</string>
+    <string name="pack_key_password_rule">至少 8 個字元，兩次一致</string>
+    <string name="pack_key_import_failed">密碼不對，或檔案裡沒有可用的金鑰</string>
+    <string name="pack_key_generated">已產生金鑰</string>
+    <string name="pack_key_imported">已匯入金鑰</string>
+    <string name="pack_key_exported">已匯出金鑰</string>
+    <string name="pack_key_removed">已移除金鑰</string>
+    <string name="pack_key_missing">這個圖示包的簽署金鑰不在這部手機上，匯入後才能更新。</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

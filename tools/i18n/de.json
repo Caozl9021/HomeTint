@@ -433,7 +433,25 @@
   "pack_share_apk": "Installationsdatei teilen",
   "pack_licence_title": "Lizenzen der Symbole prüfen",
   "pack_licence_body": "Diese Symbolbibliotheken nennen keine Lizenz oder verbieten kommerzielle Nutzung oder Änderungen: %1$s. Prüfe vor dem Teilen oder Verkaufen, ob du ihre Symbole verwenden darfst.",
-  "pack_share_anyway": "Trotzdem teilen"
+  "pack_share_anyway": "Trotzdem teilen",
+  "pack_key": "Signaturschlüssel",
+  "pack_key_device": "Schlüssel dieses Telefons: Symbolpakete lassen sich nur von hier aktualisieren",
+  "pack_key_author": "Mein Schlüssel · %1$s",
+  "pack_key_author_hint": "Neue Pakete werden damit signiert. Exportiere ihn vor einem Telefonwechsel, um geteilte Pakete weiter zu aktualisieren.",
+  "pack_key_generate": "Schlüssel erzeugen",
+  "pack_key_import": "Schlüssel importieren",
+  "pack_key_export": "Schlüssel exportieren",
+  "pack_key_remove": "Schlüssel entfernen",
+  "pack_key_name": "Name im Zertifikat",
+  "pack_key_password": "Passwort",
+  "pack_key_password_again": "Passwort wiederholen",
+  "pack_key_password_rule": "Mindestens 8 Zeichen, beide Male gleich",
+  "pack_key_import_failed": "Falsches Passwort oder kein brauchbarer Schlüssel in der Datei",
+  "pack_key_generated": "Schlüssel erzeugt",
+  "pack_key_imported": "Schlüssel importiert",
+  "pack_key_exported": "Schlüssel exportiert",
+  "pack_key_removed": "Schlüssel entfernt",
+  "pack_key_missing": "Der Signaturschlüssel dieses Pakets ist nicht auf diesem Telefon. Importiere ihn, um das Paket zu aktualisieren."
  },
  "plurals": {
   "custom_count": {

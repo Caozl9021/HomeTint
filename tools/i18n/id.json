@@ -433,7 +433,25 @@
   "pack_share_apk": "Bagikan penginstal",
   "pack_licence_title": "Periksa lisensi ikon",
   "pack_licence_body": "Pustaka ikon ini tidak mencantumkan lisensi, atau melarang penggunaan komersial atau perubahan: %1$s. Pastikan Anda boleh memakai ikonnya sebelum membagikan atau menjual.",
-  "pack_share_anyway": "Tetap bagikan"
+  "pack_share_anyway": "Tetap bagikan",
+  "pack_key": "Kunci penandatanganan",
+  "pack_key_device": "Kunci ponsel ini: paket hanya bisa diperbarui dari sini",
+  "pack_key_author": "Kunci saya · %1$s",
+  "pack_key_author_hint": "Paket baru ditandatangani dengannya. Ekspor sebelum ganti ponsel agar paket yang dibagikan tetap bisa diperbarui.",
+  "pack_key_generate": "Buat kunci",
+  "pack_key_import": "Impor kunci",
+  "pack_key_export": "Ekspor kunci",
+  "pack_key_remove": "Hapus kunci",
+  "pack_key_name": "Nama di sertifikat",
+  "pack_key_password": "Kata sandi",
+  "pack_key_password_again": "Ulangi kata sandi",
+  "pack_key_password_rule": "Minimal 8 karakter, sama di kedua kolom",
+  "pack_key_import_failed": "Kata sandi salah, atau tidak ada kunci yang bisa dipakai di file ini",
+  "pack_key_generated": "Kunci dibuat",
+  "pack_key_imported": "Kunci diimpor",
+  "pack_key_exported": "Kunci diekspor",
+  "pack_key_removed": "Kunci dihapus",
+  "pack_key_missing": "Kunci penandatanganan paket ini tidak ada di ponsel ini. Impor untuk memperbarui paket."
  },
  "plurals": {
   "custom_count": {
