@@ -269,6 +269,29 @@ object Store {
     }
 
     /** target -> mask id from the enabled libraries (first library wins); [installed] limits it to those apps. */
+    /**
+     * The libraries whose icons a pack made now holds, for its credits: each applied library that gives at least one
+     * app here its Monet or colour icon (the first library wins an app, as in libraryMap and colorMap), and the ones
+     * icons set app by app came from. In the order they are applied.
+     */
+    fun creditedLibraries(c: Config, installed: Set<String>?): List<LibraryRef> {
+        val used = LinkedHashSet<String>()
+        val mono = HashSet<String>()
+        val color = HashSet<String>()
+        for (lib in c.libraries) {
+            if (!lib.enabled) continue
+            for (icon in libraryIcons(lib.id)) {
+                val t = icon.target ?: continue
+                if (installed != null && t.substringBefore('/') !in installed) continue
+                val won = if (icon.color) color.add(t) else mono.add(t)
+                if (won) used += lib.id
+            }
+        }
+        c.rules.values.mapNotNullTo(used) { r -> r.origin?.takeIf { it.kind == Origin.KIND_LIBRARY }?.library }
+        val byId = c.libraries.associateBy { it.id }
+        return used.mapNotNull { byId[it] }
+    }
+
     fun libraryMap(c: Config, installed: Set<String>?): LinkedHashMap<String, String> {
         val out = LinkedHashMap<String, String>()
         for (lib in c.libraries) {

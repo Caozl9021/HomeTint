@@ -44,6 +44,7 @@
     <string name="hometint_save_failed">Couldn\'t save the picture</string>
     <string name="hometint_copied">Copied</string>
     <string name="hometint_licenses">Open-source licenses</string>
+    <string name="hometint_sources">Icon sources</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d icon · Made with HomeTint</item>
         <item quantity="other">%d icons · Made with HomeTint</item>

@@ -25,6 +25,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   not an app on the phone) and any pack a version name; packs are recognised by the template's page, not by name.
   Icon packs › a pack › "Share installer" shares its APK (checked by PackGuard again), after naming applied libraries
   whose licence is missing or forbids commercial use or changes (a reminder; the author decides).
+- Packs credit the icon libraries their icons come from (pack page › Icon sources: name, author, licence, page),
+  as CC BY / BY-SA ask of whoever shares their icons.
 - Packs that update by themselves follow apps installed or removed while HomeTint is closed (a periodic job that
   first asks the system whether any app changed). Updates without asking are spaced 31 seconds apart (Android's
   silent-update throttle made a quick second one wait for the user), and install sessions left by an earlier run are

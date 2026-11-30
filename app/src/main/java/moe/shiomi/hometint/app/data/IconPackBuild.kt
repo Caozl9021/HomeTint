@@ -287,6 +287,16 @@ internal object IconPackBuild {
         // Optional, the author's: where icon requests go, and ways to support them (a payment code is a picture of the
         // pack; the others are text). The page reads them by name and number.
         r.request?.let { table.string("hometint_request_email", it) }
+        // Credits: the icon libraries the pack's icons come from (name, author, licence, https page), as licences
+        // such as CC BY and CC BY-SA ask of whoever shares their icons.
+        val credits = Store.creditedLibraries(c, installed).take(64)
+        if (credits.isNotEmpty()) table.integer("hometint_source_count", credits.size)
+        credits.forEachIndexed { i, lib ->
+            table.string("hometint_source_" + i + "_name", lib.name)
+            if (lib.author.isNotEmpty()) table.string("hometint_source_" + i + "_author", lib.author)
+            if (lib.license.isNotEmpty()) table.string("hometint_source_" + i + "_license", lib.license)
+            lib.homepage?.let { table.string("hometint_source_" + i + "_home", it) }
+        }
         val support = r.support.mapNotNull { PackSupport.clean(ctx, it) }.take(PackSupport.MAX_ENTRIES)
         if (support.isNotEmpty()) table.integer("hometint_support_count", support.size)
         support.forEachIndexed { i, s ->

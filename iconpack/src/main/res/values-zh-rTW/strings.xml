@@ -44,6 +44,7 @@
     <string name="hometint_save_failed">無法儲存圖片</string>
     <string name="hometint_copied">已複製</string>
     <string name="hometint_licenses">開放原始碼授權</string>
+    <string name="hometint_sources">圖示來源</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個圖示 · 由 HomeTint 產生</item>
     </plurals>

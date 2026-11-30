@@ -454,6 +454,23 @@ public final class PackActivity extends AppCompatActivity {
         rows.add(licences);
         group(info, getString(R.string.hometint_about), rows);
 
+        // Where its icons come from: each icon library, its author and licence, its page (https only, opened on a tap).
+        List<Item> sources = new ArrayList<>();
+        int sourceCount = Math.min(Pack.integer(this, "hometint_source_count"), 64);
+        for (int i = 0; i < sourceCount; i++) {
+            String name = Pack.string(this, "hometint_source_" + i + "_name");
+            if (name.isEmpty()) continue;
+            String by = Pack.string(this, "hometint_source_" + i + "_author");
+            String license = Pack.string(this, "hometint_source_" + i + "_license");
+            String home = Pack.string(this, "hometint_source_" + i + "_home");
+            StringBuilder detail = new StringBuilder(by);
+            if (!license.isEmpty()) detail.append(detail.length() > 0 ? " · " : "").append(license);
+            Item r = row(name, detail.length() > 0 ? detail.toString() : null);
+            if (home.startsWith("https://")) r.click = v -> start(new Intent(Intent.ACTION_VIEW, Uri.parse(home)));
+            sources.add(r);
+        }
+        group(info, getString(R.string.hometint_sources), sources);
+
         // Ways to support the author, as they gave them: a payment code (shown large, to scan or save), an address on a
         // chain (copied), a page (opened in the browser). Nothing is done without a tap, and all of it is shown first.
         group(info, getString(R.string.hometint_support), support());

@@ -452,7 +452,8 @@
   "pack_key_removed": "Ключ удалён",
   "pack_key_missing": "Ключа подписи этого набора нет на телефоне. Импортируйте его, чтобы обновить набор.",
   "view_grid": "Сетка",
-  "view_list": "Список"
+  "view_list": "Список",
+  "pack_sources": "Источники значков"
  },
  "plurals": {
   "custom_count": {

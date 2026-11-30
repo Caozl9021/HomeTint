@@ -452,7 +452,8 @@
   "pack_key_removed": "Chave removida",
   "pack_key_missing": "A chave de assinatura deste pacote não está neste celular. Importe-a para atualizá-lo.",
   "view_grid": "Visualização em grade",
-  "view_list": "Visualização em lista"
+  "view_list": "Visualização em lista",
+  "pack_sources": "Origem dos ícones"
  },
  "plurals": {
   "custom_count": {

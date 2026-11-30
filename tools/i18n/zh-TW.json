@@ -452,7 +452,8 @@
   "pack_key_removed": "已移除金鑰",
   "pack_key_missing": "這個圖示包的簽署金鑰不在這支手機上，匯入後才能更新。",
   "view_grid": "格狀檢視",
-  "view_list": "清單檢視"
+  "view_list": "清單檢視",
+  "pack_sources": "圖示來源"
  },
  "plurals": {
   "custom_count": {

@@ -452,7 +452,8 @@
   "pack_key_removed": "Key removed",
   "pack_key_missing": "This pack's signing key isn't on this device. Import it to update the pack.",
   "view_grid": "Grid view",
-  "view_list": "List view"
+  "view_list": "List view",
+  "pack_sources": "Icon sources"
  },
  "plurals": {
   "custom_count": {

@@ -452,7 +452,8 @@
   "pack_key_removed": "키를 삭제했습니다",
   "pack_key_missing": "이 아이콘 팩의 서명 키가 이 기기에 없습니다. 업데이트하려면 가져오세요.",
   "view_grid": "그리드 보기",
-  "view_list": "목록 보기"
+  "view_list": "목록 보기",
+  "pack_sources": "아이콘 출처"
  },
  "plurals": {
   "custom_count": {

@@ -452,7 +452,8 @@
   "pack_key_removed": "Anahtar kaldırıldı",
   "pack_key_missing": "Bu paketin imza anahtarı bu telefonda değil. Paketi güncellemek için içe aktarın.",
   "view_grid": "Izgara görünümü",
-  "view_list": "Liste görünümü"
+  "view_list": "Liste görünümü",
+  "pack_sources": "Simge kaynakları"
  },
  "plurals": {
   "custom_count": {

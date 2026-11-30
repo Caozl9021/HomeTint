@@ -452,7 +452,8 @@
   "pack_key_removed": "Clé supprimée",
   "pack_key_missing": "La clé de signature de ce pack n'est pas sur ce téléphone. Importez-la pour le mettre à jour.",
   "view_grid": "Vue en grille",
-  "view_list": "Vue en liste"
+  "view_list": "Vue en liste",
+  "pack_sources": "Sources des icônes"
  },
  "plurals": {
   "custom_count": {

@@ -452,7 +452,8 @@
   "pack_key_removed": "Kunci dihapus",
   "pack_key_missing": "Kunci penandatanganan paket ini tidak ada di ponsel ini. Impor untuk memperbarui paket.",
   "view_grid": "Tampilan petak",
-  "view_list": "Tampilan daftar"
+  "view_list": "Tampilan daftar",
+  "pack_sources": "Sumber ikon"
  },
  "plurals": {
   "custom_count": {

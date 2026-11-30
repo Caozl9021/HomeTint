@@ -44,6 +44,7 @@
     <string name="hometint_save_failed">이미지를 저장할 수 없습니다</string>
     <string name="hometint_copied">복사했습니다</string>
     <string name="hometint_licenses">오픈소스 라이선스</string>
+    <string name="hometint_sources">아이콘 출처</string>
     <plurals name="hometint_summary">
         <item quantity="other">아이콘 %d개 · HomeTint로 제작</item>
     </plurals>

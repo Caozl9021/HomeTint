@@ -452,7 +452,8 @@
   "pack_key_removed": "已移除密钥",
   "pack_key_missing": "这个图标包的签名密钥不在这台手机上，导入后才能更新。",
   "view_grid": "网格视图",
-  "view_list": "列表视图"
+  "view_list": "列表视图",
+  "pack_sources": "图标来源"
  },
  "plurals": {
   "custom_count": {

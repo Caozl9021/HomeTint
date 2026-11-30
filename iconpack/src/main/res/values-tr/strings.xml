@@ -44,6 +44,7 @@
     <string name="hometint_save_failed">Resim kaydedilemedi</string>
     <string name="hometint_copied">Kopyalandı</string>
     <string name="hometint_licenses">Açık kaynak lisansları</string>
+    <string name="hometint_sources">Simge kaynakları</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d simge · HomeTint ile oluşturuldu</item>
         <item quantity="other">%d simge · HomeTint ile oluşturuldu</item>

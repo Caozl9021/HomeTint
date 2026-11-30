@@ -452,7 +452,8 @@
   "pack_key_removed": "鍵を削除しました",
   "pack_key_missing": "このアイコンパックの署名鍵はこの端末にありません。更新するには読み込んでください。",
   "view_grid": "グリッド表示",
-  "view_list": "リスト表示"
+  "view_list": "リスト表示",
+  "pack_sources": "アイコンの出典"
  },
  "plurals": {
   "custom_count": {

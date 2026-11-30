@@ -44,6 +44,7 @@
     <string name="hometint_save_failed">Não foi possível salvar a imagem</string>
     <string name="hometint_copied">Copiado</string>
     <string name="hometint_licenses">Licenças de código aberto</string>
+    <string name="hometint_sources">Origem dos ícones</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d ícone · Criado com o HomeTint</item>
         <item quantity="many">%d de ícones · Criado com o HomeTint</item>

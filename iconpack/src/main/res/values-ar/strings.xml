@@ -44,6 +44,7 @@
     <string name="hometint_save_failed">تعذّر حفظ الصورة</string>
     <string name="hometint_copied">تم النسخ</string>
     <string name="hometint_licenses">تراخيص المصادر المفتوحة</string>
+    <string name="hometint_sources">مصادر الأيقونات</string>
     <plurals name="hometint_summary">
         <item quantity="zero">بلا أيقونات · مُنشأة باستخدام HomeTint</item>
         <item quantity="one">أيقونة واحدة · مُنشأة باستخدام HomeTint</item>

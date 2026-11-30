@@ -452,7 +452,8 @@
   "pack_key_removed": "Schlüssel entfernt",
   "pack_key_missing": "Der Signaturschlüssel dieses Pakets ist nicht auf diesem Telefon. Importiere ihn, um das Paket zu aktualisieren.",
   "view_grid": "Rasteransicht",
-  "view_list": "Listenansicht"
+  "view_list": "Listenansicht",
+  "pack_sources": "Herkunft der Symbole"
  },
  "plurals": {
   "custom_count": {

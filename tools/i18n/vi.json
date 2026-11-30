@@ -452,7 +452,8 @@
   "pack_key_removed": "Đã xóa khóa",
   "pack_key_missing": "Khóa ký của gói này không có trên điện thoại. Hãy nhập khóa để cập nhật gói.",
   "view_grid": "Dạng lưới",
-  "view_list": "Dạng danh sách"
+  "view_list": "Dạng danh sách",
+  "pack_sources": "Nguồn biểu tượng"
  },
  "plurals": {
   "custom_count": {
