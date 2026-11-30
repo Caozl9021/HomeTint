@@ -372,6 +372,23 @@
     <string name="move_hint_summary">Xposed 프레임워크가 HomeTint를 로드하지 않은 동안 첫 화면에 표시</string>
     <string name="restoring">설정을 복원하는 중…</string>
     <string name="backing_up">설정을 백업하는 중…</string>
+    <string name="support_author">제작자 후원</string>
+    <string name="support_add">후원 방법 추가</string>
+    <string name="support_kind_code">결제 코드</string>
+    <string name="support_kind_address">체인 주소</string>
+    <string name="support_kind_page">후원 페이지</string>
+    <string name="support_name">이름</string>
+    <string name="support_name_hint">예: 카카오페이, USDT (TRC20), Ko-fi</string>
+    <string name="support_address">주소</string>
+    <string name="support_address_invalid">공백 없이 최대 200자</string>
+    <string name="support_page">웹 주소</string>
+    <string name="support_pick_image">이미지 선택</string>
+    <string name="support_change_image">다른 이미지 선택</string>
+    <string name="support_image_failed">이 이미지를 읽을 수 없습니다</string>
+    <string name="support_removed">‘%1$s’을(를) 삭제했습니다</string>
+    <string name="pack_requests">아이콘 요청</string>
+    <string name="pack_request_email">요청을 받을 이메일</string>
+    <string name="email_invalid">올바른 이메일 주소가 아닙니다</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

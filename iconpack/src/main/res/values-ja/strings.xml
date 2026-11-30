@@ -30,6 +30,19 @@
     <string name="hometint_back">戻る</string>
     <string name="hometint_pick_icon">アイコンを選択</string>
     <string name="hometint_hide_icon_lawnchair">非表示にすると Lawnchair からこのパックを開いてアイコンを選べません</string>
+    <string name="hometint_support">作者を支援</string>
+    <string name="hometint_support_code">支払いコード</string>
+    <string name="hometint_request">アイコンをリクエスト</string>
+    <string name="hometint_request_summary">この端末でアイコンがないアプリを作者にメールで伝えます</string>
+    <string name="hometint_request_none">この端末のアプリにはすべてアイコンがあります</string>
+    <string name="hometint_request_title">リクエストするアプリ</string>
+    <string name="hometint_request_send">送信</string>
+    <string name="hometint_request_body">次のアプリのアイコンを作ってください：</string>
+    <string name="hometint_request_subject">%1$s：アイコンのリクエスト</string>
+    <string name="hometint_save_image">ギャラリーに保存</string>
+    <string name="hometint_saved">「Pictures」に保存しました</string>
+    <string name="hometint_save_failed">画像を保存できませんでした</string>
+    <string name="hometint_copied">コピーしました</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個のアイコン · HomeTint で作成</item>
     </plurals>

@@ -372,6 +372,23 @@
     <string name="move_hint_summary">Di halaman awal selama belum ada framework Xposed yang memuat HomeTint</string>
     <string name="restoring">Memulihkan setelan…</string>
     <string name="backing_up">Mencadangkan setelan…</string>
+    <string name="support_author">Dukung pembuat</string>
+    <string name="support_add">Tambahkan cara dukungan</string>
+    <string name="support_kind_code">Kode pembayaran</string>
+    <string name="support_kind_address">Alamat di jaringan</string>
+    <string name="support_kind_page">Halaman dukungan</string>
+    <string name="support_name">Nama</string>
+    <string name="support_name_hint">Misalnya GoPay, USDT (TRC20), Saweria</string>
+    <string name="support_address">Alamat</string>
+    <string name="support_address_invalid">Tanpa spasi, maksimal 200 karakter</string>
+    <string name="support_page">Alamat web</string>
+    <string name="support_pick_image">Pilih gambar</string>
+    <string name="support_change_image">Pilih yang lain</string>
+    <string name="support_image_failed">Gambar ini tidak dapat dibaca</string>
+    <string name="support_removed">“%1$s” dihapus</string>
+    <string name="pack_requests">Permintaan ikon</string>
+    <string name="pack_request_email">Email untuk permintaan ikon</string>
+    <string name="email_invalid">Alamat email tidak valid</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

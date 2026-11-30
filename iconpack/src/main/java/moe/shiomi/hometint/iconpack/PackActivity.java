@@ -2,7 +2,11 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package moe.shiomi.hometint.iconpack;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
+import android.content.ContentValues;
+import android.content.DialogInterface;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -13,7 +17,10 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.Layout;
 import android.text.TextUtils;
@@ -25,9 +32,11 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.graphics.Insets;
@@ -45,6 +54,8 @@ import com.google.android.material.listitem.ListItemLayout;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.search.SearchBar;
 import com.google.android.material.search.SearchView;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -414,6 +425,13 @@ public final class PackActivity extends AppCompatActivity {
             open.click = v -> start(manage);
             settings.add(open);
         }
+        // Icons asked of the author (when they take requests): the apps here the pack has none for, picked and e-mailed.
+        String requestTo = Pack.string(this, "hometint_request_email");
+        if (requestTo.contains("@")) {
+            Item request = row(getString(R.string.hometint_request), getString(R.string.hometint_request_summary));
+            request.click = v -> request(requestTo);
+            settings.add(request);
+        }
         group(info, getString(R.string.hometint_settings), settings);
 
         if (about) {
@@ -430,6 +448,10 @@ public final class PackActivity extends AppCompatActivity {
             if (!madeAt.isEmpty()) rows.add(row(getString(R.string.hometint_label_made_at), madeAt));
             group(info, getString(R.string.hometint_about), rows);
         }
+
+        // Ways to support the author, as they gave them: a payment code (shown large, to scan or save), an address on a
+        // chain (copied), a page (opened in the browser). Nothing is done without a tap, and all of it is shown first.
+        group(info, getString(R.string.hometint_support), support());
 
         if (guide) {
             // How to use it, and what the pack is (written by the template, in each language HomeTint has): one list
@@ -626,6 +648,161 @@ public final class PackActivity extends AppCompatActivity {
             startActivity(intent);
         } catch (RuntimeException ignored) {
             // gone meanwhile, or nothing to open it (no browser)
+        }
+    }
+
+    /** The author's ways to support them (numbered resources the pack was made with), one row each. */
+    private List<Item> support() {
+        List<Item> rows = new ArrayList<>();
+        int count = Math.min(Pack.integer(this, "hometint_support_count"), 8);
+        for (int i = 0; i < count; i++) {
+            String kind = Pack.string(this, "hometint_support_" + i + "_kind");
+            String label = Pack.string(this, "hometint_support_" + i + "_label");
+            String value = Pack.string(this, "hometint_support_" + i + "_value");
+            if (label.isEmpty()) continue;
+            if (kind.equals("code")) {
+                int image = Pack.id(this, "ht_support_" + i, "drawable");
+                if (image == 0) continue;
+                Item r = row(label, getString(R.string.hometint_support_code));
+                r.image = AppCompatResources.getDrawable(this, image);
+                r.click = v -> showCode(label, image);
+                rows.add(r);
+            } else if (kind.equals("address") && !value.isEmpty()) {
+                Item r = row(label, value);
+                r.click = v -> copy(label, value);
+                rows.add(r);
+            } else if (kind.equals("page") && value.startsWith("https://")) {
+                Item r = row(label, value);
+                r.click = v -> start(new Intent(Intent.ACTION_VIEW, Uri.parse(value)));
+                rows.add(r);
+            }
+        }
+        return rows;
+    }
+
+    /** A payment code, large enough to scan from another phone, and saved to the gallery for a payment app here. */
+    private void showCode(String label, int image) {
+        ImageView view = new ImageView(this);
+        view.setImageResource(image);
+        view.setAdjustViewBounds(true);
+        view.setContentDescription(label);
+        int pad = (int) (24 * getResources().getDisplayMetrics().density);
+        view.setPadding(pad, pad / 3, pad, 0);
+        Pack.wordBreaks(new MaterialAlertDialogBuilder(this)
+                .setTitle(label)
+                .setView(view)
+                .setPositiveButton(R.string.hometint_save_image, (d, w) -> saveImage(label, image))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show().getWindow().getDecorView());
+    }
+
+    /** Writes payment code [image] (the pack's PNG as it is) to Pictures through the media store: no permission needed. */
+    private void saveImage(String label, int image) {
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Images.Media.DISPLAY_NAME, label.replaceAll("[^\\p{L}\\p{N} ._-]", "_") + ".png");
+        values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+        values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES);
+        boolean ok = false;
+        try {
+            Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri != null) {
+                try (InputStream in = getResources().openRawResource(image);
+                     OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out != null) {
+                        byte[] buf = new byte[16 * 1024];
+                        for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                        ok = true;
+                    }
+                }
+                if (!ok) getContentResolver().delete(uri, null, null);
+            }
+        } catch (Exception ignored) {
+            // no space, or the media store refused
+        }
+        Toast.makeText(this, ok ? R.string.hometint_saved : R.string.hometint_save_failed, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Copies an address (Android 13 and later say so themselves). */
+    private void copy(String label, String value) {
+        ClipboardManager clip = getSystemService(ClipboardManager.class);
+        if (clip == null) return;
+        clip.setPrimaryClip(ClipData.newPlainText(label, value));
+        if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.hometint_copied, Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Icon requests: the apps on this phone the pack has no icon for, to pick from, then an e-mail to the author (the
+     * user's mail app shows it before it goes) with each app's name and the component an icon pack maps.
+     */
+    private void request(String to) {
+        Set<ComponentName> covered = new HashSet<>();
+        for (Pack.Icon i : Pack.icons(this)) covered.add(i.component);
+        PackageManager pm = getPackageManager();
+        String own = getPackageName();
+        worker.execute(() -> {
+            List<ComponentName> apps = new ArrayList<>();
+            Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
+                ComponentName c = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
+                if (!covered.contains(c) && !c.getPackageName().equals(own)) apps.add(c);
+            }
+            Map<ComponentName, String> names = new HashMap<>();
+            for (ComponentName c : apps) {
+                Item cell = new Item(ICON);
+                cell.component = c;
+                cell.name = "";
+                names.put(c, label(cell).toString());
+            }
+            Collator collator = Collator.getInstance();
+            apps.sort((a, b) -> collator.compare(names.get(a), names.get(b)));
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (apps.isEmpty()) {
+                    Toast.makeText(this, R.string.hometint_request_none, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                CharSequence[] labels = new CharSequence[apps.size()];
+                boolean[] checked = new boolean[apps.size()];
+                for (int i = 0; i < labels.length; i++) labels[i] = names.get(apps.get(i));
+                AlertDialog d = new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.hometint_request_title)
+                        .setMultiChoiceItems(labels, checked, (x, which, on) -> {
+                            checked[which] = on;
+                            boolean any = false;
+                            for (boolean c : checked) any |= c;
+                            ((AlertDialog) x).getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(any);
+                        })
+                        .setPositiveButton(R.string.hometint_request_send, (x, w) -> {
+                            StringBuilder body = new StringBuilder(getString(R.string.hometint_request_body)).append("\n\n");
+                            for (int i = 0; i < labels.length; i++) {
+                                if (checked[i]) body.append(labels[i]).append('\n').append(apps.get(i).flattenToShortString()).append("\n\n");
+                            }
+                            mail(to, getString(R.string.hometint_request_subject, getTitle()), body.toString().trim());
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .create();
+                // (Sent only with at least one app picked.)
+                d.setOnShowListener(x -> d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false));
+                d.show();
+                Pack.wordBreaks(d.getWindow().getDecorView());
+            });
+        });
+    }
+
+    /** An e-mail in the user's mail app (else whatever app they pick to send it with). */
+    private void mail(String to, String subject, String body) {
+        Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                .putExtra(Intent.EXTRA_EMAIL, new String[]{to})
+                .putExtra(Intent.EXTRA_SUBJECT, subject)
+                .putExtra(Intent.EXTRA_TEXT, body);
+        try {
+            startActivity(mail);
+        } catch (RuntimeException e) {
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_EMAIL, new String[]{to})
+                    .putExtra(Intent.EXTRA_SUBJECT, subject)
+                    .putExtra(Intent.EXTRA_TEXT, body);
+            start(Intent.createChooser(send, subject));
         }
     }
 

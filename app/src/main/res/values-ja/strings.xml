@@ -372,6 +372,23 @@
     <string name="move_hint_summary">Xposed フレームワークが HomeTint を読み込んでいない間、最初の画面に表示</string>
     <string name="restoring">設定を復元しています…</string>
     <string name="backing_up">設定をバックアップしています…</string>
+    <string name="support_author">作者を支援</string>
+    <string name="support_add">支援方法を追加</string>
+    <string name="support_kind_code">支払いコード</string>
+    <string name="support_kind_address">チェーン上のアドレス</string>
+    <string name="support_kind_page">支援ページ</string>
+    <string name="support_name">名前</string>
+    <string name="support_name_hint">例：PayPay、USDT (TRC20)、Ko-fi</string>
+    <string name="support_address">アドレス</string>
+    <string name="support_address_invalid">空白なし、200 文字まで</string>
+    <string name="support_page">URL</string>
+    <string name="support_pick_image">画像を選択</string>
+    <string name="support_change_image">別の画像を選択</string>
+    <string name="support_image_failed">この画像を読み込めません</string>
+    <string name="support_removed">「%1$s」を削除しました</string>
+    <string name="pack_requests">アイコンのリクエスト</string>
+    <string name="pack_request_email">リクエストを受け取るメール</string>
+    <string name="email_invalid">メールアドレスが正しくありません</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

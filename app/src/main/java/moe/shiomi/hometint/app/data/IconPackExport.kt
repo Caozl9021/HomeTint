@@ -111,6 +111,10 @@ object IconPackExport {
         val guide: Boolean = true,
         /** Name and description in other languages (tag from [LANGUAGES] -> text). */
         val translations: Map<String, Text> = emptyMap(),
+        /** Where icon requests go (an e-mail address); null: the pack takes none. */
+        val request: String? = null,
+        /** Ways to support the author, shown on the pack's page (none: no such row). */
+        val support: List<PackSupport.Entry> = emptyList(),
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
@@ -138,9 +142,21 @@ object IconPackExport {
                 o.optString("stamp"), o.optLong("at"), o.optBoolean("auto", true),
                 Safe.text(o.optString("author"), LibraryRef.AUTHOR_MAX), Safe.text(o.optString("desc"), LibraryRef.DESCRIPTION_MAX, multiline = true),
                 Safe.https(o.optString("home")), o.optBoolean("page", true), o.optBoolean("preview", true), o.optBoolean("about", true),
-                o.optBoolean("guide", true), translations(o.optJSONObject("tr")))
+                o.optBoolean("guide", true), translations(o.optJSONObject("tr")),
+                PackSupport.email(o.optString("req").ifEmpty { null }), support(ctx, o.optJSONArray("sup")))
         }
     }.getOrElse { emptyList() }
+
+    /** Stored support entries, each checked again (a payment code only while its image is here). */
+    private fun support(ctx: Context, a: JSONArray?): List<PackSupport.Entry> {
+        if (a == null) return emptyList()
+        // (Each checked first, then the first few kept: a bad entry takes no place; the work is bounded either way.)
+        return (0 until minOf(a.length(), 64)).mapNotNull { i ->
+            val e = a.optJSONObject(i) ?: return@mapNotNull null
+            val kind = PackSupport.Kind.of(e.optString("k")) ?: return@mapNotNull null
+            PackSupport.clean(ctx, PackSupport.Entry(kind, e.optString("l"), e.optString("v")))
+        }.take(PackSupport.MAX_ENTRIES)
+    }
 
     /** Stored translations, only of the offered languages and within the usual lengths. */
     private fun translations(o: JSONObject?): Map<String, Text> {
@@ -167,6 +183,10 @@ object IconPackExport {
                         if (it.translations.isNotEmpty()) put("tr", JSONObject().apply {
                             it.translations.forEach { (tag, t) -> put(tag, JSONObject().put("name", t.name).put("desc", t.description)) }
                         })
+                        it.request?.let { e -> put("req", e) }
+                        if (it.support.isNotEmpty()) put("sup", JSONArray().apply {
+                            it.support.forEach { s -> put(JSONObject().put("k", s.kind.id).put("l", s.label).put("v", s.value)) }
+                        })
                     })
             }
         }
@@ -174,6 +194,8 @@ object IconPackExport {
         val tmp = File(f.path + ".tmp")
         tmp.writeText(JSONObject().put("packs", json(packs)).put("pending", json(pending)).toString())
         tmp.renameTo(f)
+        // (Payment codes no pack shows any more.)
+        PackSupport.prune(ctx, (packs + pending).flatMap { it.support }.filter { it.kind == PackSupport.Kind.CODE }.mapTo(HashSet()) { it.value })
         main.post { recordsTick.intValue++ }
     }
 

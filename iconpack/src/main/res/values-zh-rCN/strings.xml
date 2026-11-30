@@ -30,6 +30,19 @@
     <string name="hometint_back">返回</string>
     <string name="hometint_pick_icon">选择图标</string>
     <string name="hometint_hide_icon_lawnchair">隐藏后 Lawnchair 无法打开此图标包选图标</string>
+    <string name="hometint_support">打赏作者</string>
+    <string name="hometint_support_code">收款码</string>
+    <string name="hometint_request">申请图标</string>
+    <string name="hometint_request_summary">给作者发邮件，申请本机上还没有图标的应用</string>
+    <string name="hometint_request_none">本机上的应用都已有图标</string>
+    <string name="hometint_request_title">选择要申请的应用</string>
+    <string name="hometint_request_send">发送</string>
+    <string name="hometint_request_body">请为以下应用制作图标：</string>
+    <string name="hometint_request_subject">%1$s：图标申请</string>
+    <string name="hometint_save_image">保存到相册</string>
+    <string name="hometint_saved">已保存到“图片”</string>
+    <string name="hometint_save_failed">无法保存图片</string>
+    <string name="hometint_copied">已复制</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 个图标 · 由 HomeTint 生成</item>
     </plurals>

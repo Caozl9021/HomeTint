@@ -372,6 +372,23 @@
     <string name="move_hint_summary">Trên trang đầu khi chưa có framework Xposed nào tải HomeTint</string>
     <string name="restoring">Đang khôi phục cài đặt…</string>
     <string name="backing_up">Đang sao lưu cài đặt…</string>
+    <string name="support_author">Ủng hộ tác giả</string>
+    <string name="support_add">Thêm cách ủng hộ</string>
+    <string name="support_kind_code">Mã thanh toán</string>
+    <string name="support_kind_address">Địa chỉ trên chuỗi</string>
+    <string name="support_kind_page">Trang tài trợ</string>
+    <string name="support_name">Tên</string>
+    <string name="support_name_hint">Ví dụ MoMo, USDT (TRC20), Ko-fi</string>
+    <string name="support_address">Địa chỉ</string>
+    <string name="support_address_invalid">Không có dấu cách, tối đa 200 ký tự</string>
+    <string name="support_page">Địa chỉ web</string>
+    <string name="support_pick_image">Chọn ảnh</string>
+    <string name="support_change_image">Chọn ảnh khác</string>
+    <string name="support_image_failed">Không đọc được ảnh này</string>
+    <string name="support_removed">Đã xóa “%1$s”</string>
+    <string name="pack_requests">Yêu cầu biểu tượng</string>
+    <string name="pack_request_email">Email nhận yêu cầu biểu tượng</string>
+    <string name="email_invalid">Địa chỉ email không hợp lệ</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

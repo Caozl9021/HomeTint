@@ -285,6 +285,17 @@ internal object IconPackBuild {
         // (Which HomeTint the pack's "manage" row opens: each edition has its own package.)
         table.string("hometint_maker", ctx.packageName)
         table.string("hometint_made_at", java.time.LocalDate.now().toString())
+        // Optional, the author's: where icon requests go, and ways to support them (a payment code is a picture of the
+        // pack; the others are text). The page reads them by name and number.
+        r.request?.let { table.string("hometint_request_email", it) }
+        val support = r.support.mapNotNull { PackSupport.clean(ctx, it) }.take(PackSupport.MAX_ENTRIES)
+        if (support.isNotEmpty()) table.integer("hometint_support_count", support.size)
+        support.forEachIndexed { i, s ->
+            table.string("hometint_support_" + i + "_kind", s.kind.id)
+            table.string("hometint_support_" + i + "_label", s.label)
+            if (s.kind == PackSupport.Kind.CODE) png("support_$i", PackSupport.codeFile(ctx, s.value).readBytes())
+            else table.string("hometint_support_" + i + "_value", s.value)
+        }
         // The same details where icon-pack dashboards (CandyBar) keep them, for tools that read those.
         table.string("theme_title", r.name)
         if (r.author.isNotEmpty()) table.string("theme_author", r.author)

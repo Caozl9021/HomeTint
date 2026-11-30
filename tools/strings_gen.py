@@ -38,12 +38,20 @@ TEMPLATE = {
     "pack_page_preview": "hometint_preview", "theme_light": "hometint_light", "theme_dark": "hometint_dark",
     "state_expanded": "hometint_expanded", "state_collapsed": "hometint_collapsed", "back": "hometint_back",
     "pack_pick_icon": "hometint_pick_icon", "pack_hide_icon_lawnchair": "hometint_hide_icon_lawnchair",
+    "support_author": "hometint_support", "support_kind_code": "hometint_support_code",
+    "pack_request": "hometint_request", "pack_request_summary": "hometint_request_summary", "pack_request_none": "hometint_request_none",
+    "pack_request_title": "hometint_request_title", "pack_request_send": "hometint_request_send",
+    "pack_request_body": "hometint_request_body", "pack_request_subject": "hometint_request_subject",
+    "pack_save_image": "hometint_save_image", "pack_saved": "hometint_saved", "pack_save_failed": "hometint_save_failed",
+    "pack_copied": "hometint_copied",
 }
 TEMPLATE_PLURALS = {"pack_summary": "hometint_summary", "icon_count": "hometint_count", "pack_not_included": "hometint_not_included"}
 TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", "pack_made_at", "pack_guide_header",
                  "pack_guide_apply_title", "pack_guide_apply", "pack_guide_monet_title", "pack_guide_monet",
                  "pack_guide_made_title", "pack_guide_made", "pack_use_in", "pack_current_launcher", "pack_search",
-                 "pack_no_results", "pack_not_in_pack", "pack_not_included", "pack_pick_icon", "pack_hide_icon_lawnchair"}
+                 "pack_no_results", "pack_not_in_pack", "pack_not_included", "pack_pick_icon", "pack_hide_icon_lawnchair",
+                 "pack_request", "pack_request_summary", "pack_request_none", "pack_request_title", "pack_request_send",
+                 "pack_request_body", "pack_request_subject", "pack_save_image", "pack_saved", "pack_save_failed", "pack_copied"}
 # The community server's pages: written to its messages.json only (srv_*), or there as well (community_privacy).
 SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "srv_cancelled", "srv_signed_in",
           "srv_not_confirmed", "community_privacy"}

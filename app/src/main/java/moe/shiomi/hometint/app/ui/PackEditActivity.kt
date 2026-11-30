@@ -6,6 +6,15 @@ package moe.shiomi.hometint.app.ui
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,40 +24,56 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SmallExtendedFloatingActionButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.data.IconPackExport
 import moe.shiomi.hometint.app.data.IconPackExport.Record
 import moe.shiomi.hometint.app.data.IconPackExport.Style
 import moe.shiomi.hometint.app.data.LibraryRef
+import moe.shiomi.hometint.app.data.PackSupport
 import moe.shiomi.hometint.format.Safe
 import java.util.Locale
 
@@ -113,20 +138,35 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
     var translations by rememberSaveable(stateSaver = TranslationsSaver) { mutableStateOf(r?.translations ?: emptyMap()) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    // Ways to support the author and where icon requests go (both optional, shown on the pack's page).
+    var support by rememberSaveable(stateSaver = SupportSaver) { mutableStateOf(r?.support ?: emptyList()) }
+    val request = rememberTextFieldState(r?.request.orEmpty())
+    var choosingKind by rememberSaveable { mutableStateOf(false) }
+    // The support entry in its dialog: its kind, and its place (-1: a new one).
+    var supportKind by rememberSaveable { mutableStateOf<PackSupport.Kind?>(null) }
+    var supportAt by rememberSaveable { mutableIntStateOf(-1) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     val uiLocale = LocalConfiguration.current.locales[0]
     fun languageName(tag: String) = Locale.forLanguageTag(tag).getDisplayName(uiLocale)
     val nameText = name.text.toString().trim()
     val homepageText = homepage.text.toString().trim()
     val homepageOk = homepageText.isEmpty() || Safe.https(homepageText) != null
+    val requestText = request.text.toString().trim()
+    val requestOk = requestText.isEmpty() || PackSupport.email(requestText) != null
     val busy = IconPackExport.Task.running != null
-    val ready = nameText.isNotEmpty() && homepageOk && !busy
+    val ready = nameText.isNotEmpty() && homepageOk && requestOk && !busy
     val action = stringResource(if (r == null) R.string.create else R.string.update)
     val pageHeader = stringResource(R.string.pack_page)
+    val supportHeader = stringResource(R.string.support_author)
+    val requestsHeader = stringResource(R.string.pack_requests)
     val languagesHeader = stringResource(R.string.pack_languages)
 
     Page(
         title = stringResource(if (r == null) R.string.new_icon_pack else R.string.edit),
         onBack = nav.back,
+        snackbar = snackbar,
         fabSpace = true,
         fab = {
             if (ready) SmallExtendedFloatingActionButton(
@@ -149,6 +189,8 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
                         about = about,
                         guide = guide,
                         translations = translations,
+                        request = PackSupport.email(requestText),
+                        support = support,
                     )
                     IconPackExport.Task.export(ctx, made)
                     done()
@@ -234,6 +276,47 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
                 else -> SwitchItem(stringResource(R.string.pack_page_guide), guide, shapes) { guide = it }
             }
         }
+
+        // Ways to support the author, for whoever has the pack: one row each (tap to edit, the bin to remove, with
+        // Undo), and one to add another.
+        val canAddSupport = support.size < PackSupport.MAX_ENTRIES
+        group(supportHeader, support.size + if (canAddSupport) 1 else 0, id = "support") { i, shapes ->
+            if (i < support.size) {
+                val e = support[i]
+                val removeText = stringResource(R.string.remove)
+                SegmentedListItem(
+                    onClick = { supportKind = e.kind; supportAt = i },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    verticalAlignment = listItemAlignment(),
+                    leadingContent = { IconRes(supportIcon(e.kind)) },
+                    supportingContent = {
+                        Text(if (e.kind == PackSupport.Kind.CODE) supportKindName(e.kind) else e.value, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    },
+                    trailingContent = {
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
+                            val before = support
+                            support = support.filterIndexed { j, _ -> j != i }
+                            scope.launch {
+                                snackbar.currentSnackbarData?.dismiss()
+                                val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, e.label),
+                                    actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
+                                if (a == SnackbarResult.ActionPerformed) support = before
+                            }
+                        }) { Icon(painterResource(R.drawable.ic_delete), contentDescription = removeText) }
+                    },
+                ) { Text(e.label) }
+            } else {
+                NavItem(R.drawable.ic_add, stringResource(R.string.support_add), null, shapes) { choosingKind = true }
+            }
+        }
+        // Icon requests: the address they go to (empty: the pack takes none).
+        group(requestsHeader, 1, id = "requests") { _, shapes ->
+            TextFieldRow(
+                stringResource(R.string.pack_request_email), request, shapes, KeyboardType.Email,
+                error = stringResource(R.string.email_invalid),
+            ) { it.isEmpty() || PackSupport.email(it) != null }
+        }
     }
     if (picking) {
         val options = IconPackExport.LANGUAGES.filter { it !in translations }.map { it to languageName(it) }.sortedBy { it.second }
@@ -248,6 +331,121 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
             editing = null
         }
     }
+    if (choosingKind) {
+        val kinds = PackSupport.Kind.entries.map { it to supportKindName(it) }
+        ChoiceDialog(stringResource(R.string.support_add), kinds, null, stringResource(R.string.add), onDismiss = { choosingKind = false }) {
+            choosingKind = false
+            supportKind = it
+            supportAt = -1
+        }
+    }
+    supportKind?.let { kind ->
+        SupportDialog(kind, support.getOrNull(supportAt), onDismiss = { supportKind = null }) { e ->
+            support = if (supportAt in support.indices) support.mapIndexed { j, old -> if (j == supportAt) e else old } else support + e
+            supportKind = null
+        }
+    }
+}
+
+@Composable
+private fun supportKindName(kind: PackSupport.Kind): String = stringResource(when (kind) {
+    PackSupport.Kind.CODE -> R.string.support_kind_code
+    PackSupport.Kind.ADDRESS -> R.string.support_kind_address
+    PackSupport.Kind.PAGE -> R.string.support_kind_page
+})
+
+private fun supportIcon(kind: PackSupport.Kind): Int = when (kind) {
+    PackSupport.Kind.CODE -> R.drawable.ic_qr_code
+    PackSupport.Kind.ADDRESS -> R.drawable.ic_content_copy
+    PackSupport.Kind.PAGE -> R.drawable.ic_language
+}
+
+/** Kept across rotation: kind, name, value, kind, … */
+private val SupportSaver = Saver<List<PackSupport.Entry>, ArrayList<String>>(
+    save = { l -> ArrayList<String>().apply { l.forEach { add(it.kind.id); add(it.label); add(it.value) } } },
+    restore = { l ->
+        l.chunked(3).mapNotNull { c -> if (c.size == 3) PackSupport.Kind.of(c[0])?.let { PackSupport.Entry(it, c[1], c[2]) } else null }
+    },
+)
+
+/**
+ * One way to support the author, as typed in: its name, and the payment code (a picture from the photo picker, stored
+ * as HomeTint's own PNG), the address or the https page. Saved once complete and changed.
+ */
+@Composable
+private fun SupportDialog(kind: PackSupport.Kind, initial: PackSupport.Entry?, onDismiss: () -> Unit, onSave: (PackSupport.Entry) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val label = rememberTextFieldState(initial?.label.orEmpty())
+    val field = rememberTextFieldState(if (kind == PackSupport.Kind.CODE) "" else initial?.value.orEmpty())
+    var code by rememberSaveable { mutableStateOf(initial?.value?.takeIf { kind == PackSupport.Kind.CODE }) }
+    var failed by rememberSaveable { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val id = withContext(Dispatchers.IO) { runCatching { PackSupport.saveCode(ctx, uri) }.getOrNull() }
+            failed = id == null
+            if (id != null) code = id
+        }
+    }
+    val preview by produceState<ImageBitmap?>(null, code) {
+        value = code?.let { id -> withContext(Dispatchers.IO) { BitmapFactory.decodeFile(PackSupport.codeFile(ctx, id).path)?.asImageBitmap() } }
+    }
+    val name = PackSupport.label(label.text.toString())
+    val raw = field.text.toString().trim()
+    val checked = when (kind) {
+        PackSupport.Kind.CODE -> code
+        PackSupport.Kind.ADDRESS -> PackSupport.address(raw)
+        PackSupport.Kind.PAGE -> Safe.https(raw)
+    }
+    val entry = checked?.takeIf { name.isNotEmpty() }?.let { PackSupport.Entry(kind, name, it) }
+    val bad = kind != PackSupport.Kind.CODE && raw.isNotEmpty() && checked == null
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(supportKindName(kind)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
+                OutlinedTextField(
+                    state = label,
+                    label = { Text(stringResource(R.string.support_name)) },
+                    supportingText = { Text(stringResource(R.string.support_name_hint)) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                if (kind == PackSupport.Kind.CODE) {
+                    // (The picture small beside its button, as the pack's page shows it in the row: a large one pushed the
+                    // dialog's buttons under the keyboard.)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Space200)) {
+                        preview?.let { Image(it, contentDescription = name.ifEmpty { null }, modifier = Modifier.size(Spacing.Space700)) }
+                        FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = {
+                            pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }) { Text(stringResource(if (code == null) R.string.support_pick_image else R.string.support_change_image)) }
+                    }
+                    if (failed) Text(stringResource(R.string.support_image_failed), color = MaterialTheme.colorScheme.error)
+                } else {
+                    OutlinedTextField(
+                        state = field,
+                        label = { Text(stringResource(if (kind == PackSupport.Kind.ADDRESS) R.string.support_address else R.string.support_page)) },
+                        isError = bad,
+                        supportingText = if (bad) ({
+                            Text(stringResource(if (kind == PackSupport.Kind.ADDRESS) R.string.support_address_invalid else R.string.homepage_invalid))
+                        }) else null,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        keyboardOptions = KeyboardOptions(keyboardType = if (kind == PackSupport.Kind.PAGE) KeyboardType.Uri else KeyboardType.Ascii),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = entry != null && entry != initial, onClick = { entry?.let(onSave) }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }
 
 /** Kept across rotation: tag, name, description, tag, … */

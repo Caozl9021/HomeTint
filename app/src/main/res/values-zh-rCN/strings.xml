@@ -372,6 +372,23 @@
     <string name="move_hint_summary">Xposed 框架未加载 HomeTint 时在首页显示</string>
     <string name="restoring">正在恢复设置…</string>
     <string name="backing_up">正在备份设置…</string>
+    <string name="support_author">打赏作者</string>
+    <string name="support_add">添加打赏方式</string>
+    <string name="support_kind_code">收款码</string>
+    <string name="support_kind_address">链上地址</string>
+    <string name="support_kind_page">赞助页面</string>
+    <string name="support_name">名称</string>
+    <string name="support_name_hint">例如 微信支付、USDT (TRC20)、爱发电</string>
+    <string name="support_address">地址</string>
+    <string name="support_address_invalid">不能有空格，最多 200 个字符</string>
+    <string name="support_page">网址</string>
+    <string name="support_pick_image">选择图片</string>
+    <string name="support_change_image">换一张</string>
+    <string name="support_image_failed">无法读取这张图片</string>
+    <string name="support_removed">已移除“%1$s”</string>
+    <string name="pack_requests">图标申请</string>
+    <string name="pack_request_email">接收图标申请的邮箱</string>
+    <string name="email_invalid">邮箱地址无效</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

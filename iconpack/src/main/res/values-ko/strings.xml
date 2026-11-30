@@ -30,6 +30,19 @@
     <string name="hometint_back">뒤로</string>
     <string name="hometint_pick_icon">아이콘 선택</string>
     <string name="hometint_hide_icon_lawnchair">숨기면 Lawnchair에서 이 팩을 열어 아이콘을 선택할 수 없습니다</string>
+    <string name="hometint_support">제작자 후원</string>
+    <string name="hometint_support_code">결제 코드</string>
+    <string name="hometint_request">아이콘 요청하기</string>
+    <string name="hometint_request_summary">아이콘이 없는 이 기기의 앱을 제작자에게 이메일로 요청합니다</string>
+    <string name="hometint_request_none">이 기기의 모든 앱에 아이콘이 있습니다</string>
+    <string name="hometint_request_title">요청할 앱</string>
+    <string name="hometint_request_send">보내기</string>
+    <string name="hometint_request_body">다음 앱의 아이콘을 만들어 주세요:</string>
+    <string name="hometint_request_subject">%1$s: 아이콘 요청</string>
+    <string name="hometint_save_image">갤러리에 저장</string>
+    <string name="hometint_saved">Pictures에 저장했습니다</string>
+    <string name="hometint_save_failed">이미지를 저장할 수 없습니다</string>
+    <string name="hometint_copied">복사했습니다</string>
     <plurals name="hometint_summary">
         <item quantity="other">아이콘 %d개 · HomeTint로 제작</item>
     </plurals>

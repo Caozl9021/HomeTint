@@ -30,6 +30,19 @@
     <string name="hometint_back">Kembali</string>
     <string name="hometint_pick_icon">Pilih ikon</string>
     <string name="hometint_hide_icon_lawnchair">Setelah itu, Lawnchair tidak dapat membuka paket ini untuk memilih ikon</string>
+    <string name="hometint_support">Dukung pembuat</string>
+    <string name="hometint_support_code">Kode pembayaran</string>
+    <string name="hometint_request">Minta ikon</string>
+    <string name="hometint_request_summary">Kirim email ke pembuat berisi aplikasi di sini yang belum punya ikon</string>
+    <string name="hometint_request_none">Semua aplikasi di sini sudah punya ikon</string>
+    <string name="hometint_request_title">Aplikasi yang diminta</string>
+    <string name="hometint_request_send">Kirim</string>
+    <string name="hometint_request_body">Tolong buatkan ikon untuk aplikasi berikut:</string>
+    <string name="hometint_request_subject">%1$s: permintaan ikon</string>
+    <string name="hometint_save_image">Simpan ke galeri</string>
+    <string name="hometint_saved">Disimpan di Pictures</string>
+    <string name="hometint_save_failed">Gambar tidak dapat disimpan</string>
+    <string name="hometint_copied">Disalin</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d ikon · Dibuat dengan HomeTint</item>
     </plurals>

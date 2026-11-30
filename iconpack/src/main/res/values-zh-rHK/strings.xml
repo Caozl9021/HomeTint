@@ -30,6 +30,19 @@
     <string name="hometint_back">返回</string>
     <string name="hometint_pick_icon">選擇圖示</string>
     <string name="hometint_hide_icon_lawnchair">隱藏後 Lawnchair 無法開啟此圖示包選擇圖示</string>
+    <string name="hometint_support">贊助作者</string>
+    <string name="hometint_support_code">收款碼</string>
+    <string name="hometint_request">申請圖示</string>
+    <string name="hometint_request_summary">寄電郵給作者，申請本機上還沒有圖示的應用程式</string>
+    <string name="hometint_request_none">本機上的應用程式都已有圖示</string>
+    <string name="hometint_request_title">選擇要申請的應用程式</string>
+    <string name="hometint_request_send">傳送</string>
+    <string name="hometint_request_body">請為以下應用程式製作圖示：</string>
+    <string name="hometint_request_subject">%1$s：圖示申請</string>
+    <string name="hometint_save_image">儲存到相簿</string>
+    <string name="hometint_saved">已儲存到「圖片」</string>
+    <string name="hometint_save_failed">無法儲存圖片</string>
+    <string name="hometint_copied">已複製</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個圖示 · 由 HomeTint 產生</item>
     </plurals>
