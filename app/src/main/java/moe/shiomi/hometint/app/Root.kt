@@ -24,6 +24,8 @@ object Root {
 
     @WorkerThread
     fun run(script: String, timeoutMs: Long = 30_000): Result {
+        // (The no-root edition has no root code at all: R8 drops the rest there.)
+        if (!Edition.MODULE) return Result(null, "no-root edition", denied = true)
         var last = Result(null, "su not found", denied = true)
         for (bin in arrayOf("su", "/system/bin/su")) {
             val p = try {

@@ -6,8 +6,8 @@
   "libraries": "图标库",
   "settings": "设置",
   "about": "关于",
-  "status_inactive": "LSPosed 未加载 HomeTint",
-  "status_inactive_body": "请在 LSPosed 中启用本模块，并在作用域中勾选“系统桌面”。",
+  "status_inactive": "HomeTint 模块未加载",
+  "status_inactive_body": "请在 LSPosed、Vector 等 Xposed 框架中启用本模块，并在作用域中勾选“系统桌面”。",
   "status_guard": "已自动暂停",
   "status_guard_body": "由于桌面多次崩溃，HomeTint 已自动暂停运行。",
   "rearm": "重新启用",
@@ -382,7 +382,21 @@
   "srv_expired": "此登录链接已失效，请在 HomeTint 中重新开始。",
   "srv_cancelled": "已取消登录。",
   "srv_signed_in": "已登录为 %1$s，请返回 HomeTint。",
-  "srv_not_confirmed": "GitHub 未能确认登录，请在 HomeTint 中重试。"
+  "srv_not_confirmed": "GitHub 未能确认登录，请在 HomeTint 中重试。",
+  "edition_lsposed": "LSPosed 版",
+  "edition_noroot": "免 root 版",
+  "export_log_summary_noroot": "设备信息和设置",
+  "status_inactive_noroot": "没有 Xposed 框架？可以换用免 root 版，图标会以图标包的形式用到桌面上。",
+  "move_to_noroot": "迁移到免 root 版",
+  "get_noroot": "获取免 root 版",
+  "dont_show_again": "不再提示",
+  "hint_hidden": "已隐藏提示",
+  "is_backup": "这是 HomeTint 的设置备份",
+  "restore": "恢复",
+  "move_hint": "未加载提示",
+  "move_hint_summary": "Xposed 框架未加载 HomeTint 时在首页显示",
+  "restoring": "正在恢复设置…",
+  "backing_up": "正在备份设置…"
  },
  "plurals": {
   "custom_count": {

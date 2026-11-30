@@ -21,6 +21,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import io.github.libxposed.service.XposedService
+import moe.shiomi.hometint.app.Edition
 import moe.shiomi.hometint.app.Xposed
 import moe.shiomi.hometint.core.IconRender
 import moe.shiomi.hometint.core.Keys
@@ -328,6 +329,8 @@ object Store {
     }
 
     fun schedulePublish() {
+        // (The no-root edition has no launcher side: its icons go out as icon packs.)
+        if (!Edition.MODULE) return
         main.removeCallbacks(publishTask)
         main.postDelayed(publishTask, PUBLISH_DELAY_MS)
     }
@@ -344,10 +347,13 @@ object Store {
     }
 
     /** The system icon files once more where the last run didn't go through (root may have been granted since). */
-    fun syncSystemIcons() = io.execute { SystemIcons.request(app, config) }
+    fun syncSystemIcons() {
+        if (Edition.MODULE) io.execute { SystemIcons.request(app, config) }
+    }
 
     /** Republishes with a new stamp, so the launcher rebuilds its icons even if nothing changed. */
     fun refreshLauncher() = io.execute {
+        if (!Edition.MODULE) return@execute
         if (Xposed.service == null) pendingRefresh = true else publish(force = true)
     }
 
@@ -356,6 +362,7 @@ object Store {
 
     @WorkerThread
     private fun rearmNow() {
+        if (!Edition.MODULE) return
         val s = Xposed.service
         pendingRearm = s == null
         if (s == null) return
@@ -375,6 +382,7 @@ object Store {
     fun publish(force: Boolean): Boolean = synchronized(publishLock) { publishLocked(force) }
 
     private fun publishLocked(force: Boolean): Boolean {
+        if (!Edition.MODULE) return false
         val s = Xposed.service ?: return false
         val c = config
         return try {

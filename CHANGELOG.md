@@ -6,6 +6,19 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Two editions from the same code, both named HomeTint (About says which): the LSPosed edition (the module, as
+  before, package moe.shiomi.hometint) and a no-root edition (moe.shiomi.hometint.noroot) without the module, its
+  launcher-side features or any root code, for phones without LSPosed: icons go to the launcher as icon packs.
+  distApk writes HomeTint-v<version>.apk and HomeTint-v<version>-noroot.apk.
+- The LSPosed edition without the module loaded: options that only work through it (where Monet icons show, hiding the
+  launcher icon, restarting and refreshing the launcher) are hidden; the start page names no framework (LSPosed,
+  Vector or another one with API 102), suggests the no-root edition and moves settings over to it (a backup, restored
+  there with Undo; only apps signed with HomeTint's key may hand settings over). "Don't show again", undone in
+  Settings › General.
+- A HomeTint backup opened or shared from another app offers to restore it. Restoring shows its progress (a wavy
+  progress bar); the start page waits for the framework with M3E's loading indicator.
+- Icon packs open the HomeTint that made them.
+
 - One build again: the online and offline builds are merged (both requested permissions since icon pack export, so
   the offline one no longer spared a hidden launcher icon its stand-in). The community libraries can be switched
   off in Settings › General: no community entries and no connection to community servers then (a community page

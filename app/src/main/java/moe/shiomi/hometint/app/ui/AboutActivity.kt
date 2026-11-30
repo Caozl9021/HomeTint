@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.AuthorAvatar
+import moe.shiomi.hometint.app.Edition
 
 class AboutActivity : ComposeActivity() {
     override val dest get() = Dest.About
@@ -57,8 +58,11 @@ fun AboutScreen(nav: Nav) {
     }
     Page(title = stringResource(R.string.about), onBack = nav.back, snackbar = snackbar) {
         // The app (icon, name, version, copyright), then its author on a card of their own.
-        // (The version isolated left-to-right, so RTL languages keep "0.6.0 (123)" in that order.)
-        item(key = "header") { AboutHeader(ltr("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") + " · " + copyright) }
+        // (The version isolated left-to-right, so RTL languages keep "0.6.0 (123)" in that order.) The edition follows it
+        // (both editions are called HomeTint), the copyright goes under them.
+        item(key = "header") {
+            AboutHeader(ltr("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") + " · " + stringResource(Edition.label) + "\n" + copyright)
+        }
         item(key = "author") { AuthorCard(avatar, onSupport = if (SUPPORT.isEmpty()) null else ({ supporting = true })) }
         group(null, app.size) { i, shapes ->
             when (app[i]) {

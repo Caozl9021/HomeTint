@@ -6,8 +6,8 @@
   "libraries": "アイコンライブラリ",
   "settings": "設定",
   "about": "このモジュールについて",
-  "status_inactive": "LSPosed が HomeTint を読み込んでいません",
-  "status_inactive_body": "LSPosed でこのモジュールを有効にし、適用範囲で「システムランチャー」を選択してください。",
+  "status_inactive": "HomeTint モジュールが読み込まれていません",
+  "status_inactive_body": "LSPosed や Vector などの Xposed フレームワークでこのモジュールを有効にし、適用範囲で「システムランチャー」を選択してください。",
   "status_guard": "自動的に一時停止しました",
   "status_guard_body": "ランチャーが何度もクラッシュしたため、HomeTint を自動的に一時停止しました。",
   "rearm": "再度有効にする",
@@ -382,7 +382,21 @@
   "srv_expired": "このログインリンクは期限切れです。HomeTint からやり直してください。",
   "srv_cancelled": "ログインはキャンセルされました。",
   "srv_signed_in": "%1$s としてログインしました。HomeTint に戻ってください。",
-  "srv_not_confirmed": "GitHub でログインを確認できませんでした。HomeTint からもう一度お試しください。"
+  "srv_not_confirmed": "GitHub でログインを確認できませんでした。HomeTint からもう一度お試しください。",
+  "edition_lsposed": "LSPosed 版",
+  "edition_noroot": "root 不要版",
+  "export_log_summary_noroot": "デバイス情報と設定",
+  "status_inactive_noroot": "Xposed フレームワークがない場合は root 不要版をお使いください。アイコンはアイコンパックとしてホーム画面に適用されます。",
+  "move_to_noroot": "root 不要版に移行",
+  "get_noroot": "root 不要版を入手",
+  "dont_show_again": "今後表示しない",
+  "hint_hidden": "ヒントを非表示にしました",
+  "is_backup": "HomeTint の設定のバックアップです",
+  "restore": "復元",
+  "move_hint": "未読み込みの案内",
+  "move_hint_summary": "Xposed フレームワークが HomeTint を読み込んでいない間、最初の画面に表示",
+  "restoring": "設定を復元しています…",
+  "backing_up": "設定をバックアップしています…"
  },
  "plurals": {
   "custom_count": {

@@ -27,6 +27,7 @@ import org.xmlpull.v1.XmlPullParser;
 final class Pack {
     private Pack() {}
 
+    /** The HomeTint that made packs older than "hometint_maker" (its LSPosed edition). */
     static final String HOMETINT = "moe.shiomi.hometint";
     /** Opens HomeTint's icon pack page (an extra of HomeTint's settings activity). */
     private static final String EXTRA_OPEN = HOMETINT + ".extra.OPEN";
@@ -144,11 +145,14 @@ final class Pack {
     }
 
     /**
-     * HomeTint's icon pack page, if HomeTint is installed (null otherwise). Also when HomeTint is open already: without
+     * The icon pack page of the HomeTint that made the pack, if it is installed (null otherwise). Also when HomeTint is open already: without
      * CLEAR_TOP and SINGLE_TOP its task would only come to the front, and the extra would not reach it.
      */
     static Intent manage(Context ctx) {
-        Intent open = new Intent(Intent.ACTION_MAIN).setClassName(HOMETINT, HOMETINT + ".app.ui.MainActivity")
+        // (Each edition of HomeTint has its own package; the class names are the same.)
+        String maker = string(ctx, "hometint_maker");
+        if (maker.isEmpty()) maker = HOMETINT;
+        Intent open = new Intent(Intent.ACTION_MAIN).setClassName(maker, HOMETINT + ".app.ui.MainActivity")
                 .putExtra(EXTRA_OPEN, "icon_packs")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return ctx.getPackageManager().resolveActivity(open, 0) != null ? open : null;

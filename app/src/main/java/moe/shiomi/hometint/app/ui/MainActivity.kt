@@ -5,9 +5,12 @@
 package moe.shiomi.hometint.app.ui
 
 import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -22,9 +25,11 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -37,9 +42,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.net.toUri
 import io.github.libxposed.service.HookedTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,10 +54,12 @@ import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.CommunityFeature
+import moe.shiomi.hometint.app.Edition
 import moe.shiomi.hometint.app.LauncherBridge
 import moe.shiomi.hometint.app.LauncherControl
 import moe.shiomi.hometint.app.Launchers
 import moe.shiomi.hometint.app.LogExport
+import moe.shiomi.hometint.app.MoveSettings
 import moe.shiomi.hometint.app.UiPrefs
 import moe.shiomi.hometint.app.Xposed
 import moe.shiomi.hometint.app.data.Covers
@@ -84,12 +93,15 @@ class MainActivity : ComposeActivity() {
     }
 }
 
-private enum class Tone { CHECKING, GOOD, WARN, BAD }
+/** HIDDEN: no card (the LSPosed edition without LSPosed, once its hint is dismissed). */
+private enum class Tone { CHECKING, GOOD, WARN, BAD, HIDDEN }
 private enum class StatusAction(val label: Int) {
     REARM(R.string.rearm), SCOPE(R.string.status_scope_action), RESTART(R.string.restart_launcher), ICON_STYLE(R.string.open),
     THEMED_ON(R.string.turn_on), EXPORT_LOG(R.string.export_log),
+    MOVE(R.string.move_to_noroot), GET(R.string.get_noroot), NOT_AGAIN(R.string.dont_show_again),
 }
-private class Status(val tone: Tone, val title: Int, val body: String?, val action: StatusAction?)
+/** [more]: a second, lesser action beside [action] (a text button). */
+private class Status(val tone: Tone, val title: Int, val body: String?, val action: StatusAction?, val more: StatusAction? = null)
 
 /** Module status and the menu; beside a page (large screens), that page's row shows as selected. */
 @Composable
@@ -97,11 +109,13 @@ fun MainScreen(nav: Nav) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val tick = Store.tick.intValue
-    val xTick = Xposed.tick.intValue
+    val xTick = if (Edition.MODULE) Xposed.tick.intValue else 0
     val resumed = LocalResumeCount.current
     // Until the service answers: the last active state (cached), else "checking"; never a red "inactive" first.
     val cached = remember { UiPrefs.lastActive(ctx)?.let { Status(Tone.GOOD, R.string.status_active, it, null) } }
-    val status by produceState(cached, tick, xTick, resumed, localeKey()) {
+    var hintTick by remember { mutableIntStateOf(0) }
+    var moving by remember { mutableStateOf(false) }
+    val status by produceState(cached, tick, xTick, resumed, localeKey(), hintTick) {
         value = withContext(Dispatchers.IO) { status(ctx) } ?: value
     }
     val snackbar = remember { SnackbarHostState() }
@@ -162,6 +176,30 @@ fun MainScreen(nav: Nav) {
                 kotlinx.coroutines.delay(2500)
                 Xposed.changed()
             }
+            // Settings move over to the no-root edition as a backup it restores (with Undo there).
+            StatusAction.MOVE -> if (!moving) scope.launch {
+                // (Writing the backup takes a few seconds with many libraries: the button turns into a loading indicator
+                // meanwhile, as an update's does, and isn't asked twice.)
+                moving = true
+                snackbar.currentSnackbarData?.dismiss()
+                val intent = withContext(Dispatchers.IO) { runCatching { MoveSettings.intent(ctx) }.getOrNull() }
+                moving = false
+                if (intent == null || runCatching { ctx.startActivity(intent) }.isFailure) {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(resources.getString(R.string.backup_failed), withDismissAction = true, duration = SnackbarDuration.Long)
+                }
+            }
+            StatusAction.GET -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (BuildConfig.REPO_URL + "/releases").toUri())) }
+            StatusAction.NOT_AGAIN -> scope.launch {
+                UiPrefs.setMoveHint(ctx, false)
+                hintTick++
+                snackbar.currentSnackbarData?.dismiss()
+                val r = snackbar.showSnackbar(resources.getString(R.string.hint_hidden), actionLabel = resources.getString(R.string.undo))
+                if (r == SnackbarResult.ActionPerformed) {
+                    UiPrefs.setMoveHint(ctx, true)
+                    hintTick++
+                }
+            }
             StatusAction.RESTART -> scope.launch {
                 val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
                 if (r == LauncherControl.Result.FAILED) {
@@ -193,7 +231,7 @@ fun MainScreen(nav: Nav) {
             runCatching { moe.shiomi.hometint.app.data.IconPacks.migratable(ctx, converted) }.getOrNull()
                 ?.firstOrNull()?.let { (p, meta) -> meta.name.ifEmpty { p.label } }
                 // (Then a launcher whose icons set app by app were not read yet: Lawnchair, Kvaesitso.)
-                ?: runCatching { moe.shiomi.hometint.app.data.LauncherOverrides.unread(ctx) }.getOrNull()?.firstOrNull()?.label
+                ?: (if (Edition.MODULE) runCatching { moe.shiomi.hometint.app.data.LauncherOverrides.unread(ctx) }.getOrNull()?.firstOrNull()?.label else null)
         }
     }
     val libSummary = listOfNotNull(
@@ -258,8 +296,13 @@ fun MainScreen(nav: Nav) {
 
     val updateHeader = stringResource(R.string.update_available)
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
-        // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump.
-        group(null, 1) { _, shapes -> StatusItem(status ?: Status(Tone.CHECKING, R.string.status_checking, null, null), shapes) { act(it) } }
+        // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump. (The no-root
+        // edition has no module to report on.)
+        if (Edition.MODULE && status?.tone != Tone.HIDDEN) {
+            group(null, 1) { _, shapes ->
+                StatusItem(status ?: Status(Tone.CHECKING, R.string.status_checking, null, null), shapes, busy = if (moving) StatusAction.MOVE else null) { act(it) }
+            }
+        }
         group(updateHeader, updates.size, key = { updates[it].first.id }, id = "updates") { i, shapes ->
             val (lib, version, community) = updates[i]
             UpdateItem(lib, version, busy = downloading == lib.id || Libraries.Task.running && Libraries.Task.replacing == lib.id,
@@ -316,13 +359,14 @@ private fun UpdateItem(lib: LibraryRef, version: String, busy: Boolean, enabled:
 }
 
 @Composable
-private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusAction) -> Unit) {
+private fun StatusItem(s: Status, shapes: ListItemShapes, busy: StatusAction? = null, onAction: (StatusAction) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val (bg, fg) = when (s.tone) {
         Tone.CHECKING -> scheme.surfaceBright to scheme.onSurface
         Tone.GOOD -> scheme.primaryContainer to scheme.onPrimaryContainer
         Tone.WARN -> scheme.tertiaryContainer to scheme.onTertiaryContainer
         Tone.BAD -> scheme.errorContainer to scheme.onErrorContainer
+        Tone.HIDDEN -> return
     }
     SegmentedListItem(
         verticalAlignment = listItemAlignment(),
@@ -336,21 +380,30 @@ private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusActio
         ),
         // Status changes (re-armed, restarted, scope granted) are announced.
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        // (Waiting for the framework: M3E's loading indicator, as at every short wait; the title says what for.)
         leadingContent = {
-            IconRes(when (s.tone) {
-                Tone.CHECKING -> R.drawable.ic_pending
-                Tone.GOOD -> R.drawable.ic_check_circle
-                else -> R.drawable.ic_error
-            })
+            if (s.tone == Tone.CHECKING) LoadingIndicator(Modifier.size(Spacing.Space300))
+            else IconRes(if (s.tone == Tone.GOOD) R.drawable.ic_check_circle else R.drawable.ic_error)
         },
         // The button under the text, as ChoiceRow puts its choices (space100 above): as trailing content its label took
         // the row's width from the text, which broke into a word or two per line at larger font sizes.
         supportingContent = if (s.body == null && s.action == null) null else ({
             Column {
                 s.body?.let { Text(it) }
-                s.action?.let { a ->
+                if (s.action != null || s.more != null) {
                     if (s.body != null) Spacer(Modifier.height(Spacing.Space100))
-                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { onAction(a) }) { Text(stringResource(a.label)) }
+                    // (Side by side while they fit, else one under the other: labels stay whole at large font sizes.)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
+                        s.action?.let { a ->
+                            if (a == busy) {
+                                val label = stringResource(R.string.backing_up)
+                                LoadingIndicator(Modifier.size(Spacing.Space600).semantics { contentDescription = label })
+                            } else FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { onAction(a) }) { Text(stringResource(a.label)) }
+                        }
+                        s.more?.let { a ->
+                            TextButton(shapes = ButtonDefaults.shapes(), onClick = { onAction(a) }) { Text(stringResource(a.label)) }
+                        }
+                    }
                 }
             }
         }),
@@ -362,10 +415,22 @@ private fun StatusItem(s: Status, shapes: ListItemShapes, onAction: (StatusActio
  * once everything works.
  */
 private fun status(ctx: Context): Status? {
+    if (!Edition.MODULE) return null
     // (Null while the service may still bind: the page keeps what it shows.)
     val s = Xposed.status() ?: return if (Xposed.waiting()) null else {
         UiPrefs.setLastActive(ctx, null)
-        Status(Tone.BAD, R.string.status_inactive, ctx.getString(R.string.status_inactive_body), null)
+        // Not loaded: how to turn it on, or (no LSPosed here) the no-root edition, which the user can say no to for good.
+        if (!UiPrefs.moveHint(ctx)) Status(Tone.HIDDEN, 0, null, null)
+        else Status(
+            Tone.WARN, R.string.status_inactive,
+            ctx.getString(R.string.status_inactive_body) + "\n" + ctx.getString(R.string.status_inactive_noroot),
+            when {
+                Edition.otherInstalled(ctx) -> StatusAction.MOVE
+                BuildConfig.REPO_URL.isNotEmpty() -> StatusAction.GET
+                else -> null
+            },
+            StatusAction.NOT_AGAIN,
+        )
     }
     return liveStatus(ctx, s).also { UiPrefs.setLastActive(ctx, if (it.tone == Tone.GOOD) it.body else null) }
 }

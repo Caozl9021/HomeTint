@@ -6,8 +6,8 @@
   "libraries": "Библиотеки значков",
   "settings": "Настройки",
   "about": "О модуле",
-  "status_inactive": "LSPosed не загрузил HomeTint",
-  "status_inactive_body": "Включите модуль в LSPosed и выберите «System Launcher» в области действия.",
+  "status_inactive": "Модуль HomeTint не загружен",
+  "status_inactive_body": "Включите модуль в LSPosed, Vector или другом фреймворке Xposed и выберите «System Launcher» в области действия.",
   "status_guard": "Приостановлен автоматически",
   "status_guard_body": "Лаунчер несколько раз аварийно завершил работу, поэтому HomeTint приостановил работу.",
   "rearm": "Включить снова",
@@ -382,7 +382,21 @@
   "srv_expired": "Срок действия ссылки для входа истёк. Начните заново в HomeTint.",
   "srv_cancelled": "Вход отменён.",
   "srv_signed_in": "Вы вошли как %1$s. Можно вернуться в HomeTint.",
-  "srv_not_confirmed": "GitHub не подтвердил вход. Повторите попытку в HomeTint."
+  "srv_not_confirmed": "GitHub не подтвердил вход. Повторите попытку в HomeTint.",
+  "edition_lsposed": "Версия для LSPosed",
+  "edition_noroot": "Версия без root",
+  "export_log_summary_noroot": "Сведения об устройстве и настройки",
+  "status_inactive_noroot": "Нет фреймворка Xposed? Перейдите на версию без root: значки попадут на главный экран в виде набора значков.",
+  "move_to_noroot": "Перейти на версию без root",
+  "get_noroot": "Скачать версию без root",
+  "dont_show_again": "Больше не показывать",
+  "hint_hidden": "Подсказка скрыта",
+  "is_backup": "Это резервная копия настроек HomeTint",
+  "restore": "Восстановить",
+  "move_hint": "Подсказка, если не загружен",
+  "move_hint_summary": "На начальном экране, пока ни один фреймворк Xposed не загрузил HomeTint",
+  "restoring": "Восстановление настроек…",
+  "backing_up": "Резервное копирование настроек…"
  },
  "plurals": {
   "custom_count": {

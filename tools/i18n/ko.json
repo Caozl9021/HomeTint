@@ -6,8 +6,8 @@
   "libraries": "아이콘 라이브러리",
   "settings": "설정",
   "about": "정보",
-  "status_inactive": "LSPosed에서 HomeTint를 로드하지 않았습니다",
-  "status_inactive_body": "LSPosed에서 이 모듈을 사용 설정하고 적용 범위에서 ‘시스템 런처’를 선택하세요.",
+  "status_inactive": "HomeTint 모듈이 로드되지 않았습니다",
+  "status_inactive_body": "LSPosed, Vector 등 Xposed 프레임워크에서 이 모듈을 사용 설정하고 적용 범위에서 ‘시스템 런처’를 선택하세요.",
   "status_guard": "자동으로 일시중지됨",
   "status_guard_body": "런처가 여러 번 비정상 종료되어 HomeTint를 자동으로 일시중지했습니다.",
   "rearm": "다시 켜기",
@@ -382,7 +382,21 @@
   "srv_expired": "이 로그인 링크는 만료되었습니다. HomeTint에서 다시 시작하세요.",
   "srv_cancelled": "로그인이 취소되었습니다.",
   "srv_signed_in": "%1$s 계정으로 로그인했습니다. 이제 HomeTint로 돌아가도 됩니다.",
-  "srv_not_confirmed": "GitHub에서 로그인을 확인하지 않았습니다. HomeTint에서 다시 시도하세요."
+  "srv_not_confirmed": "GitHub에서 로그인을 확인하지 않았습니다. HomeTint에서 다시 시도하세요.",
+  "edition_lsposed": "LSPosed 버전",
+  "edition_noroot": "루트 불필요 버전",
+  "export_log_summary_noroot": "기기 정보와 설정",
+  "status_inactive_noroot": "Xposed 프레임워크가 없나요? 루트 불필요 버전을 사용하세요. 아이콘이 아이콘 팩으로 홈 화면에 적용됩니다.",
+  "move_to_noroot": "루트 불필요 버전으로 이전",
+  "get_noroot": "루트 불필요 버전 받기",
+  "dont_show_again": "다시 표시 안 함",
+  "hint_hidden": "안내를 숨겼습니다",
+  "is_backup": "HomeTint 설정 백업입니다",
+  "restore": "복원",
+  "move_hint": "로드되지 않음 안내",
+  "move_hint_summary": "Xposed 프레임워크가 HomeTint를 로드하지 않은 동안 첫 화면에 표시",
+  "restoring": "설정을 복원하는 중…",
+  "backing_up": "설정을 백업하는 중…"
  },
  "plurals": {
   "custom_count": {

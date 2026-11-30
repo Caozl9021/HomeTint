@@ -6,8 +6,8 @@
   "libraries": "Bibliotecas de ícones",
   "settings": "Configurações",
   "about": "Sobre",
-  "status_inactive": "O LSPosed não carregou o HomeTint",
-  "status_inactive_body": "Ative o módulo no LSPosed e selecione “Iniciador do sistema” no escopo.",
+  "status_inactive": "O módulo HomeTint não está carregado",
+  "status_inactive_body": "Ative o módulo no LSPosed, no Vector ou em outro framework Xposed e selecione “Iniciador do sistema” no escopo.",
   "status_guard": "Pausado automaticamente",
   "status_guard_body": "O launcher travou várias vezes, então o HomeTint entrou em pausa.",
   "rearm": "Reativar",
@@ -382,7 +382,21 @@
   "srv_expired": "Este link de login expirou. Comece de novo no HomeTint.",
   "srv_cancelled": "O login foi cancelado.",
   "srv_signed_in": "Conectado como %1$s. Você já pode voltar ao HomeTint.",
-  "srv_not_confirmed": "O GitHub não confirmou o login. Tente novamente no HomeTint."
+  "srv_not_confirmed": "O GitHub não confirmou o login. Tente novamente no HomeTint.",
+  "edition_lsposed": "Edição LSPosed",
+  "edition_noroot": "Edição sem root",
+  "export_log_summary_noroot": "Informações do dispositivo e configurações",
+  "status_inactive_noroot": "Não tem um framework Xposed? Use a edição sem root: seus ícones chegam à tela inicial como um pacote de ícones.",
+  "move_to_noroot": "Mudar para a edição sem root",
+  "get_noroot": "Obter a edição sem root",
+  "dont_show_again": "Não mostrar novamente",
+  "hint_hidden": "Dica ocultada",
+  "is_backup": "Este é um backup das configurações do HomeTint",
+  "restore": "Restaurar",
+  "move_hint": "Aviso quando não carregado",
+  "move_hint_summary": "Na página inicial enquanto nenhum framework Xposed tiver carregado o HomeTint",
+  "restoring": "Restaurando configurações…",
+  "backing_up": "Fazendo backup das configurações…"
  },
  "plurals": {
   "custom_count": {

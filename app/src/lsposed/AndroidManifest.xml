@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The LSPosed edition's additions to the main manifest: what makes it a module. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <queries>
+        <!-- The no-root edition, to move settings over to it. -->
+        <package android:name="moe.shiomi.hometint.noroot" />
+    </queries>
+
+    <!-- The description LSPosed shows in its module list. -->
+    <application android:description="@string/xposed_description">
+
+        <!-- LSPosed's module list opens the settings from here (also while the launcher entry is hidden). -->
+        <activity
+            android:name=".app.ui.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
+
+        <!-- The hooked launcher reports rare problems here (caller is checked). -->
+        <provider
+            android:name=".app.StatusProvider"
+            android:authorities="moe.shiomi.hometint.status"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+    </application>
+</manifest>

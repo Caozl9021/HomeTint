@@ -14,7 +14,7 @@ class HomeTintApp : Application() {
         UiPrefs.load(this)
         Store.init(this)
         Launchers.init(this)
-        Xposed.init()
+        if (Edition.MODULE) Xposed.init()
         Embedding.setUp(this)
         IconPackExport.startAuto(this)
         AutoBackup.start(this)

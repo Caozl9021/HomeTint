@@ -73,6 +73,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.CommunityFeature
+import moe.shiomi.hometint.app.Edition
+import moe.shiomi.hometint.app.data.Backup
 import moe.shiomi.hometint.app.data.Covers
 import moe.shiomi.hometint.app.data.IconPacks
 import moe.shiomi.hometint.app.data.LauncherOverrides
@@ -183,6 +185,15 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     // A zip to import: shown first (its info and icons); installed only when confirmed there. The file's name (read
     // off the main thread) stands in for a library without a name of its own.
     fun preview(uri: Uri) = scope.launch {
+        // A HomeTint backup instead: restored in Settings (with Undo there) once asked here, as it replaces everything.
+        val backup = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)?.use(Backup::isBackup) }.getOrNull() == true }
+        if (backup) {
+            snackbar.currentSnackbarData?.dismiss()
+            val r = snackbar.showSnackbar(resources.getString(R.string.is_backup), actionLabel = resources.getString(R.string.restore),
+                withDismissAction = true, duration = SnackbarDuration.Long)
+            if (r == SnackbarResult.ActionPerformed) runCatching { ctx.startActivity(SettingsActivity.restore(ctx, uri)) }
+            return@launch
+        }
         val name = withContext(Dispatchers.IO) { displayName(ctx, uri) } ?: resources.getString(R.string.libraries)
         ImportPreviewActivity.open(ctx, uri, name)
     }
@@ -242,17 +253,21 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     var readTick by remember { mutableIntStateOf(0) }
     val installedLaunchers by produceState<List<Pair<LauncherOverrides.Launcher, Boolean>>>(emptyList(), tick, readTick) {
         value = withContext(Dispatchers.IO) {
-            runCatching { LauncherOverrides.installed(ctx).map { it to LauncherOverrides.isRead(ctx, it) } }.getOrDefault(emptyList())
+            // (Read through root: the LSPosed edition only.)
+            if (!Edition.MODULE) emptyList()
+            else runCatching { LauncherOverrides.installed(ctx).map { it to LauncherOverrides.isRead(ctx, it) } }.getOrDefault(emptyList())
         }
     }
     val launchers = installedLaunchers.filter { !it.second }.map { it.first }
     val readLaunchers = installedLaunchers.filter { it.second }.map { it.first }
     var choosingLauncher by rememberSaveable { mutableStateOf(false) }
     // The launcher being read (one at a time, outside the page: LauncherOverrides.Job), and what it gave.
-    val reading = LauncherOverrides.Job.running
-    fun moveOver(l: LauncherOverrides.Launcher) = LauncherOverrides.Job.start(ctx, l)
-    val moved = LauncherOverrides.Job.finished
-    LaunchedEffect(moved) {
+    val reading = if (Edition.MODULE) LauncherOverrides.Job.running else null
+    fun moveOver(l: LauncherOverrides.Launcher) {
+        if (Edition.MODULE) LauncherOverrides.Job.start(ctx, l)
+    }
+    val moved = if (Edition.MODULE) LauncherOverrides.Job.finished else null
+    if (Edition.MODULE) LaunchedEffect(moved) {
         if (moved == null) return@LaunchedEffect
         val l = moved.launcher
         val outcome = moved.outcome

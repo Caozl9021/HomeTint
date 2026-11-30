@@ -61,7 +61,22 @@ are ColorOS only.
 Download: [GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases), or the LSPosed module repository
 (`moe.shiomi.hometint`).
 
-1. Install LSPosed (API 102 or newer).
+HomeTint comes in two editions, both called HomeTint (About says which); both can be installed at once:
+
+- **LSPosed edition** (`HomeTint-v*.apk`): the LSPosed module itself, drawing Monet icons right in the launcher, with
+  the features that need root (colour icons in system screens, reading other launchers' per-app icons). Without the
+  module loaded the rest works as usual, and the start page suggests the no-root edition ("Don't show again"; it can
+  be turned back on in Settings › General).
+- **No-root edition** (`HomeTint-v*-noroot.apk`): no module and no root code, no LSPosed needed. Your icons become an
+  icon pack, applied in launchers that take icon packs (Lawnchair, Nova, ColorOS' theme editor and others).
+
+Moving to the no-root edition: install it, then tap "Move to no-root edition" on the LSPosed edition's start page;
+settings and icon libraries go over as a backup the no-root edition restores (with Undo). Icon packs stay with the
+edition that made them.
+
+The LSPosed edition works with any framework that has the modern Xposed API 102, such as LSPosed or Vector:
+
+1. Install LSPosed or Vector (API 102 or newer).
 2. Install `HomeTint-v*.apk`.
 3. LSPosed → Modules → enable HomeTint with the launcher you use in scope (ColorOS' System Launcher, or Pixel
    Launcher / Launcher3).
@@ -78,8 +93,9 @@ JDK 17+ and the Android SDK (compileSdk 37.2: `platforms/android-37.2`).
 ./gradlew distApk
 ```
 
-The APK goes to `dist/HomeTint-v<version>.apk`.
-`./gradlew :format:test :server:test testDebugUnitTest` runs the unit tests; `./gradlew :server:serverJar` builds
+The APKs go to `dist/`: `HomeTint-v<version>.apk` (LSPosed edition) and `HomeTint-v<version>-noroot.apk` (no-root
+edition), both from the same code (Gradle flavours `lsposed` and `noroot`).
+`./gradlew :format:test :server:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest` runs the unit tests; `./gradlew :server:serverJar` builds
 the community server (see [the community notes](docs/COMMUNITY.md)).
 
 UI text: one file per language in `tools/i18n/<language>.json` (`en.json` is the source, `NOTES.md` is for translators, shared

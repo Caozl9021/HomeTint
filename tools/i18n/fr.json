@@ -6,8 +6,8 @@
   "libraries": "Bibliothèques d'icônes",
   "settings": "Paramètres",
   "about": "À propos",
-  "status_inactive": "LSPosed n'a pas chargé HomeTint",
-  "status_inactive_body": "Activez le module dans LSPosed et sélectionnez « Lanceur système » dans sa portée.",
+  "status_inactive": "Le module HomeTint n'est pas chargé",
+  "status_inactive_body": "Activez le module dans LSPosed, Vector ou un autre framework Xposed et sélectionnez « Lanceur système » dans sa portée.",
   "status_guard": "Mis en pause automatiquement",
   "status_guard_body": "Le lanceur a planté plusieurs fois, HomeTint s'est donc mis en pause.",
   "rearm": "Réactiver",
@@ -382,7 +382,21 @@
   "srv_expired": "Ce lien de connexion a expiré. Recommencez dans HomeTint.",
   "srv_cancelled": "La connexion a été annulée.",
   "srv_signed_in": "Connecté en tant que %1$s. Vous pouvez revenir à HomeTint.",
-  "srv_not_confirmed": "GitHub n'a pas confirmé la connexion. Réessayez dans HomeTint."
+  "srv_not_confirmed": "GitHub n'a pas confirmé la connexion. Réessayez dans HomeTint.",
+  "edition_lsposed": "Édition LSPosed",
+  "edition_noroot": "Édition sans root",
+  "export_log_summary_noroot": "Infos sur l'appareil et paramètres",
+  "status_inactive_noroot": "Pas de framework Xposed ? Passez à l'édition sans root : vos icônes arrivent sur l'écran d'accueil sous forme de pack d'icônes.",
+  "move_to_noroot": "Passer à l'édition sans root",
+  "get_noroot": "Obtenir l'édition sans root",
+  "dont_show_again": "Ne plus afficher",
+  "hint_hidden": "Conseil masqué",
+  "is_backup": "C'est une sauvegarde des paramètres de HomeTint",
+  "restore": "Restaurer",
+  "move_hint": "Conseil si non chargé",
+  "move_hint_summary": "Sur la page d'accueil tant qu'aucun framework Xposed n'a chargé HomeTint",
+  "restoring": "Restauration des paramètres…",
+  "backing_up": "Sauvegarde des paramètres…"
  },
  "plurals": {
   "custom_count": {

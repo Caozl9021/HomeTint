@@ -6,8 +6,8 @@
   "libraries": "Pustaka ikon",
   "settings": "Setelan",
   "about": "Tentang",
-  "status_inactive": "LSPosed belum memuat HomeTint",
-  "status_inactive_body": "Aktifkan modul di LSPosed, lalu pilih “Peluncur Sistem” di cakupannya.",
+  "status_inactive": "Modul HomeTint belum dimuat",
+  "status_inactive_body": "Aktifkan modul di LSPosed, Vector, atau framework Xposed lain, lalu pilih “Peluncur Sistem” di cakupannya.",
   "status_guard": "Dijeda otomatis",
   "status_guard_body": "Peluncur beberapa kali mengalami error, sehingga HomeTint menjeda dirinya sendiri.",
   "rearm": "Aktifkan lagi",
@@ -382,7 +382,21 @@
   "srv_expired": "Link masuk ini sudah kedaluwarsa. Mulai lagi di HomeTint.",
   "srv_cancelled": "Proses masuk dibatalkan.",
   "srv_signed_in": "Masuk sebagai %1$s. Anda dapat kembali ke HomeTint.",
-  "srv_not_confirmed": "GitHub tidak mengonfirmasi proses masuk. Coba lagi di HomeTint."
+  "srv_not_confirmed": "GitHub tidak mengonfirmasi proses masuk. Coba lagi di HomeTint.",
+  "edition_lsposed": "Edisi LSPosed",
+  "edition_noroot": "Edisi tanpa root",
+  "export_log_summary_noroot": "Info perangkat dan setelan",
+  "status_inactive_noroot": "Tidak punya framework Xposed? Beralihlah ke edisi tanpa root: ikon Anda tampil di layar utama sebagai paket ikon.",
+  "move_to_noroot": "Pindah ke edisi tanpa root",
+  "get_noroot": "Dapatkan edisi tanpa root",
+  "dont_show_again": "Jangan tampilkan lagi",
+  "hint_hidden": "Petunjuk disembunyikan",
+  "is_backup": "Ini cadangan setelan HomeTint",
+  "restore": "Pulihkan",
+  "move_hint": "Petunjuk saat belum dimuat",
+  "move_hint_summary": "Di halaman awal selama belum ada framework Xposed yang memuat HomeTint",
+  "restoring": "Memulihkan setelan…",
+  "backing_up": "Mencadangkan setelan…"
  },
  "plurals": {
   "custom_count": {

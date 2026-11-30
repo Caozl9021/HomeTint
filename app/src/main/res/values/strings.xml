@@ -5,14 +5,13 @@
     <string name="color_2021" translatable="false">Material 2021</string>
     <string name="color_2025" translatable="false">Material 2025</string>
     <string name="color_2026" translatable="false">Material 2026</string>
-    <string name="xposed_description">Shows themed (Monet) icons on the home screen, with icon libraries and color icons</string>
     <string name="apps">App icons</string>
     <string name="chain">Source order</string>
     <string name="libraries">Icon libraries</string>
     <string name="settings">Settings</string>
     <string name="about">About</string>
-    <string name="status_inactive">LSPosed hasn\'t loaded HomeTint</string>
-    <string name="status_inactive_body">Enable it in LSPosed and select System Launcher in its scope.</string>
+    <string name="status_inactive">The HomeTint module isn\'t loaded</string>
+    <string name="status_inactive_body">Enable it in LSPosed, Vector or another Xposed framework and select System Launcher in its scope.</string>
     <string name="status_guard">Paused automatically</string>
     <string name="status_guard_body">The launcher crashed several times, so HomeTint has paused itself.</string>
     <string name="rearm">Turn back on</string>
@@ -363,6 +362,20 @@
     <string name="import_no_icons">This archive contains no PNG or WebP icons</string>
     <string name="export_log_summary">Device info, settings and module log</string>
     <string name="log_exported">Logs exported</string>
+    <string name="edition_lsposed">LSPosed edition</string>
+    <string name="edition_noroot">No-root edition</string>
+    <string name="export_log_summary_noroot">Device info and settings</string>
+    <string name="status_inactive_noroot">No Xposed framework? Switch to the no-root edition: your icons reach the home screen as an icon pack.</string>
+    <string name="move_to_noroot">Move to no-root edition</string>
+    <string name="get_noroot">Get no-root edition</string>
+    <string name="dont_show_again">Don\'t show again</string>
+    <string name="hint_hidden">Hint hidden</string>
+    <string name="is_backup">This is a HomeTint settings backup</string>
+    <string name="restore">Restore</string>
+    <string name="move_hint">Not-loaded hint</string>
+    <string name="move_hint_summary">On the start page while no Xposed framework has loaded HomeTint</string>
+    <string name="restoring">Restoring settings…</string>
+    <string name="backing_up">Backing up settings…</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

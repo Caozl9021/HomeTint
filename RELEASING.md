@@ -51,5 +51,6 @@ used before 0.6.0.)
    - Other meta files the site understands are listed in the example repository linked from the submission README;
      check it when the repository is created.
 3. Each release: create a release with tag `<versionCode>-<versionName>` (e.g. `148-0.4.8`, from `gradle.properties`),
-   title = version name, body = the changelog entry, and the signed APK from the GitHub release attached. Create it
+   title = version name, body = the changelog entry, and the signed LSPosed edition's APK (`HomeTint-v<version>.apk`,
+   not the `-noroot` one) from the GitHub release attached. Create it
    together with the APK: the bot only picks up releases created with their APK.

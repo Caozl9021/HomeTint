@@ -47,16 +47,21 @@ object LogExport {
             append(Launchers.current(ctx)).append(' ').append(it.versionName).append(" (").append(it.longVersionCode).append(")\n")
         } ?: append("not found\n")
 
-        section("LSPosed")
-        val x = Xposed.status()
-        if (x == null) append("service not connected (module not enabled?)\n") else {
-            append(x.framework).append(", API ").append(x.api).append('\n')
-            append("launcher in scope: ").append(x.scoped).append('\n')
-            append("launcher process: ").append(x.target?.let { it.state.name } ?: "not running with the module").append('\n')
-        }
+        section("Edition")
+        append(ctx.packageName).append(if (Edition.MODULE) " (LSPosed)\n" else " (no root)\n")
 
-        section("Module in the launcher")
-        append(LauncherBridge.log(ctx) ?: "no answer (the module isn't loaded in the launcher, or it is an older version)\n")
+        if (Edition.MODULE) {
+            section("LSPosed")
+            val x = Xposed.status()
+            if (x == null) append("service not connected (module not enabled?)\n") else {
+                append(x.framework).append(", API ").append(x.api).append('\n')
+                append("launcher in scope: ").append(x.scoped).append('\n')
+                append("launcher process: ").append(x.target?.let { it.state.name } ?: "not running with the module").append('\n')
+            }
+
+            section("Module in the launcher")
+            append(LauncherBridge.log(ctx) ?: "no answer (the module isn't loaded in the launcher, or it is an older version)\n")
+        }
 
         section("Configuration")
         append(Store.config.toJson().toString(1).replace("\\/", "/")).append('\n')

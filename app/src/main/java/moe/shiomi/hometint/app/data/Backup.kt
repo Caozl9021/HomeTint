@@ -71,15 +71,21 @@ object Backup {
         }
     }
 
+    /** Whether [input] is a HomeTint backup: its configuration among the first entries (export writes it first). */
+    fun isBackup(input: InputStream): Boolean = runCatching {
+        ZipInputStream(input).use { z -> generateSequence { z.nextEntry }.take(8).any { it.name == CONFIG } }
+    }.getOrDefault(false)
+
     /** The file has no HomeTint configuration in it. */
     class NotABackupException : IOException("not a HomeTint backup")
 
     /**
      * Restores a backup, replacing the whole configuration; returns how many custom apps and libraries it brought. The
-     * settings app's own choices, when the backup has them, go to [ui] (UiPrefs.fromJson checks each).
+     * settings app's own choices, when the backup has them, go to [ui] (UiPrefs.fromJson checks each). [progress] hears
+     * how far the images are (0 to 1): decoding each again is what takes long.
      */
     @WorkerThread
-    fun import(input: InputStream, ui: (JSONObject) -> Unit = {}): Int {
+    fun import(input: InputStream, progress: (Float) -> Unit = {}, ui: (JSONObject) -> Unit = {}): Int {
         var config: Config? = null
         var uiJson: JSONObject? = null
         val libraries = HashMap<String, List<LibIcon>>()
@@ -125,9 +131,15 @@ object Backup {
         // Every image decoded within limits and stored as a PNG of our own: old id -> new id (the same for HomeTint's
         // own files, which come out byte for byte the same).
         val ids = HashMap<String, String>()
-        masks.forEach { (id, b) -> Libraries.decodeSampled(b, Keys.MASK_MAX)?.let { ids[id] = Store.saveMask(it) } }
-        colors.forEach { (id, b) -> Libraries.normalizeColor(b)?.let { ids[id] = Store.saveColor(it) } }
-        sources.forEach { (id, b) -> Libraries.decodeSampled(b, SOURCE_MAX)?.let { ids[id] = Store.saveSource(it) } }
+        val images = masks.size + colors.size + sources.size
+        var decoded = 0
+        fun step() {
+            decoded++
+            progress(decoded.toFloat() / images)
+        }
+        masks.forEach { (id, b) -> Libraries.decodeSampled(b, Keys.MASK_MAX)?.let { ids[id] = Store.saveMask(it) }; step() }
+        colors.forEach { (id, b) -> Libraries.normalizeColor(b)?.let { ids[id] = Store.saveColor(it) }; step() }
+        sources.forEach { (id, b) -> Libraries.decodeSampled(b, SOURCE_MAX)?.let { ids[id] = Store.saveSource(it) }; step() }
         // A file the backup doesn't carry may already be here (the backup was made on this phone).
         fun id(old: String?): String? = old?.let { ids[it] ?: it.takeIf(::isHere) }
 

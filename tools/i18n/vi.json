@@ -6,8 +6,8 @@
   "libraries": "Thư viện biểu tượng",
   "settings": "Cài đặt",
   "about": "Giới thiệu",
-  "status_inactive": "LSPosed chưa tải HomeTint",
-  "status_inactive_body": "Hãy bật mô-đun này trong LSPosed và chọn “Trình khởi tạo hệ thống” trong phạm vi.",
+  "status_inactive": "Mô-đun HomeTint chưa được tải",
+  "status_inactive_body": "Hãy bật mô-đun này trong LSPosed, Vector hoặc framework Xposed khác và chọn “Trình khởi tạo hệ thống” trong phạm vi.",
   "status_guard": "Đã tự động tạm dừng",
   "status_guard_body": "Trình khởi chạy gặp sự cố nhiều lần nên HomeTint đã tự tạm dừng.",
   "rearm": "Bật lại",
@@ -382,7 +382,21 @@
   "srv_expired": "Liên kết đăng nhập này đã hết hạn. Hãy bắt đầu lại trong HomeTint.",
   "srv_cancelled": "Đã hủy đăng nhập.",
   "srv_signed_in": "Đã đăng nhập với tư cách %1$s. Bạn có thể quay lại HomeTint.",
-  "srv_not_confirmed": "GitHub chưa xác nhận đăng nhập. Hãy thử lại trong HomeTint."
+  "srv_not_confirmed": "GitHub chưa xác nhận đăng nhập. Hãy thử lại trong HomeTint.",
+  "edition_lsposed": "Bản LSPosed",
+  "edition_noroot": "Bản không cần root",
+  "export_log_summary_noroot": "Thông tin thiết bị và cài đặt",
+  "status_inactive_noroot": "Không có framework Xposed? Hãy dùng bản không cần root: biểu tượng sẽ lên màn hình chính dưới dạng gói biểu tượng.",
+  "move_to_noroot": "Chuyển sang bản không cần root",
+  "get_noroot": "Tải bản không cần root",
+  "dont_show_again": "Không hiện lại",
+  "hint_hidden": "Đã ẩn gợi ý",
+  "is_backup": "Đây là bản sao lưu cài đặt HomeTint",
+  "restore": "Khôi phục",
+  "move_hint": "Gợi ý khi chưa tải",
+  "move_hint_summary": "Trên trang đầu khi chưa có framework Xposed nào tải HomeTint",
+  "restoring": "Đang khôi phục cài đặt…",
+  "backing_up": "Đang sao lưu cài đặt…"
  },
  "plurals": {
   "custom_count": {

@@ -41,6 +41,26 @@ android {
         buildConfigField("String", "COMMUNITY_SERVER", "\"$communityServer\"")
     }
 
+    // Two editions from the same code, both named HomeTint (About says which): "lsposed" is the LSPosed module with
+    // its launcher-side and root features; "noroot" leaves those out entirely (no module files, no hook code, no
+    // root calls: R8 drops what nothing reaches) and has its own package, so both can be installed. Icon packs, icon
+    // libraries, the community and backups are the same in both; a backup moves settings from one to the other.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("lsposed") {
+            dimension = "edition"
+            buildConfigField("boolean", "MODULE", "true")
+            buildConfigField("String", "OTHER_EDITION", "\"moe.shiomi.hometint.noroot\"")
+            proguardFile("proguard-lsposed.pro")
+        }
+        create("noroot") {
+            dimension = "edition"
+            applicationIdSuffix = ".noroot"
+            buildConfigField("boolean", "MODULE", "false")
+            buildConfigField("String", "OTHER_EDITION", "\"moe.shiomi.hometint\"")
+        }
+    }
+
     androidResources {
         localeFilters += listOf(
             "en", "en-rGB", "zh-rCN", "zh-rTW", "zh-rHK", "ja", "ko", "de", "es", "fr", "pt-rBR", "ru", "tr", "ar", "vi", "in",
@@ -103,7 +123,10 @@ android {
 
 dependencies {
     compileOnly("io.github.libxposed:api:102.0.0")
-    implementation("io.github.libxposed:service:102.0.0")
+    // LSPosed's service client (and the provider LSPosed reaches the app through): packaged in the LSPosed edition only.
+    // The no-root edition compiles against it, but its code never reaches it (Edition.MODULE), so R8 has nothing to keep.
+    compileOnly("io.github.libxposed:service:102.0.0")
+    "lsposedImplementation"("io.github.libxposed:service:102.0.0")
     implementation("androidx.core:core-ktx:1.19.1")
     // Settings UI: Compose Material 3 Expressive. The BOM pins Compose core; material3 1.5 carries the
     // Expressive components (SegmentedListItem, AppBarWithSearch, flexible app bars, ButtonGroup).

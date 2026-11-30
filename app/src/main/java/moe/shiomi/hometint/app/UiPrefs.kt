@@ -138,6 +138,11 @@ object UiPrefs {
      */
     fun lastActive(ctx: Context): String? = p(ctx).getString("last_active", null)
 
+    /** Whether the start page suggests the no-root edition while LSPosed hasn't loaded HomeTint (until "don't show again"). */
+    fun moveHint(ctx: Context): Boolean = p(ctx).getBoolean("move_hint", true)
+
+    fun setMoveHint(ctx: Context, on: Boolean) = p(ctx).edit { putBoolean("move_hint", on) }
+
     fun setLastActive(ctx: Context, line: String?) {
         if (lastActive(ctx) != line) p(ctx).edit { if (line == null) remove("last_active") else putString("last_active", line) }
     }

@@ -25,6 +25,8 @@ object LauncherControl {
      */
     @WorkerThread
     fun restart(ctx: Context): Result {
+        // (The launcher is restarted through the module or root: neither is in the no-root edition.)
+        if (!Edition.MODULE) return Result.FAILED
         val s = Xposed.service
         val target = Xposed.status()?.target
         if (target != null && LauncherBridge.restart(ctx) && restarted(target.pid)) return Result.VIA_MODULE

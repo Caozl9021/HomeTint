@@ -6,8 +6,8 @@
   "libraries": "圖示庫",
   "settings": "設定",
   "about": "關於",
-  "status_inactive": "LSPosed 未載入 HomeTint",
-  "status_inactive_body": "請在 LSPosed 中啟用本模組，並在範圍中剔選「系統桌面」。",
+  "status_inactive": "HomeTint 模組未載入",
+  "status_inactive_body": "請在 LSPosed、Vector 等 Xposed 框架中啟用本模組，並在範圍中剔選「系統桌面」。",
   "status_guard": "已自動暫停",
   "status_guard_body": "由於桌面多次崩潰，HomeTint 已自動暫停運行。",
   "rearm": "重新啟用",
@@ -382,7 +382,21 @@
   "srv_expired": "此登入連結已失效，請在 HomeTint 中重新開始。",
   "srv_cancelled": "已取消登入。",
   "srv_signed_in": "已登入為 %1$s，請返回 HomeTint。",
-  "srv_not_confirmed": "GitHub 未能確認登入，請在 HomeTint 中重試。"
+  "srv_not_confirmed": "GitHub 未能確認登入，請在 HomeTint 中重試。",
+  "edition_lsposed": "LSPosed 版",
+  "edition_noroot": "免 root 版",
+  "export_log_summary_noroot": "裝置資訊及設定",
+  "status_inactive_noroot": "沒有 Xposed 框架？可以改用免 root 版，圖示會以圖示包形式套用到桌面。",
+  "move_to_noroot": "轉移到免 root 版",
+  "get_noroot": "取得免 root 版",
+  "dont_show_again": "不再提示",
+  "hint_hidden": "已隱藏提示",
+  "is_backup": "這是 HomeTint 的設定備份",
+  "restore": "還原",
+  "move_hint": "未載入提示",
+  "move_hint_summary": "Xposed 框架未載入 HomeTint 時在首頁顯示",
+  "restoring": "正在還原設定…",
+  "backing_up": "正在備份設定…"
  },
  "plurals": {
   "custom_count": {

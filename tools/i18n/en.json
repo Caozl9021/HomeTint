@@ -6,8 +6,8 @@
   "libraries": "Icon libraries",
   "settings": "Settings",
   "about": "About",
-  "status_inactive": "LSPosed hasn't loaded HomeTint",
-  "status_inactive_body": "Enable it in LSPosed and select System Launcher in its scope.",
+  "status_inactive": "The HomeTint module isn't loaded",
+  "status_inactive_body": "Enable it in LSPosed, Vector or another Xposed framework and select System Launcher in its scope.",
   "status_guard": "Paused automatically",
   "status_guard_body": "The launcher crashed several times, so HomeTint has paused itself.",
   "rearm": "Turn back on",
@@ -382,7 +382,21 @@
   "srv_expired": "This sign-in link has expired. Start again in HomeTint.",
   "srv_cancelled": "Sign-in was canceled.",
   "srv_signed_in": "Signed in as %1$s. You can go back to HomeTint.",
-  "srv_not_confirmed": "GitHub didn't confirm the sign-in. Try again in HomeTint."
+  "srv_not_confirmed": "GitHub didn't confirm the sign-in. Try again in HomeTint.",
+  "edition_lsposed": "LSPosed edition",
+  "edition_noroot": "No-root edition",
+  "export_log_summary_noroot": "Device info and settings",
+  "status_inactive_noroot": "No Xposed framework? Switch to the no-root edition: your icons reach the home screen as an icon pack.",
+  "move_to_noroot": "Move to no-root edition",
+  "get_noroot": "Get no-root edition",
+  "dont_show_again": "Don't show again",
+  "hint_hidden": "Hint hidden",
+  "is_backup": "This is a HomeTint settings backup",
+  "restore": "Restore",
+  "move_hint": "Not-loaded hint",
+  "move_hint_summary": "On the start page while no Xposed framework has loaded HomeTint",
+  "restoring": "Restoring settings…",
+  "backing_up": "Backing up settings…"
  },
  "plurals": {
   "custom_count": {

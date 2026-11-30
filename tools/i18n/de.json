@@ -6,8 +6,8 @@
   "libraries": "Symbolbibliotheken",
   "settings": "Einstellungen",
   "about": "Über",
-  "status_inactive": "LSPosed hat HomeTint nicht geladen",
-  "status_inactive_body": "Aktiviere das Modul in LSPosed und wähle im Geltungsbereich „System-Launcher“ aus.",
+  "status_inactive": "Das HomeTint-Modul ist nicht geladen",
+  "status_inactive_body": "Aktiviere das Modul in LSPosed, Vector oder einem anderen Xposed-Framework und wähle im Geltungsbereich „System-Launcher“ aus.",
   "status_guard": "Automatisch pausiert",
   "status_guard_body": "Der Launcher ist mehrmals abgestürzt, daher hat HomeTint sich selbst pausiert.",
   "rearm": "Wieder aktivieren",
@@ -382,7 +382,21 @@
   "srv_expired": "Dieser Anmeldelink ist abgelaufen. Beginne in HomeTint von vorn.",
   "srv_cancelled": "Die Anmeldung wurde abgebrochen.",
   "srv_signed_in": "Angemeldet als %1$s. Du kannst zu HomeTint zurückkehren.",
-  "srv_not_confirmed": "GitHub hat die Anmeldung nicht bestätigt. Versuche es in HomeTint erneut."
+  "srv_not_confirmed": "GitHub hat die Anmeldung nicht bestätigt. Versuche es in HomeTint erneut.",
+  "edition_lsposed": "LSPosed-Version",
+  "edition_noroot": "Version ohne Root",
+  "export_log_summary_noroot": "Geräteinfos und Einstellungen",
+  "status_inactive_noroot": "Kein Xposed-Framework? Nimm die Version ohne Root: Deine Symbole kommen als Symbolpaket auf den Startbildschirm.",
+  "move_to_noroot": "Zur Version ohne Root wechseln",
+  "get_noroot": "Version ohne Root holen",
+  "dont_show_again": "Nicht mehr anzeigen",
+  "hint_hidden": "Hinweis ausgeblendet",
+  "is_backup": "Das ist eine Sicherung der HomeTint-Einstellungen",
+  "restore": "Wiederherstellen",
+  "move_hint": "Hinweis bei nicht geladenem Modul",
+  "move_hint_summary": "Auf der Startseite, solange kein Xposed-Framework HomeTint geladen hat",
+  "restoring": "Einstellungen werden wiederhergestellt…",
+  "backing_up": "Einstellungen werden gesichert…"
  },
  "plurals": {
   "custom_count": {

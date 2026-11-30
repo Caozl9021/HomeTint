@@ -6,8 +6,8 @@
   "libraries": "مكتبات الأيقونات",
   "settings": "الإعدادات",
   "about": "حول",
-  "status_inactive": "لم يحمّل LSPosed وحدة HomeTint",
-  "status_inactive_body": "فعّل الوحدة في LSPosed واختر «مشغّل النظام» في نطاقها.",
+  "status_inactive": "وحدة HomeTint غير محمّلة",
+  "status_inactive_body": "فعّل الوحدة في LSPosed أو Vector أو أي إطار Xposed آخر واختر «مشغّل النظام» في نطاقها.",
   "status_guard": "تم الإيقاف المؤقت تلقائيًا",
   "status_guard_body": "تعطّل مشغّل التطبيقات عدة مرات، لذا أوقف HomeTint نفسه مؤقتًا.",
   "rearm": "إعادة التفعيل",
@@ -382,7 +382,21 @@
   "srv_expired": "انتهت صلاحية رابط تسجيل الدخول هذا. ابدأ من جديد في HomeTint.",
   "srv_cancelled": "تم إلغاء تسجيل الدخول.",
   "srv_signed_in": "تم تسجيل الدخول باسم ‎%1$s. يمكنك الرجوع إلى HomeTint.",
-  "srv_not_confirmed": "لم يؤكد GitHub تسجيل الدخول. حاول مرة أخرى في HomeTint."
+  "srv_not_confirmed": "لم يؤكد GitHub تسجيل الدخول. حاول مرة أخرى في HomeTint.",
+  "edition_lsposed": "إصدار LSPosed",
+  "edition_noroot": "إصدار بدون روت",
+  "export_log_summary_noroot": "معلومات الجهاز والإعدادات",
+  "status_inactive_noroot": "لا يوجد إطار Xposed؟ انتقل إلى الإصدار بدون روت: تصل أيقوناتك إلى الشاشة الرئيسية كحزمة أيقونات.",
+  "move_to_noroot": "الانتقال إلى الإصدار بدون روت",
+  "get_noroot": "احصل على الإصدار بدون روت",
+  "dont_show_again": "عدم الإظهار مرة أخرى",
+  "hint_hidden": "تم إخفاء التلميح",
+  "is_backup": "هذه نسخة احتياطية من إعدادات HomeTint",
+  "restore": "استعادة",
+  "move_hint": "تلميح عند عدم التحميل",
+  "move_hint_summary": "في الصفحة الأولى ما دام لم يحمّل أي إطار Xposed وحدة HomeTint",
+  "restoring": "جارٍ استعادة الإعدادات…",
+  "backing_up": "جارٍ نسخ الإعدادات احتياطيًا…"
  },
  "plurals": {
   "custom_count": {

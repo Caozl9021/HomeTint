@@ -29,7 +29,16 @@
 
 下载：[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)，或 LSPosed 模块仓库（`moe.shiomi.hometint`）。
 
-1. 安装 LSPosed（API 102 或更新）。
+HomeTint 有两个版本，都叫 HomeTint，「关于」页写着是哪个版本，可以同时安装：
+
+- **LSPosed 版**（`HomeTint-v*.apk`）：本身就是 LSPosed 模块，莫奈图标直接画在桌面上；也包括需要 root 的功能（系统界面的彩色图标、读取其他桌面逐个应用设置的图标）。没有加载模块时，其余功能照常可用，首页会提示换用免 root 版（可选「不再提示」，在 设置 › 常规 里可以再打开）。
+- **免 root 版**（`HomeTint-v*-noroot.apk`）：不含模块和 root 代码，不需要 LSPosed。图标做成图标包，在支持图标包的桌面（Lawnchair、Nova、ColorOS 的主题编辑器等）里应用。
+
+从 LSPosed 版换到免 root 版：装好免 root 版后，在 LSPosed 版首页点「迁移到免 root 版」，设置和图标库会作为备份交给免 root 版恢复（可撤销）。图标包各自由制作它的版本管理。
+
+LSPosed 版的安装步骤（支持新版 Xposed API 102 的框架都可以，例如 LSPosed、Vector）：
+
+1. 安装 LSPosed 或 Vector（API 102 或更新）。
 2. 安装 `HomeTint-v*.apk`。
 3. LSPosed → 模块 → 启用 HomeTint，作用域勾选正在使用的系统桌面（ColorOS 的「系统桌面」，或 Pixel Launcher / Launcher3）。
 4. 系统图标风格保持 ART+，然后在 HomeTint 首页点「重启桌面」，或重启手机。
@@ -44,7 +53,7 @@
 ./gradlew distApk
 ```
 
-产物在 `dist/HomeTint-v<版本>.apk`。`./gradlew :format:test :server:test testDebugUnitTest` 运行单元测试；`./gradlew :server:serverJar` 构建社区服务器（见 [社区说明](docs/COMMUNITY.md)）。
+产物在 `dist/`：`HomeTint-v<版本>.apk`（LSPosed 版）和 `HomeTint-v<版本>-noroot.apk`（免 root 版），两者来自同一份代码（Gradle 的 `lsposed` 和 `noroot` 两个 flavor）。`./gradlew :format:test :server:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest` 运行单元测试；`./gradlew :server:serverJar` 构建社区服务器（见 [社区说明](docs/COMMUNITY.md)）。
 
 界面文字：每种语言一个文件，在 `tools/i18n/<语言>.json`（`en.json` 是原文，`NOTES.md` 写给译者，共用术语在 `tools/i18n/GLOSSARY.md`）；改完运行 `python tools/strings_gen.py`，它会检查缺失的条目、占位符和复数形式，再生成 `strings.xml`（包括图标包模板和社区服务器的页面文字），这些生成的文件不要直接改。
 

@@ -4,8 +4,16 @@
 
 package moe.shiomi.hometint.app.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import moe.shiomi.hometint.app.data.ThemedScope
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
@@ -52,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.ColorMode
+import moe.shiomi.hometint.app.Edition
 import moe.shiomi.hometint.app.LauncherControl
 import moe.shiomi.hometint.app.LogExport
 import moe.shiomi.hometint.app.NightMode
@@ -68,7 +77,13 @@ class SettingsActivity : ComposeActivity() {
     override val dest get() = Dest.Settings
 
     @Composable
-    override fun Content() = SettingsScreen(ActivityNav(this))
+    override fun Content() = SettingsScreen(ActivityNav(this), intent.data)
+
+    companion object {
+        /** Settings, restoring backup [uri] (opened or shared from another app; read permission passed on). */
+        fun restore(ctx: Context, uri: Uri): Intent = Intent(ctx, SettingsActivity::class.java).setData(uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
 }
 
 private enum class SettingsDialog { STYLE, LANGUAGE }
@@ -105,7 +120,7 @@ private fun nearestLanguage(tag: String): String {
 }
 
 @Composable
-fun SettingsScreen(nav: Nav) {
+fun SettingsScreen(nav: Nav, incoming: Uri? = null) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val tick = Store.tick.intValue
@@ -115,6 +130,7 @@ fun SettingsScreen(nav: Nav) {
     val resumed = LocalResumeCount.current
     val locale = localeKey()
     var hidden by remember(resumed) { mutableStateOf(UiPrefs.iconHidden(ctx)) }
+    var moveHint by remember(resumed) { mutableStateOf(UiPrefs.moveHint(ctx)) }
     var language by remember(resumed, locale) { mutableStateOf(UiPrefs.language(ctx)) }
     // Back on this page: root may have been granted in the meantime (nothing happens while there's nothing to do).
     LaunchedEffect(resumed) { Store.syncSystemIcons() }
@@ -126,6 +142,9 @@ fun SettingsScreen(nav: Nav) {
         snackbar.currentSnackbarData?.dismiss()
         snackbar.showSnackbar(resources.getString(id))
     }
+    // A restore under way: how far its images are (-1: before they start); null when none runs.
+    var restoring by remember { mutableStateOf<Float?>(null) }
+
     fun io(ok: Int, fail: Int, block: () -> Unit) = scope.launch {
         val r = withContext(Dispatchers.IO) { runCatching(block).isSuccess }
         say(if (r) ok else fail)
@@ -136,7 +155,9 @@ fun SettingsScreen(nav: Nav) {
      * "Undo"); [block] runs on the store thread and its snapshot is what Undo brings back.
      */
     fun replace(done: () -> String, undoAlso: () -> Unit = {}, block: () -> Store.Snapshot) = scope.launch {
+        snackbar.currentSnackbarData?.dismiss()
         val r = withContext(Dispatchers.IO) { runCatching { Store.io.submit(java.util.concurrent.Callable { block() }).get() } }
+        restoring = null
         snackbar.currentSnackbarData?.dismiss()
         r.onSuccess { before ->
             val a = snackbar.showSnackbar(done(), actionLabel = undoText, duration = SnackbarDuration.Long)
@@ -176,17 +197,30 @@ fun SettingsScreen(nav: Nav) {
             ctx.contentResolver.openOutputStream(uri)?.use { LogExport.write(ctx, it) } ?: error("no stream")
         }
     }
-    val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    fun restore(uri: Uri) {
         // How much came back (custom apps and libraries), so a restore that brought nothing shows it.
         var count = 0
         // (The theme and such come back with it; Undo puts them back as well.)
         val uiBefore = UiPrefs.toJson()
-        if (uri != null) replace({
+        replace({
             if (count > 0) resources.getQuantityString(R.plurals.restored_count, count, count) else resources.getString(R.string.restored)
         }, undoAlso = { UiPrefs.fromJson(ctx, uiBefore) }) {
             val before = Store.snapshot()
-            count = ctx.contentResolver.openInputStream(uri)?.use { Backup.import(it) { ui -> UiPrefs.fromJson(ctx, ui) } } ?: error("no stream")
+            // (Shown at the top while it runs: decoding every image again takes long with many libraries.)
+            restoring = -1f
+            count = ctx.contentResolver.openInputStream(uri)?.use { input ->
+                Backup.import(input, { p -> if (p - (restoring ?: 0f) >= 0.01f || p >= 1f) restoring = p }) { ui -> UiPrefs.fromJson(ctx, ui) }
+            } ?: error("no stream")
             before
+        }
+    }
+    val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) restore(uri) }
+    // A backup opened or shared from another app (the other edition moving its settings over): restored once, with Undo.
+    var restored by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(incoming) {
+        if (incoming != null && !restored) {
+            restored = true
+            restore(incoming)
         }
     }
 
@@ -204,11 +238,35 @@ fun SettingsScreen(nav: Nav) {
 
     val iconsHeader = stringResource(R.string.section_icons)
     val oplus = remember { moe.shiomi.hometint.app.Launchers.isOplus(ctx) }
+    val moduleActive = Edition.moduleActiveState()
     Page(title = stringResource(R.string.settings), onBack = nav.back, snackbar = snackbar) {
+        // A restore takes a while with many libraries (every image is decoded again): its progress first, as the
+        // libraries page shows an import.
+        restoring?.let { p ->
+            group(null, 1, id = "restoring") { _, shapes ->
+                val label = stringResource(R.string.restoring)
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    leadingContent = { IconRes(R.drawable.ic_settings_backup_restore) },
+                    supportingContent = {
+                        val bar = Modifier.fillMaxWidth().padding(top = Spacing.Space200).semantics { contentDescription = label }
+                        if (p < 0f) LinearWavyProgressIndicator(bar) else LinearWavyProgressIndicator(progress = { p }, modifier = bar)
+                    },
+                ) { Text(label) }
+            }
+        }
         // Where Monet icons show: HomeTint's home screen only, or wherever the system's themed-icon switch says.
         // (ColorOS launcher only: others follow the system switch, and system icon files are ColorOS' own.)
-        if (oplus) group(iconsHeader, 2, id = "scope") { i, shapes ->
-            if (i == 0) {
+        // (Where Monet icons show is the module's choice; system icon files need root: neither in the no-root edition.)
+        val iconRows = buildList {
+            if (oplus && moduleActive) add("scope")
+            if (oplus && Edition.MODULE) add("system")
+        }
+        if (iconRows.isNotEmpty()) group(iconsHeader, iconRows.size, key = { iconRows[it] }, id = "scope") { i, shapes ->
+            if (iconRows[i] == "scope") {
                 ChoiceRow(
                     stringResource(R.string.themed_scope), shapes,
                     listOf(ThemedScope.HOME to stringResource(R.string.scope_home), ThemedScope.SYSTEM to stringResource(R.string.scope_system)),
@@ -272,10 +330,27 @@ fun SettingsScreen(nav: Nav) {
         val general = buildList {
             if (UiPrefs.languageSupported) add("lang")
             add("community")
-            add("hide")
+            // (Hidden, it opens from LSPosed's module list: offered while LSPosed is there, or to show it again.)
+            if (moduleActive || hidden) add("hide")
+            // (The start page's hint while no framework loads HomeTint: where "don't show again" is taken back.)
+            if (Edition.MODULE && !moduleActive) add("hint")
         }
-        group(generalHeader, general.size) { i, shapes ->
-            if (general[i] == "lang") {
+        group(generalHeader, general.size, key = { general[it] }) { i, shapes ->
+            if (general[i] == "hint") {
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = {
+                        UiPrefs.setMoveHint(ctx, !moveHint)
+                        moveHint = !moveHint
+                    },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    modifier = Modifier.switchRow(moveHint),
+                    leadingContent = { IconRes(R.drawable.ic_info) },
+                    supportingContent = { Text(stringResource(R.string.move_hint_summary)) },
+                    trailingContent = { SettingSwitch(moveHint) },
+                ) { Text(stringResource(R.string.move_hint)) }
+            } else if (general[i] == "lang") {
                 NavItem(R.drawable.ic_language, stringResource(R.string.language),
                     languages.firstOrNull { it.first == nearestLanguage(language) }?.second ?: language, shapes) { dialog = SettingsDialog.LANGUAGE }
             } else if (general[i] == "community") {
@@ -349,9 +424,17 @@ fun SettingsScreen(nav: Nav) {
             }
         }
 
-        group(advancedHeader, 4) { i, shapes ->
-            when (i) {
-                0 -> NavItem(R.drawable.ic_restart_alt, stringResource(R.string.restart_launcher), null, shapes) {
+        // The launcher rows act through the module (restarting also through root, for the system icon files); the debug
+        // log is the module's. The no-root edition keeps the log export.
+        val advanced = buildList {
+            if (moduleActive || Edition.MODULE && c.systemIcons) add("restart")
+            if (moduleActive) add("refresh")
+            if (Edition.MODULE) add("debug")
+            add("log")
+        }
+        group(advancedHeader, advanced.size, key = { advanced[it] }) { i, shapes ->
+            when (advanced[i]) {
+                "restart" -> NavItem(R.drawable.ic_restart_alt, stringResource(R.string.restart_launcher), null, shapes) {
                     scope.launch {
                         val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
                         if (r == LauncherControl.Result.FAILED) {
@@ -362,11 +445,11 @@ fun SettingsScreen(nav: Nav) {
                         }
                     }
                 }
-                1 -> NavItem(R.drawable.ic_refresh, stringResource(R.string.refresh_icons), null, shapes) {
+                "refresh" -> NavItem(R.drawable.ic_refresh, stringResource(R.string.refresh_icons), null, shapes) {
                     Store.refreshLauncher()
                     say(R.string.refreshed)
                 }
-                2 -> SegmentedListItem(
+                "debug" -> SegmentedListItem(
                     verticalAlignment = listItemAlignment(),
                     onClick = { Store.update { it.copy(debug = !c.debug) } },
                     shapes = shapes,
@@ -376,7 +459,8 @@ fun SettingsScreen(nav: Nav) {
                     supportingContent = { Text(stringResource(R.string.debug_log_summary)) },
                     trailingContent = { SettingSwitch(c.debug) },
                 ) { Text(stringResource(R.string.debug_log)) }
-                else -> NavItem(R.drawable.ic_download, stringResource(R.string.export_log), stringResource(R.string.export_log_summary), shapes) {
+                else -> NavItem(R.drawable.ic_download, stringResource(R.string.export_log),
+                    stringResource(if (Edition.MODULE) R.string.export_log_summary else R.string.export_log_summary_noroot), shapes) {
                     exportLog.launch(LogExport.fileName())
                 }
             }

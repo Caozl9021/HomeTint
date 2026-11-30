@@ -282,6 +282,8 @@ internal object IconPackBuild {
         if (r.description.isNotEmpty()) table.string("hometint_description", r.description)
         r.homepage?.let { table.string("hometint_homepage", it) }
         table.string("hometint_made_with", "HomeTint " + moe.shiomi.hometint.BuildConfig.VERSION_NAME)
+        // (Which HomeTint the pack's "manage" row opens: each edition has its own package.)
+        table.string("hometint_maker", ctx.packageName)
         table.string("hometint_made_at", java.time.LocalDate.now().toString())
         // The same details where icon-pack dashboards (CandyBar) keep them, for tools that read those.
         table.string("theme_title", r.name)

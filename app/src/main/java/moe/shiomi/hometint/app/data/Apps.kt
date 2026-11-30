@@ -18,6 +18,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import androidx.core.graphics.scale
 import java.text.Collator
+import moe.shiomi.hometint.app.Edition
 import moe.shiomi.hometint.app.LauncherBridge
 import moe.shiomi.hometint.app.LauncherShape
 import moe.shiomi.hometint.core.IconRender
@@ -134,7 +135,7 @@ object Previews {
      */
     @WorkerThread
     fun drawerIcon(ctx: Context, entry: AppEntry, size: Int): Bitmap? {
-        LauncherBridge.drawerIcon(ctx, entry.activityTarget)?.let {
+        if (Edition.MODULE) LauncherBridge.drawerIcon(ctx, entry.activityTarget)?.let {
             return shaped(ctx, if (it.width == size && it.height == size) it else it.scale(size, size))
         }
         val d = runCatching { entry.lai.getIcon(ctx.resources.displayMetrics.densityDpi) }.getOrNull() ?: return null

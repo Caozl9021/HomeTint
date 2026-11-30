@@ -13,6 +13,11 @@
     <!-- Later versions of a pack HomeTint installed go through without asking again (Android 12+). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Settings moving between the two editions (MoveSettings): only apps signed with HomeTint's key may hand them over. -->
+    <permission
+        android:name="moe.shiomi.hometint.permission.MOVE_SETTINGS"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="moe.shiomi.hometint.permission.MOVE_SETTINGS" />
     <uses-permission
         android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />
@@ -65,7 +70,6 @@
         android:name=".app.HomeTintApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:description="@string/xposed_description"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -82,15 +86,11 @@
             android:value="true" />
 
         <!-- Per-app language changes are handled in place (no recreate, no flash); see localeKey() in Components.kt. -->
+        <!-- (Exported: icon packs open their page here. The LSPosed edition adds LSPosed's entry.) -->
         <activity
             android:name=".app.ui.MainActivity"
             android:configChanges="locale|layoutDirection"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
-            </intent-filter>
-        </activity>
+            android:exported="true" />
 
         <!-- Launcher entry; the "hide launcher icon" setting disables this alias. -->
         <activity-alias
@@ -119,6 +119,12 @@
         </activity>
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.IconPickerActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.SettingsActivity" android:exported="false" />
+        <!-- The other edition's settings come in here (a backup restored with Undo); see MoveSettings. -->
+        <activity-alias
+            android:name=".app.ui.MoveIn"
+            android:exported="true"
+            android:permission="moe.shiomi.hometint.permission.MOVE_SETTINGS"
+            android:targetActivity=".app.ui.SettingsActivity" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.IconPacksActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.PackEditActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.AboutActivity" android:exported="false" />
@@ -141,11 +147,5 @@
                 android:resource="@xml/shared_paths" />
         </provider>
 
-        <!-- The hooked launcher reports rare problems here (caller is checked). -->
-        <provider
-            android:name=".app.StatusProvider"
-            android:authorities="moe.shiomi.hometint.status"
-            android:exported="true"
-            tools:ignore="ExportedContentProvider" />
     </application>
 </manifest>
