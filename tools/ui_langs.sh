@@ -18,7 +18,7 @@ PKG=moe.shiomi.hometint
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 NIGHT=${UI_NIGHT:-no}
 if [ "$NIGHT" = yes ]; then OUT="$ROOT/build/ui-langs-night"; else OUT="$ROOT/build/ui-langs"; fi
-PAGES="MainActivity AppsActivity ChainActivity LibraryActivity IconPacksActivity PackEditActivity PreviewActivity SettingsActivity AboutActivity"
+PAGES="MainActivity AppsActivity ChainActivity LibraryActivity IconPacksActivity PackEditActivity SettingsActivity AboutActivity"
 export MSYS_NO_PATHCONV=1
 
 case "$(adb -s "$S" shell getprop ro.build.type | tr -d '\r')" in

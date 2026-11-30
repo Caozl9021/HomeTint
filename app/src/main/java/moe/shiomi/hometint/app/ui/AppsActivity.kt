@@ -61,6 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.UiPrefs
 import moe.shiomi.hometint.app.data.AppEntry
 import moe.shiomi.hometint.app.data.Apps
 import moe.shiomi.hometint.app.data.Previews
@@ -113,6 +114,8 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     var chosen by rememberSaveable { mutableStateOf(listOf<String>()) }
     var editing by rememberSaveable { mutableStateOf(false) }
+    // The list, or the icons as a grid as HomeTint draws them (what was the icon preview); the last one is kept.
+    var grid by rememberSaveable { mutableStateOf(!pick && UiPrefs.appsGrid(ctx)) }
     val snackbar = remember { SnackbarHostState() }
     BackHandler(choosing) {
         choosing = false
@@ -192,6 +195,16 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
                 windowInsets = SearchBarDefaults.windowInsets,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = nav.back?.takeIf { showsBack() }?.let { back -> { BackButton(back) } },
+                actions = if (pick) null else ({
+                    TooltipIconButton(
+                        if (grid) R.drawable.ic_reorder else R.drawable.ic_grid_view,
+                        stringResource(if (grid) R.string.view_list else R.string.view_grid),
+                        TooltipAnchorPosition.Below,
+                    ) {
+                        grid = !grid
+                        UiPrefs.setAppsGrid(ctx, grid)
+                    }
+                }),
             )
             ExpandedSearch(state = searchState, inputField = inputField, colors = expandedColors) {
                 val q = text.text.toString().trim()
@@ -206,6 +219,10 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
             }
         },
     ) { padding ->
+        if (grid) {
+            IconGrid(padding, snackbar) { e -> nav.open(Dest.AppDetail(e.component.flattenToString())) }
+            return@Scaffold
+        }
         val d = data
         if (d == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {

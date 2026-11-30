@@ -138,6 +138,11 @@ object UiPrefs {
      */
     fun lastActive(ctx: Context): String? = p(ctx).getString("last_active", null)
 
+    /** Whether App icons shows its grid (the icons as HomeTint draws them) rather than the list. */
+    fun appsGrid(ctx: Context): Boolean = p(ctx).getBoolean("apps_grid", false)
+
+    fun setAppsGrid(ctx: Context, on: Boolean) = p(ctx).edit { putBoolean("apps_grid", on) }
+
     /** Whether the start page suggests the no-root edition while LSPosed hasn't loaded HomeTint (until "don't show again"). */
     fun moveHint(ctx: Context): Boolean = p(ctx).getBoolean("move_hint", true)
 

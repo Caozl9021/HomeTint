@@ -285,7 +285,6 @@
   "system_icons_failed": "시스템 아이콘 파일을 저장하지 못했습니다.",
   "color_icon_system": "시스템 아이콘",
   "color_from": "‘%1$s’에서",
-  "home_preview": "아이콘 미리보기",
   "preview_no_mono": "Monet 아이콘 없음",
   "preview_no_color": "컬러 아이콘 없음",
   "preview_generate": "이 앱들의 아이콘 생성",
@@ -451,7 +450,9 @@
   "pack_key_imported": "키를 가져왔습니다",
   "pack_key_exported": "키를 내보냈습니다",
   "pack_key_removed": "키를 삭제했습니다",
-  "pack_key_missing": "이 아이콘 팩의 서명 키가 이 기기에 없습니다. 업데이트하려면 가져오세요."
+  "pack_key_missing": "이 아이콘 팩의 서명 키가 이 기기에 없습니다. 업데이트하려면 가져오세요.",
+  "view_grid": "그리드 보기",
+  "view_list": "목록 보기"
  },
  "plurals": {
   "custom_count": {

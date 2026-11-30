@@ -267,7 +267,6 @@
     <string name="system_icons_failed">システムのアイコンファイルを書き込めませんでした。</string>
     <string name="color_icon_system">システムのアイコン</string>
     <string name="color_from">「%1$s」から</string>
-    <string name="home_preview">アイコンのプレビュー</string>
     <string name="preview_no_mono">Monet アイコンなし</string>
     <string name="preview_no_color">カラーアイコンなし</string>
     <string name="preview_generate">これらのアプリのアイコンを生成</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">鍵を書き出しました</string>
     <string name="pack_key_removed">鍵を削除しました</string>
     <string name="pack_key_missing">このアイコンパックの署名鍵はこの端末にありません。更新するには読み込んでください。</string>
+    <string name="view_grid">グリッド表示</string>
+    <string name="view_list">リスト表示</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

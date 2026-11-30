@@ -267,7 +267,6 @@
     <string name="system_icons_failed">Không ghi được tệp biểu tượng hệ thống.</string>
     <string name="color_icon_system">Biểu tượng hệ thống</string>
     <string name="color_from">Từ %1$s</string>
-    <string name="home_preview">Xem trước biểu tượng</string>
     <string name="preview_no_mono">Không có biểu tượng Monet</string>
     <string name="preview_no_color">Không có biểu tượng màu</string>
     <string name="preview_generate">Tạo cho các ứng dụng này</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">Đã xuất khóa</string>
     <string name="pack_key_removed">Đã xóa khóa</string>
     <string name="pack_key_missing">Khóa ký của gói này không có trên điện thoại. Hãy nhập khóa để cập nhật gói.</string>
+    <string name="view_grid">Dạng lưới</string>
+    <string name="view_list">Dạng danh sách</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

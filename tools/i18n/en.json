@@ -285,7 +285,6 @@
   "system_icons_failed": "Couldn't write the system icon files.",
   "color_icon_system": "System icon",
   "color_from": "From %1$s",
-  "home_preview": "Icon preview",
   "preview_no_mono": "No Monet icon",
   "preview_no_color": "No color icon",
   "preview_generate": "Generate for these apps",
@@ -451,7 +450,9 @@
   "pack_key_imported": "Key imported",
   "pack_key_exported": "Key exported",
   "pack_key_removed": "Key removed",
-  "pack_key_missing": "This pack's signing key isn't on this device. Import it to update the pack."
+  "pack_key_missing": "This pack's signing key isn't on this device. Import it to update the pack.",
+  "view_grid": "Grid view",
+  "view_list": "List view"
  },
  "plurals": {
   "custom_count": {

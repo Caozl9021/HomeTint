@@ -285,7 +285,6 @@
   "system_icons_failed": "تعذّرت كتابة ملفات أيقونات النظام.",
   "color_icon_system": "أيقونة النظام",
   "color_from": "من «%1$s»",
-  "home_preview": "معاينة الأيقونات",
   "preview_no_mono": "بلا أيقونة Monet",
   "preview_no_color": "بلا أيقونة ملونة",
   "preview_generate": "إنشاء أيقونات لهذه التطبيقات",
@@ -451,7 +450,9 @@
   "pack_key_imported": "تم استيراد المفتاح",
   "pack_key_exported": "تم تصدير المفتاح",
   "pack_key_removed": "تمت إزالة المفتاح",
-  "pack_key_missing": "مفتاح توقيع هذه الحزمة غير موجود على هذا الهاتف. استورده لتحديث الحزمة."
+  "pack_key_missing": "مفتاح توقيع هذه الحزمة غير موجود على هذا الهاتف. استورده لتحديث الحزمة.",
+  "view_grid": "عرض شبكي",
+  "view_list": "عرض القائمة"
  },
  "plurals": {
   "custom_count": {

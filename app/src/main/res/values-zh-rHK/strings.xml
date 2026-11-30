@@ -267,7 +267,6 @@
     <string name="system_icons_failed">無法寫入系統圖示檔案。</string>
     <string name="color_icon_system">系統圖示</string>
     <string name="color_from">來自「%1$s」</string>
-    <string name="home_preview">圖示預覽</string>
     <string name="preview_no_mono">無 Monet 圖示</string>
     <string name="preview_no_color">無彩色圖示</string>
     <string name="preview_generate">為這些應用程式生成圖示</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">已匯出金鑰</string>
     <string name="pack_key_removed">已移除金鑰</string>
     <string name="pack_key_missing">這個圖示包的簽署金鑰不在這部手機上，匯入後才能更新。</string>
+    <string name="view_grid">格狀檢視</string>
+    <string name="view_list">清單檢視</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

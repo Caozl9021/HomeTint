@@ -285,7 +285,6 @@
   "system_icons_failed": "Não foi possível gravar os arquivos de ícones do sistema.",
   "color_icon_system": "Ícone do sistema",
   "color_from": "De %1$s",
-  "home_preview": "Prévia dos ícones",
   "preview_no_mono": "Sem ícone Monet",
   "preview_no_color": "Sem ícone colorido",
   "preview_generate": "Gerar para estes apps",
@@ -451,7 +450,9 @@
   "pack_key_imported": "Chave importada",
   "pack_key_exported": "Chave exportada",
   "pack_key_removed": "Chave removida",
-  "pack_key_missing": "A chave de assinatura deste pacote não está neste celular. Importe-a para atualizá-lo."
+  "pack_key_missing": "A chave de assinatura deste pacote não está neste celular. Importe-a para atualizá-lo.",
+  "view_grid": "Visualização em grade",
+  "view_list": "Visualização em lista"
  },
  "plurals": {
   "custom_count": {

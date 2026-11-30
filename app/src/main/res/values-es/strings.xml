@@ -267,7 +267,6 @@
     <string name="system_icons_failed">No se pudieron escribir los archivos de iconos del sistema.</string>
     <string name="color_icon_system">Icono del sistema</string>
     <string name="color_from">De %1$s</string>
-    <string name="home_preview">Vista previa de iconos</string>
     <string name="preview_no_mono">Sin icono Monet</string>
     <string name="preview_no_color">Sin icono a color</string>
     <string name="preview_generate">Generar para estas aplicaciones</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">Clave exportada</string>
     <string name="pack_key_removed">Clave quitada</string>
     <string name="pack_key_missing">La clave de firma de este paquete no está en este teléfono. Impórtala para actualizarlo.</string>
+    <string name="view_grid">Vista de cuadrícula</string>
+    <string name="view_list">Vista de lista</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

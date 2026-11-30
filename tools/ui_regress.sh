@@ -14,7 +14,7 @@ S=${2:-emulator-5558}
 PKG=moe.shiomi.hometint
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT="$ROOT/build/ui-regress/$RUN"
-PAGES="MainActivity AppsActivity ChainActivity LibraryActivity IconPacksActivity SettingsActivity AboutActivity PreviewActivity"
+PAGES="MainActivity AppsActivity ChainActivity LibraryActivity IconPacksActivity SettingsActivity AboutActivity"
 export MSYS_NO_PATHCONV=1
 
 case "$(adb -s "$S" shell getprop ro.build.type | tr -d '\r')" in

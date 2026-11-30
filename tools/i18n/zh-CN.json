@@ -285,7 +285,6 @@
   "system_icons_failed": "无法写入系统图标文件。",
   "color_icon_system": "系统图标",
   "color_from": "来自“%1$s”",
-  "home_preview": "图标预览",
   "preview_no_mono": "无莫奈图标",
   "preview_no_color": "无彩色图标",
   "preview_generate": "为这些应用生成图标",
@@ -451,7 +450,9 @@
   "pack_key_imported": "已导入密钥",
   "pack_key_exported": "已导出密钥",
   "pack_key_removed": "已移除密钥",
-  "pack_key_missing": "这个图标包的签名密钥不在这台手机上，导入后才能更新。"
+  "pack_key_missing": "这个图标包的签名密钥不在这台手机上，导入后才能更新。",
+  "view_grid": "网格视图",
+  "view_list": "列表视图"
  },
  "plurals": {
   "custom_count": {

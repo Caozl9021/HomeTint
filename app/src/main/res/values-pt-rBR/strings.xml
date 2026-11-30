@@ -267,7 +267,6 @@
     <string name="system_icons_failed">Não foi possível gravar os arquivos de ícones do sistema.</string>
     <string name="color_icon_system">Ícone do sistema</string>
     <string name="color_from">De %1$s</string>
-    <string name="home_preview">Prévia dos ícones</string>
     <string name="preview_no_mono">Sem ícone Monet</string>
     <string name="preview_no_color">Sem ícone colorido</string>
     <string name="preview_generate">Gerar para estes apps</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">Chave exportada</string>
     <string name="pack_key_removed">Chave removida</string>
     <string name="pack_key_missing">A chave de assinatura deste pacote não está neste celular. Importe-a para atualizá-lo.</string>
+    <string name="view_grid">Visualização em grade</string>
+    <string name="view_list">Visualização em lista</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>

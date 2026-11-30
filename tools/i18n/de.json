@@ -285,7 +285,6 @@
   "system_icons_failed": "Systemsymboldateien konnten nicht geschrieben werden.",
   "color_icon_system": "Systemsymbol",
   "color_from": "Aus %1$s",
-  "home_preview": "Symbolvorschau",
   "preview_no_mono": "Ohne Monet-Symbol",
   "preview_no_color": "Ohne Farbsymbol",
   "preview_generate": "Für diese Apps generieren",
@@ -451,7 +450,9 @@
   "pack_key_imported": "Schlüssel importiert",
   "pack_key_exported": "Schlüssel exportiert",
   "pack_key_removed": "Schlüssel entfernt",
-  "pack_key_missing": "Der Signaturschlüssel dieses Pakets ist nicht auf diesem Telefon. Importiere ihn, um das Paket zu aktualisieren."
+  "pack_key_missing": "Der Signaturschlüssel dieses Pakets ist nicht auf diesem Telefon. Importiere ihn, um das Paket zu aktualisieren.",
+  "view_grid": "Rasteransicht",
+  "view_list": "Listenansicht"
  },
  "plurals": {
   "custom_count": {

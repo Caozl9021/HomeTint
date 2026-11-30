@@ -285,7 +285,6 @@
   "system_icons_failed": "Tidak dapat menulis file ikon sistem.",
   "color_icon_system": "Ikon sistem",
   "color_from": "Dari “%1$s”",
-  "home_preview": "Pratinjau ikon",
   "preview_no_mono": "Tanpa ikon Monet",
   "preview_no_color": "Tanpa ikon berwarna",
   "preview_generate": "Buat untuk aplikasi ini",
@@ -451,7 +450,9 @@
   "pack_key_imported": "Kunci diimpor",
   "pack_key_exported": "Kunci diekspor",
   "pack_key_removed": "Kunci dihapus",
-  "pack_key_missing": "Kunci penandatanganan paket ini tidak ada di ponsel ini. Impor untuk memperbarui paket."
+  "pack_key_missing": "Kunci penandatanganan paket ini tidak ada di ponsel ini. Impor untuk memperbarui paket.",
+  "view_grid": "Tampilan petak",
+  "view_list": "Tampilan daftar"
  },
  "plurals": {
   "custom_count": {

@@ -271,7 +271,6 @@
     <string name="system_icons_failed">Couldn\'t write the system icon files.</string>
     <string name="color_icon_system">System icon</string>
     <string name="color_from">From %1$s</string>
-    <string name="home_preview">Icon preview</string>
     <string name="preview_no_mono">No Monet icon</string>
     <string name="preview_no_color">No color icon</string>
     <string name="preview_generate">Generate for these apps</string>
@@ -419,6 +418,8 @@
     <string name="pack_key_exported">Key exported</string>
     <string name="pack_key_removed">Key removed</string>
     <string name="pack_key_missing">This pack\'s signing key isn\'t on this device. Import it to update the pack.</string>
+    <string name="view_grid">Grid view</string>
+    <string name="view_list">List view</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

@@ -267,7 +267,6 @@
     <string name="system_icons_failed">Systemsymboldateien konnten nicht geschrieben werden.</string>
     <string name="color_icon_system">Systemsymbol</string>
     <string name="color_from">Aus %1$s</string>
-    <string name="home_preview">Symbolvorschau</string>
     <string name="preview_no_mono">Ohne Monet-Symbol</string>
     <string name="preview_no_color">Ohne Farbsymbol</string>
     <string name="preview_generate">Für diese Apps generieren</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">Schlüssel exportiert</string>
     <string name="pack_key_removed">Schlüssel entfernt</string>
     <string name="pack_key_missing">Der Signaturschlüssel dieses Pakets ist nicht auf diesem Telefon. Importiere ihn, um das Paket zu aktualisieren.</string>
+    <string name="view_grid">Rasteransicht</string>
+    <string name="view_list">Listenansicht</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

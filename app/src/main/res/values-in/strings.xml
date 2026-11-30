@@ -267,7 +267,6 @@
     <string name="system_icons_failed">Tidak dapat menulis file ikon sistem.</string>
     <string name="color_icon_system">Ikon sistem</string>
     <string name="color_from">Dari “%1$s”</string>
-    <string name="home_preview">Pratinjau ikon</string>
     <string name="preview_no_mono">Tanpa ikon Monet</string>
     <string name="preview_no_color">Tanpa ikon berwarna</string>
     <string name="preview_generate">Buat untuk aplikasi ini</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">Kunci diekspor</string>
     <string name="pack_key_removed">Kunci dihapus</string>
     <string name="pack_key_missing">Kunci penandatanganan paket ini tidak ada di ponsel ini. Impor untuk memperbarui paket.</string>
+    <string name="view_grid">Tampilan petak</string>
+    <string name="view_list">Tampilan daftar</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

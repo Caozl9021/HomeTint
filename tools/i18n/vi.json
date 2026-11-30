@@ -285,7 +285,6 @@
   "system_icons_failed": "Không ghi được tệp biểu tượng hệ thống.",
   "color_icon_system": "Biểu tượng hệ thống",
   "color_from": "Từ %1$s",
-  "home_preview": "Xem trước biểu tượng",
   "preview_no_mono": "Không có biểu tượng Monet",
   "preview_no_color": "Không có biểu tượng màu",
   "preview_generate": "Tạo cho các ứng dụng này",
@@ -451,7 +450,9 @@
   "pack_key_imported": "Đã nhập khóa",
   "pack_key_exported": "Đã xuất khóa",
   "pack_key_removed": "Đã xóa khóa",
-  "pack_key_missing": "Khóa ký của gói này không có trên điện thoại. Hãy nhập khóa để cập nhật gói."
+  "pack_key_missing": "Khóa ký của gói này không có trên điện thoại. Hãy nhập khóa để cập nhật gói.",
+  "view_grid": "Dạng lưới",
+  "view_list": "Dạng danh sách"
  },
  "plurals": {
   "custom_count": {

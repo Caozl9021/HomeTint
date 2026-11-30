@@ -25,6 +25,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   not an app on the phone) and any pack a version name; packs are recognised by the template's page, not by name.
   Icon packs › a pack › "Share installer" shares its APK (checked by PackGuard again), after naming applied libraries
   whose licence is missing or forbids commercial use or changes (a reminder; the author decides).
+- Icon preview is App icons' grid view now (the button beside the search bar switches list and grid, and the choice
+  is kept); the separate page and its start page row are gone.
 - Signing keys for packs (Icon packs › Signing key): HomeTint can generate the author's key (EC P-256, self-signed,
   valid 30 years) or import one from a .p12 file (EC 256+ or RSA 2048+, valid, really the certificate's key), and
   export it to a .p12 with a password to keep updating shared packs from another phone; kept encrypted with a key of

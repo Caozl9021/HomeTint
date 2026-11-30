@@ -267,7 +267,6 @@
     <string name="system_icons_failed">Sistem simge dosyaları yazılamadı.</string>
     <string name="color_icon_system">Sistem simgesi</string>
     <string name="color_from">Kaynak: %1$s</string>
-    <string name="home_preview">Simge önizlemesi</string>
     <string name="preview_no_mono">Monet simgesi yok</string>
     <string name="preview_no_color">Renkli simge yok</string>
     <string name="preview_generate">Bu uygulamalar için oluştur</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">Anahtar dışa aktarıldı</string>
     <string name="pack_key_removed">Anahtar kaldırıldı</string>
     <string name="pack_key_missing">Bu paketin imza anahtarı bu telefonda değil. Paketi güncellemek için içe aktarın.</string>
+    <string name="view_grid">Izgara görünümü</string>
+    <string name="view_list">Liste görünümü</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

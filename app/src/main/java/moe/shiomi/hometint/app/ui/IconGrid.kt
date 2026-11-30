@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerSize
@@ -61,15 +64,9 @@ import moe.shiomi.hometint.core.Rules
  * in each mode) or its colour icons (those of the applied libraries and the ones set app by app, else the app's own),
  * so a change can be judged together before it reaches the launcher. Filters find the apps without one and the ones set
  * by hand; apps without a Monet icon can all be given a generated one at once (Undo). Tapping an icon opens that app's
- * page to change it; the preview follows when coming back. One list item per row of icons, so only the rows on screen
- * are drawn.
+ * page to change it; the grid follows when coming back. One list item per row of icons, so only the rows on screen
+ * are drawn. It is App icons' grid view (the page's other view is the list).
  */
-class PreviewActivity : ComposeActivity() {
-    override val dest get() = Dest.Preview
-
-    @Composable
-    override fun Content() = PreviewScreen(ActivityNav(this))
-}
 
 /** The apps and what draws them (read off the main thread). */
 private class PreviewData(
@@ -81,13 +78,13 @@ private class PreviewData(
 
 private enum class Filter { ALL, MISSING, CUSTOM }
 
+/** App icons as a grid, under the page's bar ([padding]); [open] opens an app's page, [snackbar] is the page's. */
 @Composable
-fun PreviewScreen(nav: Nav) {
+fun IconGrid(padding: PaddingValues, snackbar: SnackbarHostState, open: (AppEntry) -> Unit) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val tick = Store.tick.intValue
     val resumed = LocalResumeCount.current
-    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val data by produceState<PreviewData?>(null, tick, resumed) {
         value = withContext(Dispatchers.IO) {
@@ -119,7 +116,8 @@ fun PreviewScreen(nav: Nav) {
     val showDark = !color && dark
     val scheme = remember(showDark, UiPrefs.colorMode, UiPrefs.style) { Theming.scheme(ctx, showDark, UiPrefs.colorMode, UiPrefs.style) }
     val columns = maxOf(4, ((windowWidthDp() - windowMargin() * 2) / CELL).toInt())
-    Page(title = stringResource(R.string.home_preview), onBack = nav.back, snackbar = snackbar) {
+    val listState = rememberLazyListState()
+    LazyColumn(state = listState, contentPadding = listPadding(padding), modifier = Modifier.scrollbar(listState)) {
         // Monet or colour icons; Monet ones in light or dark (the colour icons look the same in both).
         group(null, if (color) 1 else 2, id = "choices") { i, shapes ->
             if (i == 0) {
@@ -155,7 +153,7 @@ fun PreviewScreen(nav: Nav) {
             item(contentType = "loading") {
                 Box(Modifier.fillMaxWidth().padding(top = Spacing.Space700), contentAlignment = Alignment.Center) { LoadingIndicator() }
             }
-            return@Page
+            return@LazyColumn
         }
         val c = Store.config
         val shown = d.apps.filter { e ->
@@ -185,7 +183,7 @@ fun PreviewScreen(nav: Nav) {
         }
         if (shown.isEmpty()) {
             item(contentType = "empty") { NoResults(stringResource(R.string.no_matching_apps)) }
-            return@Page
+            return@LazyColumn
         }
         // The icons on the list items' colour, in the scheme of the mode they are shown for: one rounded card made of
         // one item per row.
@@ -210,7 +208,7 @@ fun PreviewScreen(nav: Nav) {
                 ) {
                     val cell = Modifier.weight(1f)
                     for (e in rows[r]) {
-                        IconCell(e, d, color, showDark, cell) { nav.open(Dest.AppDetail(e.component.flattenToString())) }
+                        IconCell(e, d, color, showDark, cell) { open(e) }
                     }
                     // (A short last row keeps the cells' width.)
                     repeat(columns - rows[r].size) { Box(cell) }

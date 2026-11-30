@@ -267,7 +267,6 @@
     <string name="system_icons_failed">تعذّرت كتابة ملفات أيقونات النظام.</string>
     <string name="color_icon_system">أيقونة النظام</string>
     <string name="color_from">من «%1$s»</string>
-    <string name="home_preview">معاينة الأيقونات</string>
     <string name="preview_no_mono">بلا أيقونة Monet</string>
     <string name="preview_no_color">بلا أيقونة ملونة</string>
     <string name="preview_generate">إنشاء أيقونات لهذه التطبيقات</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">تم تصدير المفتاح</string>
     <string name="pack_key_removed">تمت إزالة المفتاح</string>
     <string name="pack_key_missing">مفتاح توقيع هذه الحزمة غير موجود على هذا الهاتف. استورده لتحديث الحزمة.</string>
+    <string name="view_grid">عرض شبكي</string>
+    <string name="view_list">عرض القائمة</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

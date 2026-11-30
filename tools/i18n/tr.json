@@ -285,7 +285,6 @@
   "system_icons_failed": "Sistem simge dosyaları yazılamadı.",
   "color_icon_system": "Sistem simgesi",
   "color_from": "Kaynak: %1$s",
-  "home_preview": "Simge önizlemesi",
   "preview_no_mono": "Monet simgesi yok",
   "preview_no_color": "Renkli simge yok",
   "preview_generate": "Bu uygulamalar için oluştur",
@@ -451,7 +450,9 @@
   "pack_key_imported": "Anahtar içe aktarıldı",
   "pack_key_exported": "Anahtar dışa aktarıldı",
   "pack_key_removed": "Anahtar kaldırıldı",
-  "pack_key_missing": "Bu paketin imza anahtarı bu telefonda değil. Paketi güncellemek için içe aktarın."
+  "pack_key_missing": "Bu paketin imza anahtarı bu telefonda değil. Paketi güncellemek için içe aktarın.",
+  "view_grid": "Izgara görünümü",
+  "view_list": "Liste görünümü"
  },
  "plurals": {
   "custom_count": {

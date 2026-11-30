@@ -267,7 +267,6 @@
     <string name="system_icons_failed">Не удалось записать файлы системных значков.</string>
     <string name="color_icon_system">Системный значок</string>
     <string name="color_from">Из «%1$s»</string>
-    <string name="home_preview">Предпросмотр значков</string>
     <string name="preview_no_mono">Без значка Monet</string>
     <string name="preview_no_color">Без цветного значка</string>
     <string name="preview_generate">Создать для этих приложений</string>
@@ -415,6 +414,8 @@
     <string name="pack_key_exported">Ключ экспортирован</string>
     <string name="pack_key_removed">Ключ удалён</string>
     <string name="pack_key_missing">Ключа подписи этого набора нет на телефоне. Импортируйте его, чтобы обновить набор.</string>
+    <string name="view_grid">Сетка</string>
+    <string name="view_list">Список</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

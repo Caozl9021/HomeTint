@@ -285,7 +285,6 @@
   "system_icons_failed": "No se pudieron escribir los archivos de iconos del sistema.",
   "color_icon_system": "Icono del sistema",
   "color_from": "De %1$s",
-  "home_preview": "Vista previa de iconos",
   "preview_no_mono": "Sin icono Monet",
   "preview_no_color": "Sin icono a color",
   "preview_generate": "Generar para estas aplicaciones",
@@ -451,7 +450,9 @@
   "pack_key_imported": "Clave importada",
   "pack_key_exported": "Clave exportada",
   "pack_key_removed": "Clave quitada",
-  "pack_key_missing": "La clave de firma de este paquete no está en este teléfono. Impórtala para actualizarlo."
+  "pack_key_missing": "La clave de firma de este paquete no está en este teléfono. Impórtala para actualizarlo.",
+  "view_grid": "Vista de cuadrícula",
+  "view_list": "Vista de lista"
  },
  "plurals": {
   "custom_count": {

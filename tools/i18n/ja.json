@@ -285,7 +285,6 @@
   "system_icons_failed": "システムのアイコンファイルを書き込めませんでした。",
   "color_icon_system": "システムのアイコン",
   "color_from": "「%1$s」から",
-  "home_preview": "アイコンのプレビュー",
   "preview_no_mono": "Monet アイコンなし",
   "preview_no_color": "カラーアイコンなし",
   "preview_generate": "これらのアプリのアイコンを生成",
@@ -451,7 +450,9 @@
   "pack_key_imported": "鍵を読み込みました",
   "pack_key_exported": "鍵を書き出しました",
   "pack_key_removed": "鍵を削除しました",
-  "pack_key_missing": "このアイコンパックの署名鍵はこの端末にありません。更新するには読み込んでください。"
+  "pack_key_missing": "このアイコンパックの署名鍵はこの端末にありません。更新するには読み込んでください。",
+  "view_grid": "グリッド表示",
+  "view_list": "リスト表示"
  },
  "plurals": {
   "custom_count": {
