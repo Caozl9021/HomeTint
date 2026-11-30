@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import moe.shiomi.hometint.apk.ResConfig
 import moe.shiomi.hometint.format.Safe
@@ -308,6 +309,12 @@ object IconPackExport {
      */
     fun startAuto(ctx: Context) {
         appContext = ctx.applicationContext
+        // Install sessions left by an earlier run of HomeTint wait for a confirmation nothing will show any more: given
+        // up (a pack that still needs installing is made again).
+        runCatching {
+            val installer = ctx.packageManager.packageInstaller
+            installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        }
         Store.observe { scheduleAuto() }
         scheduleAuto()
     }
@@ -317,24 +324,80 @@ object IconPackExport {
         main.postDelayed(autoTask, AUTO_DELAY_MS)
     }
 
+    /**
+     * When HomeTint last handed a pack to the installer. Android lets an installer update without asking at most once
+     * every 30 seconds (its silent-update throttle; a second one in that time waits for the user), so packs that update
+     * by themselves go one after the other with this much between them.
+     */
+    @Volatile
+    private var lastCommit = 0L
+    private const val SILENT_GAP_MS = 31_000L
+
+    private fun silentWait(): Long = lastCommit + SILENT_GAP_MS - android.os.SystemClock.uptimeMillis()
+
     private fun autoRun() {
         val ctx = appContext ?: return
         if (Task.running != null) {
             scheduleAuto()
             return
         }
+        val wait = silentWait()
+        if (lastCommit > 0 && wait > 0) {
+            main.removeCallbacks(autoTask)
+            main.postDelayed(autoTask, wait)
+            return
+        }
         Thread({
-            val next = runCatching {
-                records(ctx).firstNotNullOfOrNull { r ->
-                    if (!r.auto || Task.states[r.pkg].let { it != null && it !is State.Done && it !is State.Failed }) return@firstNotNullOfOrNull null
-                    val inst = installed(ctx, r.pkg) ?: return@firstNotNullOfOrNull null
-                    if (!inst.ours || !installedByUs(ctx, r.pkg) || stamp(ctx, r.style) == r.stamp) null
-                    else r.copy(versionCode = maxOf(r.versionCode, inst.versionCode) + 1)
-                }
-            }.getOrNull() ?: return@Thread
+            val next = nextStale(ctx) ?: return@Thread
             // (The next stale pack, if any, follows when this one is installed: see PackInstallReceiver.)
             main.post { Task.export(ctx, next) }
         }, "HomeTintPackAuto").start()
+    }
+
+    /** The first pack that updates by itself whose icons no longer match HomeTint's, as its next version; or null. */
+    @WorkerThread
+    private fun nextStale(ctx: Context): Record? = runCatching {
+        records(ctx).firstNotNullOfOrNull { r ->
+            if (!r.auto || Task.states[r.pkg].let { it != null && it !is State.Done && it !is State.Failed }) return@firstNotNullOfOrNull null
+            val inst = installed(ctx, r.pkg) ?: return@firstNotNullOfOrNull null
+            if (!inst.ours || !installedByUs(ctx, r.pkg) || stamp(ctx, r.style) == r.stamp) null
+            else r.copy(versionCode = maxOf(r.versionCode, inst.versionCode) + 1)
+        }
+    }.getOrNull()
+
+    /**
+     * PackRefreshJob's work while HomeTint isn't open: when an app was installed, updated or removed since the last run
+     * (the system's changed-packages sequence), the packs that update by themselves are brought in step one after the
+     * other, as when HomeTint is open; waits for each to be made and handed to the installer.
+     */
+    @WorkerThread
+    fun refreshInBackground(ctx: Context) {
+        appContext = appContext ?: ctx.applicationContext
+        if (records(ctx).none { it.auto }) return
+        val prefs = ctx.getSharedPreferences("icon_packs", Context.MODE_PRIVATE)
+        val seq = prefs.getInt("changed_seq", -1)
+        val changed = ctx.packageManager.getChangedPackages(maxOf(seq, 0))
+        if (changed != null) prefs.edit { putInt("changed_seq", changed.sequenceNumber) }
+        // (Nothing installed or removed since the last run: the packs still match; HomeTint's own changes are made
+        // while it is open.)
+        if (changed == null && seq >= 0) return
+        val end = android.os.SystemClock.uptimeMillis() + java.util.concurrent.TimeUnit.MINUTES.toMillis(8)
+        val done = HashSet<String>()
+        while (android.os.SystemClock.uptimeMillis() < end) {
+            val next = nextStale(ctx)?.takeIf { it.pkg !in done } ?: return
+            done += next.pkg
+            // (One silent update every 30 seconds at most: see lastCommit.)
+            silentWait().takeIf { lastCommit > 0 && it > 0 }?.let { Thread.sleep(it) }
+            val started = java.util.concurrent.CountDownLatch(1)
+            main.post {
+                Task.export(ctx, next)
+                started.countDown()
+            }
+            started.await()
+            while (Task.running != null && android.os.SystemClock.uptimeMillis() < end) Thread.sleep(500)
+            // (The installer's answer comes to PackInstallReceiver; a moment for it before the next one.)
+            Thread.sleep(3000)
+        }
     }
 
     /** HomeTint is the pack's installer of record (so a new version installs without asking). */
@@ -499,6 +562,7 @@ object IconPackExport {
                     val intent = Intent(ctx, PackInstallReceiver::class.java).putExtra(EXTRA_PACKAGE, pkg)
                     val pi = PendingIntent.getBroadcast(ctx, id, intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                     s.commit(pi.intentSender)
+                    lastCommit = android.os.SystemClock.uptimeMillis()
                 }
             } catch (t: Throwable) {
                 runCatching { installer.abandonSession(id) }

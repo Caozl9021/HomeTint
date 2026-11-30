@@ -25,6 +25,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   not an app on the phone) and any pack a version name; packs are recognised by the template's page, not by name.
   Icon packs › a pack › "Share installer" shares its APK (checked by PackGuard again), after naming applied libraries
   whose licence is missing or forbids commercial use or changes (a reminder; the author decides).
+- Packs that update by themselves follow apps installed or removed while HomeTint is closed (a periodic job that
+  first asks the system whether any app changed). Updates without asking are spaced 31 seconds apart (Android's
+  silent-update throttle made a quick second one wait for the user), and install sessions left by an earlier run are
+  given up at start.
 - Icon preview is App icons' grid view now (the button beside the search bar switches list and grid, and the choice
   is kept); the separate page and its start page row are gone.
 - Signing keys for packs (Icon packs › Signing key): HomeTint can generate the author's key (EC P-256, self-signed,

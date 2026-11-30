@@ -13,6 +13,8 @@
     <!-- Later versions of a pack HomeTint installed go through without asking again (Android 12+). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- PackRefreshJob stays scheduled across restarts of the phone. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Settings moving between the two editions (MoveSettings): only apps signed with HomeTint's key may hand them over. -->
     <permission
         android:name="moe.shiomi.hometint.permission.MOVE_SETTINGS"
@@ -131,6 +133,11 @@
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.UploadActivity" android:exported="false" />
         <!-- Results of installing an exported icon pack (PackageInstaller sessions; only the system sends them). -->
         <receiver android:name=".app.data.PackInstallReceiver" android:exported="false" />
+        <!-- Packs that update by themselves follow apps installed while HomeTint is closed (JobScheduler only). -->
+        <service
+            android:name=".app.data.PackRefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.LicenseActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.CreateLibraryActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.ImportPreviewActivity" android:exported="false" />
