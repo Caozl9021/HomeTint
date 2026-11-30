@@ -13,6 +13,8 @@
     <string name="license">Licence</string>
     <string name="open_source">Open source licences</string>
     <string name="community_notice">Libraries are submitted by community members and belong to their authors. Check each library\'s licence before you share or modify it.</string>
+    <string name="pack_licence_title">Check the icons\' licences</string>
+    <string name="pack_licence_body">These icon libraries give no licence, or one that forbids commercial use or changes: %1$s. Make sure you may share or sell their icons first.</string>
     <plurals name="custom_count">
         <item quantity="one">%d customised</item>
         <item quantity="other">%d customised</item>

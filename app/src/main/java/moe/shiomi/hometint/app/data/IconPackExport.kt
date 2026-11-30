@@ -9,6 +9,7 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Log
@@ -18,6 +19,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import moe.shiomi.hometint.apk.ResConfig
 import moe.shiomi.hometint.format.Safe
@@ -115,6 +117,8 @@ object IconPackExport {
         val request: String? = null,
         /** Ways to support the author, shown on the pack's page (none: no such row). */
         val support: List<PackSupport.Entry> = emptyList(),
+        /** The version name the author gives it ("1.2.0"); null: its version code. */
+        val versionName: String? = null,
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
@@ -136,14 +140,15 @@ object IconPackExport {
         val a = JSONObject(file(ctx).readText()).optJSONArray(key) ?: return emptyList()
         (0 until minOf(a.length(), 50)).mapNotNull { i ->
             val o = a.optJSONObject(i) ?: return@mapNotNull null
-            val pkg = o.optString("pkg").takeIf { it.startsWith(PACKAGE_PREFIX) && Safe.isPackage(it) } ?: return@mapNotNull null
+            val pkg = o.optString("pkg").takeIf(PackNames::valid) ?: return@mapNotNull null
             Record(pkg, Safe.text(o.optString("name"), LibraryRef.NAME_MAX).ifEmpty { pkg }, o.optLong("vc").coerceAtLeast(1),
                 Style.of(o.optString("style")), o.optBoolean("hidden", true), o.optInt("icons").coerceAtLeast(0),
                 o.optString("stamp"), o.optLong("at"), o.optBoolean("auto", true),
                 Safe.text(o.optString("author"), LibraryRef.AUTHOR_MAX), Safe.text(o.optString("desc"), LibraryRef.DESCRIPTION_MAX, multiline = true),
                 Safe.https(o.optString("home")), o.optBoolean("page", true), o.optBoolean("preview", true), o.optBoolean("about", true),
                 o.optBoolean("guide", true), translations(o.optJSONObject("tr")),
-                PackSupport.email(o.optString("req").ifEmpty { null }), support(ctx, o.optJSONArray("sup")))
+                PackSupport.email(o.optString("req").ifEmpty { null }), support(ctx, o.optJSONArray("sup")),
+                PackNames.version(o.optString("vn").ifEmpty { null }))
         }
     }.getOrElse { emptyList() }
 
@@ -184,6 +189,7 @@ object IconPackExport {
                             it.translations.forEach { (tag, t) -> put(tag, JSONObject().put("name", t.name).put("desc", t.description)) }
                         })
                         it.request?.let { e -> put("req", e) }
+                        it.versionName?.let { v -> put("vn", v) }
                         if (it.support.isNotEmpty()) put("sup", JSONArray().apply {
                             it.support.forEach { s -> put(JSONObject().put("k", s.kind.id).put("l", s.label).put("v", s.value)) }
                         })
@@ -347,12 +353,46 @@ object IconPackExport {
             pi.applicationInfo?.loadLabel(pm)?.toString().orEmpty())
     }.getOrNull()
 
+    /**
+     * Installed pack [pkg] as a file to share (its APK as installed, in the folder FileProvider shares), checked by
+     * PackGuard again first: what leaves HomeTint is a HomeTint pack, however the file got there.
+     */
+    @WorkerThread
+    fun shareFile(ctx: Context, pkg: String): Uri {
+        val pm = ctx.packageManager
+        val info = pm.getPackageInfo(pkg, 0)
+        val app = info.applicationInfo ?: error("no application info")
+        val dir = File(ctx.cacheDir, "shared/packs").apply { deleteRecursively(); mkdirs() }
+        fun safe(s: String) = s.replace(Regex("[^\\p{L}\\p{N}._-]+"), "_").trim('_').take(60).ifEmpty { "pack" }
+        val label = records(ctx).firstOrNull { it.pkg == pkg }?.name ?: app.loadLabel(pm).toString()
+        val file = File(dir, safe(label) + "-" + safe(info.versionName ?: info.longVersionCode.toString()) + ".apk")
+        File(app.sourceDir).copyTo(file, overwrite = true)
+        try {
+            PackGuard.check(ctx, file, pkg)
+        } catch (e: Throwable) {
+            dir.deleteRecursively()
+            throw e
+        }
+        return FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+    }
+
+    /**
+     * Applied libraries whose icons may not be shared or sold as they are: no licence given, or one that forbids commercial
+     * use or changes (CC NC / ND). Said before a pack is shared; the author decides.
+     */
+    fun licenceWarnings(): List<String> = Store.config.libraries.filter { it.enabled }.filter { lib ->
+        val l = lib.license.uppercase()
+        l.isBlank() || Regex("(^|[^A-Z])(NC|ND)([^A-Z]|$)").containsMatchIn(l)
+    }.map { it.name }
+
     /** Packs from HomeTint installed here that it has no record of (made before its data was cleared, or elsewhere). */
     @WorkerThread
     fun unmanaged(ctx: Context): List<String> {
         val known = records(ctx).mapTo(HashSet()) { it.pkg }
+        // (Whatever their names: a HomeTint pack is one with the template's page or dialog.)
         return ctx.packageManager.queryIntentActivities(Intent("org.adw.launcher.THEMES"), 0)
-            .map { it.activityInfo.packageName }.distinct().filter { it.startsWith(PACKAGE_PREFIX) && it !in known }
+            .filter { it.activityInfo.name == ACTIVITY || it.activityInfo.name == DIALOG_ACTIVITY }
+            .map { it.activityInfo.packageName }.distinct().filter { it !in known }
     }
 
     /**
@@ -467,13 +507,13 @@ object IconPackExport {
 
         /** Asks the system to remove pack [pkg] (the user confirms). */
         fun uninstall(ctx: Context, pkg: String) {
-            if (!pkg.startsWith(PACKAGE_PREFIX)) return
+            if (!PackNames.isHomeTintPack(ctx, pkg)) return
             runCatching { ctx.startActivity(Intent(Intent.ACTION_DELETE, "package:$pkg".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
 
         /** Opens pack [pkg]'s own screen (its page, or its dialog when it has none). */
         fun open(ctx: Context, pkg: String) {
-            if (!pkg.startsWith(PACKAGE_PREFIX)) return
+            if (!PackNames.isHomeTintPack(ctx, pkg)) return
             for (activity in listOf(ACTIVITY, DIALOG_ACTIVITY)) {
                 if (runCatching { ctx.startActivity(Intent(Intent.ACTION_MAIN).setClassName(pkg, activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
             }

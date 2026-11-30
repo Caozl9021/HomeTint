@@ -27,6 +27,8 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SmallExtendedFloatingActionButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,18 +38,21 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.Launchers
@@ -106,6 +111,43 @@ fun IconPacksScreen(nav: Nav) {
         }
     }
     val newText = stringResource(R.string.new_icon_pack)
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    // Sharing a pack's APK: first a word about applied libraries whose licence may not allow it (the author decides).
+    var licenceWarning by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
+    fun shareNow(pkg: String) = scope.launch {
+        val uri = withContext(Dispatchers.IO) { runCatching { IconPackExport.shareFile(ctx, pkg) }.getOrNull() }
+        if (uri == null) {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(resources.getString(R.string.export_failed), withDismissAction = true, duration = SnackbarDuration.Long)
+            return@launch
+        }
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/vnd.android.package-archive")
+            .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { ctx.startActivity(android.content.Intent.createChooser(send, null)) }
+    }
+    fun share(pkg: String) = scope.launch {
+        val risky = withContext(Dispatchers.IO) { IconPackExport.licenceWarnings() }
+        if (risky.isEmpty()) shareNow(pkg) else licenceWarning = pkg to risky
+    }
+    licenceWarning?.let { (pkg, libs) ->
+        AlertDialog(
+            onDismissRequest = { licenceWarning = null },
+            title = { Text(stringResource(R.string.pack_licence_title)) },
+            // (Listed the way the language lists things: "A, B and C", "A、B和C".)
+            text = { Text(stringResource(R.string.pack_licence_body, android.icu.text.ListFormatter.getInstance(resources.configuration.locales[0]).format(libs))) },
+            confirmButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    licenceWarning = null
+                    shareNow(pkg)
+                }) { Text(stringResource(R.string.pack_share_anyway)) }
+            },
+            dismissButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { licenceWarning = null }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
     // The Pixel and AOSP launchers read no icon packs: said, since then a pack does nothing here. (ColorOS' launcher
     // does, through its theme editor; owner-tested.)
     val home = remember(resumed) { Launchers.current(ctx) }
@@ -114,6 +156,7 @@ fun IconPacksScreen(nav: Nav) {
     Page(
         title = stringResource(R.string.icon_packs),
         onBack = nav.back,
+        snackbar = snackbar,
         fabSpace = true,
         fab = {
             if (running == null) SmallExtendedFloatingActionButton(
@@ -196,6 +239,8 @@ fun IconPacksScreen(nav: Nav) {
                     }
                     if (inst != null) {
                         add(Triple(R.string.open, R.drawable.ic_grid_view) { IconPackExport.Installer.open(ctx, row.pkg) })
+                        // Its APK, for others to install (checked again before it goes).
+                        add(Triple(R.string.pack_share_apk, R.drawable.ic_share) { share(row.pkg) })
                         add(Triple(R.string.uninstall, R.drawable.ic_delete) { IconPackExport.Installer.uninstall(ctx, row.pkg) })
                     } else if (r != null && !busy) {
                         add(Triple(R.string.delete, R.drawable.ic_delete) {

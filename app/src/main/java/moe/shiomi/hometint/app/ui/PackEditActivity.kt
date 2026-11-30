@@ -73,6 +73,7 @@ import moe.shiomi.hometint.app.data.IconPackExport
 import moe.shiomi.hometint.app.data.IconPackExport.Record
 import moe.shiomi.hometint.app.data.IconPackExport.Style
 import moe.shiomi.hometint.app.data.LibraryRef
+import moe.shiomi.hometint.app.data.PackNames
 import moe.shiomi.hometint.app.data.PackSupport
 import moe.shiomi.hometint.format.Safe
 import java.util.Locale
@@ -102,10 +103,10 @@ private fun authorPrefs(ctx: Context) = ctx.getSharedPreferences("ui", Context.M
 fun PackEditScreen(nav: Nav, pkg: String?, done: () -> Unit) {
     val ctx = LocalContext.current
     // The pack being edited and the names of the others (read off the main thread).
-    val loaded by produceState<Pair<Record?, Set<String>>?>(null, pkg) {
+    val loaded by produceState<Pair<Record?, List<Record>>?>(null, pkg) {
         value = withContext(Dispatchers.IO) {
-            val records = IconPackExport.records(ctx)
-            records.firstOrNull { it.pkg == pkg } to records.map { it.name }.toSet()
+            val records = IconPackExport.records(ctx) + IconPackExport.pending(ctx)
+            records.firstOrNull { it.pkg == pkg } to records
         }
     }
     val data = loaded ?: run {
@@ -116,8 +117,9 @@ fun PackEditScreen(nav: Nav, pkg: String?, done: () -> Unit) {
 }
 
 @Composable
-private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit) {
+private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Unit) {
     val ctx = LocalContext.current
+    val names = others.map { it.name }.toSet()
     // A new pack gets a name none of the others has ("… 2", "… 3"), so launchers' lists tell them apart.
     val base = stringResource(R.string.default_pack_name)
     val defaultName = generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base $it" }.first { it !in names }
@@ -125,6 +127,10 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
     val author = rememberTextFieldState(r?.author ?: authorPrefs(ctx).getString("author", "").orEmpty())
     val description = rememberTextFieldState(r?.description.orEmpty())
     val homepage = rememberTextFieldState(r?.homepage.orEmpty())
+    // Its package (chosen once, when it is made: another one is another app) and the version name it shows.
+    val packageName = rememberTextFieldState(r?.pkg ?: remember { IconPackExport.newPackage() })
+    val versionName = rememberTextFieldState(r?.versionName.orEmpty())
+    val ownPackages = others.mapTo(HashSet()) { it.pkg }
     var style by rememberSaveable { mutableStateOf(r?.style ?: Style.MONET) }
     var auto by rememberSaveable { mutableStateOf(r?.auto ?: true) }
     // (A new pack keeps its launcher entry: the pack's page is an app of its own; its switch hides it.)
@@ -156,7 +162,11 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
     val requestText = request.text.toString().trim()
     val requestOk = requestText.isEmpty() || PackSupport.email(requestText) != null
     val busy = IconPackExport.Task.running != null
-    val ready = nameText.isNotEmpty() && homepageOk && requestOk && !busy
+    val pkgText = packageName.text.toString().trim()
+    fun packageOk(p: String) = r != null || (p !in ownPackages && PackNames.free(ctx, p))
+    val versionText = versionName.text.toString().trim()
+    val versionOk = versionText.isEmpty() || PackNames.version(versionText) != null
+    val ready = nameText.isNotEmpty() && homepageOk && requestOk && packageOk(pkgText) && versionOk && !busy
     val action = stringResource(if (r == null) R.string.create else R.string.update)
     val pageHeader = stringResource(R.string.pack_page)
     val supportHeader = stringResource(R.string.support_author)
@@ -175,7 +185,7 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
                 onClick = {
                     val a = Safe.text(author.text.toString(), LibraryRef.AUTHOR_MAX)
                     authorPrefs(ctx).edit { putString("author", a) }
-                    val made = (r ?: Record(IconPackExport.newPackage(), nameText, 0, style, hidden, 0, "", 0)).copy(
+                    val made = (r ?: Record(pkgText, nameText, 0, style, hidden, 0, "", 0)).copy(
                         name = nameText.take(LibraryRef.NAME_MAX),
                         versionCode = (r?.versionCode ?: 0) + 1,
                         style = style,
@@ -190,6 +200,7 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
                         guide = guide,
                         translations = translations,
                         request = PackSupport.email(requestText),
+                        versionName = PackNames.version(versionText),
                         support = support,
                     )
                     IconPackExport.Task.export(ctx, made)
@@ -240,11 +251,27 @@ private fun PackForm(nav: Nav, r: Record?, names: Set<String>, done: () -> Unit)
             }
         }
         // Less used: the homepage, folded away in an expandable group.
-        expandableGroup("advanced", R.string.advanced_options, advanced, { advanced = !advanced }, 1) { _, shapes ->
-            TextFieldRow(
-                stringResource(R.string.library_homepage), homepage, shapes, KeyboardType.Uri,
-                error = stringResource(R.string.homepage_invalid),
-            ) { it.isEmpty() || Safe.https(it) != null }
+        // (The package only while the pack is new; the version name is shown in place of the version code.)
+        val advancedRows = buildList {
+            if (r == null) add("package")
+            add("version")
+            add("homepage")
+        }
+        expandableGroup("advanced", R.string.advanced_options, advanced, { advanced = !advanced }, advancedRows.size) { i, shapes ->
+            when (advancedRows[i]) {
+                "package" -> TextFieldRow(
+                    stringResource(R.string.pack_package), packageName, shapes, KeyboardType.Ascii,
+                    error = stringResource(R.string.pack_package_invalid),
+                ) { packageOk(it.trim()) }
+                "version" -> TextFieldRow(
+                    stringResource(R.string.pack_version_name), versionName, shapes, KeyboardType.Ascii,
+                    error = stringResource(R.string.pack_version_invalid),
+                ) { it.isEmpty() || PackNames.version(it) != null }
+                else -> TextFieldRow(
+                    stringResource(R.string.library_homepage), homepage, shapes, KeyboardType.Uri,
+                    error = stringResource(R.string.homepage_invalid),
+                ) { it.isEmpty() || Safe.https(it) != null }
+            }
         }
 
         // What it holds and how it behaves.

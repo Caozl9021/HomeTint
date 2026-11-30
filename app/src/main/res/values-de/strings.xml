@@ -389,6 +389,14 @@
     <string name="pack_requests">Symbolwünsche</string>
     <string name="pack_request_email">E-Mail für Symbolwünsche</string>
     <string name="email_invalid">Keine gültige E-Mail-Adresse</string>
+    <string name="pack_package">Paketname</string>
+    <string name="pack_package_invalid">Kleinbuchstaben wie com.deinname.icons, nicht von einer anderen App belegt oder reserviert</string>
+    <string name="pack_version_name">Versionsname</string>
+    <string name="pack_version_invalid">Nur Buchstaben, Ziffern und . _ + -, höchstens 30</string>
+    <string name="pack_share_apk">Installationsdatei teilen</string>
+    <string name="pack_licence_title">Lizenzen der Symbole prüfen</string>
+    <string name="pack_licence_body">Diese Symbolbibliotheken nennen keine Lizenz oder verbieten kommerzielle Nutzung oder Änderungen: %1$s. Prüfe vor dem Teilen oder Verkaufen, ob du ihre Symbole verwenden darfst.</string>
+    <string name="pack_share_anyway">Trotzdem teilen</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

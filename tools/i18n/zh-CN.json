@@ -425,7 +425,15 @@
   "pack_saved": "已保存到“图片”",
   "pack_save_failed": "无法保存图片",
   "pack_copied": "已复制",
-  "pack_licenses": "开源许可"
+  "pack_licenses": "开源许可",
+  "pack_package": "包名",
+  "pack_package_invalid": "需为 com.yourname.icons 这样的小写格式，且未被其他应用使用或保留",
+  "pack_version_name": "版本名",
+  "pack_version_invalid": "只能使用字母、数字和 . _ + -，最多 30 个字符",
+  "pack_share_apk": "分享安装包",
+  "pack_licence_title": "请确认图标授权",
+  "pack_licence_body": "这些图标库没有注明授权，或授权不允许商用、改编：%1$s。分享或出售前，请确认你有权使用这些图标。",
+  "pack_share_anyway": "仍然分享"
  },
  "plurals": {
   "custom_count": {

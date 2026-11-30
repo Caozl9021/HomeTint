@@ -425,7 +425,15 @@
   "pack_saved": "Đã lưu vào Pictures",
   "pack_save_failed": "Không lưu được ảnh",
   "pack_copied": "Đã sao chép",
-  "pack_licenses": "Giấy phép nguồn mở"
+  "pack_licenses": "Giấy phép nguồn mở",
+  "pack_package": "Tên gói",
+  "pack_package_invalid": "Chữ thường như com.tencuaban.icons, chưa được ứng dụng khác dùng hoặc giữ chỗ",
+  "pack_version_name": "Tên phiên bản",
+  "pack_version_invalid": "Chỉ chữ, số và . _ + -, tối đa 30",
+  "pack_share_apk": "Chia sẻ tệp cài đặt",
+  "pack_licence_title": "Kiểm tra giấy phép biểu tượng",
+  "pack_licence_body": "Các thư viện biểu tượng này không ghi giấy phép, hoặc cấm dùng thương mại hay chỉnh sửa: %1$s. Hãy chắc chắn bạn được phép dùng biểu tượng của chúng trước khi chia sẻ hoặc bán.",
+  "pack_share_anyway": "Vẫn chia sẻ"
  },
  "plurals": {
   "custom_count": {

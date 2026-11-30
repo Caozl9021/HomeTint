@@ -21,6 +21,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Icon packs for sharing and selling: the pack template (iconpack/) is now Apache-2.0 (HomeTint stays GPL), and every
   pack carries the template's notice and licence (its page › About › Open-source licenses). Packs can offer ways to
   support their author (payment codes, addresses on a chain, sponsor pages) and take icon requests by e-mail.
+- A new pack can have its own package name (lower-case, not reserved by the system, Google, phone makers or HomeTint,
+  not an app on the phone) and any pack a version name; packs are recognised by the template's page, not by name.
+  Icon packs › a pack › "Share installer" shares its APK (checked by PackGuard again), after naming applied libraries
+  whose licence is missing or forbids commercial use or changes (a reminder; the author decides).
 - PackGuard checks every pack before it is installed: the template's code unchanged, only HomeTint's own data, no
   permission or component beyond the template's pages; anything else is refused.
 

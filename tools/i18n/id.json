@@ -425,7 +425,15 @@
   "pack_saved": "Disimpan di Pictures",
   "pack_save_failed": "Gambar tidak dapat disimpan",
   "pack_copied": "Disalin",
-  "pack_licenses": "Lisensi sumber terbuka"
+  "pack_licenses": "Lisensi sumber terbuka",
+  "pack_package": "Nama paket",
+  "pack_package_invalid": "Huruf kecil seperti com.namaanda.icons, tidak dipakai aplikasi lain atau dicadangkan",
+  "pack_version_name": "Nama versi",
+  "pack_version_invalid": "Hanya huruf, angka, dan . _ + -, maksimal 30",
+  "pack_share_apk": "Bagikan penginstal",
+  "pack_licence_title": "Periksa lisensi ikon",
+  "pack_licence_body": "Pustaka ikon ini tidak mencantumkan lisensi, atau melarang penggunaan komersial atau perubahan: %1$s. Pastikan Anda boleh memakai ikonnya sebelum membagikan atau menjual.",
+  "pack_share_anyway": "Tetap bagikan"
  },
  "plurals": {
   "custom_count": {

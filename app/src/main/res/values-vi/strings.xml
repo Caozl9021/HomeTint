@@ -389,6 +389,14 @@
     <string name="pack_requests">Yêu cầu biểu tượng</string>
     <string name="pack_request_email">Email nhận yêu cầu biểu tượng</string>
     <string name="email_invalid">Địa chỉ email không hợp lệ</string>
+    <string name="pack_package">Tên gói</string>
+    <string name="pack_package_invalid">Chữ thường như com.tencuaban.icons, chưa được ứng dụng khác dùng hoặc giữ chỗ</string>
+    <string name="pack_version_name">Tên phiên bản</string>
+    <string name="pack_version_invalid">Chỉ chữ, số và . _ + -, tối đa 30</string>
+    <string name="pack_share_apk">Chia sẻ tệp cài đặt</string>
+    <string name="pack_licence_title">Kiểm tra giấy phép biểu tượng</string>
+    <string name="pack_licence_body">Các thư viện biểu tượng này không ghi giấy phép, hoặc cấm dùng thương mại hay chỉnh sửa: %1$s. Hãy chắc chắn bạn được phép dùng biểu tượng của chúng trước khi chia sẻ hoặc bán.</string>
+    <string name="pack_share_anyway">Vẫn chia sẻ</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

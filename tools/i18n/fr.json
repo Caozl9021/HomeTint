@@ -425,7 +425,15 @@
   "pack_saved": "Enregistré dans Pictures",
   "pack_save_failed": "Impossible d'enregistrer l'image",
   "pack_copied": "Copié",
-  "pack_licenses": "Licences open source"
+  "pack_licenses": "Licences open source",
+  "pack_package": "Nom du paquet",
+  "pack_package_invalid": "En minuscules, comme com.votrenom.icons, ni utilisé par une autre app ni réservé",
+  "pack_version_name": "Nom de version",
+  "pack_version_invalid": "Lettres, chiffres et . _ + - uniquement, 30 au maximum",
+  "pack_share_apk": "Partager le fichier d'installation",
+  "pack_licence_title": "Vérifiez les licences des icônes",
+  "pack_licence_body": "Ces bibliothèques d'icônes n'indiquent pas de licence, ou interdisent l'usage commercial ou les modifications : %1$s. Avant de partager ou de vendre, vérifiez que vous pouvez utiliser leurs icônes.",
+  "pack_share_anyway": "Partager quand même"
  },
  "plurals": {
   "custom_count": {

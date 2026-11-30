@@ -425,7 +425,15 @@
   "pack_saved": "Saved to Pictures",
   "pack_save_failed": "Couldn't save the picture",
   "pack_copied": "Copied",
-  "pack_licenses": "Open-source licenses"
+  "pack_licenses": "Open-source licenses",
+  "pack_package": "Package name",
+  "pack_package_invalid": "Lower-case parts like com.yourname.icons, not used by another app or reserved",
+  "pack_version_name": "Version name",
+  "pack_version_invalid": "Letters, digits and . _ + - only, at most 30",
+  "pack_share_apk": "Share installer",
+  "pack_licence_title": "Check the icons' licenses",
+  "pack_licence_body": "These icon libraries give no license, or one that forbids commercial use or changes: %1$s. Make sure you may share or sell their icons first.",
+  "pack_share_anyway": "Share anyway"
  },
  "plurals": {
   "custom_count": {

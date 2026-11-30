@@ -42,8 +42,8 @@ object IconPacks {
         for (intent in ACTIONS) {
             for (ri in pm.queryIntentActivities(intent, 0)) {
                 val pkg = ri.activityInfo.packageName
-                // (HomeTint's own exported packs hold its icons already.)
-                if (pkg.startsWith(IconPackExport.PACKAGE_PREFIX)) continue
+                // (HomeTint's own exported packs hold its icons already, whatever their names.)
+                if (ri.activityInfo.name == IconPackExport.ACTIVITY || ri.activityInfo.name == IconPackExport.DIALOG_ACTIVITY) continue
                 if (pkg !in seen) seen[pkg] = Pack(pkg, ri.activityInfo.applicationInfo.loadLabel(pm).toString())
             }
         }

@@ -425,7 +425,15 @@
   "pack_saved": "In „Pictures“ gespeichert",
   "pack_save_failed": "Bild konnte nicht gespeichert werden",
   "pack_copied": "Kopiert",
-  "pack_licenses": "Open-Source-Lizenzen"
+  "pack_licenses": "Open-Source-Lizenzen",
+  "pack_package": "Paketname",
+  "pack_package_invalid": "Kleinbuchstaben wie com.deinname.icons, nicht von einer anderen App belegt oder reserviert",
+  "pack_version_name": "Versionsname",
+  "pack_version_invalid": "Nur Buchstaben, Ziffern und . _ + -, höchstens 30",
+  "pack_share_apk": "Installationsdatei teilen",
+  "pack_licence_title": "Lizenzen der Symbole prüfen",
+  "pack_licence_body": "Diese Symbolbibliotheken nennen keine Lizenz oder verbieten kommerzielle Nutzung oder Änderungen: %1$s. Prüfe vor dem Teilen oder Verkaufen, ob du ihre Symbole verwenden darfst.",
+  "pack_share_anyway": "Trotzdem teilen"
  },
  "plurals": {
   "custom_count": {

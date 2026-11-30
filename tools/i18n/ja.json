@@ -425,7 +425,15 @@
   "pack_saved": "「Pictures」に保存しました",
   "pack_save_failed": "画像を保存できませんでした",
   "pack_copied": "コピーしました",
-  "pack_licenses": "オープンソース ライセンス"
+  "pack_licenses": "オープンソース ライセンス",
+  "pack_package": "パッケージ名",
+  "pack_package_invalid": "com.yourname.icons のような小文字の形式で、他のアプリや予約済みの名前と重ならないもの",
+  "pack_version_name": "バージョン名",
+  "pack_version_invalid": "英数字と . _ + - のみ、30 文字まで",
+  "pack_share_apk": "インストーラーを共有",
+  "pack_licence_title": "アイコンのライセンスを確認",
+  "pack_licence_body": "次のアイコンライブラリはライセンスの記載がないか、商用利用や改変を認めていません：%1$s。共有や販売の前に、使用してよいか確認してください。",
+  "pack_share_anyway": "共有する"
  },
  "plurals": {
   "custom_count": {

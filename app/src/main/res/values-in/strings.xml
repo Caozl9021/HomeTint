@@ -389,6 +389,14 @@
     <string name="pack_requests">Permintaan ikon</string>
     <string name="pack_request_email">Email untuk permintaan ikon</string>
     <string name="email_invalid">Alamat email tidak valid</string>
+    <string name="pack_package">Nama paket</string>
+    <string name="pack_package_invalid">Huruf kecil seperti com.namaanda.icons, tidak dipakai aplikasi lain atau dicadangkan</string>
+    <string name="pack_version_name">Nama versi</string>
+    <string name="pack_version_invalid">Hanya huruf, angka, dan . _ + -, maksimal 30</string>
+    <string name="pack_share_apk">Bagikan penginstal</string>
+    <string name="pack_licence_title">Periksa lisensi ikon</string>
+    <string name="pack_licence_body">Pustaka ikon ini tidak mencantumkan lisensi, atau melarang penggunaan komersial atau perubahan: %1$s. Pastikan Anda boleh memakai ikonnya sebelum membagikan atau menjual.</string>
+    <string name="pack_share_anyway">Tetap bagikan</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

@@ -425,7 +425,15 @@
   "pack_saved": "تم الحفظ في Pictures",
   "pack_save_failed": "تعذّر حفظ الصورة",
   "pack_copied": "تم النسخ",
-  "pack_licenses": "تراخيص المصادر المفتوحة"
+  "pack_licenses": "تراخيص المصادر المفتوحة",
+  "pack_package": "اسم الحزمة",
+  "pack_package_invalid": "بأحرف صغيرة مثل com.yourname.icons، وغير مستخدم لتطبيق آخر وغير محجوز",
+  "pack_version_name": "اسم الإصدار",
+  "pack_version_invalid": "أحرف وأرقام و . _ + - فقط، 30 كحد أقصى",
+  "pack_share_apk": "مشاركة ملف التثبيت",
+  "pack_licence_title": "تحقق من تراخيص الأيقونات",
+  "pack_licence_body": "لا تذكر مكتبات الأيقونات هذه ترخيصًا، أو تمنع الاستخدام التجاري أو التعديل: %1$s. تأكد قبل المشاركة أو البيع من أنه يحق لك استخدام أيقوناتها.",
+  "pack_share_anyway": "المشاركة على أي حال"
  },
  "plurals": {
   "custom_count": {

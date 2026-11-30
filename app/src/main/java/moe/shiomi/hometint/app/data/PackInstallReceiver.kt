@@ -13,7 +13,7 @@ import androidx.compose.runtime.setValue
 class PackInstallReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val pkg = intent.getStringExtra(IconPackExport.Installer.EXTRA_PACKAGE) ?: return
-        if (!pkg.startsWith(IconPackExport.PACKAGE_PREFIX)) return
+        if (!PackNames.valid(pkg)) return
         val app = ctx.applicationContext
         val states = IconPackExport.Task.states
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)

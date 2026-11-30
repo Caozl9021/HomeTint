@@ -389,6 +389,14 @@
     <string name="pack_requests">Solicitudes de iconos</string>
     <string name="pack_request_email">Correo para solicitudes de iconos</string>
     <string name="email_invalid">No es una dirección de correo válida</string>
+    <string name="pack_package">Nombre del paquete</string>
+    <string name="pack_package_invalid">En minúsculas, como com.tunombre.icons, sin usar por otra app ni reservado</string>
+    <string name="pack_version_name">Nombre de la versión</string>
+    <string name="pack_version_invalid">Solo letras, números y . _ + -, 30 como máximo</string>
+    <string name="pack_share_apk">Compartir instalador</string>
+    <string name="pack_licence_title">Comprueba las licencias de los iconos</string>
+    <string name="pack_licence_body">Estas bibliotecas de iconos no indican licencia, o prohíben el uso comercial o los cambios: %1$s. Antes de compartir o vender, asegúrate de que puedes usar sus iconos.</string>
+    <string name="pack_share_anyway">Compartir igualmente</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

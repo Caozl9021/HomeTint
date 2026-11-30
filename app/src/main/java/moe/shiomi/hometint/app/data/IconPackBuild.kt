@@ -396,7 +396,7 @@ internal object IconPackBuild {
         val manifest = Manifests.iconPack(
             packageName = r.pkg,
             versionCode = versionCode,
-            versionName = versionCode.toString(),
+            versionName = r.versionName?.let(PackNames::version) ?: versionCode.toString(),
             minSdk = MIN_SDK,
             targetSdk = ctx.applicationInfo.targetSdkVersion,
             label = label,

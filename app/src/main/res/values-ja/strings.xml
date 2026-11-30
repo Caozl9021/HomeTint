@@ -389,6 +389,14 @@
     <string name="pack_requests">アイコンのリクエスト</string>
     <string name="pack_request_email">リクエストを受け取るメール</string>
     <string name="email_invalid">メールアドレスが正しくありません</string>
+    <string name="pack_package">パッケージ名</string>
+    <string name="pack_package_invalid">com.yourname.icons のような小文字の形式で、他のアプリや予約済みの名前と重ならないもの</string>
+    <string name="pack_version_name">バージョン名</string>
+    <string name="pack_version_invalid">英数字と . _ + - のみ、30 文字まで</string>
+    <string name="pack_share_apk">インストーラーを共有</string>
+    <string name="pack_licence_title">アイコンのライセンスを確認</string>
+    <string name="pack_licence_body">次のアイコンライブラリはライセンスの記載がないか、商用利用や改変を認めていません：%1$s。共有や販売の前に、使用してよいか確認してください。</string>
+    <string name="pack_share_anyway">共有する</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

@@ -389,6 +389,14 @@
     <string name="pack_requests">Simge istekleri</string>
     <string name="pack_request_email">Simge istekleri için e-posta</string>
     <string name="email_invalid">Geçerli bir e-posta adresi değil</string>
+    <string name="pack_package">Paket adı</string>
+    <string name="pack_package_invalid">com.adiniz.icons gibi küçük harfle; başka bir uygulamada kullanılmayan ve ayrılmamış</string>
+    <string name="pack_version_name">Sürüm adı</string>
+    <string name="pack_version_invalid">Yalnızca harf, rakam ve . _ + -, en fazla 30</string>
+    <string name="pack_share_apk">Yükleyiciyi paylaş</string>
+    <string name="pack_licence_title">Simge lisanslarını kontrol edin</string>
+    <string name="pack_licence_body">Bu simge kitaplıkları lisans belirtmiyor veya ticari kullanımı ya da değişikliği yasaklıyor: %1$s. Paylaşmadan veya satmadan önce simgelerini kullanma hakkınız olduğundan emin olun.</string>
+    <string name="pack_share_anyway">Yine de paylaş</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

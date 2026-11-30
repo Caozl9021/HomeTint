@@ -393,6 +393,14 @@
     <string name="pack_requests">Icon requests</string>
     <string name="pack_request_email">E-mail for icon requests</string>
     <string name="email_invalid">Not an e-mail address</string>
+    <string name="pack_package">Package name</string>
+    <string name="pack_package_invalid">Lower-case parts like com.yourname.icons, not used by another app or reserved</string>
+    <string name="pack_version_name">Version name</string>
+    <string name="pack_version_invalid">Letters, digits and . _ + - only, at most 30</string>
+    <string name="pack_share_apk">Share installer</string>
+    <string name="pack_licence_title">Check the icons\' licenses</string>
+    <string name="pack_licence_body">These icon libraries give no license, or one that forbids commercial use or changes: %1$s. Make sure you may share or sell their icons first.</string>
+    <string name="pack_share_anyway">Share anyway</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

@@ -389,6 +389,14 @@
     <string name="pack_requests">圖示申請</string>
     <string name="pack_request_email">接收圖示申請的電子郵件</string>
     <string name="email_invalid">電子郵件地址無效</string>
+    <string name="pack_package">套件名稱</string>
+    <string name="pack_package_invalid">需為 com.yourname.icons 這樣的小寫格式，且未被其他應用程式使用或保留</string>
+    <string name="pack_version_name">版本名稱</string>
+    <string name="pack_version_invalid">只能使用字母、數字和 . _ + -，最多 30 個字元</string>
+    <string name="pack_share_apk">分享安裝檔</string>
+    <string name="pack_licence_title">請確認圖示授權</string>
+    <string name="pack_licence_body">這些圖示庫沒有註明授權，或授權不允許商用、改作：%1$s。分享或出售前，請確認你有權使用這些圖示。</string>
+    <string name="pack_share_anyway">仍要分享</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

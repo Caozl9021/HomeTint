@@ -425,7 +425,15 @@
   "pack_saved": "已儲存到「圖片」",
   "pack_save_failed": "無法儲存圖片",
   "pack_copied": "已複製",
-  "pack_licenses": "開源授權"
+  "pack_licenses": "開源授權",
+  "pack_package": "套件名稱",
+  "pack_package_invalid": "需為 com.yourname.icons 這樣的小寫格式，且未被其他應用程式使用或保留",
+  "pack_version_name": "版本名稱",
+  "pack_version_invalid": "只能使用字母、數字和 . _ + -，最多 30 個字元",
+  "pack_share_apk": "分享安裝檔",
+  "pack_licence_title": "請確認圖示授權",
+  "pack_licence_body": "這些圖示庫沒有註明授權，或授權不允許商用、改作：%1$s。分享或出售前，請確認你有權使用這些圖示。",
+  "pack_share_anyway": "仍要分享"
  },
  "plurals": {
   "custom_count": {

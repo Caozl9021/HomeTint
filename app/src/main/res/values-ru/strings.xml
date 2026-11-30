@@ -389,6 +389,14 @@
     <string name="pack_requests">Запросы значков</string>
     <string name="pack_request_email">Почта для запросов значков</string>
     <string name="email_invalid">Неверный адрес почты</string>
+    <string name="pack_package">Имя пакета</string>
+    <string name="pack_package_invalid">Строчными буквами, например com.yourname.icons, не занято другим приложением и не зарезервировано</string>
+    <string name="pack_version_name">Название версии</string>
+    <string name="pack_version_invalid">Только буквы, цифры и . _ + -, не более 30</string>
+    <string name="pack_share_apk">Поделиться установщиком</string>
+    <string name="pack_licence_title">Проверьте лицензии значков</string>
+    <string name="pack_licence_body">Эти библиотеки значков не указывают лицензию или запрещают коммерческое использование либо изменения: %1$s. Прежде чем делиться или продавать, убедитесь, что вы вправе использовать их значки.</string>
+    <string name="pack_share_anyway">Всё равно поделиться</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>
