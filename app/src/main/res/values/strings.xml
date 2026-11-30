@@ -420,6 +420,10 @@
     <string name="pack_key_missing">This pack\'s signing key isn\'t on this device. Import it to update the pack.</string>
     <string name="view_grid">Grid view</string>
     <string name="view_list">List view</string>
+    <string name="pack_verify">Verify</string>
+    <string name="pack_verified">Unchanged: HomeTint\'s template and data only, no permissions</string>
+    <string name="pack_verify_template">Its template differs from this HomeTint\'s: made by another version, or changed</string>
+    <string name="pack_verify_bad">Not as HomeTint makes packs: %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

@@ -25,9 +25,36 @@ import java.util.zip.ZipInputStream
  * code is ours), the rest may only be generated pictures and binary XML under fixed names.
  */
 object PackGuard {
-    class Refused(why: String) : SecurityException("icon pack refused: $why")
+    /** [template]: only the template's files differ (another HomeTint version, or changed); otherwise what no pack has. */
+    class Refused(val why: String, val template: Boolean = false) : SecurityException("icon pack refused: $why")
 
     private fun refuse(why: String): Nothing = throw Refused(why)
+
+    private fun templateDiffers(why: String): Nothing = throw Refused(why, template = true)
+
+    /** The result of checking an installed pack for the user. */
+    sealed interface Verdict {
+        data object Clean : Verdict
+        data object OtherTemplate : Verdict
+        class Bad(val why: String) : Verdict
+    }
+
+    /** Checks installed app [pkg] as a HomeTint pack (a copy of its APK, as installed). */
+    @WorkerThread
+    fun verifyInstalled(ctx: Context, pkg: String): Verdict {
+        val app = ctx.packageManager.getApplicationInfo(pkg, 0)
+        val dir = File(ctx.cacheDir, "verify").apply { deleteRecursively(); mkdirs() }
+        val copy = File(dir, "pack.apk")
+        return try {
+            File(app.sourceDir).copyTo(copy, overwrite = true)
+            check(ctx, copy, pkg)
+            Verdict.Clean
+        } catch (e: Refused) {
+            if (e.template) Verdict.OtherTemplate else Verdict.Bad(e.why)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 
     /** Generated entries: HomeTint's own names ("ht_" + letters, digits and underscores) in these folders only. */
     private val GENERATED = Regex("^res/(drawable|drawable-nodpi|xml)/ht_[a-z0-9_]{1,160}\\.(png|xml)$")
@@ -104,7 +131,7 @@ object PackGuard {
                     // The template's own files, unchanged: its code among them.
                     known != null -> {
                         val (size, crc) = read(zip, e)
-                        if (size != known.first || crc != known.second) refuse("$name differs from the template")
+                        if (size != known.first || crc != known.second) templateDiffers("$name differs from the template")
                     }
                     GENERATED.matches(name) -> expect(zip, e, name, xml = name.endsWith(".xml"))
                     else -> refuse("unexpected file $name")
@@ -112,7 +139,7 @@ object PackGuard {
             }
         }
         // Every file of the template's code is there (a pack never leaves any out).
-        for (name in template.keys) if (name.startsWith("classes") && name.endsWith(".dex") && name !in seen) refuse("$name missing")
+        for (name in template.keys) if (name.startsWith("classes") && name.endsWith(".dex") && name !in seen) templateDiffers("$name missing")
     }
 
     /** At most [max] bytes from the start of [input] (InputStream.readNBytes is API 33). */

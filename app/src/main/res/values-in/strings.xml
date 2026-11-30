@@ -416,6 +416,10 @@
     <string name="pack_key_missing">Kunci penandatanganan paket ini tidak ada di ponsel ini. Impor untuk memperbarui paket.</string>
     <string name="view_grid">Tampilan petak</string>
     <string name="view_list">Tampilan daftar</string>
+    <string name="pack_verify">Verifikasi</string>
+    <string name="pack_verified">Tidak diubah: hanya templat dan data HomeTint, tanpa izin</string>
+    <string name="pack_verify_template">Templat berbeda dari HomeTint ini: dibuat versi lain, atau diubah</string>
+    <string name="pack_verify_bad">Tidak seperti paket buatan HomeTint: %1$s</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

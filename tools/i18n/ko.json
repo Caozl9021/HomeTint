@@ -453,7 +453,11 @@
   "pack_key_missing": "이 아이콘 팩의 서명 키가 이 기기에 없습니다. 업데이트하려면 가져오세요.",
   "view_grid": "그리드 보기",
   "view_list": "목록 보기",
-  "pack_sources": "아이콘 출처"
+  "pack_sources": "아이콘 출처",
+  "pack_verify": "검증",
+  "pack_verified": "변경 없음: HomeTint 템플릿과 데이터만 있고 권한 없음",
+  "pack_verify_template": "템플릿이 이 HomeTint와 다릅니다: 다른 버전으로 만들었거나 변경되었습니다",
+  "pack_verify_bad": "HomeTint가 만드는 팩과 다릅니다: %1$s"
  },
  "plurals": {
   "custom_count": {

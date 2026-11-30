@@ -453,7 +453,11 @@
   "pack_key_missing": "La clé de signature de ce pack n'est pas sur ce téléphone. Importez-la pour le mettre à jour.",
   "view_grid": "Vue en grille",
   "view_list": "Vue en liste",
-  "pack_sources": "Sources des icônes"
+  "pack_sources": "Sources des icônes",
+  "pack_verify": "Vérifier",
+  "pack_verified": "Intact : uniquement le modèle et les données de HomeTint, aucune autorisation",
+  "pack_verify_template": "Le modèle diffère de ce HomeTint : autre version, ou modifié",
+  "pack_verify_bad": "Pas comme HomeTint crée les packs : %1$s"
  },
  "plurals": {
   "custom_count": {

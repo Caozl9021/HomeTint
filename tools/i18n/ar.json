@@ -453,7 +453,11 @@
   "pack_key_missing": "مفتاح توقيع هذه الحزمة غير موجود على هذا الهاتف. استورده لتحديث الحزمة.",
   "view_grid": "عرض شبكي",
   "view_list": "عرض القائمة",
-  "pack_sources": "مصادر الأيقونات"
+  "pack_sources": "مصادر الأيقونات",
+  "pack_verify": "تحقق",
+  "pack_verified": "دون تعديل: قالب HomeTint وبياناته فقط، بلا أذونات",
+  "pack_verify_template": "القالب يختلف عن HomeTint هذا: إصدار آخر، أو معدَّل",
+  "pack_verify_bad": "ليست كما ينشئ HomeTint الحزم: %1$s"
  },
  "plurals": {
   "custom_count": {

@@ -453,7 +453,11 @@
   "pack_key_missing": "Kunci penandatanganan paket ini tidak ada di ponsel ini. Impor untuk memperbarui paket.",
   "view_grid": "Tampilan petak",
   "view_list": "Tampilan daftar",
-  "pack_sources": "Sumber ikon"
+  "pack_sources": "Sumber ikon",
+  "pack_verify": "Verifikasi",
+  "pack_verified": "Tidak diubah: hanya templat dan data HomeTint, tanpa izin",
+  "pack_verify_template": "Templat berbeda dari HomeTint ini: dibuat versi lain, atau diubah",
+  "pack_verify_bad": "Tidak seperti paket buatan HomeTint: %1$s"
  },
  "plurals": {
   "custom_count": {

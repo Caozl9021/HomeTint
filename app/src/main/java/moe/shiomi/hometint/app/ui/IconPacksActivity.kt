@@ -135,6 +135,19 @@ fun IconPacksScreen(nav: Nav) {
             .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
         runCatching { ctx.startActivity(android.content.Intent.createChooser(send, null)) }
     }
+    fun verify(pkg: String) = scope.launch {
+        val v = withContext(Dispatchers.IO) {
+            runCatching { moe.shiomi.hometint.app.data.PackGuard.verifyInstalled(ctx, pkg) }
+                .getOrElse { moe.shiomi.hometint.app.data.PackGuard.Verdict.Bad(it.message ?: it.toString()) }
+        }
+        val text = when (v) {
+            moe.shiomi.hometint.app.data.PackGuard.Verdict.Clean -> resources.getString(R.string.pack_verified)
+            moe.shiomi.hometint.app.data.PackGuard.Verdict.OtherTemplate -> resources.getString(R.string.pack_verify_template)
+            is moe.shiomi.hometint.app.data.PackGuard.Verdict.Bad -> resources.getString(R.string.pack_verify_bad, v.why)
+        }
+        snackbar.currentSnackbarData?.dismiss()
+        snackbar.showSnackbar(text, withDismissAction = true, duration = SnackbarDuration.Long)
+    }
     fun share(pkg: String) = scope.launch {
         val risky = withContext(Dispatchers.IO) { IconPackExport.licenceWarnings() }
         if (risky.isEmpty()) shareNow(pkg) else licenceWarning = pkg to risky
@@ -310,6 +323,8 @@ fun IconPacksScreen(nav: Nav) {
                         add(Triple(R.string.open, R.drawable.ic_grid_view) { IconPackExport.Installer.open(ctx, row.pkg) })
                         // Its APK, for others to install (checked again before it goes).
                         add(Triple(R.string.pack_share_apk, R.drawable.ic_share) { share(row.pkg) })
+                        // Whether it is a HomeTint pack as HomeTint makes them (a pack someone shared, too).
+                        add(Triple(R.string.pack_verify, R.drawable.ic_check_circle) { verify(row.pkg) })
                         add(Triple(R.string.uninstall, R.drawable.ic_delete) { IconPackExport.Installer.uninstall(ctx, row.pkg) })
                     } else if (r != null && !busy) {
                         add(Triple(R.string.delete, R.drawable.ic_delete) {

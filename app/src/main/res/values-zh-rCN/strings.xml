@@ -416,6 +416,10 @@
     <string name="pack_key_missing">这个图标包的签名密钥不在这台手机上，导入后才能更新。</string>
     <string name="view_grid">网格视图</string>
     <string name="view_list">列表视图</string>
+    <string name="pack_verify">校验</string>
+    <string name="pack_verified">未经改动：只有 HomeTint 的模板和数据，不申请任何权限</string>
+    <string name="pack_verify_template">模板与这个版本的 HomeTint 不一致：可能由其他版本生成，或被改动过</string>
+    <string name="pack_verify_bad">不是 HomeTint 生成的样子：%1$s</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

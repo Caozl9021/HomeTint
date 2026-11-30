@@ -13,7 +13,9 @@ import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -86,6 +88,11 @@ class PackGuardTest {
         refused(pack().apply { put("lib/arm64-v8a/libx.so", byteArrayOf(0x7F, 0x45, 0x4C, 0x46)) })
         refused(pack().apply { put("assets/x.dex", dex) })
         refused(pack().apply { put("res/zq.xml", axml + byteArrayOf(1)) })
+        // For the user's check: a changed template file may be another HomeTint version's; an added file never is.
+        val changed = assertThrows(PackGuard.Refused::class.java) { check(pack().apply { put("classes.dex", dex + byteArrayOf(0)) }) }
+        assertTrue(changed.template)
+        val added = assertThrows(PackGuard.Refused::class.java) { check(pack().apply { put("classes2.dex", dex) }) }
+        assertFalse(added.template)
     }
 
     @Test

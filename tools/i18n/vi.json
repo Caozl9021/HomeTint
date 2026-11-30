@@ -453,7 +453,11 @@
   "pack_key_missing": "Khóa ký của gói này không có trên điện thoại. Hãy nhập khóa để cập nhật gói.",
   "view_grid": "Dạng lưới",
   "view_list": "Dạng danh sách",
-  "pack_sources": "Nguồn biểu tượng"
+  "pack_sources": "Nguồn biểu tượng",
+  "pack_verify": "Kiểm tra",
+  "pack_verified": "Nguyên vẹn: chỉ có mẫu và dữ liệu của HomeTint, không xin quyền",
+  "pack_verify_template": "Mẫu khác với HomeTint này: do phiên bản khác tạo, hoặc đã bị sửa",
+  "pack_verify_bad": "Không giống gói do HomeTint tạo: %1$s"
  },
  "plurals": {
   "custom_count": {

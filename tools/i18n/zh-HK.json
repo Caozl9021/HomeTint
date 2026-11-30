@@ -453,7 +453,11 @@
   "pack_key_missing": "這個圖示包的簽署金鑰不在這部手機上，匯入後才能更新。",
   "view_grid": "格狀檢視",
   "view_list": "清單檢視",
-  "pack_sources": "圖示來源"
+  "pack_sources": "圖示來源",
+  "pack_verify": "驗證",
+  "pack_verified": "未經改動：只有 HomeTint 的範本和資料，不要求任何權限",
+  "pack_verify_template": "範本與這個版本的 HomeTint 不一致：可能由其他版本產生，或被改動過",
+  "pack_verify_bad": "不是 HomeTint 產生的樣子：%1$s"
  },
  "plurals": {
   "custom_count": {

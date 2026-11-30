@@ -453,7 +453,11 @@
   "pack_key_missing": "Bu paketin imza anahtarı bu telefonda değil. Paketi güncellemek için içe aktarın.",
   "view_grid": "Izgara görünümü",
   "view_list": "Liste görünümü",
-  "pack_sources": "Simge kaynakları"
+  "pack_sources": "Simge kaynakları",
+  "pack_verify": "Doğrula",
+  "pack_verified": "Değiştirilmemiş: yalnızca HomeTint şablonu ve verileri, izin yok",
+  "pack_verify_template": "Şablon bu HomeTint'ten farklı: başka bir sürüm veya değiştirilmiş",
+  "pack_verify_bad": "HomeTint'in paket yapışı gibi değil: %1$s"
  },
  "plurals": {
   "custom_count": {

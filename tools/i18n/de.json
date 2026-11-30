@@ -453,7 +453,11 @@
   "pack_key_missing": "Der Signaturschlüssel dieses Pakets ist nicht auf diesem Telefon. Importiere ihn, um das Paket zu aktualisieren.",
   "view_grid": "Rasteransicht",
   "view_list": "Listenansicht",
-  "pack_sources": "Herkunft der Symbole"
+  "pack_sources": "Herkunft der Symbole",
+  "pack_verify": "Prüfen",
+  "pack_verified": "Unverändert: nur HomeTints Vorlage und Daten, keine Berechtigungen",
+  "pack_verify_template": "Vorlage weicht von diesem HomeTint ab: andere Version oder verändert",
+  "pack_verify_bad": "Nicht wie HomeTint Pakete erstellt: %1$s"
  },
  "plurals": {
   "custom_count": {

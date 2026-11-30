@@ -416,6 +416,10 @@
     <string name="pack_key_missing">이 아이콘 팩의 서명 키가 이 기기에 없습니다. 업데이트하려면 가져오세요.</string>
     <string name="view_grid">그리드 보기</string>
     <string name="view_list">목록 보기</string>
+    <string name="pack_verify">검증</string>
+    <string name="pack_verified">변경 없음: HomeTint 템플릿과 데이터만 있고 권한 없음</string>
+    <string name="pack_verify_template">템플릿이 이 HomeTint와 다릅니다: 다른 버전으로 만들었거나 변경되었습니다</string>
+    <string name="pack_verify_bad">HomeTint가 만드는 팩과 다릅니다: %1$s</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

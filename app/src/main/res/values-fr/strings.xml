@@ -416,6 +416,10 @@
     <string name="pack_key_missing">La clé de signature de ce pack n\'est pas sur ce téléphone. Importez-la pour le mettre à jour.</string>
     <string name="view_grid">Vue en grille</string>
     <string name="view_list">Vue en liste</string>
+    <string name="pack_verify">Vérifier</string>
+    <string name="pack_verified">Intact : uniquement le modèle et les données de HomeTint, aucune autorisation</string>
+    <string name="pack_verify_template">Le modèle diffère de ce HomeTint : autre version, ou modifié</string>
+    <string name="pack_verify_bad">Pas comme HomeTint crée les packs : %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

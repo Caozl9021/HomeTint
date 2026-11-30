@@ -416,6 +416,10 @@
     <string name="pack_key_missing">Ключа подписи этого набора нет на телефоне. Импортируйте его, чтобы обновить набор.</string>
     <string name="view_grid">Сетка</string>
     <string name="view_list">Список</string>
+    <string name="pack_verify">Проверить</string>
+    <string name="pack_verified">Без изменений: только шаблон и данные HomeTint, без разрешений</string>
+    <string name="pack_verify_template">Шаблон отличается от этой версии HomeTint: другая версия или изменён</string>
+    <string name="pack_verify_bad">Не так, как HomeTint создаёт наборы: %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

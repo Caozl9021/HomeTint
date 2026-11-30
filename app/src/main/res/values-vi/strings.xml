@@ -416,6 +416,10 @@
     <string name="pack_key_missing">Khóa ký của gói này không có trên điện thoại. Hãy nhập khóa để cập nhật gói.</string>
     <string name="view_grid">Dạng lưới</string>
     <string name="view_list">Dạng danh sách</string>
+    <string name="pack_verify">Kiểm tra</string>
+    <string name="pack_verified">Nguyên vẹn: chỉ có mẫu và dữ liệu của HomeTint, không xin quyền</string>
+    <string name="pack_verify_template">Mẫu khác với HomeTint này: do phiên bản khác tạo, hoặc đã bị sửa</string>
+    <string name="pack_verify_bad">Không giống gói do HomeTint tạo: %1$s</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

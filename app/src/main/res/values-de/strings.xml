@@ -416,6 +416,10 @@
     <string name="pack_key_missing">Der Signaturschlüssel dieses Pakets ist nicht auf diesem Telefon. Importiere ihn, um das Paket zu aktualisieren.</string>
     <string name="view_grid">Rasteransicht</string>
     <string name="view_list">Listenansicht</string>
+    <string name="pack_verify">Prüfen</string>
+    <string name="pack_verified">Unverändert: nur HomeTints Vorlage und Daten, keine Berechtigungen</string>
+    <string name="pack_verify_template">Vorlage weicht von diesem HomeTint ab: andere Version oder verändert</string>
+    <string name="pack_verify_bad">Nicht wie HomeTint Pakete erstellt: %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

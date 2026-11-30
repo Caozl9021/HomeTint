@@ -416,6 +416,10 @@
     <string name="pack_key_missing">這個圖示包的簽署金鑰不在這部手機上，匯入後才能更新。</string>
     <string name="view_grid">格狀檢視</string>
     <string name="view_list">清單檢視</string>
+    <string name="pack_verify">驗證</string>
+    <string name="pack_verified">未經改動：只有 HomeTint 的範本和資料，不要求任何權限</string>
+    <string name="pack_verify_template">範本與這個版本的 HomeTint 不一致：可能由其他版本產生，或被改動過</string>
+    <string name="pack_verify_bad">不是 HomeTint 產生的樣子：%1$s</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

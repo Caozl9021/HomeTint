@@ -416,6 +416,10 @@
     <string name="pack_key_missing">A chave de assinatura deste pacote não está neste celular. Importe-a para atualizá-lo.</string>
     <string name="view_grid">Visualização em grade</string>
     <string name="view_list">Visualização em lista</string>
+    <string name="pack_verify">Verificar</string>
+    <string name="pack_verified">Sem alterações: só o modelo e os dados do HomeTint, sem permissões</string>
+    <string name="pack_verify_template">O modelo difere deste HomeTint: outra versão, ou alterado</string>
+    <string name="pack_verify_bad">Não é como o HomeTint cria pacotes: %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>

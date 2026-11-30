@@ -453,7 +453,11 @@
   "pack_key_missing": "这个图标包的签名密钥不在这台手机上，导入后才能更新。",
   "view_grid": "网格视图",
   "view_list": "列表视图",
-  "pack_sources": "图标来源"
+  "pack_sources": "图标来源",
+  "pack_verify": "校验",
+  "pack_verified": "未经改动：只有 HomeTint 的模板和数据，不申请任何权限",
+  "pack_verify_template": "模板与这个版本的 HomeTint 不一致：可能由其他版本生成，或被改动过",
+  "pack_verify_bad": "不是 HomeTint 生成的样子：%1$s"
  },
  "plurals": {
   "custom_count": {

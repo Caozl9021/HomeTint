@@ -416,6 +416,10 @@
     <string name="pack_key_missing">このアイコンパックの署名鍵はこの端末にありません。更新するには読み込んでください。</string>
     <string name="view_grid">グリッド表示</string>
     <string name="view_list">リスト表示</string>
+    <string name="pack_verify">検証</string>
+    <string name="pack_verified">改変なし：HomeTint のテンプレートとデータのみ、権限なし</string>
+    <string name="pack_verify_template">テンプレートがこの HomeTint と異なります：別のバージョン製か、改変されています</string>
+    <string name="pack_verify_bad">HomeTint が作るパックと異なります：%1$s</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

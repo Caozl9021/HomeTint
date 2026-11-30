@@ -453,7 +453,11 @@
   "pack_key_missing": "La clave de firma de este paquete no está en este teléfono. Impórtala para actualizarlo.",
   "view_grid": "Vista de cuadrícula",
   "view_list": "Vista de lista",
-  "pack_sources": "Origen de los iconos"
+  "pack_sources": "Origen de los iconos",
+  "pack_verify": "Verificar",
+  "pack_verified": "Sin cambios: solo la plantilla y los datos de HomeTint, sin permisos",
+  "pack_verify_template": "La plantilla no coincide con este HomeTint: otra versión, o modificada",
+  "pack_verify_bad": "No es como HomeTint crea paquetes: %1$s"
  },
  "plurals": {
   "custom_count": {

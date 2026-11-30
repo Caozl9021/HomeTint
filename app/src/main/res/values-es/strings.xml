@@ -416,6 +416,10 @@
     <string name="pack_key_missing">La clave de firma de este paquete no está en este teléfono. Impórtala para actualizarlo.</string>
     <string name="view_grid">Vista de cuadrícula</string>
     <string name="view_list">Vista de lista</string>
+    <string name="pack_verify">Verificar</string>
+    <string name="pack_verified">Sin cambios: solo la plantilla y los datos de HomeTint, sin permisos</string>
+    <string name="pack_verify_template">La plantilla no coincide con este HomeTint: otra versión, o modificada</string>
+    <string name="pack_verify_bad">No es como HomeTint crea paquetes: %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>
