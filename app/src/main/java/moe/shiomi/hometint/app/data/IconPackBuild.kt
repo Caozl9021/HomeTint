@@ -374,7 +374,7 @@ internal object IconPackBuild {
             append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n")
             // (Class names may hold any character: escaped.)
             for ((cn, d, name) in map) append("    <item component=\"ComponentInfo{").append(xml(cn.packageName)).append('/').append(xml(cn.className))
-                .append("}\" drawable=\"").append(d).append("\" name=\"").append(xml(name)).append("\" />\n")
+                .append("}\" drawable=\"").append(d).append("\" name=\"").append(xml(name.filterNot { it.isISOControl() })).append("\" />\n")
             for ((cn, prefix) in calendars) append("    <calendar component=\"ComponentInfo{").append(xml(cn.packageName)).append('/')
                 .append(xml(cn.className)).append("}\" prefix=\"").append(prefix).append("\" />\n")
             append("</resources>\n")

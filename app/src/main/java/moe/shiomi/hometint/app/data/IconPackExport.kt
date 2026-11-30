@@ -378,7 +378,16 @@ object IconPackExport {
     // ---- making a pack (IconPackBuild.kt) ------------------------------------------------------------------
 
     /** Makes pack [r]: the APK file and the record as made (IconPackBuild). */
-    fun build(ctx: Context, r: Record, progress: (Int) -> Unit): Pair<File, Record> = IconPackBuild.build(ctx, r, progress)
+    /** Makes pack [r]; the APK passes PackGuard (HomeTint's template and data only) or nothing comes out. */
+    fun build(ctx: Context, r: Record, progress: (Int) -> Unit): Pair<File, Record> =
+        IconPackBuild.build(ctx, r, progress).also { (apk, made) ->
+            try {
+                PackGuard.check(ctx, apk, made.pkg)
+            } catch (e: Throwable) {
+                apk.parentFile?.deleteRecursively()
+                throw e
+            }
+        }
 
     internal fun drawableName(prefix: String, target: String, used: MutableSet<String>): String =
         IconPackBuild.drawableName(prefix, target, used)
