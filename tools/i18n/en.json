@@ -387,7 +387,7 @@
   "edition_noroot": "No-root edition",
   "export_log_summary_noroot": "Device info and settings",
   "status_inactive_noroot": "No Xposed framework? Switch to the no-root edition: your icons reach the home screen as an icon pack.",
-  "move_to_noroot": "Move to no-root edition",
+  "move_to_noroot": "Move settings to no-root edition",
   "get_noroot": "Get no-root edition",
   "dont_show_again": "Don't show again",
   "hint_hidden": "Hint hidden",

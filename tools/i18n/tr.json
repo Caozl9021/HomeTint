@@ -387,7 +387,7 @@
   "edition_noroot": "Root gerektirmeyen sürüm",
   "export_log_summary_noroot": "Cihaz bilgileri ve ayarlar",
   "status_inactive_noroot": "Xposed çerçeveniz yok mu? Root gerektirmeyen sürüme geçin: simgeleriniz ana ekrana simge paketi olarak gelir.",
-  "move_to_noroot": "Root gerektirmeyen sürüme geç",
+  "move_to_noroot": "Ayarları taşı",
   "get_noroot": "Root gerektirmeyen sürümü edin",
   "dont_show_again": "Bir daha gösterme",
   "hint_hidden": "İpucu gizlendi",

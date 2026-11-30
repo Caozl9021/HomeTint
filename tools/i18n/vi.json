@@ -387,7 +387,7 @@
   "edition_noroot": "Bản không cần root",
   "export_log_summary_noroot": "Thông tin thiết bị và cài đặt",
   "status_inactive_noroot": "Không có framework Xposed? Hãy dùng bản không cần root: biểu tượng sẽ lên màn hình chính dưới dạng gói biểu tượng.",
-  "move_to_noroot": "Chuyển sang bản không cần root",
+  "move_to_noroot": "Chuyển cài đặt",
   "get_noroot": "Tải bản không cần root",
   "dont_show_again": "Không hiện lại",
   "hint_hidden": "Đã ẩn gợi ý",

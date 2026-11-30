@@ -387,7 +387,7 @@
   "edition_noroot": "Версия без root",
   "export_log_summary_noroot": "Сведения об устройстве и настройки",
   "status_inactive_noroot": "Нет фреймворка Xposed? Перейдите на версию без root: значки попадут на главный экран в виде набора значков.",
-  "move_to_noroot": "Перейти на версию без root",
+  "move_to_noroot": "Перенести настройки",
   "get_noroot": "Скачать версию без root",
   "dont_show_again": "Больше не показывать",
   "hint_hidden": "Подсказка скрыта",

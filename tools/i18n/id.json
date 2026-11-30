@@ -387,7 +387,7 @@
   "edition_noroot": "Edisi tanpa root",
   "export_log_summary_noroot": "Info perangkat dan setelan",
   "status_inactive_noroot": "Tidak punya framework Xposed? Beralihlah ke edisi tanpa root: ikon Anda tampil di layar utama sebagai paket ikon.",
-  "move_to_noroot": "Pindah ke edisi tanpa root",
+  "move_to_noroot": "Pindahkan setelan",
   "get_noroot": "Dapatkan edisi tanpa root",
   "dont_show_again": "Jangan tampilkan lagi",
   "hint_hidden": "Petunjuk disembunyikan",

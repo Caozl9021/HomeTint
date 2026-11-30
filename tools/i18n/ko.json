@@ -387,7 +387,7 @@
   "edition_noroot": "루트 불필요 버전",
   "export_log_summary_noroot": "기기 정보와 설정",
   "status_inactive_noroot": "Xposed 프레임워크가 없나요? 루트 불필요 버전을 사용하세요. 아이콘이 아이콘 팩으로 홈 화면에 적용됩니다.",
-  "move_to_noroot": "루트 불필요 버전으로 이전",
+  "move_to_noroot": "설정을 루트 불필요 버전으로 이전",
   "get_noroot": "루트 불필요 버전 받기",
   "dont_show_again": "다시 표시 안 함",
   "hint_hidden": "안내를 숨겼습니다",

@@ -387,7 +387,7 @@
   "edition_noroot": "root 不要版",
   "export_log_summary_noroot": "デバイス情報と設定",
   "status_inactive_noroot": "Xposed フレームワークがない場合は root 不要版をお使いください。アイコンはアイコンパックとしてホーム画面に適用されます。",
-  "move_to_noroot": "root 不要版に移行",
+  "move_to_noroot": "設定を root 不要版に移行",
   "get_noroot": "root 不要版を入手",
   "dont_show_again": "今後表示しない",
   "hint_hidden": "ヒントを非表示にしました",

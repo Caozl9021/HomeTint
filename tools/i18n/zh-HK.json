@@ -387,7 +387,7 @@
   "edition_noroot": "免 root 版",
   "export_log_summary_noroot": "裝置資訊及設定",
   "status_inactive_noroot": "沒有 Xposed 框架？可以改用免 root 版，圖示會以圖示包形式套用到桌面。",
-  "move_to_noroot": "轉移到免 root 版",
+  "move_to_noroot": "將設定轉移到免 root 版",
   "get_noroot": "取得免 root 版",
   "dont_show_again": "不再提示",
   "hint_hidden": "已隱藏提示",

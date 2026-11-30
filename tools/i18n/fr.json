@@ -387,7 +387,7 @@
   "edition_noroot": "Édition sans root",
   "export_log_summary_noroot": "Infos sur l'appareil et paramètres",
   "status_inactive_noroot": "Pas de framework Xposed ? Passez à l'édition sans root : vos icônes arrivent sur l'écran d'accueil sous forme de pack d'icônes.",
-  "move_to_noroot": "Passer à l'édition sans root",
+  "move_to_noroot": "Transférer les paramètres",
   "get_noroot": "Obtenir l'édition sans root",
   "dont_show_again": "Ne plus afficher",
   "hint_hidden": "Conseil masqué",

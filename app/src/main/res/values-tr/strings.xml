@@ -362,7 +362,7 @@
     <string name="edition_noroot">Root gerektirmeyen sürüm</string>
     <string name="export_log_summary_noroot">Cihaz bilgileri ve ayarlar</string>
     <string name="status_inactive_noroot">Xposed çerçeveniz yok mu? Root gerektirmeyen sürüme geçin: simgeleriniz ana ekrana simge paketi olarak gelir.</string>
-    <string name="move_to_noroot">Root gerektirmeyen sürüme geç</string>
+    <string name="move_to_noroot">Ayarları taşı</string>
     <string name="get_noroot">Root gerektirmeyen sürümü edin</string>
     <string name="dont_show_again">Bir daha gösterme</string>
     <string name="hint_hidden">İpucu gizlendi</string>

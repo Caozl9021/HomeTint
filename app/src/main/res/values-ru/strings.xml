@@ -362,7 +362,7 @@
     <string name="edition_noroot">Версия без root</string>
     <string name="export_log_summary_noroot">Сведения об устройстве и настройки</string>
     <string name="status_inactive_noroot">Нет фреймворка Xposed? Перейдите на версию без root: значки попадут на главный экран в виде набора значков.</string>
-    <string name="move_to_noroot">Перейти на версию без root</string>
+    <string name="move_to_noroot">Перенести настройки</string>
     <string name="get_noroot">Скачать версию без root</string>
     <string name="dont_show_again">Больше не показывать</string>
     <string name="hint_hidden">Подсказка скрыта</string>

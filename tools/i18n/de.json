@@ -387,7 +387,7 @@
   "edition_noroot": "Version ohne Root",
   "export_log_summary_noroot": "Geräteinfos und Einstellungen",
   "status_inactive_noroot": "Kein Xposed-Framework? Nimm die Version ohne Root: Deine Symbole kommen als Symbolpaket auf den Startbildschirm.",
-  "move_to_noroot": "Zur Version ohne Root wechseln",
+  "move_to_noroot": "Einstellungen übertragen",
   "get_noroot": "Version ohne Root holen",
   "dont_show_again": "Nicht mehr anzeigen",
   "hint_hidden": "Hinweis ausgeblendet",

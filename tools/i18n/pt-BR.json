@@ -387,7 +387,7 @@
   "edition_noroot": "Edição sem root",
   "export_log_summary_noroot": "Informações do dispositivo e configurações",
   "status_inactive_noroot": "Não tem um framework Xposed? Use a edição sem root: seus ícones chegam à tela inicial como um pacote de ícones.",
-  "move_to_noroot": "Mudar para a edição sem root",
+  "move_to_noroot": "Transferir configurações",
   "get_noroot": "Obter a edição sem root",
   "dont_show_again": "Não mostrar novamente",
   "hint_hidden": "Dica ocultada",
