@@ -121,6 +121,6 @@ or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `
 
 The icon pack template (`iconpack/`: the page and code inside every pack HomeTint makes) is licensed separately under
 [Apache-2.0](iconpack/LICENSE), see [iconpack/NOTICE](iconpack/NOTICE). Icon packs made with HomeTint may be shared,
-published and sold under the terms their authors choose, keeping the notice every pack carries (the pack's page ›
+published and sold under the terms their authors choose (see [Publishing icon packs](docs/PUBLISHING_PACKS.en.md)), keeping the notice every pack carries (the pack's page ›
 About › Open-source licenses). A pack's icons and texts are its author's; icons taken from other icon libraries
 keep those libraries' licences.
