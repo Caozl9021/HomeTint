@@ -140,8 +140,9 @@ object LibraryZip {
     const val FORMAT = 2
     const val MAX_ENTRIES = 20_000
     const val MAX_ENTRY_BYTES = 2 shl 20
-    const val MAX_INFO_BYTES = 64 shl 10
-    const val MAX_ALIASES = 2000
+    /** The info file: room for an alias for every image (HomeTint writes one for each app sharing another's icons). */
+    const val MAX_INFO_BYTES = 1 shl 20
+    const val MAX_ALIASES = MAX_ENTRIES
     /** Images declaring a larger side are refused unread (a small file can declare an enormous picture). */
     const val MAX_IMAGE_SIDE = 4096
     const val MIN_IMAGE_SIDE = 16
@@ -181,6 +182,26 @@ object LibraryZip {
             items += Item(e.name, path, kind)
         }
         return Scan(base, info, items)
+    }
+
+    /** The app an image is for, as aliases name apps (§4.3): its package folder's file names say it; null otherwise. */
+    fun target(item: Item): String? = when (item.kind) {
+        Kind.COLOR -> colorTarget(item.path)
+        Kind.MONO -> item.path.split('/').filter { it.isNotEmpty() }.takeIf { it.size == 2 && Safe.PACKAGE.matches(it[0]) }
+            ?.let { monoTarget(item.path) }
+        Kind.COVER -> null
+    }
+
+    /**
+     * What [scan]'s aliases add (§4.3): for each alias whose app has images, those images again under the alias (the
+     * same [Item] and the alias as its app). An alias names an app by its exact spelling; one naming an app without
+     * images adds nothing.
+     */
+    fun aliased(scan: Scan): List<Pair<String, Item>> {
+        if (scan.info.aliases.isEmpty()) return emptyList()
+        val byTarget = HashMap<String, MutableList<Item>>()
+        for (item in scan.items) target(item)?.let { byTarget.getOrPut(it) { ArrayList() } += item }
+        return scan.info.aliases.flatMap { (alias, of) -> byTarget[of].orEmpty().map { alias to it } }
     }
 
     /** Opens [file] as a zip, turning Android's own refusal of entries outside the archive into ours. */

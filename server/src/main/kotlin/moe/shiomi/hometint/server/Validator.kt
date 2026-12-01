@@ -45,8 +45,10 @@ object Validator {
             if (info.format < 2 || info.broken) throw Rejected("no_info")
             if (info.name == null) throw Rejected("no_name")
             if (info.license.isEmpty()) throw Rejected("no_license")
-            val mono = scan.items.count { it.kind == LibraryZip.Kind.MONO }
-            val color = scan.items.count { it.kind == LibraryZip.Kind.COLOR }
+            // (Apps sharing another's icons through aliases count as icons too, as the app counts them.)
+            val aliased = LibraryZip.aliased(scan)
+            val mono = scan.items.count { it.kind == LibraryZip.Kind.MONO } + aliased.count { it.second.kind == LibraryZip.Kind.MONO }
+            val color = scan.items.count { it.kind == LibraryZip.Kind.COLOR } + aliased.count { it.second.kind == LibraryZip.Kind.COLOR }
             if (mono + color == 0) throw Rejected("no_icons")
             // Previews for the catalog: the cover, else the first colour icons, then Monet icons (the app's own order).
             val order = scan.items.filter { it.kind == LibraryZip.Kind.COVER } +

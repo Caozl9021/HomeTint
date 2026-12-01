@@ -174,7 +174,9 @@ Common codes: `en`, `en-GB`, `ja`, `zh-CN` (Simplified Chinese), `zh-TW` (Tradit
 }
 ```
 
-The app on the left uses all icons from the folder of the app on the right; no images need to be copied.
+The app on the left uses all icons from the folder of the app on the right; no images need to be copied. The app on
+the right must have images in the zip. When HomeTint exports a library, apps whose icons are all the same become such
+aliases by themselves.
 
 ### Notes for yourself
 

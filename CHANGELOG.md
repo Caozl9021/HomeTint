@@ -66,6 +66,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   or RGBA; the best filter and zlib level; no metadata), on several threads and cached; pictures are stored in the zip
   as they are, the info file compact at zlib's best level. On HomeTint's icons pictures are 30 % smaller (a library of
   14,379 icons: 42.7 MB of pictures down to 29.9 MB); a second export of the same library takes seconds.
+  An app whose icons are all the same as another app's is written as an alias of it (the format's existing
+  "aliases") instead of a second copy; readers take up to 20,000 aliases and an info file of 1 MB (were 2,000 and
+  64 KB), and the community server counts aliased icons. LIBRARY_FORMAT.md also says PNGs may be of any standard
+  colour type.
 - Faster restores: images are decoded again on several threads, and those already here are kept (on the emulator,
   10,248 images: 46 s before, 32 s now from an empty phone, 0.2 s when they are all here). Settings moving over from
   the other edition keep HomeTint's own files as they are once their content hash and PNG header check out (16 s);

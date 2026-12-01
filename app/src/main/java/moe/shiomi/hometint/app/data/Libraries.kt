@@ -410,10 +410,15 @@ object Libraries {
                     LibraryZip.Kind.MONO -> mono += Entry(item.raw, LibraryZip.displayName(item.path), LibraryZip.monoTarget(item.path, dialer))
                 }
             }
-            // Aliases: another app using the same files (an older HomeTint just doesn't know them).
-            for ((alias, of) in meta.aliases) {
-                mono.filter { it.target == of }.forEach { mono += Entry(it.path, alias, alias) }
-                color.filter { it.target == of }.forEach { color += Entry(it.path, alias, alias) }
+            // Aliases: another app using the same files (an older HomeTint just doesn't know them). Looked up by app: a
+            // library HomeTint exported has an alias for every app sharing another's icons, thousands in a large one.
+            if (meta.aliases.isNotEmpty()) {
+                val monoBy = mono.filter { it.target != null }.groupBy { it.target }
+                val colorBy = color.filter { it.target != null }.groupBy { it.target }
+                for ((alias, of) in meta.aliases) {
+                    monoBy[of]?.forEach { mono += Entry(it.path, alias, alias) }
+                    colorBy[of]?.forEach { color += Entry(it.path, alias, alias) }
+                }
             }
             if (mono.isEmpty() && color.isEmpty()) throw NoIconsException()
             val matched = (mono.mapNotNull { it.target } + color.mapNotNull { it.target })
@@ -490,29 +495,33 @@ object Libraries {
      * "<package>/icon.png" (or "<package>/<Activity>_…" for one entry point), Monet icons without an app under
      * "icons/". On another phone it matches the apps by itself. Returns the icons written.
      *
-     * As small as it can be, since it is shared and uploaded: every picture through Store.smallest (lossless, on
-     * several threads, cached), stored as it is (deflating a PNG again gains nothing), the info at zlib's best level.
+     * As small as it can be, since it is shared and uploaded: an app whose icons are all the same as another app's is
+     * an alias of that app (§4.3) instead of copies of its files ([dedupe]); every picture goes through Store.smallest
+     * (lossless, on several threads, cached) and is stored as it is (deflating a PNG again gains nothing); the info is
+     * compact, at zlib's best level.
      */
     @WorkerThread
     fun writeZip(lib: LibraryRef, out: OutputStream): Int {
         val used = HashSet<String>()
-        val files = ArrayList<Pair<String, File>>()
-        lib.cover?.let { File(Store.colorsDir, "$it.png") }?.takeIf { it.isFile }?.let { files += "cover.png" to it }
-        var n = 0
+        val entries = ArrayList<ZipIcon>()
         for (icon in Store.libraryIcons(lib.id)) {
             val f = File(if (icon.color) Store.colorsDir else Store.iconsDir, "${icon.file}.png")
             if (!f.isFile) continue
             val path = zipPath(icon, used) ?: continue
             used += path
-            files += path to f
-            n++
+            entries += ZipIcon(path, icon.file, icon.color)
         }
+        val n = entries.size
+        val (aliases, kept) = dedupe(entries)
+        val files = ArrayList<Pair<String, File>>()
+        lib.cover?.let { File(Store.colorsDir, "$it.png") }?.takeIf { it.isFile }?.let { files += "cover.png" to it }
+        for (e in kept) files += e.path to File(if (e.color) Store.colorsDir else Store.iconsDir, "${e.file}.png")
         val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 8))
         try {
             val pictures = files.map { (path, f) -> path to pool.submit(java.util.concurrent.Callable { Store.smallest(f) }) }
             ZipOutputStream(BufferedOutputStream(out)).use { z ->
                 z.setLevel(java.util.zip.Deflater.BEST_COMPRESSION)
-                writeInfo(z, lib)
+                writeInfo(z, lib, aliases)
                 for ((path, picture) in pictures) {
                     val bytes = try {
                         picture.get()
@@ -535,8 +544,43 @@ object Libraries {
         return n
     }
 
-    /** The info file (compact JSON: it goes out with every copy). */
-    private fun writeInfo(z: ZipOutputStream, lib: LibraryRef) {
+    /** An icon as it goes into a zip: its path there, its file here (an id: the same picture, the same id), its kind. */
+    internal data class ZipIcon(val path: String, val file: String, val color: Boolean)
+
+    /**
+     * [entries] with the apps whose icons (Monet and colour, as many as they have) are all the same as an earlier app's
+     * taken out, and those apps as aliases of it (§4.3: an alias uses all of its app's icons, so only apps alike in
+     * every icon qualify). Apps are named as a reader finds them from the paths (LibraryZip.target). Aliases stop where
+     * the info file would grow past what readers take ([LibraryZip.MAX_INFO_BYTES], with room for the rest of it): the
+     * remaining apps keep their own files.
+     */
+    internal fun dedupe(entries: List<ZipIcon>): Pair<Map<String, String>, List<ZipIcon>> {
+        val icons = LinkedHashMap<String, Array<String?>>() // app -> [Monet file, colour file]
+        for (e in entries) {
+            val app = LibraryZip.target(LibraryZip.Item(e.path, e.path, if (e.color) LibraryZip.Kind.COLOR else LibraryZip.Kind.MONO)) ?: continue
+            icons.getOrPut(app) { arrayOfNulls(2) }[if (e.color) 1 else 0] = e.file
+        }
+        val first = HashMap<String, String>() // the same icons -> the first app with them
+        val aliases = java.util.TreeMap<String, String>()
+        var budget = LibraryZip.MAX_INFO_BYTES - (64 shl 10)
+        for ((app, files) in icons) {
+            val key = files[0] + "|" + files[1]
+            val of = first.putIfAbsent(key, app) ?: continue
+            // ("app":"of", in the compact JSON's UTF-8.)
+            budget -= app.toByteArray().size + of.toByteArray().size + 6
+            if (budget < 0) break
+            aliases[app] = of
+        }
+        if (aliases.isEmpty()) return emptyMap<String, String>() to entries
+        val kept = entries.filter { e ->
+            val app = LibraryZip.target(LibraryZip.Item(e.path, e.path, if (e.color) LibraryZip.Kind.COLOR else LibraryZip.Kind.MONO))
+            app == null || app !in aliases
+        }
+        return aliases to kept
+    }
+
+    /** The info file (compact JSON: it goes out with every copy), with [aliases] in order. */
+    private fun writeInfo(z: ZipOutputStream, lib: LibraryRef, aliases: Map<String, String>) {
         z.putNextEntry(ZipEntry(INFO))
         z.write(JSONObject().apply {
             put("format", FORMAT)
@@ -549,6 +593,7 @@ object Libraries {
             lib.homepage?.let { put("homepage", it) }
             if (lib.shape != ColorShape.KEEP) put("shape", lib.shape.id)
             if (lib.translations.isNotEmpty()) put("translations", LibraryRef.translationsJson(lib.translations))
+            if (aliases.isNotEmpty()) put("aliases", JSONObject().apply { for ((app, of) in aliases) put(app, of) })
             put("app", "HomeTint")
             put("app_version", BuildConfig.VERSION_NAME)
         }.toString().toByteArray())
