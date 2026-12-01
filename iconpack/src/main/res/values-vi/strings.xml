@@ -45,13 +45,23 @@
     <string name="hometint_copied">Đã sao chép</string>
     <string name="hometint_licenses">Giấy phép nguồn mở</string>
     <string name="hometint_sources">Nguồn biểu tượng</string>
+    <string name="hometint_on_device">Ứng dụng trên thiết bị này</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d biểu tượng · Tạo bằng HomeTint</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="other">%d biểu tượng</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="other">%d ứng dụng không có trong gói biểu tượng này</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="other">Biểu tượng cho %d ứng dụng</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="other">%d có biểu tượng</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="other">%d chưa có</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="other">Cả %d đều có biểu tượng</item>
     </plurals>
 </resources>

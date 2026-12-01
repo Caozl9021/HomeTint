@@ -122,6 +122,8 @@ object IconPackExport {
         val versionName: String? = null,
         /** SHA-256 of the certificate it is signed with (PackKeys); null: this phone's key (packs from before). */
         val signer: String? = null,
+        /** Apps on this phone it had no icon for when it was made (their launcher entries). */
+        val missing: Int = 0,
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
@@ -151,7 +153,8 @@ object IconPackExport {
                 Safe.https(o.optString("home")), o.optBoolean("page", true), o.optBoolean("preview", true), o.optBoolean("about", true),
                 o.optBoolean("guide", true), translations(o.optJSONObject("tr")),
                 PackSupport.email(o.optString("req").ifEmpty { null }), support(ctx, o.optJSONArray("sup")),
-                PackNames.version(o.optString("vn").ifEmpty { null }), o.optString("sg").takeIf(PackKeys::isFingerprint))
+                PackNames.version(o.optString("vn").ifEmpty { null }), o.optString("sg").takeIf(PackKeys::isFingerprint),
+                o.optInt("miss").coerceAtLeast(0))
         }
     }.getOrElse { emptyList() }
 
@@ -186,7 +189,7 @@ object IconPackExport {
                 put(JSONObject().put("pkg", it.pkg).put("name", it.name).put("vc", it.versionCode).put("style", it.style.id)
                     .put("hidden", it.hidden).put("icons", it.icons).put("stamp", it.stamp).put("at", it.at).put("auto", it.auto)
                     .put("author", it.author).put("desc", it.description).put("page", it.page).put("preview", it.preview)
-                    .put("about", it.about).put("guide", it.guide).apply {
+                    .put("about", it.about).put("guide", it.guide).put("miss", it.missing).apply {
                         it.homepage?.let { h -> put("home", h) }
                         if (it.translations.isNotEmpty()) put("tr", JSONObject().apply {
                             it.translations.forEach { (tag, t) -> put(tag, JSONObject().put("name", t.name).put("desc", t.description)) }

@@ -491,4 +491,8 @@
         <item quantity="one">; %d couldn\'t be moved</item>
         <item quantity="other">; %d couldn\'t be moved</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="one">%d app without an icon</item>
+        <item quantity="other">%d apps without an icon</item>
+    </plurals>
 </resources>

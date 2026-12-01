@@ -48,6 +48,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   template's sources (Apache-2.0) and the pack's own files written as source from the same build as its APK (icons,
   icon maps, texts in its languages, manifest); the build scripts take only its checked package name and version.
   Built from an exported project, a pack's resources and icon maps equal HomeTint's (checked with aapt2).
+- A pack's page says how many apps it has icons for, and how it covers the apps on the phone it is on ("Apps on this
+  device: 25 have an icon · 5 don't"); a tap there opens the list of apps without an icon and goes to it. HomeTint's
+  pack list says how many apps on this phone a pack had no icon for when it was made.
 
 - One build again: the online and offline builds are merged (both requested permissions since icon pack export, so
   the offline one no longer spared a hidden launcher icon its stand-in). The community libraries can be switched

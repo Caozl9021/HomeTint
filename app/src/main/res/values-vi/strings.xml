@@ -471,4 +471,7 @@
     <plurals name="migrate_skipped">
         <item quantity="other">; không chuyển được %d</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="other">%d ứng dụng chưa có biểu tượng</item>
+    </plurals>
 </resources>

@@ -45,13 +45,23 @@
     <string name="hometint_copied">Disalin</string>
     <string name="hometint_licenses">Lisensi sumber terbuka</string>
     <string name="hometint_sources">Sumber ikon</string>
+    <string name="hometint_on_device">Aplikasi di perangkat ini</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d ikon · Dibuat dengan HomeTint</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="other">%d ikon</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="other">%d aplikasi tidak ada di paket ikon ini</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="other">Ikon untuk %d aplikasi</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="other">%d dengan ikon</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="other">%d tanpa ikon</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="other">Semua %d punya ikon</item>
     </plurals>
 </resources>

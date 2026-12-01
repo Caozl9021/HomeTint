@@ -460,7 +460,8 @@
   "pack_verify_bad": "Não é como o HomeTint cria pacotes: %1$s",
   "pack_export_project": "Exportar projeto Android",
   "pack_project_exporting": "Exportando projeto Android",
-  "pack_project_exported": "Projeto Android exportado"
+  "pack_project_exported": "Projeto Android exportado",
+  "pack_on_device": "Apps neste dispositivo"
  },
  "plurals": {
   "custom_count": {
@@ -552,6 +553,31 @@
    "one": "; %d não pôde ser migrado",
    "many": "; %d não puderam ser migrados",
    "other": "; %d não puderam ser migrados"
+  },
+  "pack_app_count": {
+   "one": "Ícones para %d app",
+   "many": "Ícones para %d de apps",
+   "other": "Ícones para %d apps"
+  },
+  "pack_device_covered": {
+   "one": "%d com ícone",
+   "many": "%d com ícone",
+   "other": "%d com ícone"
+  },
+  "pack_device_missing": {
+   "one": "%d sem ícone",
+   "many": "%d sem ícone",
+   "other": "%d sem ícone"
+  },
+  "pack_device_all": {
+   "one": "%d com ícone",
+   "many": "Todos os %d com ícone",
+   "other": "Todos os %d com ícone"
+  },
+  "pack_missing_apps": {
+   "one": "%d app sem ícone",
+   "many": "%d de apps sem ícone",
+   "other": "%d apps sem ícone"
   }
  }
 }

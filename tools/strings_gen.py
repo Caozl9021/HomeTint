@@ -44,14 +44,18 @@ TEMPLATE = {
     "pack_request_body": "hometint_request_body", "pack_request_subject": "hometint_request_subject",
     "pack_save_image": "hometint_save_image", "pack_saved": "hometint_saved", "pack_save_failed": "hometint_save_failed",
     "pack_copied": "hometint_copied", "pack_licenses": "hometint_licenses", "pack_sources": "hometint_sources",
+    "pack_on_device": "hometint_on_device",
 }
-TEMPLATE_PLURALS = {"pack_summary": "hometint_summary", "icon_count": "hometint_count", "pack_not_included": "hometint_not_included"}
+TEMPLATE_PLURALS = {"pack_summary": "hometint_summary", "pack_not_included": "hometint_not_included",
+                    "pack_app_count": "hometint_apps", "pack_device_covered": "hometint_device_covered",
+                    "pack_device_missing": "hometint_device_missing", "pack_device_all": "hometint_device_all"}
 TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", "pack_made_at", "pack_guide_header",
                  "pack_guide_apply_title", "pack_guide_apply", "pack_guide_monet_title", "pack_guide_monet",
                  "pack_guide_made_title", "pack_guide_made", "pack_use_in", "pack_current_launcher", "pack_search",
                  "pack_no_results", "pack_not_in_pack", "pack_not_included", "pack_pick_icon", "pack_hide_icon_lawnchair",
                  "pack_request", "pack_request_summary", "pack_request_none", "pack_request_title", "pack_request_send",
-                 "pack_request_body", "pack_request_subject", "pack_save_image", "pack_saved", "pack_save_failed", "pack_copied", "pack_licenses", "pack_sources"}
+                 "pack_request_body", "pack_request_subject", "pack_save_image", "pack_saved", "pack_save_failed", "pack_copied", "pack_licenses", "pack_sources",
+                 "pack_on_device", "pack_app_count", "pack_device_covered", "pack_device_missing", "pack_device_all"}
 # The community server's pages: written to its messages.json only (srv_*), or there as well (community_privacy).
 SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "srv_cancelled", "srv_signed_in",
           "srv_not_confirmed", "community_privacy"}

@@ -460,7 +460,8 @@
   "pack_verify_bad": "Tidak seperti paket buatan HomeTint: %1$s",
   "pack_export_project": "Ekspor proyek Android",
   "pack_project_exporting": "Mengekspor proyek Android",
-  "pack_project_exported": "Proyek Android diekspor"
+  "pack_project_exported": "Proyek Android diekspor",
+  "pack_on_device": "Aplikasi di perangkat ini"
  },
  "plurals": {
   "custom_count": {
@@ -516,6 +517,21 @@
   },
   "migrate_skipped": {
    "other": "; %d tidak dapat dipindahkan"
+  },
+  "pack_app_count": {
+   "other": "Ikon untuk %d aplikasi"
+  },
+  "pack_device_covered": {
+   "other": "%d dengan ikon"
+  },
+  "pack_device_missing": {
+   "other": "%d tanpa ikon"
+  },
+  "pack_device_all": {
+   "other": "Semua %d punya ikon"
+  },
+  "pack_missing_apps": {
+   "other": "%d aplikasi tanpa ikon"
   }
  }
 }

@@ -45,22 +45,41 @@
     <string name="hometint_copied">Скопировано</string>
     <string name="hometint_licenses">Лицензии открытого ПО</string>
     <string name="hometint_sources">Источники значков</string>
+    <string name="hometint_on_device">Приложения на этом устройстве</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d значок · Создан в HomeTint</item>
         <item quantity="few">%d значка · Создан в HomeTint</item>
         <item quantity="many">%d значков · Создан в HomeTint</item>
         <item quantity="other">%d значка · Создан в HomeTint</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="one">%d значок</item>
-        <item quantity="few">%d значка</item>
-        <item quantity="many">%d значков</item>
-        <item quantity="other">%d значка</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="one">%d приложение не входит в этот набор</item>
         <item quantity="few">%d приложения не входят в этот набор</item>
         <item quantity="many">%d приложений не входят в этот набор</item>
         <item quantity="other">%d приложения не входят в этот набор</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="one">Значки для %d приложения</item>
+        <item quantity="few">Значки для %d приложений</item>
+        <item quantity="many">Значки для %d приложений</item>
+        <item quantity="other">Значки для %d приложения</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="one">%d со значком</item>
+        <item quantity="few">%d со значком</item>
+        <item quantity="many">%d со значком</item>
+        <item quantity="other">%d со значком</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="one">%d без значка</item>
+        <item quantity="few">%d без значка</item>
+        <item quantity="many">%d без значка</item>
+        <item quantity="other">%d без значка</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="one">%d со значком</item>
+        <item quantity="few">Все %d со значком</item>
+        <item quantity="many">Все %d со значком</item>
+        <item quantity="other">Все %d со значком</item>
     </plurals>
 </resources>

@@ -45,16 +45,29 @@
     <string name="hometint_copied">Kopiert</string>
     <string name="hometint_licenses">Open-Source-Lizenzen</string>
     <string name="hometint_sources">Herkunft der Symbole</string>
+    <string name="hometint_on_device">Apps auf diesem Gerät</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d Symbol · Erstellt mit HomeTint</item>
         <item quantity="other">%d Symbole · Erstellt mit HomeTint</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="one">%d Symbol</item>
-        <item quantity="other">%d Symbole</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="one">%d App ist nicht in diesem Symbolpaket</item>
         <item quantity="other">%d Apps sind nicht in diesem Symbolpaket</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="one">Symbole für %d App</item>
+        <item quantity="other">Symbole für %d Apps</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="one">%d mit Symbol</item>
+        <item quantity="other">%d mit Symbol</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="one">%d ohne</item>
+        <item quantity="other">%d ohne</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="one">%d mit Symbol</item>
+        <item quantity="other">Alle %d mit Symbol</item>
     </plurals>
 </resources>

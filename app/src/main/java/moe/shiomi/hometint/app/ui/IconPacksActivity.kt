@@ -325,6 +325,8 @@ fun IconPacksScreen(nav: Nav) {
                                 else -> {
                                     if (r != null) add(stringResource(R.string.pack_version, r.versionCode.toInt()))
                                     if (r != null) add(pluralStringResource(R.plurals.icon_count, r.icons, r.icons))
+                                    // (Apps here it had no icon for when it was made: theirs are still to find or make.)
+                                    if (r != null && r.missing > 0) add(pluralStringResource(R.plurals.pack_missing_apps, r.missing, r.missing))
                                     when {
                                         inst == null -> add(stringResource(R.string.pack_not_installed))
                                         r == null -> add(stringResource(R.string.pack_unmanaged))

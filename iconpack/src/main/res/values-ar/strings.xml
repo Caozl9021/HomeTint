@@ -45,6 +45,7 @@
     <string name="hometint_copied">تم النسخ</string>
     <string name="hometint_licenses">تراخيص المصادر المفتوحة</string>
     <string name="hometint_sources">مصادر الأيقونات</string>
+    <string name="hometint_on_device">التطبيقات على هذا الجهاز</string>
     <plurals name="hometint_summary">
         <item quantity="zero">بلا أيقونات · مُنشأة باستخدام HomeTint</item>
         <item quantity="one">أيقونة واحدة · مُنشأة باستخدام HomeTint</item>
@@ -53,14 +54,6 @@
         <item quantity="many">%d أيقونة · مُنشأة باستخدام HomeTint</item>
         <item quantity="other">%d أيقونة · مُنشأة باستخدام HomeTint</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="zero">لا توجد أيقونات</item>
-        <item quantity="one">أيقونة واحدة</item>
-        <item quantity="two">أيقونتان</item>
-        <item quantity="few">%d أيقونات</item>
-        <item quantity="many">%d أيقونة</item>
-        <item quantity="other">%d أيقونة</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="zero">كل التطبيقات موجودة في حزمة الأيقونات هذه</item>
         <item quantity="one">تطبيق واحد غير موجود في حزمة الأيقونات هذه</item>
@@ -68,5 +61,37 @@
         <item quantity="few">%d تطبيقات غير موجودة في حزمة الأيقونات هذه</item>
         <item quantity="many">%d تطبيقًا غير موجود في حزمة الأيقونات هذه</item>
         <item quantity="other">%d تطبيق غير موجود في حزمة الأيقونات هذه</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="zero">لا أيقونات لأي تطبيق</item>
+        <item quantity="one">أيقونة لتطبيق واحد</item>
+        <item quantity="two">أيقونات لتطبيقين</item>
+        <item quantity="few">أيقونات لـ %d تطبيقات</item>
+        <item quantity="many">أيقونات لـ %d تطبيقًا</item>
+        <item quantity="other">أيقونات لـ %d تطبيق</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="zero">%d بأيقونة</item>
+        <item quantity="one">%d بأيقونة</item>
+        <item quantity="two">%d بأيقونة</item>
+        <item quantity="few">%d بأيقونة</item>
+        <item quantity="many">%d بأيقونة</item>
+        <item quantity="other">%d بأيقونة</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="zero">%d بلا أيقونة</item>
+        <item quantity="one">%d بلا أيقونة</item>
+        <item quantity="two">%d بلا أيقونة</item>
+        <item quantity="few">%d بلا أيقونة</item>
+        <item quantity="many">%d بلا أيقونة</item>
+        <item quantity="other">%d بلا أيقونة</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="zero">لا توجد تطبيقات</item>
+        <item quantity="one">التطبيق الوحيد بأيقونة</item>
+        <item quantity="two">كلا التطبيقين بأيقونة</item>
+        <item quantity="few">جميع التطبيقات الـ %d بأيقونات</item>
+        <item quantity="many">جميع التطبيقات الـ %d بأيقونات</item>
+        <item quantity="other">جميع التطبيقات الـ %d بأيقونات</item>
     </plurals>
 </resources>

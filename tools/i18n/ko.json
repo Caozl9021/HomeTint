@@ -460,7 +460,8 @@
   "pack_verify_bad": "HomeTint가 만드는 팩과 다릅니다: %1$s",
   "pack_export_project": "Android 프로젝트 내보내기",
   "pack_project_exporting": "Android 프로젝트 내보내는 중",
-  "pack_project_exported": "Android 프로젝트를 내보냈습니다"
+  "pack_project_exported": "Android 프로젝트를 내보냈습니다",
+  "pack_on_device": "이 기기의 앱"
  },
  "plurals": {
   "custom_count": {
@@ -516,6 +517,21 @@
   },
   "migrate_skipped": {
    "other": "(%d개는 옮겨오지 못함)"
+  },
+  "pack_app_count": {
+   "other": "앱 %d개 지원"
+  },
+  "pack_device_covered": {
+   "other": "%d개 지원됨"
+  },
+  "pack_device_missing": {
+   "other": "%d개 미지원"
+  },
+  "pack_device_all": {
+   "other": "%d개 모두 지원됨"
+  },
+  "pack_missing_apps": {
+   "other": "아이콘 없는 앱 %d개"
   }
  }
 }

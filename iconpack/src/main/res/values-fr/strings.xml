@@ -45,19 +45,35 @@
     <string name="hometint_copied">Copié</string>
     <string name="hometint_licenses">Licences open source</string>
     <string name="hometint_sources">Sources des icônes</string>
+    <string name="hometint_on_device">Applications sur cet appareil</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d icône · Créé avec HomeTint</item>
         <item quantity="many">%d icônes · Créé avec HomeTint</item>
         <item quantity="other">%d icônes · Créé avec HomeTint</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="one">%d icône</item>
-        <item quantity="many">%d icônes</item>
-        <item quantity="other">%d icônes</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="one">%d application absente de ce pack d\'icônes</item>
         <item quantity="many">%d applications absentes de ce pack d\'icônes</item>
         <item quantity="other">%d applications absentes de ce pack d\'icônes</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="one">Icônes pour %d application</item>
+        <item quantity="many">Icônes pour %d d\'applications</item>
+        <item quantity="other">Icônes pour %d applications</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="one">%d avec icône</item>
+        <item quantity="many">%d avec icône</item>
+        <item quantity="other">%d avec icône</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="one">%d sans icône</item>
+        <item quantity="many">%d sans icône</item>
+        <item quantity="other">%d sans icône</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="one">%d avec icône</item>
+        <item quantity="many">Toutes les %d avec icône</item>
+        <item quantity="other">Toutes les %d avec icône</item>
     </plurals>
 </resources>

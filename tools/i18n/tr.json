@@ -460,7 +460,8 @@
   "pack_verify_bad": "HomeTint'in paket yapışı gibi değil: %1$s",
   "pack_export_project": "Android projesini dışa aktar",
   "pack_project_exporting": "Android projesi dışa aktarılıyor",
-  "pack_project_exported": "Android projesi dışa aktarıldı"
+  "pack_project_exported": "Android projesi dışa aktarıldı",
+  "pack_on_device": "Bu cihazdaki uygulamalar"
  },
  "plurals": {
   "custom_count": {
@@ -534,6 +535,26 @@
   "migrate_skipped": {
    "one": "; %d tanesi taşınamadı",
    "other": "; %d tanesi taşınamadı"
+  },
+  "pack_app_count": {
+   "one": "%d uygulama için simge",
+   "other": "%d uygulama için simge"
+  },
+  "pack_device_covered": {
+   "one": "%d simgeli",
+   "other": "%d simgeli"
+  },
+  "pack_device_missing": {
+   "one": "%d simgesiz",
+   "other": "%d simgesiz"
+  },
+  "pack_device_all": {
+   "one": "%d uygulamanın tümü simgeli",
+   "other": "%d uygulamanın tümü simgeli"
+  },
+  "pack_missing_apps": {
+   "one": "%d uygulama simgesiz",
+   "other": "%d uygulama simgesiz"
   }
  }
 }

@@ -460,7 +460,8 @@
   "pack_verify_bad": "Nicht wie HomeTint Pakete erstellt: %1$s",
   "pack_export_project": "Android-Projekt exportieren",
   "pack_project_exporting": "Android-Projekt wird exportiert",
-  "pack_project_exported": "Android-Projekt exportiert"
+  "pack_project_exported": "Android-Projekt exportiert",
+  "pack_on_device": "Apps auf diesem Gerät"
  },
  "plurals": {
   "custom_count": {
@@ -534,6 +535,26 @@
   "migrate_skipped": {
    "one": "; %d konnte nicht übernommen werden",
    "other": "; %d konnten nicht übernommen werden"
+  },
+  "pack_app_count": {
+   "one": "Symbole für %d App",
+   "other": "Symbole für %d Apps"
+  },
+  "pack_device_covered": {
+   "one": "%d mit Symbol",
+   "other": "%d mit Symbol"
+  },
+  "pack_device_missing": {
+   "one": "%d ohne",
+   "other": "%d ohne"
+  },
+  "pack_device_all": {
+   "one": "%d mit Symbol",
+   "other": "Alle %d mit Symbol"
+  },
+  "pack_missing_apps": {
+   "one": "%d App ohne Symbol",
+   "other": "%d Apps ohne Symbol"
   }
  }
 }

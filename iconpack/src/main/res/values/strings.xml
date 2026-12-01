@@ -45,16 +45,29 @@
     <string name="hometint_copied">Copied</string>
     <string name="hometint_licenses">Open-source licenses</string>
     <string name="hometint_sources">Icon sources</string>
+    <string name="hometint_on_device">Apps on this device</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d icon · Made with HomeTint</item>
         <item quantity="other">%d icons · Made with HomeTint</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="one">%d icon</item>
-        <item quantity="other">%d icons</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="one">%d app isn\'t in this icon pack</item>
         <item quantity="other">%d apps aren\'t in this icon pack</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="one">Icons for %d app</item>
+        <item quantity="other">Icons for %d apps</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="one">%d has an icon</item>
+        <item quantity="other">%d have an icon</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="one">%d doesn\'t</item>
+        <item quantity="other">%d don\'t</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="one">The %d app has an icon</item>
+        <item quantity="other">All %d have an icon</item>
     </plurals>
 </resources>

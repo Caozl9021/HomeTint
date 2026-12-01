@@ -471,4 +471,7 @@
     <plurals name="migrate_skipped">
         <item quantity="other">，%d 個無法遷移</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="other">%d 個應用程式沒有圖示</item>
+    </plurals>
 </resources>

@@ -487,4 +487,8 @@
         <item quantity="one">; %d tanesi taşınamadı</item>
         <item quantity="other">; %d tanesi taşınamadı</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="one">%d uygulama simgesiz</item>
+        <item quantity="other">%d uygulama simgesiz</item>
+    </plurals>
 </resources>

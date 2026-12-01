@@ -471,4 +471,7 @@
     <plurals name="migrate_skipped">
         <item quantity="other">(%d개는 옮겨오지 못함)</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="other">아이콘 없는 앱 %d개</item>
+    </plurals>
 </resources>

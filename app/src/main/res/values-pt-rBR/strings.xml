@@ -503,4 +503,9 @@
         <item quantity="many">; %d não puderam ser migrados</item>
         <item quantity="other">; %d não puderam ser migrados</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="one">%d app sem ícone</item>
+        <item quantity="many">%d de apps sem ícone</item>
+        <item quantity="other">%d apps sem ícone</item>
+    </plurals>
 </resources>

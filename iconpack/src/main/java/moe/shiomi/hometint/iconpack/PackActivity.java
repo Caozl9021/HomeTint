@@ -45,6 +45,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButtonToggleGroup;
@@ -388,7 +389,6 @@ public final class PackActivity extends AppCompatActivity {
             buildPicker();
             return;
         }
-        int count = Pack.integer(this, "hometint_icon_count");
         String author = Pack.string(this, "hometint_author");
         String description = Pack.string(this, "hometint_description");
         String homepage = Pack.string(this, "hometint_homepage");
@@ -397,13 +397,38 @@ public final class PackActivity extends AppCompatActivity {
         boolean preview = Pack.flag(this, "hometint_show_preview", true);
         monet = Pack.flag(this, "hometint_monet", false);
 
-        // The pack (its name is the page's title): its icon, how many icons, and what it is, when shown.
+        // The pack (its name is the page's title): its icon, how many apps it has icons for, and what it is, when shown;
+        // then how it covers the apps on this phone (their launcher entries, as icon maps name them).
+        List<Pack.Icon> all = Pack.icons(this);
+        Set<ComponentName> covered = new HashSet<>();
+        for (Pack.Icon i : all) covered.add(i.component);
+        int count = all.isEmpty() ? Pack.integer(this, "hometint_icon_count") : covered.size();
         List<Item> head = new ArrayList<>();
-        Item card = row(getResources().getQuantityString(R.plurals.hometint_count, count, count),
+        Item card = row(getResources().getQuantityString(R.plurals.hometint_apps, count, count),
                 about && !description.isEmpty() ? description : null);
         card.image = getApplicationInfo().loadIcon(getPackageManager());
         card.title = getApplicationInfo().loadLabel(getPackageManager());
         head.add(card);
+        int here = 0;
+        int without = 0;
+        String own = getPackageName();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ResolveInfo r : getPackageManager().queryIntentActivities(launcher, 0)) {
+            ComponentName c = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
+            if (c.getPackageName().equals(own)) continue;
+            if (covered.contains(c)) here++;
+            else without++;
+        }
+        if (here + without > 0) {
+            String detail = without == 0
+                    ? getResources().getQuantityString(R.plurals.hometint_device_all, here, here)
+                    : getResources().getQuantityString(R.plurals.hometint_device_covered, here, here) + " · "
+                    + getResources().getQuantityString(R.plurals.hometint_device_missing, without, without);
+            Item device = row(getString(R.string.hometint_on_device), detail);
+            // (The apps without an icon are listed after the icons: a tap opens that list and goes to it.)
+            if (preview && without > 0 && !all.isEmpty()) device.click = v -> openMissing();
+            head.add(device);
+        }
         group(info, null, head);
 
         List<Item> launchers = launchers();
@@ -486,7 +511,6 @@ public final class PackActivity extends AppCompatActivity {
         }
 
         if (preview) {
-            List<Pack.Icon> all = Pack.icons(this);
             if (!all.isEmpty()) {
                 Item header = new Item(SECTION);
                 header.label = getString(R.string.hometint_icons);
@@ -498,7 +522,6 @@ public final class PackActivity extends AppCompatActivity {
                     choice.count = 1;
                     icons.add(choice);
                 }
-                Set<ComponentName> covered = new HashSet<>();
                 for (Pack.Icon i : all) {
                     Item cell = new Item(ICON);
                     cell.drawable = i.drawable;
@@ -506,7 +529,6 @@ public final class PackActivity extends AppCompatActivity {
                     cell.name = i.name;
                     icons.add(cell);
                     packCells.add(cell);
-                    covered.add(i.component);
                 }
                 missing(covered);
             }
@@ -608,6 +630,27 @@ public final class PackActivity extends AppCompatActivity {
         });
     }
 
+    /** The line that lists the apps the pack has no icon for (once they are found), and whether it was asked for before. */
+    private Item missingRow;
+    private boolean openMissingWhenFound;
+
+    /** The list of the apps the pack has no icon for, opened and scrolled to the top (the app bar collapsed). */
+    private void openMissing() {
+        if (missingRow == null) {
+            openMissingWhenFound = true;
+            return;
+        }
+        if (!Boolean.TRUE.equals(missingRow.expanded)) missingRow.click.onClick(null);
+        AppBarLayout bar = findViewById(R.id.app_bar);
+        bar.setExpanded(false, true);
+        for (int id : new int[]{R.id.list, R.id.icons}) {
+            RecyclerView list = findViewById(id);
+            if (list == null || list.getVisibility() != View.VISIBLE || !(list.getAdapter() instanceof Adapter)) continue;
+            int at = ((Adapter) list.getAdapter()).lines.indexOf(missingRow);
+            if (at >= 0) ((LinearLayoutManager) list.getLayoutManager()).scrollToPositionWithOffset(at, 0);
+        }
+    }
+
     /** The line for the apps the pack has no icon for, after the icons (the last lines of their list). */
     private void showMissing(List<Item> cells) {
         missingCells = cells;
@@ -643,6 +686,11 @@ public final class PackActivity extends AppCompatActivity {
                 a.lines.add(row);
                 a.notifyItemRangeInserted(at, 2);
             }
+        }
+        missingRow = row;
+        if (openMissingWhenFound) {
+            openMissingWhenFound = false;
+            findViewById(R.id.list).post(this::openMissing);
         }
     }
 

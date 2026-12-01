@@ -487,4 +487,8 @@
         <item quantity="one">; %d konnte nicht übernommen werden</item>
         <item quantity="other">; %d konnten nicht übernommen werden</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="one">%d App ohne Symbol</item>
+        <item quantity="other">%d Apps ohne Symbol</item>
+    </plurals>
 </resources>

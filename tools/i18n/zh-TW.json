@@ -460,7 +460,8 @@
   "pack_verify_bad": "不是 HomeTint 產生的樣子：%1$s",
   "pack_export_project": "匯出 Android 專案",
   "pack_project_exporting": "正在匯出 Android 專案",
-  "pack_project_exported": "已匯出 Android 專案"
+  "pack_project_exported": "已匯出 Android 專案",
+  "pack_on_device": "本機應用程式"
  },
  "plurals": {
   "custom_count": {
@@ -516,6 +517,21 @@
   },
   "migrate_skipped": {
    "other": "，%d 個無法遷移"
+  },
+  "pack_app_count": {
+   "other": "支援 %d 個應用程式"
+  },
+  "pack_device_covered": {
+   "other": "%d 個已支援"
+  },
+  "pack_device_missing": {
+   "other": "%d 個未支援"
+  },
+  "pack_device_all": {
+   "other": "%d 個應用程式皆已支援"
+  },
+  "pack_missing_apps": {
+   "other": "%d 個應用程式沒有圖示"
   }
  }
 }

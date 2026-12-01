@@ -460,7 +460,8 @@
   "pack_verify_bad": "Не так, как HomeTint создаёт наборы: %1$s",
   "pack_export_project": "Экспортировать проект Android",
   "pack_project_exporting": "Экспорт проекта Android",
-  "pack_project_exported": "Проект Android экспортирован"
+  "pack_project_exported": "Проект Android экспортирован",
+  "pack_on_device": "Приложения на этом устройстве"
  },
  "plurals": {
   "custom_count": {
@@ -570,6 +571,36 @@
    "few": "; %d перенести не удалось",
    "many": "; %d перенести не удалось",
    "other": "; %d перенести не удалось"
+  },
+  "pack_app_count": {
+   "one": "Значки для %d приложения",
+   "few": "Значки для %d приложений",
+   "many": "Значки для %d приложений",
+   "other": "Значки для %d приложения"
+  },
+  "pack_device_covered": {
+   "one": "%d со значком",
+   "few": "%d со значком",
+   "many": "%d со значком",
+   "other": "%d со значком"
+  },
+  "pack_device_missing": {
+   "one": "%d без значка",
+   "few": "%d без значка",
+   "many": "%d без значка",
+   "other": "%d без значка"
+  },
+  "pack_device_all": {
+   "one": "%d со значком",
+   "few": "Все %d со значком",
+   "many": "Все %d со значком",
+   "other": "Все %d со значком"
+  },
+  "pack_missing_apps": {
+   "one": "%d приложение без значка",
+   "few": "%d приложения без значка",
+   "many": "%d приложений без значка",
+   "other": "%d приложения без значка"
   }
  }
 }

@@ -471,4 +471,7 @@
     <plurals name="migrate_skipped">
         <item quantity="other">; %d tidak dapat dipindahkan</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="other">%d aplikasi tanpa ikon</item>
+    </plurals>
 </resources>

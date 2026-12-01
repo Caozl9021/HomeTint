@@ -471,4 +471,7 @@
     <plurals name="migrate_skipped">
         <item quantity="other">（%d 個は移行できませんでした）</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="other">アイコンのないアプリ %d 個</item>
+    </plurals>
 </resources>

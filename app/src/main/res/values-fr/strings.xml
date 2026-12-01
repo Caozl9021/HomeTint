@@ -503,4 +503,9 @@
         <item quantity="many">, %d n\'ont pas pu l\'être</item>
         <item quantity="other">, %d n\'ont pas pu l\'être</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="one">%d application sans icône</item>
+        <item quantity="many">%d d\'applications sans icône</item>
+        <item quantity="other">%d applications sans icône</item>
+    </plurals>
 </resources>

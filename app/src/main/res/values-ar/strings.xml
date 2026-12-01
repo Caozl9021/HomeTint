@@ -551,4 +551,12 @@
         <item quantity="many">، وتعذّر نقل %d أيقونة</item>
         <item quantity="other">، وتعذّر نقل %d أيقونة</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="zero">لا تطبيقات بلا أيقونة</item>
+        <item quantity="one">تطبيق واحد بلا أيقونة</item>
+        <item quantity="two">تطبيقان بلا أيقونة</item>
+        <item quantity="few">%d تطبيقات بلا أيقونة</item>
+        <item quantity="many">%d تطبيقًا بلا أيقونة</item>
+        <item quantity="other">%d تطبيق بلا أيقونة</item>
+    </plurals>
 </resources>

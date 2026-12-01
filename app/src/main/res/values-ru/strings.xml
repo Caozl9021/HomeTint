@@ -519,4 +519,10 @@
         <item quantity="many">; %d перенести не удалось</item>
         <item quantity="other">; %d перенести не удалось</item>
     </plurals>
+    <plurals name="pack_missing_apps">
+        <item quantity="one">%d приложение без значка</item>
+        <item quantity="few">%d приложения без значка</item>
+        <item quantity="many">%d приложений без значка</item>
+        <item quantity="other">%d приложения без значка</item>
+    </plurals>
 </resources>

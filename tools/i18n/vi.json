@@ -460,7 +460,8 @@
   "pack_verify_bad": "Không giống gói do HomeTint tạo: %1$s",
   "pack_export_project": "Xuất dự án Android",
   "pack_project_exporting": "Đang xuất dự án Android",
-  "pack_project_exported": "Đã xuất dự án Android"
+  "pack_project_exported": "Đã xuất dự án Android",
+  "pack_on_device": "Ứng dụng trên thiết bị này"
  },
  "plurals": {
   "custom_count": {
@@ -516,6 +517,21 @@
   },
   "migrate_skipped": {
    "other": "; không chuyển được %d"
+  },
+  "pack_app_count": {
+   "other": "Biểu tượng cho %d ứng dụng"
+  },
+  "pack_device_covered": {
+   "other": "%d có biểu tượng"
+  },
+  "pack_device_missing": {
+   "other": "%d chưa có"
+  },
+  "pack_device_all": {
+   "other": "Cả %d đều có biểu tượng"
+  },
+  "pack_missing_apps": {
+   "other": "%d ứng dụng chưa có biểu tượng"
   }
  }
 }

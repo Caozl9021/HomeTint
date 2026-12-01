@@ -45,13 +45,23 @@
     <string name="hometint_copied">복사했습니다</string>
     <string name="hometint_licenses">오픈소스 라이선스</string>
     <string name="hometint_sources">아이콘 출처</string>
+    <string name="hometint_on_device">이 기기의 앱</string>
     <plurals name="hometint_summary">
         <item quantity="other">아이콘 %d개 · HomeTint로 제작</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="other">아이콘 %d개</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="other">이 아이콘 팩에 없는 앱 %d개</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="other">앱 %d개 지원</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="other">%d개 지원됨</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="other">%d개 미지원</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="other">%d개 모두 지원됨</item>
     </plurals>
 </resources>

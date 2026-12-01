@@ -45,16 +45,29 @@
     <string name="hometint_copied">Kopyalandı</string>
     <string name="hometint_licenses">Açık kaynak lisansları</string>
     <string name="hometint_sources">Simge kaynakları</string>
+    <string name="hometint_on_device">Bu cihazdaki uygulamalar</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d simge · HomeTint ile oluşturuldu</item>
         <item quantity="other">%d simge · HomeTint ile oluşturuldu</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="one">%d simge</item>
-        <item quantity="other">%d simge</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="one">%d uygulama bu simge paketinde yok</item>
         <item quantity="other">%d uygulama bu simge paketinde yok</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="one">%d uygulama için simge</item>
+        <item quantity="other">%d uygulama için simge</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="one">%d simgeli</item>
+        <item quantity="other">%d simgeli</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="one">%d simgesiz</item>
+        <item quantity="other">%d simgesiz</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="one">%d uygulamanın tümü simgeli</item>
+        <item quantity="other">%d uygulamanın tümü simgeli</item>
     </plurals>
 </resources>

@@ -479,7 +479,7 @@ internal object IconPackBuild {
         ApkWriter.sign(unsigned, signed, key, cert)
         unsigned.delete()
         Log.i(TAG, "icon pack: ${map.size} icons from ${apps.size} apps built in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
-        return signed to r.copy(icons = map.size, stamp = stamp, at = System.currentTimeMillis())
+        return signed to r.copy(icons = map.size, missing = apps.size - map.size, stamp = stamp, at = System.currentTimeMillis())
     }
 
     private val DEX = Regex("classes\\d*\\.dex")

@@ -45,13 +45,23 @@
     <string name="hometint_copied">コピーしました</string>
     <string name="hometint_licenses">オープンソース ライセンス</string>
     <string name="hometint_sources">アイコンの出典</string>
+    <string name="hometint_on_device">この端末のアプリ</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個のアイコン · HomeTint で作成</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="other">%d 個のアイコン</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="other">%d 個のアプリはこのアイコンパックにありません</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="other">%d 個のアプリに対応</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="other">%d 個対応済み</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="other">%d 個未対応</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="other">%d 個すべて対応済み</item>
     </plurals>
 </resources>

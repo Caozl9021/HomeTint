@@ -45,13 +45,23 @@
     <string name="hometint_copied">已复制</string>
     <string name="hometint_licenses">开源许可</string>
     <string name="hometint_sources">图标来源</string>
+    <string name="hometint_on_device">本机应用</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 个图标 · 由 HomeTint 生成</item>
     </plurals>
-    <plurals name="hometint_count">
-        <item quantity="other">%d 个图标</item>
-    </plurals>
     <plurals name="hometint_not_included">
         <item quantity="other">%d 个应用不在此图标包中</item>
+    </plurals>
+    <plurals name="hometint_apps">
+        <item quantity="other">适配 %d 个应用</item>
+    </plurals>
+    <plurals name="hometint_device_covered">
+        <item quantity="other">%d 个已适配</item>
+    </plurals>
+    <plurals name="hometint_device_missing">
+        <item quantity="other">%d 个未适配</item>
+    </plurals>
+    <plurals name="hometint_device_all">
+        <item quantity="other">%d 个应用均已适配</item>
     </plurals>
 </resources>

@@ -460,7 +460,8 @@
   "pack_verify_bad": "HomeTint が作るパックと異なります：%1$s",
   "pack_export_project": "Android プロジェクトをエクスポート",
   "pack_project_exporting": "Android プロジェクトをエクスポートしています",
-  "pack_project_exported": "Android プロジェクトをエクスポートしました"
+  "pack_project_exported": "Android プロジェクトをエクスポートしました",
+  "pack_on_device": "この端末のアプリ"
  },
  "plurals": {
   "custom_count": {
@@ -516,6 +517,21 @@
   },
   "migrate_skipped": {
    "other": "（%d 個は移行できませんでした）"
+  },
+  "pack_app_count": {
+   "other": "%d 個のアプリに対応"
+  },
+  "pack_device_covered": {
+   "other": "%d 個対応済み"
+  },
+  "pack_device_missing": {
+   "other": "%d 個未対応"
+  },
+  "pack_device_all": {
+   "other": "%d 個すべて対応済み"
+  },
+  "pack_missing_apps": {
+   "other": "アイコンのないアプリ %d 個"
   }
  }
 }
