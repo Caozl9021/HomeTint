@@ -146,8 +146,6 @@
     <string name="community_sort_likes">最多讚好</string>
     <string name="community_sort_name">名稱</string>
     <string name="community_kept">收藏</string>
-    <string name="community_tip_link">贊助連結</string>
-    <string name="community_tip_invalid">請輸入以 https:// 開頭的網址</string>
     <string name="community_export">匯出我的資料</string>
     <string name="community_exported">已匯出資料</string>
     <string name="community_privacy">私隱政策</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">將 %1$s 設為預設啟動器</string>
     <string name="guide_home_summary">圖示包只會在預設啟動器上顯示</string>
     <string name="community_sign_in_elsewhere">這次登入不是在本機發起的，已忽略</string>
+    <string name="community_support">贊助方式</string>
+    <string name="community_support_where">會顯示在你上載的每個圖示庫的「贊助作者」中。</string>
+    <string name="community_signed_out">已登出</string>
+    <string name="community_delete_account_title">要刪除社群帳戶嗎？</string>
+    <string name="version_value">版本 %s</string>
+    <string name="upload_info">圖示庫資料</string>
+    <string name="upload_visibility">誰可以看到</string>
+    <string name="upload_public">公開</string>
+    <string name="upload_private">只限自己</string>
+    <string name="upload_public_summary">所有人都能在社群中看到和下載</string>
+    <string name="uploaded_private">已上載「%1$s」，只限你看到，將於 %2$s 刪除</string>
+    <string name="upload_preparing">正在準備檔案</string>
+    <string name="upload_checking">等待伺服器檢查</string>
+    <string name="upload_version_higher">必須高於社群中的版本 %s</string>
+    <string name="cover">封面</string>
+    <string name="cover_picked">自選圖片</string>
+    <string name="cover_auto">由圖示拼成</string>
+    <string name="cover_removed">已改為由圖示拼成</string>
+    <string name="mine_update">編輯並更新</string>
+    <string name="mine_make_private">設為只限自己</string>
+    <string name="mine_make_public">設為公開</string>
+    <string name="mine_made_private">「%1$s」已設為只限自己，將於 %2$s 刪除</string>
+    <string name="mine_made_public">「%s」已公開</string>
+    <string name="mine_private_until">只限自己，至 %s</string>
+    <string name="license_cc0">放棄所有權利，任何人皆可任意使用</string>
+    <string name="license_cc_by">註明作者即可使用、修改和商用</string>
+    <string name="license_cc_by_sa">註明作者；改作須以相同條款分享</string>
+    <string name="license_cc_by_nc">註明作者；不得商用</string>
+    <string name="license_cc_by_nc_sa">註明作者；不得商用；改作須以相同條款分享</string>
+    <string name="license_apache">註明作者並說明修改；含專利授權</string>
+    <string name="license_mit">保留版權聲明即可任意使用</string>
+    <string name="save_image">儲存到相簿</string>
+    <string name="image_saved">已儲存到「圖片」</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>
@@ -492,5 +523,11 @@
     </plurals>
     <plurals name="moved_other_packs">
         <item quantity="other">設定已移轉到這裡。它製作的 %d 個圖示包仍由它更新，解除安裝後這些圖示包將無法再更新。</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="other">你上載的圖示庫會即時從社群下架。%d 天後，帳戶、上載的圖示庫、讚好、收藏和贊助方式將永久刪除；在此之前可以復原，重新登入也會恢復。</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="other">%d 天後刪除</item>
     </plurals>
 </resources>

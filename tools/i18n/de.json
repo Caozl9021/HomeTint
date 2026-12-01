@@ -146,8 +146,6 @@
   "community_sort_likes": "Beliebteste",
   "community_sort_name": "Name",
   "community_kept": "Gemerkt",
-  "community_tip_link": "Unterstützungslink",
-  "community_tip_invalid": "Gib eine Adresse ein, die mit https:// beginnt",
   "community_export": "Meine Daten exportieren",
   "community_exported": "Daten exportiert",
   "community_privacy": "Datenschutzerklärung",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "Apps, die nicht auf diesem Gerät sind",
   "srv_open_app": "Zurück zu HomeTint",
   "srv_other_browser": "Diese Anmeldung wurde in einem anderen Browser geöffnet. Beginne in HomeTint von vorn.",
-  "community_sign_in_elsewhere": "Diese Anmeldung wurde nicht auf diesem Gerät gestartet und wurde ignoriert"
+  "community_sign_in_elsewhere": "Diese Anmeldung wurde nicht auf diesem Gerät gestartet und wurde ignoriert",
+  "community_support": "Unterstützungswege",
+  "community_support_where": "Erscheint bei jeder hochgeladenen Bibliothek unter „Autor unterstützen“.",
+  "community_signed_out": "Abgemeldet",
+  "community_delete_account_title": "Community-Konto löschen?",
+  "version_value": "Version %s",
+  "upload_info": "Bibliotheksdetails",
+  "upload_visibility": "Sichtbarkeit",
+  "upload_public": "Alle",
+  "upload_private": "Nur du",
+  "upload_public_summary": "In der Community für alle sichtbar",
+  "uploaded_private": "„%1$s“ nur für dich hochgeladen; wird am %2$s gelöscht",
+  "upload_preparing": "Dateien werden vorbereitet",
+  "upload_checking": "Warten auf die Prüfung des Servers",
+  "upload_version_higher": "Muss höher sein als %s, die Version in der Community",
+  "cover": "Cover",
+  "cover_picked": "Eigenes Bild",
+  "cover_auto": "Aus den Symbolen",
+  "cover_removed": "Cover entfernt",
+  "mine_update": "Bearbeiten und aktualisieren",
+  "mine_make_private": "Privat machen",
+  "mine_make_public": "Veröffentlichen",
+  "mine_made_private": "„%1$s“ ist jetzt privat; wird am %2$s gelöscht",
+  "mine_made_public": "„%s“ ist öffentlich",
+  "mine_private_until": "Privat bis %s",
+  "license_cc0": "Keine Rechte vorbehalten: frei für alle Zwecke",
+  "license_cc_by": "Mit Namensnennung nutzen, ändern und verkaufen",
+  "license_cc_by_sa": "Mit Namensnennung; Änderungen unter gleicher Lizenz",
+  "license_cc_by_nc": "Mit Namensnennung; nicht kommerziell",
+  "license_cc_by_nc_sa": "Mit Namensnennung, nicht kommerziell; Änderungen unter gleicher Lizenz",
+  "license_apache": "Mit Namensnennung und Hinweis auf Änderungen; mit Patentlizenz",
+  "license_mit": "Frei nutzbar, solange der Copyright-Hinweis bleibt",
+  "save_image": "In Galerie speichern",
+  "image_saved": "In „Pictures“ gespeichert"
  },
  "plurals": {
   "custom_count": {
@@ -578,6 +609,14 @@
   "moved_other_packs": {
    "one": "Deine Einstellungen sind jetzt hier. Das %d Symbolpaket, das sie erstellt hat, aktualisiert weiterhin sie; nach der Deinstallation lässt es sich nicht mehr aktualisieren.",
    "other": "Deine Einstellungen sind jetzt hier. Die %d Symbolpakete, die sie erstellt hat, aktualisiert weiterhin sie; nach der Deinstallation lassen sie sich nicht mehr aktualisieren."
+  },
+  "community_delete_account_body": {
+   "one": "Deine Bibliotheken verschwinden sofort aus der Community. Nach %d Tag werden Konto, Uploads, Likes, gemerkte Bibliotheken und Unterstützungswege endgültig gelöscht; bis dahin kannst du es rückgängig machen, und erneutes Anmelden stellt es wieder her.",
+   "other": "Deine Bibliotheken verschwinden sofort aus der Community. Nach %d Tagen werden Konto, Uploads, Likes, gemerkte Bibliotheken und Unterstützungswege endgültig gelöscht; bis dahin kannst du es rückgängig machen, und erneutes Anmelden stellt es wieder her."
+  },
+  "upload_private_summary": {
+   "one": "Wird nach %d Tag gelöscht",
+   "other": "Wird nach %d Tagen gelöscht"
   }
  }
 }

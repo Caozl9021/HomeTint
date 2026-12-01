@@ -18,6 +18,8 @@
     <string name="pack_export_project">Export Android project</string>
     <string name="pack_project_exporting">Exporting Android project</string>
     <string name="pack_project_exported">Android project exported</string>
+    <string name="license_cc_by_sa">With credit; changes shared under the same licence</string>
+    <string name="license_cc_by_nc_sa">With credit, no commercial use; changes under the same licence</string>
     <plurals name="custom_count">
         <item quantity="one">%d customised</item>
         <item quantity="other">%d customised</item>

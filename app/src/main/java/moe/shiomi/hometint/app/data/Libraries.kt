@@ -498,10 +498,10 @@ object Libraries {
      * As small as it can be, since it is shared and uploaded: an app whose icons are all the same as another app's is
      * an alias of that app (§4.3) instead of copies of its files ([dedupe]); every picture goes through Store.smallest
      * (lossless, on several threads, cached) and is stored as it is (deflating a PNG again gains nothing); the info is
-     * compact, at zlib's best level.
+     * compact, at zlib's best level. [progress] gets the pictures written so far, of all.
      */
     @WorkerThread
-    fun writeZip(lib: LibraryRef, out: OutputStream): Int {
+    fun writeZip(lib: LibraryRef, out: OutputStream, progress: (done: Int, total: Int) -> Unit = { _, _ -> }): Int {
         val used = HashSet<String>()
         val entries = ArrayList<ZipIcon>()
         for (icon in Store.libraryIcons(lib.id)) {
@@ -519,6 +519,7 @@ object Libraries {
         val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 8))
         try {
             val pictures = files.map { (path, f) -> path to pool.submit(java.util.concurrent.Callable { Store.smallest(f) }) }
+            var written = 0
             ZipOutputStream(BufferedOutputStream(out)).use { z ->
                 z.setLevel(java.util.zip.Deflater.BEST_COMPRESSION)
                 writeInfo(z, lib, aliases)
@@ -536,6 +537,7 @@ object Libraries {
                     })
                     z.write(bytes)
                     z.closeEntry()
+                    progress(++written, pictures.size)
                 }
             }
         } finally {

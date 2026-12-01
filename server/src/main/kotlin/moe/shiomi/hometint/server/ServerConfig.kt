@@ -33,6 +33,8 @@ data class ServerConfig(
     val sessionDays: Int = 90,
     /** An account asked to be deleted goes after this many days (its libraries are hidden at once; signing in cancels). */
     val deleteAfterDays: Int = 14,
+    /** How long a library only its uploader sees stays (the server is not a place to keep files). */
+    val privateDays: Int = 7,
     /** Who runs this server and how to reach them, for the privacy page; empty: the page names no one (fill it in). */
     val operator: String = "",
     val contact: String = "",
@@ -75,6 +77,7 @@ data class ServerConfig(
                 hideAfterReports = s("hideAfterReports", d.hideAfterReports.toString()).toInt(),
                 sessionDays = s("sessionDays", d.sessionDays.toString()).toInt(),
                 deleteAfterDays = s("deleteAfterDays", d.deleteAfterDays.toString()).toInt(),
+                privateDays = s("privateDays", d.privateDays.toString()).toInt(),
                 operator = s("operator", ""),
                 contact = s("contact", ""),
             )

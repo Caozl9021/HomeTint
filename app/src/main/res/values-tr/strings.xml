@@ -146,8 +146,6 @@
     <string name="community_sort_likes">En çok beğenilen</string>
     <string name="community_sort_name">Ad</string>
     <string name="community_kept">Kaydedilenler</string>
-    <string name="community_tip_link">Destek bağlantısı</string>
-    <string name="community_tip_invalid">https:// ile başlayan bir adres girin</string>
     <string name="community_export">Verilerimi dışa aktar</string>
     <string name="community_exported">Veriler dışa aktarıldı</string>
     <string name="community_privacy">Gizlilik politikası</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">%1$s uygulamasını ana ekran uygulaması yapın</string>
     <string name="guide_home_summary">Simge paketi yalnızca varsayılan ana ekran uygulamasında görünür</string>
     <string name="community_sign_in_elsewhere">Bu oturum açma bu cihazda başlatılmadığı için yok sayıldı</string>
+    <string name="community_support">Destek yolların</string>
+    <string name="community_support_where">Yüklediğin her kitaplıkta “Yazarı destekle” altında görünür.</string>
+    <string name="community_signed_out">Oturum kapatıldı</string>
+    <string name="community_delete_account_title">Topluluk hesabın silinsin mi?</string>
+    <string name="version_value">Sürüm %s</string>
+    <string name="upload_info">Kitaplık bilgileri</string>
+    <string name="upload_visibility">Kimler görebilir</string>
+    <string name="upload_public">Herkes</string>
+    <string name="upload_private">Yalnızca sen</string>
+    <string name="upload_public_summary">Toplulukta herkese açık</string>
+    <string name="uploaded_private">“%1$s” yalnızca senin için yüklendi; %2$s tarihinde silinecek</string>
+    <string name="upload_preparing">Dosyalar hazırlanıyor</string>
+    <string name="upload_checking">Sunucunun denetimi bekleniyor</string>
+    <string name="upload_version_higher">Topluluktaki %s sürümünden yüksek olmalı</string>
+    <string name="cover">Kapak</string>
+    <string name="cover_picked">Kendi resmin</string>
+    <string name="cover_auto">Simgelerinden oluşturuldu</string>
+    <string name="cover_removed">Kapak kaldırıldı</string>
+    <string name="mine_update">Düzenle ve güncelle</string>
+    <string name="mine_make_private">Gizli yap</string>
+    <string name="mine_make_public">Herkese açık yap</string>
+    <string name="mine_made_private">“%1$s” artık yalnızca senin; %2$s tarihinde silinecek</string>
+    <string name="mine_made_public">“%s” herkese açık</string>
+    <string name="mine_private_until">%s tarihine kadar gizli</string>
+    <string name="license_cc0">Hiçbir hak saklı değil: herkes her amaçla kullanabilir</string>
+    <string name="license_cc_by">Atıf vererek kullan, değiştir ve sat</string>
+    <string name="license_cc_by_sa">Atıf vererek; değişiklikler aynı lisansla</string>
+    <string name="license_cc_by_nc">Atıf vererek; ticari kullanım yok</string>
+    <string name="license_cc_by_nc_sa">Atıf vererek, ticari kullanım yok; değişiklikler aynı lisansla</string>
+    <string name="license_apache">Atıf ve değişiklik notuyla; patent izni içerir</string>
+    <string name="license_mit">Telif hakkı bildirimi korunarak her amaçla kullanılabilir</string>
+    <string name="save_image">Galeriye kaydet</string>
+    <string name="image_saved">Pictures klasörüne kaydedildi</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>
@@ -510,5 +541,13 @@
     <plurals name="moved_other_packs">
         <item quantity="one">Ayarlarınız buraya taşındı. Oluşturduğu %d simge paketini hâlâ o güncelliyor; kaldırıldığında bu paketler artık güncellenemez.</item>
         <item quantity="other">Ayarlarınız buraya taşındı. Oluşturduğu %d simge paketini hâlâ o güncelliyor; kaldırıldığında bu paketler artık güncellenemez.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="one">Kitaplıkların hemen topluluktan kalkar. %d gün sonra hesabın, yüklemelerin, beğenilerin, kaydettiğin kitaplıklar ve destek yolların kalıcı olarak silinir; o zamana kadar geri alabilirsin, yeniden oturum açmak da hesabı geri getirir.</item>
+        <item quantity="other">Kitaplıkların hemen topluluktan kalkar. %d gün sonra hesabın, yüklemelerin, beğenilerin, kaydettiğin kitaplıklar ve destek yolların kalıcı olarak silinir; o zamana kadar geri alabilirsin, yeniden oturum açmak da hesabı geri getirir.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="one">%d gün sonra silinir</item>
+        <item quantity="other">%d gün sonra silinir</item>
     </plurals>
 </resources>

@@ -310,37 +310,22 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
 
         // Ways to support the author, for whoever has the pack: one row each (tap to edit, the bin to remove, with
         // Undo), and one to add another.
-        val canAddSupport = support.size < PackSupport.MAX_ENTRIES
-        group(supportHeader, support.size + if (canAddSupport) 1 else 0, id = "support") { i, shapes ->
-            if (i < support.size) {
+        supportGroup(
+            supportHeader, support,
+            onEdit = { i -> supportKind = support[i].kind; supportAt = i },
+            onRemove = { i ->
+                val before = support
                 val e = support[i]
-                val removeText = stringResource(R.string.remove)
-                SegmentedListItem(
-                    onClick = { supportKind = e.kind; supportAt = i },
-                    shapes = shapes,
-                    colors = segmentedColors(),
-                    verticalAlignment = listItemAlignment(),
-                    leadingContent = { IconRes(supportIcon(e.kind)) },
-                    supportingContent = {
-                        Text(if (e.kind == PackSupport.Kind.CODE) supportKindName(e.kind) else e.value, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    },
-                    trailingContent = {
-                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
-                            val before = support
-                            support = support.filterIndexed { j, _ -> j != i }
-                            scope.launch {
-                                snackbar.currentSnackbarData?.dismiss()
-                                val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, e.label),
-                                    actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
-                                if (a == SnackbarResult.ActionPerformed) support = before
-                            }
-                        }) { Icon(painterResource(R.drawable.ic_delete), contentDescription = removeText) }
-                    },
-                ) { Text(e.label) }
-            } else {
-                NavItem(R.drawable.ic_add, stringResource(R.string.support_add), null, shapes) { choosingKind = true }
-            }
-        }
+                support = support.filterIndexed { j, _ -> j != i }
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, e.label),
+                        actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
+                    if (a == SnackbarResult.ActionPerformed) support = before
+                }
+            },
+            onAdd = { choosingKind = true },
+        )
         // Icon requests: the address they go to (empty: the pack takes none).
         group(requestsHeader, 1, id = "requests") { _, shapes ->
             TextFieldRow(
@@ -363,8 +348,7 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
         }
     }
     if (choosingKind) {
-        val kinds = PackSupport.Kind.entries.map { it to supportKindName(it) }
-        ChoiceDialog(stringResource(R.string.support_add), kinds, null, stringResource(R.string.add), onDismiss = { choosingKind = false }) {
+        SupportKindDialog(support, onDismiss = { choosingKind = false }) {
             choosingKind = false
             supportKind = it
             supportAt = -1
@@ -376,107 +360,6 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
             supportKind = null
         }
     }
-}
-
-@Composable
-private fun supportKindName(kind: PackSupport.Kind): String = stringResource(when (kind) {
-    PackSupport.Kind.CODE -> R.string.support_kind_code
-    PackSupport.Kind.ADDRESS -> R.string.support_kind_address
-    PackSupport.Kind.PAGE -> R.string.support_kind_page
-})
-
-private fun supportIcon(kind: PackSupport.Kind): Int = when (kind) {
-    PackSupport.Kind.CODE -> R.drawable.ic_qr_code
-    PackSupport.Kind.ADDRESS -> R.drawable.ic_content_copy
-    PackSupport.Kind.PAGE -> R.drawable.ic_language
-}
-
-/** Kept across rotation: kind, name, value, kind, … */
-private val SupportSaver = Saver<List<PackSupport.Entry>, ArrayList<String>>(
-    save = { l -> ArrayList<String>().apply { l.forEach { add(it.kind.id); add(it.label); add(it.value) } } },
-    restore = { l ->
-        l.chunked(3).mapNotNull { c -> if (c.size == 3) PackSupport.Kind.of(c[0])?.let { PackSupport.Entry(it, c[1], c[2]) } else null }
-    },
-)
-
-/**
- * One way to support the author, as typed in: its name, and the payment code (a picture from the photo picker, stored
- * as HomeTint's own PNG), the address or the https page. Saved once complete and changed.
- */
-@Composable
-private fun SupportDialog(kind: PackSupport.Kind, initial: PackSupport.Entry?, onDismiss: () -> Unit, onSave: (PackSupport.Entry) -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val label = rememberTextFieldState(initial?.label.orEmpty())
-    val field = rememberTextFieldState(if (kind == PackSupport.Kind.CODE) "" else initial?.value.orEmpty())
-    var code by rememberSaveable { mutableStateOf(initial?.value?.takeIf { kind == PackSupport.Kind.CODE }) }
-    var failed by rememberSaveable { mutableStateOf(false) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            val id = withContext(Dispatchers.IO) { runCatching { PackSupport.saveCode(ctx, uri) }.getOrNull() }
-            failed = id == null
-            if (id != null) code = id
-        }
-    }
-    val preview by produceState<ImageBitmap?>(null, code) {
-        value = code?.let { id -> withContext(Dispatchers.IO) { BitmapFactory.decodeFile(PackSupport.codeFile(ctx, id).path)?.asImageBitmap() } }
-    }
-    val name = PackSupport.label(label.text.toString())
-    val raw = field.text.toString().trim()
-    val checked = when (kind) {
-        PackSupport.Kind.CODE -> code
-        PackSupport.Kind.ADDRESS -> PackSupport.address(raw)
-        PackSupport.Kind.PAGE -> Safe.https(raw)
-    }
-    val entry = checked?.takeIf { name.isNotEmpty() }?.let { PackSupport.Entry(kind, name, it) }
-    val bad = kind != PackSupport.Kind.CODE && raw.isNotEmpty() && checked == null
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(supportKindName(kind)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
-                OutlinedTextField(
-                    state = label,
-                    label = { Text(stringResource(R.string.support_name)) },
-                    supportingText = { Text(stringResource(R.string.support_name_hint)) },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                )
-                if (kind == PackSupport.Kind.CODE) {
-                    // (The picture small beside its button, as the pack's page shows it in the row: a large one pushed the
-                    // dialog's buttons under the keyboard.)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Space200)) {
-                        preview?.let { Image(it, contentDescription = name.ifEmpty { null }, modifier = Modifier.size(Spacing.Space700)) }
-                        FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = {
-                            pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }) { Text(stringResource(if (code == null) R.string.support_pick_image else R.string.support_change_image)) }
-                    }
-                    if (failed) Text(stringResource(R.string.support_image_failed), color = MaterialTheme.colorScheme.error)
-                } else {
-                    OutlinedTextField(
-                        state = field,
-                        label = { Text(stringResource(if (kind == PackSupport.Kind.ADDRESS) R.string.support_address else R.string.support_page)) },
-                        isError = bad,
-                        supportingText = if (bad) ({
-                            Text(stringResource(if (kind == PackSupport.Kind.ADDRESS) R.string.support_address_invalid else R.string.homepage_invalid))
-                        }) else null,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        keyboardOptions = KeyboardOptions(keyboardType = if (kind == PackSupport.Kind.PAGE) KeyboardType.Uri else KeyboardType.Ascii),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), enabled = entry != null && entry != initial, onClick = { entry?.let(onSave) }) {
-                Text(stringResource(R.string.save))
-            }
-        },
-        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-    )
 }
 
 /** Kept across rotation: tag, name, description, tag, … */

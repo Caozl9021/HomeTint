@@ -146,8 +146,6 @@
     <string name="community_sort_likes">Популярные</string>
     <string name="community_sort_name">По названию</string>
     <string name="community_kept">Закладки</string>
-    <string name="community_tip_link">Ссылка для поддержки</string>
-    <string name="community_tip_invalid">Введите адрес, начинающийся с https://</string>
     <string name="community_export">Экспортировать мои данные</string>
     <string name="community_exported">Данные экспортированы</string>
     <string name="community_privacy">Политика конфиденциальности</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">Сделайте %1$s главным экраном по умолчанию</string>
     <string name="guide_home_summary">Набор значков виден только на главном экране по умолчанию</string>
     <string name="community_sign_in_elsewhere">Этот вход начат не на этом устройстве и был проигнорирован</string>
+    <string name="community_support">Способы поддержки</string>
+    <string name="community_support_where">Показываются у каждой загруженной вами библиотеки в разделе «Поддержать автора».</string>
+    <string name="community_signed_out">Вы вышли</string>
+    <string name="community_delete_account_title">Удалить аккаунт в сообществе?</string>
+    <string name="version_value">Версия %s</string>
+    <string name="upload_info">Сведения о библиотеке</string>
+    <string name="upload_visibility">Кто видит</string>
+    <string name="upload_public">Все</string>
+    <string name="upload_private">Только вы</string>
+    <string name="upload_public_summary">Видна всем в сообществе</string>
+    <string name="uploaded_private">«%1$s» загружена только для вас; будет удалена %2$s</string>
+    <string name="upload_preparing">Подготовка файлов</string>
+    <string name="upload_checking">Ожидание проверки сервером</string>
+    <string name="upload_version_higher">Должна быть выше %s — версии в сообществе</string>
+    <string name="cover">Обложка</string>
+    <string name="cover_picked">Своё изображение</string>
+    <string name="cover_auto">Из значков</string>
+    <string name="cover_removed">Обложка удалена</string>
+    <string name="mine_update">Изменить и обновить</string>
+    <string name="mine_make_private">Сделать личной</string>
+    <string name="mine_make_public">Сделать общей</string>
+    <string name="mine_made_private">«%1$s» теперь видна только вам; будет удалена %2$s</string>
+    <string name="mine_made_public">«%s» теперь видна всем</string>
+    <string name="mine_private_until">Личная до %s</string>
+    <string name="license_cc0">Без сохранения прав: можно использовать как угодно</string>
+    <string name="license_cc_by">Использование, изменение и продажа с указанием автора</string>
+    <string name="license_cc_by_sa">С указанием автора; изменения под той же лицензией</string>
+    <string name="license_cc_by_nc">С указанием автора; без коммерческого использования</string>
+    <string name="license_cc_by_nc_sa">С указанием автора, некоммерчески; изменения под той же лицензией</string>
+    <string name="license_apache">С указанием автора и изменений; включает патентную лицензию</string>
+    <string name="license_mit">Можно использовать как угодно, сохранив уведомление об авторских правах</string>
+    <string name="save_image">Сохранить в галерею</string>
+    <string name="image_saved">Сохранено в Pictures</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>
@@ -546,5 +577,17 @@
         <item quantity="few">Настройки перенесены сюда. Созданные ею %d набора значков по-прежнему обновляет она; после удаления их нельзя будет обновить.</item>
         <item quantity="many">Настройки перенесены сюда. Созданные ею %d наборов значков по-прежнему обновляет она; после удаления их нельзя будет обновить.</item>
         <item quantity="other">Настройки перенесены сюда. Созданные ею %d набора значков по-прежнему обновляет она; после удаления их нельзя будет обновить.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="one">Ваши библиотеки сразу исчезнут из сообщества. Через %d день аккаунт, загрузки, отметки «Нравится», сохранённые библиотеки и способы поддержки будут удалены навсегда; до этого действие можно отменить, а повторный вход тоже восстановит аккаунт.</item>
+        <item quantity="few">Ваши библиотеки сразу исчезнут из сообщества. Через %d дня аккаунт, загрузки, отметки «Нравится», сохранённые библиотеки и способы поддержки будут удалены навсегда; до этого действие можно отменить, а повторный вход тоже восстановит аккаунт.</item>
+        <item quantity="many">Ваши библиотеки сразу исчезнут из сообщества. Через %d дней аккаунт, загрузки, отметки «Нравится», сохранённые библиотеки и способы поддержки будут удалены навсегда; до этого действие можно отменить, а повторный вход тоже восстановит аккаунт.</item>
+        <item quantity="other">Ваши библиотеки сразу исчезнут из сообщества. Через %d дня аккаунт, загрузки, отметки «Нравится», сохранённые библиотеки и способы поддержки будут удалены навсегда; до этого действие можно отменить, а повторный вход тоже восстановит аккаунт.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="one">Удаляется через %d день</item>
+        <item quantity="few">Удаляется через %d дня</item>
+        <item quantity="many">Удаляется через %d дней</item>
+        <item quantity="other">Удаляется через %d дня</item>
     </plurals>
 </resources>

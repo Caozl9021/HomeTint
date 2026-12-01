@@ -146,8 +146,6 @@
   "community_sort_likes": "いいねが多い順",
   "community_sort_name": "名前",
   "community_kept": "お気に入り",
-  "community_tip_link": "支援リンク",
-  "community_tip_invalid": "https:// で始まるアドレスを入力してください",
   "community_export": "自分のデータをエクスポート",
   "community_exported": "データをエクスポートしました",
   "community_privacy": "プライバシーポリシー",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "この端末にないアプリ",
   "srv_open_app": "HomeTint に戻る",
   "srv_other_browser": "このログインは別のブラウザで開かれています。HomeTint からやり直してください。",
-  "community_sign_in_elsewhere": "このログインはこのデバイスで開始されていないため、無視しました"
+  "community_sign_in_elsewhere": "このログインはこのデバイスで開始されていないため、無視しました",
+  "community_support": "支援方法",
+  "community_support_where": "アップロードした各ライブラリの「作者を支援」に表示されます。",
+  "community_signed_out": "ログアウトしました",
+  "community_delete_account_title": "コミュニティのアカウントを削除しますか？",
+  "version_value": "バージョン %s",
+  "upload_info": "ライブラリの情報",
+  "upload_visibility": "公開範囲",
+  "upload_public": "全員",
+  "upload_private": "自分のみ",
+  "upload_public_summary": "コミュニティで誰でも表示・ダウンロードできます",
+  "uploaded_private": "「%1$s」を自分のみでアップロードしました。%2$s に削除されます",
+  "upload_preparing": "ファイルを準備中",
+  "upload_checking": "サーバーの確認を待っています",
+  "upload_version_higher": "コミュニティのバージョン %s より大きくしてください",
+  "cover": "カバー",
+  "cover_picked": "選んだ画像",
+  "cover_auto": "アイコンから作成",
+  "cover_removed": "アイコンから作成に戻しました",
+  "mine_update": "編集して更新",
+  "mine_make_private": "自分のみにする",
+  "mine_make_public": "公開する",
+  "mine_made_private": "「%1$s」を自分のみにしました。%2$s に削除されます",
+  "mine_made_public": "「%s」を公開しました",
+  "mine_private_until": "%s まで自分のみ",
+  "license_cc0": "権利を放棄。誰でも自由に使えます",
+  "license_cc_by": "作者を表示すれば使用・改変・商用可",
+  "license_cc_by_sa": "作者を表示。改変したものは同じライセンスで共有",
+  "license_cc_by_nc": "作者を表示。商用不可",
+  "license_cc_by_nc_sa": "作者を表示。商用不可。改変したものは同じライセンスで共有",
+  "license_apache": "作者と変更点を表示。特許の許諾を含む",
+  "license_mit": "著作権表示を残せば自由に使えます",
+  "save_image": "ギャラリーに保存",
+  "image_saved": "「Pictures」に保存しました"
  },
  "plurals": {
   "custom_count": {
@@ -554,6 +585,12 @@
   },
   "moved_other_packs": {
    "other": "設定はこちらに移行されました。作成した %d 個のアイコンパックは引き続きそちらで更新され、アンインストールすると更新できなくなります。"
+  },
+  "community_delete_account_body": {
+   "other": "アップロードしたライブラリはすぐにコミュニティから外れます。%d 日後にアカウント、アップロード、いいね、保存したライブラリ、支援方法が完全に削除されます。それまでは取り消すことができ、もう一度ログインしても元に戻ります。"
+  },
+  "upload_private_summary": {
+   "other": "%d 日後に削除"
   }
  }
 }

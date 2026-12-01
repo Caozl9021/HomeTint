@@ -146,8 +146,6 @@
   "community_sort_likes": "最多讚好",
   "community_sort_name": "名稱",
   "community_kept": "收藏",
-  "community_tip_link": "贊助連結",
-  "community_tip_invalid": "請輸入以 https:// 開頭的網址",
   "community_export": "匯出我的資料",
   "community_exported": "已匯出資料",
   "community_privacy": "私隱政策",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "本機未安裝的應用程式",
   "srv_open_app": "返回 HomeTint",
   "srv_other_browser": "此登入已在另一個瀏覽器中開啟，請在 HomeTint 中重新開始。",
-  "community_sign_in_elsewhere": "這次登入不是在本機發起的，已忽略"
+  "community_sign_in_elsewhere": "這次登入不是在本機發起的，已忽略",
+  "community_support": "贊助方式",
+  "community_support_where": "會顯示在你上載的每個圖示庫的「贊助作者」中。",
+  "community_signed_out": "已登出",
+  "community_delete_account_title": "要刪除社群帳戶嗎？",
+  "version_value": "版本 %s",
+  "upload_info": "圖示庫資料",
+  "upload_visibility": "誰可以看到",
+  "upload_public": "公開",
+  "upload_private": "只限自己",
+  "upload_public_summary": "所有人都能在社群中看到和下載",
+  "uploaded_private": "已上載「%1$s」，只限你看到，將於 %2$s 刪除",
+  "upload_preparing": "正在準備檔案",
+  "upload_checking": "等待伺服器檢查",
+  "upload_version_higher": "必須高於社群中的版本 %s",
+  "cover": "封面",
+  "cover_picked": "自選圖片",
+  "cover_auto": "由圖示拼成",
+  "cover_removed": "已改為由圖示拼成",
+  "mine_update": "編輯並更新",
+  "mine_make_private": "設為只限自己",
+  "mine_make_public": "設為公開",
+  "mine_made_private": "「%1$s」已設為只限自己，將於 %2$s 刪除",
+  "mine_made_public": "「%s」已公開",
+  "mine_private_until": "只限自己，至 %s",
+  "license_cc0": "放棄所有權利，任何人皆可任意使用",
+  "license_cc_by": "註明作者即可使用、修改和商用",
+  "license_cc_by_sa": "註明作者；改作須以相同條款分享",
+  "license_cc_by_nc": "註明作者；不得商用",
+  "license_cc_by_nc_sa": "註明作者；不得商用；改作須以相同條款分享",
+  "license_apache": "註明作者並說明修改；含專利授權",
+  "license_mit": "保留版權聲明即可任意使用",
+  "save_image": "儲存到相簿",
+  "image_saved": "已儲存到「圖片」"
  },
  "plurals": {
   "custom_count": {
@@ -554,6 +585,12 @@
   },
   "moved_other_packs": {
    "other": "設定已移轉到這裡。它製作的 %d 個圖示包仍由它更新，解除安裝後這些圖示包將無法再更新。"
+  },
+  "community_delete_account_body": {
+   "other": "你上載的圖示庫會即時從社群下架。%d 天後，帳戶、上載的圖示庫、讚好、收藏和贊助方式將永久刪除；在此之前可以復原，重新登入也會恢復。"
+  },
+  "upload_private_summary": {
+   "other": "%d 天後刪除"
   }
  }
 }

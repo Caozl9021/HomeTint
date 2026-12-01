@@ -146,8 +146,6 @@
   "community_sort_likes": "Nhiều lượt thích nhất",
   "community_sort_name": "Tên",
   "community_kept": "Đã đánh dấu",
-  "community_tip_link": "Liên kết ủng hộ",
-  "community_tip_invalid": "Hãy nhập địa chỉ bắt đầu bằng https://",
   "community_export": "Xuất dữ liệu của tôi",
   "community_exported": "Đã xuất dữ liệu",
   "community_privacy": "Chính sách quyền riêng tư",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "Ứng dụng không có trên thiết bị này",
   "srv_open_app": "Quay lại HomeTint",
   "srv_other_browser": "Phiên đăng nhập này đã được mở trong trình duyệt khác. Hãy bắt đầu lại trong HomeTint.",
-  "community_sign_in_elsewhere": "Phiên đăng nhập này không bắt đầu trên thiết bị này nên đã bị bỏ qua"
+  "community_sign_in_elsewhere": "Phiên đăng nhập này không bắt đầu trên thiết bị này nên đã bị bỏ qua",
+  "community_support": "Cách ủng hộ bạn",
+  "community_support_where": "Hiện ở mỗi thư viện bạn tải lên, trong “Ủng hộ tác giả”.",
+  "community_signed_out": "Đã đăng xuất",
+  "community_delete_account_title": "Xóa tài khoản cộng đồng?",
+  "version_value": "Phiên bản %s",
+  "upload_info": "Thông tin thư viện",
+  "upload_visibility": "Ai có thể xem",
+  "upload_public": "Mọi người",
+  "upload_private": "Chỉ mình bạn",
+  "upload_public_summary": "Mọi người đều thấy trong cộng đồng",
+  "uploaded_private": "Đã tải lên “%1$s” chỉ cho bạn; sẽ bị xóa vào %2$s",
+  "upload_preparing": "Đang chuẩn bị tệp",
+  "upload_checking": "Đang chờ máy chủ kiểm tra",
+  "upload_version_higher": "Phải cao hơn %s, phiên bản trong cộng đồng",
+  "cover": "Ảnh bìa",
+  "cover_picked": "Ảnh của bạn",
+  "cover_auto": "Ghép từ các biểu tượng",
+  "cover_removed": "Đã xóa ảnh bìa",
+  "mine_update": "Chỉnh sửa và cập nhật",
+  "mine_make_private": "Chuyển sang riêng tư",
+  "mine_make_public": "Công khai",
+  "mine_made_private": "“%1$s” giờ chỉ mình bạn thấy; sẽ bị xóa vào %2$s",
+  "mine_made_public": "“%s” đã công khai",
+  "mine_private_until": "Riêng tư đến %s",
+  "license_cc0": "Không giữ quyền: ai cũng dùng được vào mọi việc",
+  "license_cc_by": "Dùng, sửa và bán khi ghi công tác giả",
+  "license_cc_by_sa": "Ghi công tác giả; bản sửa đổi dùng cùng giấy phép",
+  "license_cc_by_nc": "Ghi công tác giả; không dùng cho mục đích thương mại",
+  "license_cc_by_nc_sa": "Ghi công, phi thương mại; bản sửa đổi dùng cùng giấy phép",
+  "license_apache": "Ghi công và nêu thay đổi; kèm quyền dùng bằng sáng chế",
+  "license_mit": "Dùng tự do, giữ lại thông báo bản quyền",
+  "save_image": "Lưu vào thư viện",
+  "image_saved": "Đã lưu vào Pictures"
  },
  "plurals": {
   "custom_count": {
@@ -554,6 +585,12 @@
   },
   "moved_other_packs": {
    "other": "Cài đặt đã được chuyển sang đây. Bản kia vẫn cập nhật %d gói biểu tượng do nó tạo; sau khi gỡ cài đặt, các gói này sẽ không thể cập nhật nữa."
+  },
+  "community_delete_account_body": {
+   "other": "Các thư viện của bạn sẽ rời cộng đồng ngay. Sau %d ngày, tài khoản, nội dung tải lên, lượt thích, thư viện đã lưu và cách ủng hộ sẽ bị xóa vĩnh viễn; trước đó bạn có thể hoàn tác, đăng nhập lại cũng khôi phục tài khoản."
+  },
+  "upload_private_summary": {
+   "other": "Bị xóa sau %d ngày"
   }
  }
 }

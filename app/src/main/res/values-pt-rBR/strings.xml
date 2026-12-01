@@ -146,8 +146,6 @@
     <string name="community_sort_likes">Mais curtidas</string>
     <string name="community_sort_name">Nome</string>
     <string name="community_kept">Salvos</string>
-    <string name="community_tip_link">Link de apoio</string>
-    <string name="community_tip_invalid">Digite um endereço que comece com https://</string>
     <string name="community_export">Exportar meus dados</string>
     <string name="community_exported">Dados exportados</string>
     <string name="community_privacy">Política de privacidade</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">Defina o %1$s como app de início</string>
     <string name="guide_home_summary">O pacote de ícones só aparece no app de início padrão</string>
     <string name="community_sign_in_elsewhere">Este login não foi iniciado neste dispositivo e foi ignorado</string>
+    <string name="community_support">Formas de apoiar você</string>
+    <string name="community_support_where">Aparecem em cada biblioteca que você enviar, em “Apoiar o autor”.</string>
+    <string name="community_signed_out">Você saiu</string>
+    <string name="community_delete_account_title">Excluir sua conta da comunidade?</string>
+    <string name="version_value">Versão %s</string>
+    <string name="upload_info">Detalhes da biblioteca</string>
+    <string name="upload_visibility">Quem pode ver</string>
+    <string name="upload_public">Todos</string>
+    <string name="upload_private">Só você</string>
+    <string name="upload_public_summary">Visível para todos na comunidade</string>
+    <string name="uploaded_private">“%1$s” enviada só para você; será excluída em %2$s</string>
+    <string name="upload_preparing">Preparando arquivos</string>
+    <string name="upload_checking">Aguardando a verificação do servidor</string>
+    <string name="upload_version_higher">Precisa ser maior que %s, a versão na comunidade</string>
+    <string name="cover">Capa</string>
+    <string name="cover_picked">Sua imagem</string>
+    <string name="cover_auto">Feita com os ícones</string>
+    <string name="cover_removed">Capa removida</string>
+    <string name="mine_update">Editar e atualizar</string>
+    <string name="mine_make_private">Tornar privada</string>
+    <string name="mine_make_public">Tornar pública</string>
+    <string name="mine_made_private">“%1$s” agora é só sua; será excluída em %2$s</string>
+    <string name="mine_made_public">“%s” está pública</string>
+    <string name="mine_private_until">Privada até %s</string>
+    <string name="license_cc0">Nenhum direito reservado: qualquer um pode usar para tudo</string>
+    <string name="license_cc_by">Usar, modificar e vender com crédito</string>
+    <string name="license_cc_by_sa">Com crédito; mudanças sob a mesma licença</string>
+    <string name="license_cc_by_nc">Com crédito; sem uso comercial</string>
+    <string name="license_cc_by_nc_sa">Com crédito, sem uso comercial; mudanças sob a mesma licença</string>
+    <string name="license_apache">Com crédito e aviso das mudanças; inclui licença de patentes</string>
+    <string name="license_mit">Uso livre mantendo o aviso de copyright</string>
+    <string name="save_image">Salvar na galeria</string>
+    <string name="image_saved">Salvo em Pictures</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>
@@ -528,5 +559,15 @@
         <item quantity="one">Suas configurações foram movidas para cá. Ela ainda atualiza o %d pacote de ícones que criou; depois de desinstalada, ele não poderá mais ser atualizado.</item>
         <item quantity="many">Suas configurações foram movidas para cá. Ela ainda atualiza os %d de pacotes de ícones que criou; depois de desinstalada, eles não poderão mais ser atualizados.</item>
         <item quantity="other">Suas configurações foram movidas para cá. Ela ainda atualiza os %d pacotes de ícones que criou; depois de desinstalada, eles não poderão mais ser atualizados.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="one">Suas bibliotecas saem da comunidade na hora. Em %d dia, sua conta, envios, curtidas, bibliotecas salvas e formas de apoio serão excluídos para sempre; até lá você pode desfazer, e entrar de novo também a restaura.</item>
+        <item quantity="many">Suas bibliotecas saem da comunidade na hora. Em %d de dias, sua conta, envios, curtidas, bibliotecas salvas e formas de apoio serão excluídos para sempre; até lá você pode desfazer, e entrar de novo também a restaura.</item>
+        <item quantity="other">Suas bibliotecas saem da comunidade na hora. Em %d dias, sua conta, envios, curtidas, bibliotecas salvas e formas de apoio serão excluídos para sempre; até lá você pode desfazer, e entrar de novo também a restaura.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="one">Excluída após %d dia</item>
+        <item quantity="many">Excluída após %d de dias</item>
+        <item quantity="other">Excluída após %d dias</item>
     </plurals>
 </resources>

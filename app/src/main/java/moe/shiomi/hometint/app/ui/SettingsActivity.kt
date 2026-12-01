@@ -32,6 +32,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -527,7 +528,10 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null, fromMove: Boolean = false) {
     }
 }
 
-/** Single choice in a dialog: a selectable segmented list with radio buttons, as in the official samples. */
+/**
+ * Single choice in a dialog: a selectable segmented list with radio buttons, as in the official samples. [supporting]:
+ * a line under an option that says what it means.
+ */
 @Composable
 fun <T> ChoiceDialog(
     title: String,
@@ -535,6 +539,7 @@ fun <T> ChoiceDialog(
     selected: T?,
     confirm: String,
     onDismiss: () -> Unit,
+    supporting: (T) -> String? = { null },
     onSelect: (T) -> Unit,
 ) {
     // m3 dialogs: with two actions one confirms and one dismisses; the confirming one waits for a different choice.
@@ -547,13 +552,19 @@ fun <T> ChoiceDialog(
             // style its list rows, and cards inside the dialog's card are a pattern it never shows).
             Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
                 options.forEach { (value, label) ->
+                    val line = supporting(value)
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
-                            .selectable(selected = value == choice, role = Role.RadioButton, onClick = { choice = value }),
+                            .selectable(selected = value == choice, role = Role.RadioButton, onClick = { choice = value })
+                            // (Two lines: 8 dp above and below, as a two-line list item.)
+                            .padding(vertical = if (line != null) Spacing.Space100 else 0.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = value == choice, onClick = null)
-                        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.Space200))
+                        Column(Modifier.padding(start = Spacing.Space200)) {
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
+                            if (line != null) Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }

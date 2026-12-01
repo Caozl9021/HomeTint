@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
 import moe.shiomi.hometint.format.Safe
+import moe.shiomi.hometint.format.Support
 
 /**
  * What a pack's author may add to its page, both optional: ways to support them ([Entry]: a payment code, an address
@@ -17,9 +18,9 @@ import moe.shiomi.hometint.format.Safe
  * only, payment codes decoded and stored as PNGs of our own.
  */
 object PackSupport {
-    const val MAX_ENTRIES = 8
-    const val LABEL_MAX = 40
-    const val ADDRESS_MAX = 200
+    const val MAX_ENTRIES = Support.MAX_ENTRIES
+    const val LABEL_MAX = Support.LABEL_MAX
+    const val ADDRESS_MAX = Support.ADDRESS_MAX
     const val EMAIL_MAX = 254
 
     /** Largest side of a stored payment code (plenty to scan, small in the pack). */
@@ -46,12 +47,10 @@ object PackSupport {
     data class Entry(val kind: Kind, val label: String, val value: String)
 
     /** [s] as an entry's name, or "" if nothing is left once cleaned. */
-    fun label(s: String?): String = Safe.text(s, LABEL_MAX)
+    fun label(s: String?): String = Support.label(s)
 
     /** [s] as an address: one line of visible characters, no spaces; null if it isn't one. */
-    fun address(s: String?): String? = s?.trim()?.takeIf { a ->
-        a.isNotEmpty() && a.length <= ADDRESS_MAX && a.none { it.isWhitespace() || it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
-    }
+    fun address(s: String?): String? = Support.address(s)
 
     /** [s] as an e-mail address for icon requests, or null. */
     fun email(s: String?): String? = s?.trim()?.takeIf { e ->

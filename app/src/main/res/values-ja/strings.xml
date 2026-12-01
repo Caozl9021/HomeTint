@@ -146,8 +146,6 @@
     <string name="community_sort_likes">いいねが多い順</string>
     <string name="community_sort_name">名前</string>
     <string name="community_kept">お気に入り</string>
-    <string name="community_tip_link">支援リンク</string>
-    <string name="community_tip_invalid">https:// で始まるアドレスを入力してください</string>
     <string name="community_export">自分のデータをエクスポート</string>
     <string name="community_exported">データをエクスポートしました</string>
     <string name="community_privacy">プライバシーポリシー</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">%1$s をデフォルトのランチャーに設定</string>
     <string name="guide_home_summary">アイコンパックはデフォルトのランチャーでのみ表示されます</string>
     <string name="community_sign_in_elsewhere">このログインはこのデバイスで開始されていないため、無視しました</string>
+    <string name="community_support">支援方法</string>
+    <string name="community_support_where">アップロードした各ライブラリの「作者を支援」に表示されます。</string>
+    <string name="community_signed_out">ログアウトしました</string>
+    <string name="community_delete_account_title">コミュニティのアカウントを削除しますか？</string>
+    <string name="version_value">バージョン %s</string>
+    <string name="upload_info">ライブラリの情報</string>
+    <string name="upload_visibility">公開範囲</string>
+    <string name="upload_public">全員</string>
+    <string name="upload_private">自分のみ</string>
+    <string name="upload_public_summary">コミュニティで誰でも表示・ダウンロードできます</string>
+    <string name="uploaded_private">「%1$s」を自分のみでアップロードしました。%2$s に削除されます</string>
+    <string name="upload_preparing">ファイルを準備中</string>
+    <string name="upload_checking">サーバーの確認を待っています</string>
+    <string name="upload_version_higher">コミュニティのバージョン %s より大きくしてください</string>
+    <string name="cover">カバー</string>
+    <string name="cover_picked">選んだ画像</string>
+    <string name="cover_auto">アイコンから作成</string>
+    <string name="cover_removed">アイコンから作成に戻しました</string>
+    <string name="mine_update">編集して更新</string>
+    <string name="mine_make_private">自分のみにする</string>
+    <string name="mine_make_public">公開する</string>
+    <string name="mine_made_private">「%1$s」を自分のみにしました。%2$s に削除されます</string>
+    <string name="mine_made_public">「%s」を公開しました</string>
+    <string name="mine_private_until">%s まで自分のみ</string>
+    <string name="license_cc0">権利を放棄。誰でも自由に使えます</string>
+    <string name="license_cc_by">作者を表示すれば使用・改変・商用可</string>
+    <string name="license_cc_by_sa">作者を表示。改変したものは同じライセンスで共有</string>
+    <string name="license_cc_by_nc">作者を表示。商用不可</string>
+    <string name="license_cc_by_nc_sa">作者を表示。商用不可。改変したものは同じライセンスで共有</string>
+    <string name="license_apache">作者と変更点を表示。特許の許諾を含む</string>
+    <string name="license_mit">著作権表示を残せば自由に使えます</string>
+    <string name="save_image">ギャラリーに保存</string>
+    <string name="image_saved">「Pictures」に保存しました</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>
@@ -492,5 +523,11 @@
     </plurals>
     <plurals name="moved_other_packs">
         <item quantity="other">設定はこちらに移行されました。作成した %d 個のアイコンパックは引き続きそちらで更新され、アンインストールすると更新できなくなります。</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="other">アップロードしたライブラリはすぐにコミュニティから外れます。%d 日後にアカウント、アップロード、いいね、保存したライブラリ、支援方法が完全に削除されます。それまでは取り消すことができ、もう一度ログインしても元に戻ります。</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="other">%d 日後に削除</item>
     </plurals>
 </resources>

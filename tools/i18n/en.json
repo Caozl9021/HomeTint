@@ -146,8 +146,6 @@
   "community_sort_likes": "Most liked",
   "community_sort_name": "Name",
   "community_kept": "Bookmarked",
-  "community_tip_link": "Tip link",
-  "community_tip_invalid": "Enter an address that starts with https://",
   "community_export": "Export my data",
   "community_exported": "Data exported",
   "community_privacy": "Privacy policy",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "Apps not on this device",
   "srv_open_app": "Back to HomeTint",
   "srv_other_browser": "This sign-in was opened in another browser. Start again in HomeTint.",
-  "community_sign_in_elsewhere": "This sign-in wasn't started on this device, so it was ignored"
+  "community_sign_in_elsewhere": "This sign-in wasn't started on this device, so it was ignored",
+  "community_support": "Ways to support you",
+  "community_support_where": "Shown with every library you upload, under “Support the author”.",
+  "community_signed_out": "Signed out",
+  "community_delete_account_title": "Delete your community account?",
+  "version_value": "Version %s",
+  "upload_info": "Library details",
+  "upload_visibility": "Who can see it",
+  "upload_public": "Everyone",
+  "upload_private": "Only you",
+  "upload_public_summary": "Listed in the community for everyone",
+  "uploaded_private": "Uploaded “%1$s” for you only; it is deleted on %2$s",
+  "upload_preparing": "Preparing files",
+  "upload_checking": "Waiting for the server's checks",
+  "upload_version_higher": "Must be higher than %s, the version in the community",
+  "cover": "Cover",
+  "cover_picked": "Your picture",
+  "cover_auto": "Made from its icons",
+  "cover_removed": "Cover removed",
+  "mine_update": "Edit and update",
+  "mine_make_private": "Make private",
+  "mine_make_public": "Make public",
+  "mine_made_private": "“%1$s” is now yours only; it is deleted on %2$s",
+  "mine_made_public": "“%s” is public",
+  "mine_private_until": "Private until %s",
+  "license_cc0": "No rights reserved: anyone may use it for anything",
+  "license_cc_by": "Use, change and sell it with credit",
+  "license_cc_by_sa": "With credit; changes shared under the same license",
+  "license_cc_by_nc": "With credit; no commercial use",
+  "license_cc_by_nc_sa": "With credit, no commercial use; changes under the same license",
+  "license_apache": "With credit and a note of changes; includes a patent grant",
+  "license_mit": "Use it for anything, keeping the copyright notice",
+  "save_image": "Save to gallery",
+  "image_saved": "Saved to Pictures"
  },
  "plurals": {
   "custom_count": {
@@ -578,6 +609,14 @@
   "moved_other_packs": {
    "one": "Your settings moved here. It still updates the %d icon pack it made; once it's uninstalled, that pack can't be updated.",
    "other": "Your settings moved here. It still updates the %d icon packs it made; once it's uninstalled, they can't be updated."
+  },
+  "community_delete_account_body": {
+   "one": "Your libraries leave the community at once. In %d day your account, uploads, likes, saved libraries and ways to support you are deleted for good; until then you can undo it, and signing in again restores it.",
+   "other": "Your libraries leave the community at once. In %d days your account, uploads, likes, saved libraries and ways to support you are deleted for good; until then you can undo it, and signing in again restores it."
+  },
+  "upload_private_summary": {
+   "one": "Deleted after %d day",
+   "other": "Deleted after %d days"
   }
  }
 }

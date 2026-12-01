@@ -150,8 +150,6 @@
     <string name="community_sort_likes">Most liked</string>
     <string name="community_sort_name">Name</string>
     <string name="community_kept">Bookmarked</string>
-    <string name="community_tip_link">Tip link</string>
-    <string name="community_tip_invalid">Enter an address that starts with https://</string>
     <string name="community_export">Export my data</string>
     <string name="community_exported">Data exported</string>
     <string name="community_privacy">Privacy policy</string>
@@ -443,6 +441,39 @@
     <string name="guide_home">Make %1$s your home app</string>
     <string name="guide_home_summary">The icon pack shows only in your default launcher</string>
     <string name="community_sign_in_elsewhere">This sign-in wasn\'t started on this device, so it was ignored</string>
+    <string name="community_support">Ways to support you</string>
+    <string name="community_support_where">Shown with every library you upload, under “Support the author”.</string>
+    <string name="community_signed_out">Signed out</string>
+    <string name="community_delete_account_title">Delete your community account?</string>
+    <string name="version_value">Version %s</string>
+    <string name="upload_info">Library details</string>
+    <string name="upload_visibility">Who can see it</string>
+    <string name="upload_public">Everyone</string>
+    <string name="upload_private">Only you</string>
+    <string name="upload_public_summary">Listed in the community for everyone</string>
+    <string name="uploaded_private">Uploaded “%1$s” for you only; it is deleted on %2$s</string>
+    <string name="upload_preparing">Preparing files</string>
+    <string name="upload_checking">Waiting for the server\'s checks</string>
+    <string name="upload_version_higher">Must be higher than %s, the version in the community</string>
+    <string name="cover">Cover</string>
+    <string name="cover_picked">Your picture</string>
+    <string name="cover_auto">Made from its icons</string>
+    <string name="cover_removed">Cover removed</string>
+    <string name="mine_update">Edit and update</string>
+    <string name="mine_make_private">Make private</string>
+    <string name="mine_make_public">Make public</string>
+    <string name="mine_made_private">“%1$s” is now yours only; it is deleted on %2$s</string>
+    <string name="mine_made_public">“%s” is public</string>
+    <string name="mine_private_until">Private until %s</string>
+    <string name="license_cc0">No rights reserved: anyone may use it for anything</string>
+    <string name="license_cc_by">Use, change and sell it with credit</string>
+    <string name="license_cc_by_sa">With credit; changes shared under the same license</string>
+    <string name="license_cc_by_nc">With credit; no commercial use</string>
+    <string name="license_cc_by_nc_sa">With credit, no commercial use; changes under the same license</string>
+    <string name="license_apache">With credit and a note of changes; includes a patent grant</string>
+    <string name="license_mit">Use it for anything, keeping the copyright notice</string>
+    <string name="save_image">Save to gallery</string>
+    <string name="image_saved">Saved to Pictures</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>
@@ -514,5 +545,13 @@
     <plurals name="moved_other_packs">
         <item quantity="one">Your settings moved here. It still updates the %d icon pack it made; once it\'s uninstalled, that pack can\'t be updated.</item>
         <item quantity="other">Your settings moved here. It still updates the %d icon packs it made; once it\'s uninstalled, they can\'t be updated.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="one">Your libraries leave the community at once. In %d day your account, uploads, likes, saved libraries and ways to support you are deleted for good; until then you can undo it, and signing in again restores it.</item>
+        <item quantity="other">Your libraries leave the community at once. In %d days your account, uploads, likes, saved libraries and ways to support you are deleted for good; until then you can undo it, and signing in again restores it.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="one">Deleted after %d day</item>
+        <item quantity="other">Deleted after %d days</item>
     </plurals>
 </resources>

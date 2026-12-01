@@ -40,6 +40,9 @@ data class Library(
     val created: Long,
     val updated: Long,
     val hidden: Boolean = false,
+    /** Only its uploader sees it, until [expires] (ms); then it is deleted. */
+    val private: Boolean = false,
+    val expires: Long = 0,
 )
 
 data class Report(val library: String, val by: String, val reason: String, val note: String, val at: Long)
@@ -48,10 +51,16 @@ data class Report(val library: String, val by: String, val reason: String, val n
 data class Session(val hash: String, val login: String, val userId: Long, val expires: Long)
 
 /**
- * What a user set about themselves (by GitHub user id): [tip], a https link where people can support them, shown with
- * their libraries; [deleteAt], when the account is to be deleted (0: not asked).
+ * One way to support a user, shown with their libraries: [kind] "code" (a payment code: [value] is its picture's
+ * SHA-256, the file code-<value>.png), "address" (on a chain) or "page" (https); [label] names it.
  */
-data class Profile(val userId: Long, val login: String, val tip: String? = null, val deleteAt: Long = 0)
+data class SupportEntry(val kind: String, val label: String, val value: String)
+
+/**
+ * What a user set about themselves (by GitHub user id): [support], ways people can support them, shown with their
+ * libraries; [deleteAt], when the account is to be deleted (0: not asked).
+ */
+data class Profile(val userId: Long, val login: String, val support: List<SupportEntry> = emptyList(), val deleteAt: Long = 0)
 
 /**
  * Everything the server keeps, in [dir]: state.json (libraries, reports, sessions) written whole and atomically on
@@ -171,13 +180,17 @@ class Store(private val dir: File) {
 
     @Synchronized
     fun putProfile(p: Profile) {
-        if (p.tip == null && p.deleteAt == 0L) profiles.remove(p.userId) else profiles[p.userId] = p
+        if (p.support.isEmpty() && p.deleteAt == 0L) profiles.remove(p.userId) else profiles[p.userId] = p
         save()
     }
 
-    /** The tip link of the user who uploaded [l], if they set one (and aren't leaving). */
+    /** How to support the user who uploaded [l], if they said (and aren't leaving). */
     @Synchronized
-    fun tipFor(l: Library): String? = profiles[l.ownerId]?.takeIf { it.deleteAt == 0L }?.tip
+    fun supportFor(l: Library): List<SupportEntry> = profiles[l.ownerId]?.takeIf { it.deleteAt == 0L }?.support.orEmpty()
+
+    /** The payment code pictures some profile shows (the others can go). */
+    @Synchronized
+    fun usedCodes(): Set<String> = profiles.values.flatMap { p -> p.support.filter { it.kind == "code" }.map { it.value } }.toSet()
 
     /** Ends every session of [userId] but the one with hash [keep]. */
     @Synchronized
@@ -190,6 +203,10 @@ class Store(private val dir: File) {
 
     @Synchronized
     fun reportsBy(login: String): List<Report> = reports.filter { it.by.equals(login, ignoreCase = true) }
+
+    /** Libraries only their uploaders see whose time is over. */
+    @Synchronized
+    fun expired(now: Long): List<Library> = libraries.values.filter { it.private && it.expires in 1..now }
 
     /** Accounts whose deletion time has come. */
     @Synchronized
@@ -269,7 +286,7 @@ class Store(private val dir: File) {
             "favorites" to favorites.map { (user, ids) -> mapOf("user" to user, "libraries" to ids.toList()) },
             "profiles" to profiles.values.map { p ->
                 linkedMapOf<String, Any?>("user" to p.userId, "login" to p.login).apply {
-                    p.tip?.let { put("tip", it) }
+                    if (p.support.isNotEmpty()) put("support", p.support.map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) })
                     if (p.deleteAt > 0) put("deleteAt", p.deleteAt)
                 }
             },
@@ -289,7 +306,7 @@ class Store(private val dir: File) {
                 homepage = m.str("homepage").ifEmpty { null }, version = m.str("version"), mono = m.int("mono"),
                 color = m.int("color"), size = m.long("size"), sha256 = m.str("sha256"),
                 previews = m.list("previews").filterIsInstance<String>(), created = m.long("created"),
-                updated = m.long("updated"), hidden = m.bool("hidden"),
+                updated = m.long("updated"), hidden = m.bool("hidden"), private = m.bool("private"), expires = m.long("expires"),
             )
             if (l.id.isNotEmpty()) libraries[l.id] = l
         }
@@ -314,12 +331,18 @@ class Store(private val dir: File) {
         }
         for (v in o.list("profiles")) {
             val m = v.asObject() ?: continue
-            val p = Profile(m.long("user"), m.str("login"), m.str("tip").ifEmpty { null }, m.long("deleteAt"))
+            // (A single "tip" link is what 0.6.0's first servers kept: a page named after its host.)
+            val support = m.list("support").mapNotNull { e -> e.asObject()?.let { SupportEntry(it.str("kind"), it.str("label"), it.str("value")) } }
+                .ifEmpty { listOfNotNull(m.str("tip").ifEmpty { null }?.let { SupportEntry("page", pageLabel(it), it) }) }
+            val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"))
             if (p.userId != 0L) profiles[p.userId] = p
         }
     }
 
     companion object {
+        /** A page's name when none was given: its host ("ko-fi.com"). */
+        fun pageLabel(url: String): String = runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.")?.take(40).orEmpty().ifEmpty { "Link" }
+
         fun hash(s: String): String = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
         fun libraryJson(l: Library): Map<String, Any?> = linkedMapOf(
@@ -328,7 +351,7 @@ class Store(private val dir: File) {
             "translations" to l.translations.mapValues { (_, t) -> linkedMapOf<String, Any?>().apply { t.name?.let { put("name", it) }; t.description?.let { put("description", it) } } },
             "license" to l.license, "homepage" to l.homepage, "version" to l.version, "mono" to l.mono, "color" to l.color,
             "size" to l.size, "sha256" to l.sha256, "previews" to l.previews, "created" to l.created, "updated" to l.updated,
-            "hidden" to l.hidden,
+            "hidden" to l.hidden, "private" to l.private, "expires" to l.expires,
         )
     }
 }

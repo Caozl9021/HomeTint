@@ -21,7 +21,9 @@
   "pack_licence_body": "These icon libraries give no licence, or one that forbids commercial use or changes: %1$s. Make sure you may share or sell their icons first.",
   "pack_export_project": "Export Android project",
   "pack_project_exporting": "Exporting Android project",
-  "pack_project_exported": "Android project exported"
+  "pack_project_exported": "Android project exported",
+  "license_cc_by_sa": "With credit; changes shared under the same licence",
+  "license_cc_by_nc_sa": "With credit, no commercial use; changes under the same licence"
  },
  "plurals": {
   "custom_count": {

@@ -146,8 +146,6 @@
     <string name="community_sort_likes">Nhiều lượt thích nhất</string>
     <string name="community_sort_name">Tên</string>
     <string name="community_kept">Đã đánh dấu</string>
-    <string name="community_tip_link">Liên kết ủng hộ</string>
-    <string name="community_tip_invalid">Hãy nhập địa chỉ bắt đầu bằng https://</string>
     <string name="community_export">Xuất dữ liệu của tôi</string>
     <string name="community_exported">Đã xuất dữ liệu</string>
     <string name="community_privacy">Chính sách quyền riêng tư</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">Đặt %1$s làm ứng dụng màn hình chính</string>
     <string name="guide_home_summary">Gói biểu tượng chỉ hiển thị trong ứng dụng màn hình chính mặc định</string>
     <string name="community_sign_in_elsewhere">Phiên đăng nhập này không bắt đầu trên thiết bị này nên đã bị bỏ qua</string>
+    <string name="community_support">Cách ủng hộ bạn</string>
+    <string name="community_support_where">Hiện ở mỗi thư viện bạn tải lên, trong “Ủng hộ tác giả”.</string>
+    <string name="community_signed_out">Đã đăng xuất</string>
+    <string name="community_delete_account_title">Xóa tài khoản cộng đồng?</string>
+    <string name="version_value">Phiên bản %s</string>
+    <string name="upload_info">Thông tin thư viện</string>
+    <string name="upload_visibility">Ai có thể xem</string>
+    <string name="upload_public">Mọi người</string>
+    <string name="upload_private">Chỉ mình bạn</string>
+    <string name="upload_public_summary">Mọi người đều thấy trong cộng đồng</string>
+    <string name="uploaded_private">Đã tải lên “%1$s” chỉ cho bạn; sẽ bị xóa vào %2$s</string>
+    <string name="upload_preparing">Đang chuẩn bị tệp</string>
+    <string name="upload_checking">Đang chờ máy chủ kiểm tra</string>
+    <string name="upload_version_higher">Phải cao hơn %s, phiên bản trong cộng đồng</string>
+    <string name="cover">Ảnh bìa</string>
+    <string name="cover_picked">Ảnh của bạn</string>
+    <string name="cover_auto">Ghép từ các biểu tượng</string>
+    <string name="cover_removed">Đã xóa ảnh bìa</string>
+    <string name="mine_update">Chỉnh sửa và cập nhật</string>
+    <string name="mine_make_private">Chuyển sang riêng tư</string>
+    <string name="mine_make_public">Công khai</string>
+    <string name="mine_made_private">“%1$s” giờ chỉ mình bạn thấy; sẽ bị xóa vào %2$s</string>
+    <string name="mine_made_public">“%s” đã công khai</string>
+    <string name="mine_private_until">Riêng tư đến %s</string>
+    <string name="license_cc0">Không giữ quyền: ai cũng dùng được vào mọi việc</string>
+    <string name="license_cc_by">Dùng, sửa và bán khi ghi công tác giả</string>
+    <string name="license_cc_by_sa">Ghi công tác giả; bản sửa đổi dùng cùng giấy phép</string>
+    <string name="license_cc_by_nc">Ghi công tác giả; không dùng cho mục đích thương mại</string>
+    <string name="license_cc_by_nc_sa">Ghi công, phi thương mại; bản sửa đổi dùng cùng giấy phép</string>
+    <string name="license_apache">Ghi công và nêu thay đổi; kèm quyền dùng bằng sáng chế</string>
+    <string name="license_mit">Dùng tự do, giữ lại thông báo bản quyền</string>
+    <string name="save_image">Lưu vào thư viện</string>
+    <string name="image_saved">Đã lưu vào Pictures</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>
@@ -492,5 +523,11 @@
     </plurals>
     <plurals name="moved_other_packs">
         <item quantity="other">Cài đặt đã được chuyển sang đây. Bản kia vẫn cập nhật %d gói biểu tượng do nó tạo; sau khi gỡ cài đặt, các gói này sẽ không thể cập nhật nữa.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="other">Các thư viện của bạn sẽ rời cộng đồng ngay. Sau %d ngày, tài khoản, nội dung tải lên, lượt thích, thư viện đã lưu và cách ủng hộ sẽ bị xóa vĩnh viễn; trước đó bạn có thể hoàn tác, đăng nhập lại cũng khôi phục tài khoản.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="other">Bị xóa sau %d ngày</item>
     </plurals>
 </resources>

@@ -26,7 +26,16 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.platform.LocalResources
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,7 +77,9 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "duplicate" -> R.string.err_duplicate
             "not_owner" -> R.string.err_not_owner
             "not_found" -> R.string.err_not_found
-            "bad_link" -> R.string.community_tip_invalid
+            "bad_link" -> R.string.homepage_invalid
+            "bad_image" -> R.string.support_image_failed
+            "bad_address" -> R.string.support_address_invalid
             "login_denied", "login_github", "login_mismatch", "update_required", "expired" -> R.string.community_sign_in_failed
             "elsewhere" -> R.string.community_sign_in_elsewhere
             else -> R.string.err_server
@@ -76,6 +87,38 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
         else -> R.string.community_unavailable
     },
 )
+
+/**
+ * Signing out at a source, with Undo: the page shows the user signed out at once ([pending]) and the session ends when
+ * the snackbar goes without Undo, or at once if the page closes first. [done] runs after either.
+ */
+class SignOut(val pending: Boolean, val start: () -> Unit)
+
+@Composable
+fun rememberSignOut(source: String?, snackbar: SnackbarHostState, done: () -> Unit): SignOut {
+    val app = LocalContext.current.applicationContext
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var pending by remember { mutableStateOf<String?>(null) }
+    val leaving by rememberUpdatedState(pending)
+    val onDone by rememberUpdatedState(done)
+    DisposableEffect(Unit) {
+        onDispose { leaving?.let { s -> Thread({ Community.logout(app, s) }, "HomeTintSignOut").start() } }
+    }
+    return SignOut(pending != null) {
+        val s = source
+        if (s == null || pending != null) return@SignOut
+        pending = s
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val r = snackbar.showSnackbar(resources.getString(R.string.community_signed_out),
+                actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
+            if (r != SnackbarResult.ActionPerformed) withContext(NonCancellable + Dispatchers.IO) { Community.logout(app, s) }
+            pending = null
+            onDone()
+        }
+    }
+}
 
 /**
  * Signing in at a source: [start] opens the server's sign-in page in the browser (GitHub confirms there); the browser
@@ -200,6 +243,7 @@ fun TextInputDialog(
     confirm: String,
     invalid: String? = null,
     url: Boolean = false,
+    multiline: Boolean = false,
     check: (String) -> String?,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
@@ -219,11 +263,15 @@ fun TextInputDialog(
             val focus = remember { FocusRequester() }
             OutlinedTextField(
                 state = field,
-                lineLimits = TextFieldLineLimits.SingleLine,
+                lineLimits = if (multiline) TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6) else TextFieldLineLimits.SingleLine,
                 isError = value == null && raw.isNotBlank() && invalid != null,
                 supportingText = if (value == null && raw.isNotBlank() && invalid != null) ({ Text(invalid) }) else null,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = if (url) KeyboardType.Uri else KeyboardType.Text),
-                onKeyboardAction = { value?.let(onConfirm) },
+                // (Several lines: Enter starts a new one; the button confirms.)
+                keyboardOptions = KeyboardOptions(
+                    imeAction = if (multiline) ImeAction.Default else ImeAction.Done,
+                    keyboardType = if (url) KeyboardType.Uri else KeyboardType.Text,
+                ),
+                onKeyboardAction = { default -> if (multiline) default() else value?.let(onConfirm) },
                 modifier = Modifier.focusRequester(focus),
             )
             LaunchedEffect(Unit) { focus.requestFocus() }

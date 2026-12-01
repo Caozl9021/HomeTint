@@ -146,8 +146,6 @@
   "community_sort_likes": "Con más Me gusta",
   "community_sort_name": "Nombre",
   "community_kept": "Guardados",
-  "community_tip_link": "Enlace de apoyo",
-  "community_tip_invalid": "Escribe una dirección que empiece por https://",
   "community_export": "Exportar mis datos",
   "community_exported": "Datos exportados",
   "community_privacy": "Política de privacidad",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "Aplicaciones que no están en este dispositivo",
   "srv_open_app": "Volver a HomeTint",
   "srv_other_browser": "Este inicio de sesión se abrió en otro navegador. Vuelve a empezar en HomeTint.",
-  "community_sign_in_elsewhere": "Este inicio de sesión no se inició en este dispositivo, así que se ignoró"
+  "community_sign_in_elsewhere": "Este inicio de sesión no se inició en este dispositivo, así que se ignoró",
+  "community_support": "Formas de apoyarte",
+  "community_support_where": "Se muestran con cada biblioteca que subas, en “Apoyar al autor”.",
+  "community_signed_out": "Sesión cerrada",
+  "community_delete_account_title": "¿Eliminar tu cuenta de la comunidad?",
+  "version_value": "Versión %s",
+  "upload_info": "Detalles de la biblioteca",
+  "upload_visibility": "Quién puede verla",
+  "upload_public": "Todos",
+  "upload_private": "Solo tú",
+  "upload_public_summary": "Visible en la comunidad para todos",
+  "uploaded_private": "Se subió “%1$s” solo para ti; se eliminará el %2$s",
+  "upload_preparing": "Preparando archivos",
+  "upload_checking": "Esperando la revisión del servidor",
+  "upload_version_higher": "Debe ser mayor que %s, la versión de la comunidad",
+  "cover": "Portada",
+  "cover_picked": "Tu imagen",
+  "cover_auto": "Hecha con sus iconos",
+  "cover_removed": "Se quitó la portada",
+  "mine_update": "Editar y actualizar",
+  "mine_make_private": "Hacer privada",
+  "mine_make_public": "Hacer pública",
+  "mine_made_private": "“%1$s” ahora es solo tuya; se eliminará el %2$s",
+  "mine_made_public": "“%s” es pública",
+  "mine_private_until": "Privada hasta el %s",
+  "license_cc0": "Sin derechos reservados: cualquiera puede usarla para todo",
+  "license_cc_by": "Usar, modificar y vender citando al autor",
+  "license_cc_by_sa": "Citando al autor; los cambios, con la misma licencia",
+  "license_cc_by_nc": "Citando al autor; sin uso comercial",
+  "license_cc_by_nc_sa": "Citando al autor, sin uso comercial; los cambios, con la misma licencia",
+  "license_apache": "Citando al autor e indicando los cambios; incluye licencia de patentes",
+  "license_mit": "Uso libre conservando el aviso de copyright",
+  "save_image": "Guardar en la galería",
+  "image_saved": "Guardado en Pictures"
  },
  "plurals": {
   "custom_count": {
@@ -602,6 +633,16 @@
    "one": "Tus ajustes se han movido aquí. Sigue actualizando el %d paquete de iconos que creó; si la desinstalas, ya no se podrá actualizar.",
    "many": "Tus ajustes se han movido aquí. Sigue actualizando los %d de paquetes de iconos que creó; si la desinstalas, ya no se podrán actualizar.",
    "other": "Tus ajustes se han movido aquí. Sigue actualizando los %d paquetes de iconos que creó; si la desinstalas, ya no se podrán actualizar."
+  },
+  "community_delete_account_body": {
+   "one": "Tus bibliotecas salen de la comunidad al momento. En %d día se eliminarán para siempre tu cuenta, tus subidas, tus Me gusta, las bibliotecas guardadas y tus formas de apoyo; hasta entonces puedes deshacerlo, y volver a iniciar sesión también la recupera.",
+   "many": "Tus bibliotecas salen de la comunidad al momento. En %d de días se eliminarán para siempre tu cuenta, tus subidas, tus Me gusta, las bibliotecas guardadas y tus formas de apoyo; hasta entonces puedes deshacerlo, y volver a iniciar sesión también la recupera.",
+   "other": "Tus bibliotecas salen de la comunidad al momento. En %d días se eliminarán para siempre tu cuenta, tus subidas, tus Me gusta, las bibliotecas guardadas y tus formas de apoyo; hasta entonces puedes deshacerlo, y volver a iniciar sesión también la recupera."
+  },
+  "upload_private_summary": {
+   "one": "Se elimina tras %d día",
+   "many": "Se elimina tras %d de días",
+   "other": "Se elimina tras %d días"
   }
  }
 }

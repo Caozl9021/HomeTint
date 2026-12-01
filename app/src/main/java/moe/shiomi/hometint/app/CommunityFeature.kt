@@ -34,6 +34,12 @@ object CommunityFeature {
 
     fun browse(ctx: Context) = ctx.startActivity(Intent(ctx, CommunityActivity::class.java))
 
+    /** The start page's line for it: the source, and who is signed in there. */
+    fun summary(ctx: Context): String? = if (!enabled) null else runCatching {
+        val s = Community.current(ctx) ?: return null
+        listOfNotNull(s.removePrefix("https://").removeSuffix("/"), Community.login(ctx, s)?.let { "@$it" }).joinToString(" · ")
+    }.getOrNull()
+
     fun upload(ctx: Context, libraryId: String) =
         ctx.startActivity(Intent(ctx, UploadActivity::class.java).putExtra(UploadActivity.EXTRA_LIBRARY, libraryId))
 

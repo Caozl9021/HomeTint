@@ -278,6 +278,101 @@ class ServerTest {
     }
 
     @Test
+    fun waysToSupportWithPaymentCodesDrawnAgain() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val id = json(send("POST", "api/v1/libraries", library("Supported"), alice, "application/zip")).obj("library")!!.str("id")
+
+        // A code: PNG only, within its sides; stored as the server's own PNG (a chunk of text added to it is gone).
+        assertEquals(401, send("POST", "api/v1/me/codes", png(256), type = "image/png").statusCode())
+        assertEquals("bad_image", json(send("POST", "api/v1/me/codes", "GIF89a".toByteArray(), alice, "image/png")).str("error"))
+        assertEquals("bad_image", json(send("POST", "api/v1/me/codes", png(32), alice, "image/png")).str("error"))
+        assertEquals("bad_image", json(send("POST", "api/v1/me/codes", png(1100), alice, "image/png")).str("error"))
+        val tagged = png(256).let { p -> p.copyOf(p.size - 12) + textChunk("Comment", "hello") + p.copyOfRange(p.size - 12, p.size) }
+        val code = json(send("POST", "api/v1/me/codes", tagged, alice, "image/png"))
+        val codeId = code.str("id")
+        val stored = send("GET", code.str("url")).body()
+        assertEquals(codeId, sha(stored))
+        assertFalse(String(stored, Charsets.ISO_8859_1).contains("hello"))
+
+        // Entries: checked one by one, in the given order; a code must be one the server stored.
+        val entries = listOf(
+            mapOf("kind" to "code", "label" to "WeChat Pay", "value" to codeId),
+            mapOf("kind" to "address", "label" to "USDT (TRC20)", "value" to "TXYZ123"),
+            mapOf("kind" to "page", "label" to "Ko-fi", "value" to "https://ko-fi.com/alice"),
+        )
+        assertEquals("bad_image", json(send("PUT", "api/v1/me/profile", body("support" to listOf(mapOf("kind" to "code", "label" to "X", "value" to "0".repeat(64)))), alice)).str("error"))
+        assertEquals("bad_address", json(send("PUT", "api/v1/me/profile", body("support" to listOf(mapOf("kind" to "address", "label" to "X", "value" to "a b"))), alice)).str("error"))
+        assertEquals("bad_link", json(send("PUT", "api/v1/me/profile", body("support" to listOf(mapOf("kind" to "page", "label" to "X", "value" to "http://a.b"))), alice)).str("error"))
+        assertEquals("bad_request", json(send("PUT", "api/v1/me/profile", body("support" to listOf(mapOf("kind" to "page", "label" to " ", "value" to "https://a.b"))), alice)).str("error"))
+        assertEquals("too_many", json(send("PUT", "api/v1/me/profile", body("support" to List(9) { entries[2] }), alice)).str("error"))
+        assertEquals("too_many", json(send("PUT", "api/v1/me/profile", body("support" to List(5) { entries[0] }), alice)).str("error"))
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("support" to entries), alice).statusCode())
+        val shown = entryOf(id)!!["support"] as List<*>
+        assertEquals(listOf("WeChat Pay", "USDT (TRC20)", "Ko-fi"), shown.map { (it as Map<*, *>)["label"] })
+        assertEquals(code.str("url"), (shown[0] as Map<*, *>)["url"])
+        // (Apps before support entries see the page as their tip link.)
+        assertEquals("https://ko-fi.com/alice", entryOf(id)!!["tip"])
+        assertEquals(3, json(send("GET", "api/v1/me", session = alice)).list("support").size)
+        assertTrue(json(send("GET", "api/v1/me", session = bob)).list("support").isEmpty())
+        // Such an app changing its link keeps the other entries.
+        send("PUT", "api/v1/me/profile", body("tip" to "https://example.com/a"), alice)
+        assertEquals(listOf("code", "address", "page"), (entryOf(id)!!["support"] as List<*>).map { (it as Map<*, *>)["kind"] })
+
+        // A code no profile shows is deleted once a day old; one shown stays.
+        val unused = json(send("POST", "api/v1/me/codes", png(128), bob, "image/png")).str("id")
+        server.pruneCodes(System.currentTimeMillis() + 2 * 86_400_000L)
+        assertFalse(File(dir, "files/code-$unused.png").exists())
+        assertTrue(File(dir, "files/code-$codeId.png").exists())
+        send("PUT", "api/v1/me/profile", body("support" to emptyList<Any>()), alice)
+        assertEquals(null, entryOf(id)!!["support"])
+        server.pruneCodes(System.currentTimeMillis() + 2 * 86_400_000L)
+        assertFalse(File(dir, "files/code-$codeId.png").exists())
+    }
+
+    @Test
+    fun privateLibrariesAreTheUploadersAloneAndExpire() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val zip = library("Mine only")
+        val e = json(send("POST", "api/v1/libraries?private=1", zip, alice, "application/zip")).obj("library")!!
+        val id = e.str("id")
+        assertEquals(true, e["private"])
+        assertTrue(e.long("expires") > System.currentTimeMillis() + 6 * 86_400_000L)
+        // Not in the catalog, not to like, keep or report; in the uploader's own list.
+        assertEquals(null, entryOf(id))
+        assertEquals(404, send("PUT", "api/v1/libraries/$id/like", ByteArray(0), bob).statusCode())
+        assertEquals(404, send("PUT", "api/v1/libraries/$id/favorite", ByteArray(0), bob).statusCode())
+        assertEquals(404, send("POST", "api/v1/libraries/$id/report", body("reason" to "other", "note" to ""), bob).statusCode())
+        assertEquals(listOf(id), json(send("GET", "api/v1/me", session = alice)).list("libraries").map { (it as Map<*, *>)["id"] })
+        assertEquals(7L, json(send("GET", "api/v1/me", session = alice)).long("privateDays"))
+
+        // Only the uploader changes who sees it.
+        assertEquals(403, send("PUT", "api/v1/libraries/$id/visibility", body("private" to false), bob).statusCode())
+        assertEquals(false, json(send("PUT", "api/v1/libraries/$id/visibility", body("private" to false), alice)).obj("library")!!["private"])
+        assertTrue(entryOf(id) != null)
+        // The same zip again, asked private: hidden again (nothing else changes).
+        assertEquals(id, json(send("POST", "api/v1/libraries?private=1", zip, alice, "application/zip")).obj("library")!!.str("id"))
+        assertEquals(null, entryOf(id))
+
+        // Its days over: deleted with its files.
+        server.purgeDue(System.currentTimeMillis() + 8 * 86_400_000L)
+        assertTrue(json(send("GET", "api/v1/me", session = alice)).list("libraries").isEmpty())
+        assertFalse(File(dir, "files/${sha(zip)}.zip").exists())
+        // A public one stays.
+        val pub = json(send("POST", "api/v1/libraries", library("Everyone's"), alice, "application/zip")).obj("library")!!.str("id")
+        server.purgeDue(System.currentTimeMillis() + 30 * 86_400_000L)
+        assertTrue(entryOf(pub) != null)
+    }
+
+    /** A PNG tEXt chunk (CRC included). */
+    private fun textChunk(key: String, text: String): ByteArray {
+        val data = "tEXt".toByteArray() + key.toByteArray() + byteArrayOf(0) + text.toByteArray()
+        val crc = java.util.zip.CRC32().apply { update(data) }.value
+        return java.nio.ByteBuffer.allocate(4).putInt(data.size - 4).array() + data + java.nio.ByteBuffer.allocate(4).putInt(crc.toInt()).array()
+    }
+
+    @Test
     fun deletingAnAccountCanBeTakenBackThenPurges() {
         val alice = signIn("alice")
         val other = signIn("alice")
@@ -334,7 +429,7 @@ class ServerTest {
         assertEquals(200, r.statusCode())
         val e = json(r)
         assertEquals("alice", e.obj("account")!!.str("login"))
-        assertEquals("https://example.com/tip", e.obj("profile")!!.str("tip"))
+        assertEquals("https://example.com/tip", (e.obj("profile")!!.list("support").single() as Map<*, *>)["value"])
         assertEquals(1, e.list("libraries").size)
         assertEquals(listOf(bobs), e.list("liked"))
         assertEquals(listOf(bobs), e.list("favorites"))
@@ -349,7 +444,7 @@ class ServerTest {
         val html = String(r.body())
         assertTrue(html.contains("<h1>"))
         assertTrue(html.contains(base))
-        assertFalse(html.contains("{operator}") || html.contains("{contact}") || html.contains("{deleteDays}"))
+        assertFalse(html.contains("{operator}") || html.contains("{contact}") || html.contains("{deleteDays}") || html.contains("{privateDays}"))
         assertEquals(base + "privacy", json(send("GET", "api/v1/catalog")).str("privacy"))
     }
 

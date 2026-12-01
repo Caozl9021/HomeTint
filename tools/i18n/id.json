@@ -146,8 +146,6 @@
   "community_sort_likes": "Paling disukai",
   "community_sort_name": "Nama",
   "community_kept": "Ditandai",
-  "community_tip_link": "Link dukungan",
-  "community_tip_invalid": "Masukkan alamat yang diawali https://",
   "community_export": "Ekspor data saya",
   "community_exported": "Data diekspor",
   "community_privacy": "Kebijakan privasi",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "Aplikasi yang tidak ada di perangkat ini",
   "srv_open_app": "Kembali ke HomeTint",
   "srv_other_browser": "Proses masuk ini dibuka di browser lain. Mulai lagi di HomeTint.",
-  "community_sign_in_elsewhere": "Proses masuk ini tidak dimulai di perangkat ini, jadi diabaikan"
+  "community_sign_in_elsewhere": "Proses masuk ini tidak dimulai di perangkat ini, jadi diabaikan",
+  "community_support": "Cara mendukung Anda",
+  "community_support_where": "Ditampilkan di setiap pustaka yang Anda unggah, di “Dukung pembuat”.",
+  "community_signed_out": "Sudah keluar",
+  "community_delete_account_title": "Hapus akun komunitas?",
+  "version_value": "Versi %s",
+  "upload_info": "Detail pustaka",
+  "upload_visibility": "Siapa yang dapat melihat",
+  "upload_public": "Semua orang",
+  "upload_private": "Hanya Anda",
+  "upload_public_summary": "Tampil di komunitas untuk semua orang",
+  "uploaded_private": "“%1$s” diunggah hanya untuk Anda; dihapus pada %2$s",
+  "upload_preparing": "Menyiapkan file",
+  "upload_checking": "Menunggu pemeriksaan server",
+  "upload_version_higher": "Harus lebih tinggi dari %s, versi di komunitas",
+  "cover": "Sampul",
+  "cover_picked": "Gambar Anda",
+  "cover_auto": "Dibuat dari ikonnya",
+  "cover_removed": "Sampul dihapus",
+  "mine_update": "Edit dan perbarui",
+  "mine_make_private": "Jadikan pribadi",
+  "mine_make_public": "Jadikan publik",
+  "mine_made_private": "“%1$s” kini hanya untuk Anda; dihapus pada %2$s",
+  "mine_made_public": "“%s” kini publik",
+  "mine_private_until": "Pribadi hingga %s",
+  "license_cc0": "Tanpa hak dilindungi: siapa pun boleh memakai untuk apa saja",
+  "license_cc_by": "Pakai, ubah, dan jual dengan mencantumkan pembuat",
+  "license_cc_by_sa": "Cantumkan pembuat; perubahan dibagikan dengan lisensi yang sama",
+  "license_cc_by_nc": "Cantumkan pembuat; tidak untuk komersial",
+  "license_cc_by_nc_sa": "Cantumkan pembuat, nonkomersial; perubahan dengan lisensi yang sama",
+  "license_apache": "Cantumkan pembuat dan perubahan; termasuk izin paten",
+  "license_mit": "Bebas dipakai asalkan pemberitahuan hak cipta tetap ada",
+  "save_image": "Simpan ke galeri",
+  "image_saved": "Disimpan di Pictures"
  },
  "plurals": {
   "custom_count": {
@@ -554,6 +585,12 @@
   },
   "moved_other_packs": {
    "other": "Setelan Anda sudah dipindahkan ke sini. Edisi itu masih memperbarui %d paket ikon yang dibuatnya; setelah dicopot, paket itu tidak bisa diperbarui lagi."
+  },
+  "community_delete_account_body": {
+   "other": "Pustaka Anda langsung keluar dari komunitas. Setelah %d hari, akun, unggahan, suka, pustaka tersimpan, dan cara dukungan Anda dihapus permanen; sebelum itu Anda bisa membatalkannya, dan masuk lagi juga memulihkannya."
+  },
+  "upload_private_summary": {
+   "other": "Dihapus setelah %d hari"
   }
  }
 }

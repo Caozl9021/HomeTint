@@ -146,8 +146,6 @@
   "community_sort_likes": "赞最多",
   "community_sort_name": "名称",
   "community_kept": "收藏",
-  "community_tip_link": "打赏链接",
-  "community_tip_invalid": "请输入以 https:// 开头的网址",
   "community_export": "导出我的数据",
   "community_exported": "已导出数据",
   "community_privacy": "隐私政策",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "本机未安装的应用",
   "srv_open_app": "返回 HomeTint",
   "srv_other_browser": "此登录已在另一个浏览器中打开，请在 HomeTint 中重新开始。",
-  "community_sign_in_elsewhere": "这次登录不是在本机发起的，已忽略"
+  "community_sign_in_elsewhere": "这次登录不是在本机发起的，已忽略",
+  "community_support": "打赏方式",
+  "community_support_where": "显示在你上传的每个图标库的“打赏作者”中。",
+  "community_signed_out": "已退出登录",
+  "community_delete_account_title": "删除社区账号？",
+  "version_value": "版本 %s",
+  "upload_info": "图标库信息",
+  "upload_visibility": "可见范围",
+  "upload_public": "公开",
+  "upload_private": "仅自己可见",
+  "upload_public_summary": "所有人都能在社区中看到和下载",
+  "uploaded_private": "已上传“%1$s”，仅你可见，将于 %2$s 删除",
+  "upload_preparing": "正在准备文件",
+  "upload_checking": "等待服务器检查",
+  "upload_version_higher": "须高于社区中的版本 %s",
+  "cover": "封面",
+  "cover_picked": "自选图片",
+  "cover_auto": "由图标拼成",
+  "cover_removed": "已改为由图标拼成",
+  "mine_update": "编辑并更新",
+  "mine_make_private": "设为仅自己可见",
+  "mine_make_public": "设为公开",
+  "mine_made_private": "“%1$s”已设为仅自己可见，将于 %2$s 删除",
+  "mine_made_public": "“%s”已公开",
+  "mine_private_until": "仅自己可见，至 %s",
+  "license_cc0": "放弃所有权利，任何人可任意使用",
+  "license_cc_by": "注明作者即可使用、修改和商用",
+  "license_cc_by_sa": "注明作者；改编后须以相同协议分享",
+  "license_cc_by_nc": "注明作者；不得商用",
+  "license_cc_by_nc_sa": "注明作者；不得商用；改编后须以相同协议分享",
+  "license_apache": "注明作者并说明改动；含专利授权",
+  "license_mit": "保留版权声明即可任意使用",
+  "save_image": "保存到相册",
+  "image_saved": "已保存到“图片”"
  },
  "plurals": {
   "custom_count": {
@@ -554,6 +585,12 @@
   },
   "moved_other_packs": {
    "other": "设置已迁移到这里。它制作的 %d 个图标包仍由它更新，卸载后这些图标包将无法再更新。"
+  },
+  "community_delete_account_body": {
+   "other": "你上传的图标库会立即从社区下架。%d 天后，账号、上传的图标库、点赞、收藏和打赏方式将被永久删除；在此之前可以撤销，重新登录也会恢复。"
+  },
+  "upload_private_summary": {
+   "other": "%d 天后删除"
   }
  }
 }

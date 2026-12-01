@@ -7,6 +7,9 @@ import com.sun.net.httpserver.HttpServer
 import moe.shiomi.hometint.format.Json
 import moe.shiomi.hometint.format.Limits
 import moe.shiomi.hometint.format.Safe
+import moe.shiomi.hometint.format.Support
+import moe.shiomi.hometint.format.asObject
+import moe.shiomi.hometint.format.list
 import moe.shiomi.hometint.format.long
 import moe.shiomi.hometint.format.str
 import java.io.File
@@ -73,7 +76,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
         server.start()
         // Accounts whose deletion time came (also right away, for those due while the server was down).
-        purger.scheduleWithFixedDelay({ runCatching { purgeDue() } }, 0, 10, java.util.concurrent.TimeUnit.MINUTES)
+        purger.scheduleWithFixedDelay({
+            runCatching { purgeDue() }
+            runCatching { pruneCodes() }
+        }, 0, 10, java.util.concurrent.TimeUnit.MINUTES)
         return server
     }
 
@@ -87,6 +93,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** Deletes the accounts whose time has come. */
     internal fun purgeDue(now: Long = System.currentTimeMillis()) {
         for (p in store.dueDeletions(now)) store.deleteAccount(p.userId, p.login)
+        for (l in store.expired(now)) store.remove(l.id)
+    }
+
+    /** Deletes payment code pictures no profile shows, once a day old (one just uploaded may not be saved in a profile yet). */
+    internal fun pruneCodes(now: Long = System.currentTimeMillis()) {
+        val used = store.usedCodes()
+        store.files.listFiles()?.forEach { f ->
+            val m = CODE_FILE.matchEntire(f.name) ?: return@forEach
+            if (m.groupValues[1] !in used && now - f.lastModified() > 86_400_000L) f.delete()
+        }
     }
 
     // ---- routing ---------------------------------------------------------------------------------------------------
@@ -109,8 +125,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "POST" && p == "/api/v1/me/restore" -> restoreAccount(c)
             m == "GET" && p == "/api/v1/me/export" -> export(c)
             m == "PUT" && p == "/api/v1/me/profile" -> profile(c)
+            m == "POST" && p == "/api/v1/me/codes" -> supportCode(c)
             (m == "PUT" || m == "DELETE") && p.startsWith("/api/v1/libraries/") && p.endsWith("/like") ->
                 like(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/like"), m == "PUT")
+            m == "PUT" && p.startsWith("/api/v1/libraries/") && p.endsWith("/visibility") ->
+                visibility(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/visibility"))
             (m == "PUT" || m == "DELETE") && p.startsWith("/api/v1/libraries/") && p.endsWith("/favorite") ->
                 favorite(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/favorite"), m == "PUT")
             m == "GET" && p == "/privacy" -> privacy(c)
@@ -138,12 +157,27 @@ class Server(private val config: ServerConfig, private val store: Store) {
         "previews" to l.previews.map { config.publicUrl + "files/$it" }, "owner" to l.owner, "updated" to l.updated,
         "likes" to store.likeCount(l.id),
     ).apply {
-        store.tipFor(l)?.let { put("tip", it) }
-        if (withState) put("hidden", l.hidden)
+        putSupport(this, store.supportFor(l))
+        if (withState) {
+            put("hidden", l.hidden)
+            put("private", l.private)
+            if (l.private) put("expires", l.expires)
+        }
     }
 
-    /** Shown in the catalog: not hidden (reports, an admin), its uploader not leaving. */
-    private fun listed(l: Library): Boolean = !l.hidden && (store.profile(l.ownerId)?.deleteAt ?: 0L) == 0L
+    /** How to support someone, as the API gives it: a code with its picture's address. */
+    private fun supportJson(e: SupportEntry): Map<String, Any?> = linkedMapOf<String, Any?>("kind" to e.kind, "label" to e.label, "value" to e.value).apply {
+        if (e.kind == "code") put("url", config.publicUrl + "files/code-${e.value}.png")
+    }
+
+    /** "support"; and "tip", the first page, for apps before support entries (0.6.0's first builds). */
+    private fun putSupport(o: MutableMap<String, Any?>, support: List<SupportEntry>) {
+        if (support.isNotEmpty()) o["support"] = support.map(::supportJson)
+        support.firstOrNull { it.kind == "page" }?.let { o["tip"] = it.value }
+    }
+
+    /** Shown in the catalog: public, not hidden (reports, an admin), its uploader not leaving. */
+    private fun listed(l: Library): Boolean = !l.private && !l.hidden && (store.profile(l.ownerId)?.deleteAt ?: 0L) == 0L
 
     private fun catalog(c: Call) {
         val list = store.all().filter(::listed).sortedByDescending { it.updated }
@@ -156,7 +190,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.send(200, "application/json; charset=utf-8", body)
     }
 
-    private val fileName = Regex("[0-9a-f]{64}(\\.zip|-[0-3]\\.(png|webp))")
+    private val fileName = Regex("[0-9a-f]{64}(\\.zip|-[0-3]\\.(png|webp))|code-[0-9a-f]{64}\\.png")
 
     private fun file(c: Call, name: String) {
         if (!fileName.matches(name)) return c.error(404, "not_found")
@@ -359,16 +393,20 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun me(c: Call) {
         val s = user(c)
         val mine = store.byOwner(s.login)
-        c.json(200, linkedMapOf(
+        c.json(200, linkedMapOf<String, Any?>(
             "login" to s.login, "admin" to isAdmin(s), "used" to mine.sumOf { it.size }, "quota" to config.quotaBytes,
-            "uploadsPerDay" to config.uploadsPerDay, "maxSize" to config.maxZipBytes,
+            "uploadsPerDay" to config.uploadsPerDay, "maxSize" to config.maxZipBytes, "privateDays" to config.privateDays,
             "libraries" to mine.sortedByDescending { it.updated }.map { entry(it, withState = true) },
             "liked" to store.likedBy(s.userId), "favorites" to store.favoritesOf(s.userId),
-            "tip" to store.profile(s.userId)?.tip, "deleteAt" to (store.profile(s.userId)?.deleteAt ?: 0L),
-        ))
+            "deleteAt" to (store.profile(s.userId)?.deleteAt ?: 0L), "deleteDays" to config.deleteAfterDays,
+        ).apply {
+            // (Always there, an empty list too: the app can tell "none" from a server without support entries.)
+            put("support", emptyList<Any>())
+            putSupport(this, store.profile(s.userId)?.support.orEmpty())
+        })
     }
 
-    // ---- likes, favourites, the tip link ---------------------------------------------------------------------------
+    // ---- likes, favourites, ways to support ------------------------------------------------------------------------
 
     /** A library others can see (likes and favourites only go to those). */
     private fun visible(id: String): Library = store.get(id)?.takeIf(::listed) ?: throw Rejected("not_found", 404)
@@ -390,15 +428,61 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.json(200, mapOf("favorite" to on))
     }
 
-    /** `{"tip": "https://…"}` sets the link shown with one's libraries; an empty one removes it. */
+    /**
+     * `{"support": [{"kind", "label", "value"}, …]}` sets how people can support the user, shown with their libraries in
+     * that order (an empty list: none). A code's value is the id [supportCode] gave its picture. Apps before support
+     * entries send `{"tip": "https://…"}`: their one page (empty: none), the user's other entries kept.
+     */
     private fun profile(c: Call) {
         val s = user(c)
-        val o = Json.obj(c.body(2048)) ?: throw Rejected("bad_request")
-        val raw = o.str("tip").trim()
-        val tip = if (raw.isEmpty()) null else Safe.https(raw)?.takeIf { it.length <= TIP_MAX } ?: throw Rejected("bad_link")
+        limiter.check("profile:" + s.userId, 200, 86_400_000)
+        val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
         val p = store.profile(s.userId) ?: Profile(s.userId, s.login)
-        store.putProfile(p.copy(login = s.login, tip = tip))
-        c.json(200, mapOf("tip" to tip))
+        val support = if (o.containsKey("support")) {
+            val list = o.list("support")
+            if (list.size > Support.MAX_ENTRIES) throw Rejected("too_many")
+            list.map { supportEntry(it.asObject() ?: throw Rejected("bad_request")) }
+        } else {
+            val raw = o.str("tip").trim()
+            val page = if (raw.isEmpty()) null else Safe.https(raw)?.takeIf { it.length <= LINK_MAX } ?: throw Rejected("bad_link")
+            p.support.filter { it.kind != "page" } + listOfNotNull(page?.let { SupportEntry("page", Store.pageLabel(it), it) })
+        }
+        if (support.count { it.kind == "code" } > Support.MAX_CODES) throw Rejected("too_many")
+        store.putProfile(p.copy(login = s.login, support = support))
+        c.json(200, linkedMapOf<String, Any?>("support" to emptyList<Any>()).apply { putSupport(this, support) })
+    }
+
+    private fun supportEntry(m: Map<String, Any?>): SupportEntry {
+        val kind = Support.Kind.of(m.str("kind")) ?: throw Rejected("bad_request")
+        val label = Support.label(m.str("label")).ifEmpty { throw Rejected("bad_request") }
+        val value = when (kind) {
+            Support.Kind.CODE -> m.str("value").takeIf { SHA.matches(it) && File(store.files, "code-$it.png").isFile } ?: throw Rejected("bad_image")
+            Support.Kind.ADDRESS -> Support.address(m.str("value")) ?: throw Rejected("bad_address")
+            Support.Kind.PAGE -> Safe.https(m.str("value"))?.takeIf { it.length <= LINK_MAX } ?: throw Rejected("bad_link")
+        }
+        return SupportEntry(kind.id, label, value)
+    }
+
+    /**
+     * A payment code's picture, before it goes into the profile: a PNG of at most [Pictures.CODE_SIDE] px a side, drawn
+     * again pixel by pixel as a PNG of the server's own (nothing else the file carried is kept) and stored by its
+     * SHA-256, which is the id the profile names. Pictures no profile shows are deleted a day later ([pruneCodes]).
+     */
+    private fun supportCode(c: Call) {
+        val s = user(c)
+        limiter.check("code:" + s.userId, 30, 86_400_000)
+        val png = Pictures.redraw(c.body(Pictures.CODE_BYTES_MAX), Pictures.CODE_SIDE) ?: throw Rejected("bad_image")
+        val id = sha256(png)
+        val f = File(store.files, "code-$id.png")
+        if (!f.isFile) {
+            val tmp = File.createTempFile("code", ".tmp", store.files)
+            tmp.writeBytes(png)
+            store.keep(tmp, f.name)
+        } else {
+            // (Not pruned as unused before the profile names it.)
+            f.setLastModified(System.currentTimeMillis())
+        }
+        c.json(201, mapOf("id" to id, "url" to config.publicUrl + "files/${f.name}"))
     }
 
     // ---- the account: deletion, export (docs/PRIVACY.md) -----------------------------------------------------------
@@ -432,7 +516,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "server" to config.publicUrl,
             "exported" to System.currentTimeMillis(),
             "account" to linkedMapOf("login" to s.login, "githubUserId" to s.userId),
-            "profile" to linkedMapOf("tip" to p?.tip, "deleteAt" to (p?.deleteAt ?: 0L)),
+            "profile" to linkedMapOf("support" to p?.support.orEmpty().map(::supportJson), "deleteAt" to (p?.deleteAt ?: 0L)),
             "libraries" to store.byOwner(s.login).map { l -> entry(l, withState = true) + mapOf("created" to l.created) },
             "liked" to store.likedBy(s.userId),
             "favorites" to store.favoritesOf(s.userId),
@@ -455,6 +539,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val filled = parts.joinToString("\n\n---\n\n") {
             it.replace("{operator}", config.operator.ifEmpty { "—" }).replace("{contact}", config.contact.ifEmpty { "—" })
                 .replace("{server}", config.publicUrl).replace("{deleteDays}", config.deleteAfterDays.toString())
+                .replace("{privateDays}", config.privateDays.toString())
         }
         c.page(200, messages.text(language, "community_privacy")) { Markdown.toHtml(filled) }
     }
@@ -463,6 +548,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val s = user(c)
         limiter.check("upload:" + c.ip, 60, 3_600_000)
         val replace = c.query["replace"]?.let { id -> store.get(id) ?: throw Rejected("not_found", 404) }
+        // ("private=1": only the uploader sees it, for [ServerConfig.privateDays] from this upload; then it is deleted.)
+        val private = c.query["private"] == "1"
         if (replace != null && !replace.owner.equals(s.login, ignoreCase = true)) throw Rejected("not_owner", 403)
         val day = System.currentTimeMillis() - 86_400_000L
         val recent = uploads.computeIfAbsent(s.login.lowercase()) { mutableListOf() }
@@ -491,8 +578,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
             val sha = md.digest().joinToString("") { "%02x".format(it) }
             store.bySha(sha)?.let { same ->
-                if (same.owner.equals(s.login, ignoreCase = true)) return c.json(200, mapOf("library" to entry(same, withState = true)))
-                throw Rejected("duplicate", 409)
+                if (!same.owner.equals(s.login, ignoreCase = true)) throw Rejected("duplicate", 409)
+                // (The same zip again: only who sees it can have changed.)
+                val now = System.currentTimeMillis()
+                val seen = if (same.private == private) same else same.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
+                if (seen !== same) store.put(seen)
+                return c.json(200, mapOf("library" to entry(seen, withState = true)))
             }
             val used = store.byOwner(s.login).filter { it.id != replace?.id }.sumOf { it.size }
             if (used + total > config.quotaBytes) throw Rejected("quota", 413)
@@ -513,6 +604,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 license = info.license, homepage = info.homepage, version = info.version, mono = checked.mono,
                 color = checked.color, size = total, sha256 = sha, previews = previews,
                 created = replace?.created ?: now, updated = now,
+                private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0,
             )
             // (A new version keeps its likes and places in favourites.)
             if (replace != null) store.replace(replace, lib) else store.put(lib)
@@ -521,6 +613,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
         } finally {
             tmp.delete()
         }
+    }
+
+    /**
+     * `{"private": true}` makes the uploader's library [id] theirs alone (for [ServerConfig.privateDays] from now, then it
+     * is deleted); false shows it in the catalog again (subject to the same checks as before: reports still hide it).
+     */
+    private fun visibility(c: Call, id: String) {
+        val s = user(c)
+        limiter.check("visibility:" + s.userId, 100, 86_400_000)
+        val l = store.get(id) ?: throw Rejected("not_found", 404)
+        if (!l.owner.equals(s.login, ignoreCase = true)) throw Rejected("not_owner", 403)
+        val o = Json.obj(c.body(256)) ?: throw Rejected("bad_request")
+        val private = o["private"] as? Boolean ?: throw Rejected("bad_request")
+        val now = System.currentTimeMillis()
+        val changed = if (private == l.private) l else l.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
+        if (changed !== l) store.put(changed)
+        c.json(200, mapOf("library" to entry(changed, withState = true)))
     }
 
     private fun delete(c: Call, id: String) {
@@ -534,7 +643,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun report(c: Call, id: String) {
         val s = user(c)
         limiter.check("report:" + s.login.lowercase(), 30, 86_400_000)
-        val l = store.get(id) ?: throw Rejected("not_found", 404)
+        val l = store.get(id)?.takeIf { !it.private } ?: throw Rejected("not_found", 404)
         // (Owners delete instead.)
         if (l.owner.equals(s.login, ignoreCase = true)) throw Rejected("own_library", 403)
         val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
@@ -698,8 +807,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val USER_AGENT = "HomeTint-Community-Server"
         private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
         private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
-        /** Longest tip link kept. */
-        private const val TIP_MAX = 300
+        /** Longest support page link kept. */
+        private const val LINK_MAX = 300
+        private val SHA = Regex("[0-9a-f]{64}")
+        private val CODE_FILE = Regex("code-([0-9a-f]{64})\\.png")
 
         fun esc(s: String): String = buildString {
             for (ch in s) when (ch) {

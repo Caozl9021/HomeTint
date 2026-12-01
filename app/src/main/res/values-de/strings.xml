@@ -146,8 +146,6 @@
     <string name="community_sort_likes">Beliebteste</string>
     <string name="community_sort_name">Name</string>
     <string name="community_kept">Gemerkt</string>
-    <string name="community_tip_link">Unterstützungslink</string>
-    <string name="community_tip_invalid">Gib eine Adresse ein, die mit https:// beginnt</string>
     <string name="community_export">Meine Daten exportieren</string>
     <string name="community_exported">Daten exportiert</string>
     <string name="community_privacy">Datenschutzerklärung</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">%1$s als Start-App festlegen</string>
     <string name="guide_home_summary">Das Symbolpaket erscheint nur in der Standard-Start-App</string>
     <string name="community_sign_in_elsewhere">Diese Anmeldung wurde nicht auf diesem Gerät gestartet und wurde ignoriert</string>
+    <string name="community_support">Unterstützungswege</string>
+    <string name="community_support_where">Erscheint bei jeder hochgeladenen Bibliothek unter „Autor unterstützen“.</string>
+    <string name="community_signed_out">Abgemeldet</string>
+    <string name="community_delete_account_title">Community-Konto löschen?</string>
+    <string name="version_value">Version %s</string>
+    <string name="upload_info">Bibliotheksdetails</string>
+    <string name="upload_visibility">Sichtbarkeit</string>
+    <string name="upload_public">Alle</string>
+    <string name="upload_private">Nur du</string>
+    <string name="upload_public_summary">In der Community für alle sichtbar</string>
+    <string name="uploaded_private">„%1$s“ nur für dich hochgeladen; wird am %2$s gelöscht</string>
+    <string name="upload_preparing">Dateien werden vorbereitet</string>
+    <string name="upload_checking">Warten auf die Prüfung des Servers</string>
+    <string name="upload_version_higher">Muss höher sein als %s, die Version in der Community</string>
+    <string name="cover">Cover</string>
+    <string name="cover_picked">Eigenes Bild</string>
+    <string name="cover_auto">Aus den Symbolen</string>
+    <string name="cover_removed">Cover entfernt</string>
+    <string name="mine_update">Bearbeiten und aktualisieren</string>
+    <string name="mine_make_private">Privat machen</string>
+    <string name="mine_make_public">Veröffentlichen</string>
+    <string name="mine_made_private">„%1$s“ ist jetzt privat; wird am %2$s gelöscht</string>
+    <string name="mine_made_public">„%s“ ist öffentlich</string>
+    <string name="mine_private_until">Privat bis %s</string>
+    <string name="license_cc0">Keine Rechte vorbehalten: frei für alle Zwecke</string>
+    <string name="license_cc_by">Mit Namensnennung nutzen, ändern und verkaufen</string>
+    <string name="license_cc_by_sa">Mit Namensnennung; Änderungen unter gleicher Lizenz</string>
+    <string name="license_cc_by_nc">Mit Namensnennung; nicht kommerziell</string>
+    <string name="license_cc_by_nc_sa">Mit Namensnennung, nicht kommerziell; Änderungen unter gleicher Lizenz</string>
+    <string name="license_apache">Mit Namensnennung und Hinweis auf Änderungen; mit Patentlizenz</string>
+    <string name="license_mit">Frei nutzbar, solange der Copyright-Hinweis bleibt</string>
+    <string name="save_image">In Galerie speichern</string>
+    <string name="image_saved">In „Pictures“ gespeichert</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>
@@ -510,5 +541,13 @@
     <plurals name="moved_other_packs">
         <item quantity="one">Deine Einstellungen sind jetzt hier. Das %d Symbolpaket, das sie erstellt hat, aktualisiert weiterhin sie; nach der Deinstallation lässt es sich nicht mehr aktualisieren.</item>
         <item quantity="other">Deine Einstellungen sind jetzt hier. Die %d Symbolpakete, die sie erstellt hat, aktualisiert weiterhin sie; nach der Deinstallation lassen sie sich nicht mehr aktualisieren.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="one">Deine Bibliotheken verschwinden sofort aus der Community. Nach %d Tag werden Konto, Uploads, Likes, gemerkte Bibliotheken und Unterstützungswege endgültig gelöscht; bis dahin kannst du es rückgängig machen, und erneutes Anmelden stellt es wieder her.</item>
+        <item quantity="other">Deine Bibliotheken verschwinden sofort aus der Community. Nach %d Tagen werden Konto, Uploads, Likes, gemerkte Bibliotheken und Unterstützungswege endgültig gelöscht; bis dahin kannst du es rückgängig machen, und erneutes Anmelden stellt es wieder her.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="one">Wird nach %d Tag gelöscht</item>
+        <item quantity="other">Wird nach %d Tagen gelöscht</item>
     </plurals>
 </resources>

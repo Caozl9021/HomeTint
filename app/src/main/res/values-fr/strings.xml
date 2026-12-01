@@ -146,8 +146,6 @@
     <string name="community_sort_likes">Plus aimées</string>
     <string name="community_sort_name">Nom</string>
     <string name="community_kept">Favoris</string>
-    <string name="community_tip_link">Lien de soutien</string>
-    <string name="community_tip_invalid">Saisissez une adresse commençant par https://</string>
     <string name="community_export">Exporter mes données</string>
     <string name="community_exported">Données exportées</string>
     <string name="community_privacy">Politique de confidentialité</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">Définissez %1$s comme application d\'accueil</string>
     <string name="guide_home_summary">Le pack d\'icônes ne s\'affiche que dans l\'application d\'accueil par défaut</string>
     <string name="community_sign_in_elsewhere">Cette connexion n\'a pas été lancée sur cet appareil ; elle a été ignorée</string>
+    <string name="community_support">Moyens de vous soutenir</string>
+    <string name="community_support_where">Affichés avec chaque bibliothèque que vous publiez, sous « Soutenir l\'auteur ».</string>
+    <string name="community_signed_out">Déconnecté</string>
+    <string name="community_delete_account_title">Supprimer votre compte communautaire ?</string>
+    <string name="version_value">Version %s</string>
+    <string name="upload_info">Détails de la bibliothèque</string>
+    <string name="upload_visibility">Qui peut la voir</string>
+    <string name="upload_public">Tout le monde</string>
+    <string name="upload_private">Vous seul</string>
+    <string name="upload_public_summary">Visible par tous dans la communauté</string>
+    <string name="uploaded_private">« %1$s » publiée pour vous seul ; supprimée le %2$s</string>
+    <string name="upload_preparing">Préparation des fichiers</string>
+    <string name="upload_checking">En attente des vérifications du serveur</string>
+    <string name="upload_version_higher">Doit être supérieure à %s, la version de la communauté</string>
+    <string name="cover">Couverture</string>
+    <string name="cover_picked">Votre image</string>
+    <string name="cover_auto">Composée de ses icônes</string>
+    <string name="cover_removed">Couverture retirée</string>
+    <string name="mine_update">Modifier et mettre à jour</string>
+    <string name="mine_make_private">Rendre privée</string>
+    <string name="mine_make_public">Rendre publique</string>
+    <string name="mine_made_private">« %1$s » est désormais privée ; supprimée le %2$s</string>
+    <string name="mine_made_public">« %s » est publique</string>
+    <string name="mine_private_until">Privée jusqu\'au %s</string>
+    <string name="license_cc0">Aucun droit réservé : libre pour tout usage</string>
+    <string name="license_cc_by">Utiliser, modifier et vendre en citant l\'auteur</string>
+    <string name="license_cc_by_sa">En citant l\'auteur ; modifications sous la même licence</string>
+    <string name="license_cc_by_nc">En citant l\'auteur ; pas d\'usage commercial</string>
+    <string name="license_cc_by_nc_sa">En citant l\'auteur, sans usage commercial ; modifications sous la même licence</string>
+    <string name="license_apache">En citant l\'auteur et les modifications ; inclut une licence de brevets</string>
+    <string name="license_mit">Libre d\'usage en conservant la mention de copyright</string>
+    <string name="save_image">Enregistrer dans la galerie</string>
+    <string name="image_saved">Enregistré dans Pictures</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>
@@ -528,5 +559,15 @@
         <item quantity="one">Vos réglages ont été transférés ici. Elle met toujours à jour le %d pack d\'icônes qu\'elle a créé ; une fois désinstallée, il ne pourra plus être mis à jour.</item>
         <item quantity="many">Vos réglages ont été transférés ici. Elle met toujours à jour les %d de packs d\'icônes qu\'elle a créés ; une fois désinstallée, ils ne pourront plus être mis à jour.</item>
         <item quantity="other">Vos réglages ont été transférés ici. Elle met toujours à jour les %d packs d\'icônes qu\'elle a créés ; une fois désinstallée, ils ne pourront plus être mis à jour.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="one">Vos bibliothèques quittent la communauté tout de suite. Dans %d jour, votre compte, vos publications, vos J\'aime, vos bibliothèques gardées et vos moyens de soutien seront supprimés définitivement ; d\'ici là, vous pouvez annuler, et vous reconnecter le rétablit aussi.</item>
+        <item quantity="many">Vos bibliothèques quittent la communauté tout de suite. Dans %d de jours, votre compte, vos publications, vos J\'aime, vos bibliothèques gardées et vos moyens de soutien seront supprimés définitivement ; d\'ici là, vous pouvez annuler, et vous reconnecter le rétablit aussi.</item>
+        <item quantity="other">Vos bibliothèques quittent la communauté tout de suite. Dans %d jours, votre compte, vos publications, vos J\'aime, vos bibliothèques gardées et vos moyens de soutien seront supprimés définitivement ; d\'ici là, vous pouvez annuler, et vous reconnecter le rétablit aussi.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="one">Supprimée après %d jour</item>
+        <item quantity="many">Supprimée après %d de jours</item>
+        <item quantity="other">Supprimée après %d jours</item>
     </plurals>
 </resources>

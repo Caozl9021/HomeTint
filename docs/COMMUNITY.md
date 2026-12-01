@@ -41,6 +41,8 @@
 
 - 上传的压缩包使用与应用完全相同的代码（`:format` 模块）检查：越界路径直接拒收；名称、大小和图片尺寸都受限制；必须是第 2 版格式，并且有名称、许可协议和至少一个图标。服务器不解码、不执行其中的任何内容，按原样保存。
 - 限制：单个文件 25 MB、每人总空间 200 MB、每人每天 10 次上传，以及按地址的请求频率限制（均可配置）。完全相同的压缩包不能由不同的人重复上传。
+- 上传时可以选择“仅自己可见”：不进目录，别人不能点赞、收藏或举报，`privateDays`（默认 7）天后连同文件删除；重新上传或改回公开会重新计时或取消删除。服务器不是网盘，这类上传同样占用空间限额。
+- 打赏方式最多 8 项，其中收款码最多 4 张。收款码图片只收 PNG，边长 64–1024 px：服务器读取尺寸后逐像素重新绘制成自己的 PNG，原文件中的其他数据（文字块、附加数据）一律丢弃；文件按 SHA-256 命名，应用下载后核对哈希。没有任何资料使用的图片一天后删除。
 - 会话凭证只保存哈希值。GitHub 令牌只用一次（读取用户名），用完立即撤销，服务器不保存。
 - 网页设置了严格的内容安全策略，所有输出都经过转义；文件只按内容哈希命名提供，无法访问其他文件。
 - 服务器不记录访问者的 IP 地址（频率限制只保存在内存中）。
@@ -53,20 +55,22 @@
 | 方法和路径 | 登录 | 说明 |
 |---|---|---|
 | `GET /api/v1/catalog` | 否 | 目录（见第 5 节），支持 `ETag` / `If-None-Match` |
-| `GET /files/<sha256>.zip`、`/files/<sha256>-<n>.png` | 否 | 图标库和预览图，永久缓存 |
+| `GET /files/<sha256>.zip`、`/files/<sha256>-<n>.png`、`/files/code-<sha256>.png` | 否 | 图标库、预览图和收款码图片，永久缓存 |
 | `POST /api/v1/login` | 否 | 开始登录，请求体 `{"challenge": base64url(SHA-256(校验串)), "app": 应用的链接方案}`：返回 `request`、`url`（在浏览器中打开）、`interval`、`expires`；缺少这两项时返回 `update_required` |
 | `POST /api/v1/login/<request>` | 否 | 查询进度：202 `{"pending": true}`，GitHub 已确认时加上 `"confirmed": true`；从不返回登录凭证 |
 | `POST /api/v1/login/<request>/redeem` | 否 | 浏览器带回的 `code` 和开始时的 `verifier`：都对才返回 `session`、`login`、`expires`（只返回一次，错 5 次作废） |
 | `POST /api/v1/logout` | 是 | 注销当前会话 |
-| `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏的）、已用空间、限额、`liked`、`favorites`、`tip`、`deleteAt` |
-| `PUT /api/v1/me/profile` | 是 | `{"tip": "https://…"}` 设置打赏链接，空字符串删除 |
+| `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏和仅自己可见的，带 `private`、`expires`）、已用空间、限额、`liked`、`favorites`、`support`、`deleteAt`、`deleteDays`、`privateDays` |
+| `PUT /api/v1/me/profile` | 是 | `{"support": [{"kind": "code\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号。旧版应用发送的 `{"tip": "https://…"}` 只替换其中的网页 |
+| `POST /api/v1/me/codes` | 是 | 上传一张收款码（请求体为 PNG）；返回 `id`（重新绘制后的 SHA-256）和 `url` |
 | `GET /api/v1/me/export` | 是 | 导出服务器保存的本人全部数据（JSON，不含任何凭证） |
 | `DELETE /api/v1/me` | 是 | 删除账户：立即隐藏、其他会话失效，`deleteAfterDays` 天后彻底删除；返回 `deleteAt` |
 | `POST /api/v1/me/restore` | 是 | 撤销删除（重新登录也会撤销） |
 | `PUT` / `DELETE /api/v1/libraries/<id>/like` | 是 | 点赞 / 取消；返回 `likes`（不能给自己的图标库点赞） |
 | `PUT` / `DELETE /api/v1/libraries/<id>/favorite` | 是 | 收藏 / 取消 |
 | `GET /privacy` | 否 | 隐私政策（填入本服务器的运营者和联系方式） |
-| `POST /api/v1/libraries[?replace=<id>]` | 是 | 上传（请求体为 zip）；`replace` 更新自己的图标库 |
+| `POST /api/v1/libraries[?replace=<id>][&private=1]` | 是 | 上传（请求体为 zip）；`replace` 更新自己的图标库；`private=1` 仅自己可见 |
+| `PUT /api/v1/libraries/<id>/visibility` | 是 | `{"private": true\|false}` 改变自己图标库的可见范围；返回 `library` |
 | `DELETE /api/v1/libraries/<id>` | 是 | 删除自己的图标库（管理员可删除任何图标库） |
 | `POST /api/v1/libraries/<id>/report` | 是 | 举报：`{"reason": "copyright\|inappropriate\|broken\|other", "note": "…"}` |
 | `GET /api/v1/admin/reports` | 管理员 | 举报列表 |
@@ -74,7 +78,7 @@
 
 登录凭证放在请求头 `Authorization: Bearer <session>` 中。
 
-错误代码：`bad_link`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`。
+错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`。
 
 ## 5. 目录格式
 
@@ -102,6 +106,10 @@
       "owner": "github-login",
       "updated": 1795782579277,
       "likes": 12,
+      "support": [
+        { "kind": "code", "label": "WeChat Pay", "value": "9c1e…", "url": "https://example.org/files/code-9c1e….png" },
+        { "kind": "page", "label": "Ko-fi", "value": "https://ko-fi.com/github-login" }
+      ],
       "tip": "https://ko-fi.com/github-login"
     }
   ]
@@ -109,6 +117,7 @@
 ```
 
 - 兼容规则与图标库格式相同：只增加字段，不认识的字段一律忽略；`format` 更高时尽量读取，并提示用户更新 HomeTint。
+- `support` 是上传者的打赏方式（检查规则与图标包页面的相同）；`tip` 是其中第一个网页，供只认识它的旧版应用使用。
 - `id` 只含小写字母、数字和连字符；`sha256` 为 64 位十六进制；`size` 不超过 64 MB；`url` 和 `previews` 必须是 https 或来源本身的地址。不合格的条目会被跳过。
 
 ## 6. 部署服务器

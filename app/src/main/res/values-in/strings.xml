@@ -146,8 +146,6 @@
     <string name="community_sort_likes">Paling disukai</string>
     <string name="community_sort_name">Nama</string>
     <string name="community_kept">Ditandai</string>
-    <string name="community_tip_link">Link dukungan</string>
-    <string name="community_tip_invalid">Masukkan alamat yang diawali https://</string>
     <string name="community_export">Ekspor data saya</string>
     <string name="community_exported">Data diekspor</string>
     <string name="community_privacy">Kebijakan privasi</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">Jadikan %1$s aplikasi layar utama</string>
     <string name="guide_home_summary">Paket ikon hanya tampil di aplikasi layar utama default</string>
     <string name="community_sign_in_elsewhere">Proses masuk ini tidak dimulai di perangkat ini, jadi diabaikan</string>
+    <string name="community_support">Cara mendukung Anda</string>
+    <string name="community_support_where">Ditampilkan di setiap pustaka yang Anda unggah, di “Dukung pembuat”.</string>
+    <string name="community_signed_out">Sudah keluar</string>
+    <string name="community_delete_account_title">Hapus akun komunitas?</string>
+    <string name="version_value">Versi %s</string>
+    <string name="upload_info">Detail pustaka</string>
+    <string name="upload_visibility">Siapa yang dapat melihat</string>
+    <string name="upload_public">Semua orang</string>
+    <string name="upload_private">Hanya Anda</string>
+    <string name="upload_public_summary">Tampil di komunitas untuk semua orang</string>
+    <string name="uploaded_private">“%1$s” diunggah hanya untuk Anda; dihapus pada %2$s</string>
+    <string name="upload_preparing">Menyiapkan file</string>
+    <string name="upload_checking">Menunggu pemeriksaan server</string>
+    <string name="upload_version_higher">Harus lebih tinggi dari %s, versi di komunitas</string>
+    <string name="cover">Sampul</string>
+    <string name="cover_picked">Gambar Anda</string>
+    <string name="cover_auto">Dibuat dari ikonnya</string>
+    <string name="cover_removed">Sampul dihapus</string>
+    <string name="mine_update">Edit dan perbarui</string>
+    <string name="mine_make_private">Jadikan pribadi</string>
+    <string name="mine_make_public">Jadikan publik</string>
+    <string name="mine_made_private">“%1$s” kini hanya untuk Anda; dihapus pada %2$s</string>
+    <string name="mine_made_public">“%s” kini publik</string>
+    <string name="mine_private_until">Pribadi hingga %s</string>
+    <string name="license_cc0">Tanpa hak dilindungi: siapa pun boleh memakai untuk apa saja</string>
+    <string name="license_cc_by">Pakai, ubah, dan jual dengan mencantumkan pembuat</string>
+    <string name="license_cc_by_sa">Cantumkan pembuat; perubahan dibagikan dengan lisensi yang sama</string>
+    <string name="license_cc_by_nc">Cantumkan pembuat; tidak untuk komersial</string>
+    <string name="license_cc_by_nc_sa">Cantumkan pembuat, nonkomersial; perubahan dengan lisensi yang sama</string>
+    <string name="license_apache">Cantumkan pembuat dan perubahan; termasuk izin paten</string>
+    <string name="license_mit">Bebas dipakai asalkan pemberitahuan hak cipta tetap ada</string>
+    <string name="save_image">Simpan ke galeri</string>
+    <string name="image_saved">Disimpan di Pictures</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>
@@ -492,5 +523,11 @@
     </plurals>
     <plurals name="moved_other_packs">
         <item quantity="other">Setelan Anda sudah dipindahkan ke sini. Edisi itu masih memperbarui %d paket ikon yang dibuatnya; setelah dicopot, paket itu tidak bisa diperbarui lagi.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="other">Pustaka Anda langsung keluar dari komunitas. Setelah %d hari, akun, unggahan, suka, pustaka tersimpan, dan cara dukungan Anda dihapus permanen; sebelum itu Anda bisa membatalkannya, dan masuk lagi juga memulihkannya.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="other">Dihapus setelah %d hari</item>
     </plurals>
 </resources>

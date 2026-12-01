@@ -17,6 +17,7 @@ import moe.shiomi.hometint.format.LibraryInfo
 import moe.shiomi.hometint.format.LibraryZip
 import moe.shiomi.hometint.format.Limits
 import moe.shiomi.hometint.format.Safe
+import moe.shiomi.hometint.format.Support
 import moe.shiomi.hometint.format.asObject
 import moe.shiomi.hometint.format.bool
 import moe.shiomi.hometint.format.int
@@ -26,7 +27,11 @@ import moe.shiomi.hometint.format.str
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.Socket
 import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLSocketFactory
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -60,8 +65,13 @@ object Community {
     private const val KEY_ALIAS = "hometint-community"
 
     private val SHA256 = Regex("[0-9a-f]{64}")
-    /** Longest tip link taken from a server. */
-    private const val TIP_MAX = 300
+    /** Longest support page taken from a server. */
+    private const val LINK_MAX = 300
+    /** A payment code's picture: at most this many bytes downloaded, this many px a side sent. */
+    private const val MAX_CODE_BYTES = 4 shl 20
+    private const val CODE_SIDE = 1024
+    /** An upload's socket send buffer: what has been written is then close to what has left the phone. */
+    private const val SEND_BUFFER = 128 shl 10
     private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
     /** A sign-in request's id and GitHub's one-time code as the server makes them (24 random bytes, base64url). */
     private val REQUEST = Regex("[A-Za-z0-9_-]{16,100}")
@@ -93,10 +103,13 @@ object Community {
         val hidden: Boolean,
         /** How many users like it (only the count is public). */
         val likes: Int = 0,
-        /** Where its uploader can be supported (https), if they set it. */
-        val tip: String? = null,
+        /** How its uploader can be supported, if they said: a code's value is its picture's id ([codeUrl]). */
+        val support: List<PackSupport.Entry> = emptyList(),
         /** When it was last updated (ms), for sorting. */
         val updated: Long = 0,
+        /** Only its uploader sees it (in their own list), until [expires] (ms). */
+        val private: Boolean = false,
+        val expires: Long = 0,
     ) {
         fun title(locale: Locale): String = local(locale)?.name ?: name
 
@@ -110,13 +123,17 @@ object Community {
 
     /** The signed-in user's view: own libraries (hidden ones too), space used, limits. */
     /**
-     * [liked] / [favorites]: the user's likes and kept libraries; [tip]: their tip link; [deleteAt]: when the account is
-     * to be deleted (0: not asked).
+     * [liked] / [favorites]: the user's likes and kept libraries; [support]: how people can support them; [deleteAt]:
+     * when the account is to be deleted (0: not asked); [deleteDays]: how long the server waits before it deletes one.
      */
     class Me(
         val login: String, val admin: Boolean, val used: Long, val quota: Long, val maxSize: Long, val libraries: List<Entry>,
-        val liked: Set<String> = emptySet(), val favorites: Set<String> = emptySet(), val tip: String? = null, val deleteAt: Long = 0,
+        val liked: Set<String> = emptySet(), val favorites: Set<String> = emptySet(), val support: List<PackSupport.Entry> = emptyList(),
+        val deleteAt: Long = 0, val deleteDays: Int = 14, val privateDays: Int = 7,
     )
+
+    /** Where an upload is: making the zip ([progress] over its pictures), sending it, then waiting for the server's checks. */
+    enum class UploadStage { PREPARING, SENDING, CHECKING }
 
     class LoginStart(val request: String, val url: String, val interval: Long, val expiresAt: Long)
 
@@ -269,10 +286,62 @@ object Community {
             previews = e.list("previews").take(4).mapNotNull { fileUrl(source, it as? String) },
             owner = e.str("owner").takeIf { LOGIN.matches(it) },
             likes = e.long("likes").coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
-            tip = Safe.https(e.str("tip"))?.takeIf { it.length <= TIP_MAX },
+            support = support(e),
             updated = e.long("updated").coerceAtLeast(0),
             hidden = e.bool("hidden"),
+            private = e.bool("private"),
+            expires = e.long("expires").coerceAtLeast(0),
         )
+    }
+
+    /**
+     * The ways to support someone a server gave ("support"), each checked as where they are typed in; from a server
+     * before them, its one "tip" link as a page named after its host.
+     */
+    private fun support(o: Map<String, Any?>): List<PackSupport.Entry> {
+        val list = o.list("support").take(Support.MAX_ENTRIES).mapNotNull { v ->
+            val m = v.asObject() ?: return@mapNotNull null
+            val kind = PackSupport.Kind.of(m.str("kind")) ?: return@mapNotNull null
+            val label = Support.label(m.str("label")).ifEmpty { return@mapNotNull null }
+            val value = when (kind) {
+                PackSupport.Kind.CODE -> m.str("value").takeIf { SHA256.matches(it) }
+                PackSupport.Kind.ADDRESS -> Support.address(m.str("value"))
+                PackSupport.Kind.PAGE -> Safe.https(m.str("value"))?.takeIf { it.length <= LINK_MAX }
+            } ?: return@mapNotNull null
+            PackSupport.Entry(kind, label, value)
+        }
+        if (list.isNotEmpty() || o.containsKey("support")) return list
+        val tip = Safe.https(o.str("tip"))?.takeIf { it.length <= LINK_MAX } ?: return emptyList()
+        val host = runCatching { URL(tip).host }.getOrNull()?.removePrefix("www.").orEmpty()
+        return listOf(PackSupport.Entry(PackSupport.Kind.PAGE, Support.label(host).ifEmpty { "Link" }, tip))
+    }
+
+    /** Where payment code [id]'s picture is at [source] (named by its SHA-256, docs/COMMUNITY.md §4). */
+    fun codeUrl(source: String, id: String): String = source + "files/code-$id.png"
+
+    /**
+     * Payment code [id] from [source], at most [max] px a side: downloaded once (its SHA-256 must be its id, so it is
+     * the very picture its owner gave) and kept a week; null if it can't be had.
+     */
+    @WorkerThread
+    fun code(ctx: Context, source: String, id: String, max: Int = CODE_SIDE): Bitmap? {
+        if (!SHA256.matches(id)) return null
+        val f = File(dir(ctx), "code-$id.png")
+        if (!f.isFile) {
+            val bytes = runCatching {
+                val c = open(source, codeUrl(source, id))
+                try {
+                    if (c.responseCode == HttpURLConnection.HTTP_OK) c.inputStream.use { LibraryZip.readLimited(it, MAX_CODE_BYTES) } else null
+                } finally {
+                    c.disconnect()
+                }
+            }.getOrNull() ?: return null
+            if (hex(MessageDigest.getInstance("SHA-256").digest(bytes)) != id) return null
+            val tmp = File(f.path + ".tmp")
+            tmp.writeBytes(bytes)
+            tmp.renameTo(f)
+        }
+        return Libraries.decodeSampled(f.readBytes(), max)
     }
 
     /** A file the catalog names: https anywhere (a server may use a CDN), or on the source itself; else null. */
@@ -474,11 +543,13 @@ object Community {
             maxSize = o.long("maxSize"), libraries = o.list("libraries").mapNotNull { entry(source, it.asObject()) },
             liked = o.list("liked").filterIsInstance<String>().filter(::isId).toSet(),
             favorites = o.list("favorites").filterIsInstance<String>().filter(::isId).toSet(),
-            tip = Safe.https(o.str("tip"))?.takeIf { it.length <= TIP_MAX }, deleteAt = o.long("deleteAt").coerceAtLeast(0),
+            support = support(o), deleteAt = o.long("deleteAt").coerceAtLeast(0),
+            deleteDays = o.int("deleteDays").takeIf { it in 1..365 } ?: 14,
+            privateDays = o.int("privateDays").takeIf { it in 1..365 } ?: 7,
         )
     }
 
-    // ---- likes, favourites, the tip link, the account (docs/PRIVACY.md) ------------------------------------------
+    // ---- likes, favourites, ways to support, the account (docs/PRIVACY.md) ----------------------------------------
 
     /** Likes (or stops liking) [id]; the library's new count. */
     @WorkerThread
@@ -493,10 +564,29 @@ object Community {
         authed(ctx, source, if (on) "PUT" else "DELETE", "api/v1/libraries/$id/favorite", if (on) ByteArray(0) else null)
     }
 
-    /** Sets the user's tip link (https), or removes it (null). */
+    /**
+     * Sets how people can support the user, shown with their libraries in this order (empty: none). A code is a
+     * picture stored here ([PackSupport.codeFile]) until [uploadCode] sends it; one already at the server keeps its id.
+     * Returns the entries as the server now has them.
+     */
     @WorkerThread
-    fun setTip(ctx: Context, source: String, tip: String?) {
-        authed(ctx, source, "PUT", "api/v1/me/profile", Json.write(mapOf("tip" to tip.orEmpty())).toByteArray())
+    fun setSupport(ctx: Context, source: String, entries: List<PackSupport.Entry>): List<PackSupport.Entry> {
+        val sent = entries.map { e ->
+            if (e.kind == PackSupport.Kind.CODE && !SHA256.matches(e.value)) e.copy(value = uploadCode(ctx, source, PackSupport.codeFile(ctx, e.value)))
+            else e
+        }
+        val body = Json.write(mapOf("support" to sent.map { mapOf("kind" to it.kind.id, "label" to it.label, "value" to it.value) }))
+        return support(authed(ctx, source, "PUT", "api/v1/me/profile", body.toByteArray()))
+    }
+
+    /** Sends a payment code picture (at most [CODE_SIDE] px a side, as a PNG); its id at the server. */
+    @WorkerThread
+    private fun uploadCode(ctx: Context, source: String, file: File): String {
+        val b = Libraries.decodeSampled(file.readBytes(), CODE_SIDE) ?: throw IOException("not a picture")
+        val scale = minOf(1f, CODE_SIDE.toFloat() / maxOf(b.width, b.height))
+        val fitted = if (scale < 1f) b.scale((b.width * scale).toInt().coerceAtLeast(1), (b.height * scale).toInt().coerceAtLeast(1)) else b
+        val o = authed(ctx, source, "POST", "api/v1/me/codes", Body(Store.png(fitted), "image/png"))
+        return o.str("id").takeIf { SHA256.matches(it) } ?: throw IOException("bad answer")
     }
 
     /** Asks the server to delete the account; when it will be deleted (the session stays, to take it back). */
@@ -520,20 +610,34 @@ object Community {
 
     fun consent(ctx: Context, source: String) = prefs(ctx).edit { putLong("consent:" + key(source), System.currentTimeMillis()) }
 
-    /** Uploads [lib] (as the zip HomeTint exports) to [source], replacing the user's own library [replace] if given. */
+    /**
+     * Uploads [lib] (as the zip HomeTint exports) to [source], replacing the user's own library [replace] if given.
+     * [progress] follows it: the zip made (0..1 over its pictures), sent (0..1 over its bytes), then the server's checks.
+     */
     @WorkerThread
-    fun upload(ctx: Context, source: String, lib: LibraryRef, replace: String?, progress: (Float) -> Unit): Entry {
+    fun upload(ctx: Context, source: String, lib: LibraryRef, replace: String?, private: Boolean, progress: (UploadStage, Float) -> Unit): Entry {
         val f = File(dir(ctx), "upload.zip")
         try {
-            f.outputStream().use { Libraries.writeZip(lib, it) }
-            val path = "api/v1/libraries" + (replace?.takeIf(::isId)?.let { "?replace=$it" } ?: "")
-            val o = authed(ctx, source, "POST", path, f, progress)
+            progress(UploadStage.PREPARING, 0f)
+            f.outputStream().use { out -> Libraries.writeZip(lib, out) { done, total -> progress(UploadStage.PREPARING, done.toFloat() / total) } }
+            val query = listOfNotNull(replace?.takeIf(::isId)?.let { "replace=$it" }, "private=1".takeIf { private })
+            val path = "api/v1/libraries" + if (query.isEmpty()) "" else query.joinToString("&", "?")
+            progress(UploadStage.SENDING, 0f)
+            val o = authed(ctx, source, "POST", path, f) { p -> progress(if (p >= 1f) UploadStage.CHECKING else UploadStage.SENDING, p) }
             val e = entry(source, o["library"].asObject()) ?: throw IOException("bad answer")
             remember(ctx, lib.id, source, e.id)
             return e
         } finally {
             f.delete()
         }
+    }
+
+    /** Makes the user's library [id] theirs alone (kept for the server's days, then deleted) or public again. */
+    @WorkerThread
+    fun setPrivate(ctx: Context, source: String, id: String, private: Boolean): Entry {
+        require(isId(id))
+        val o = authed(ctx, source, "PUT", "api/v1/libraries/$id/visibility", Json.write(mapOf("private" to private)).toByteArray())
+        return entry(source, o["library"].asObject()) ?: throw IOException("bad answer")
     }
 
     @WorkerThread
@@ -566,7 +670,10 @@ object Community {
 
     // ---- HTTP ------------------------------------------------------------------------------------------------------
 
-    /** One API call; [body] is a ByteArray (JSON), a File (a zip) or null. Errors as [ApiException]. */
+    /** A request body other than JSON or a zip: [bytes] of type [type]. */
+    private class Body(val bytes: ByteArray, val type: String)
+
+    /** One API call; [body] is a ByteArray (JSON), a [Body], a File (a zip) or null. Errors as [ApiException]. */
     private fun call(source: String, method: String, path: String, body: Any?, session: String?, progress: (Float) -> Unit = {}): Map<String, Any?> {
         val c = open(source, source + path, method, body, session, progress)
         try {
@@ -619,9 +726,18 @@ object Community {
                     c.setFixedLengthStreamingMode(body.size)
                     c.outputStream.use { it.write(body) }
                 }
+                is Body -> {
+                    c.doOutput = true
+                    c.setRequestProperty("Content-Type", body.type)
+                    c.setFixedLengthStreamingMode(body.bytes.size)
+                    c.outputStream.use { it.write(body.bytes) }
+                }
                 is File -> {
                     c.doOutput = true
                     c.setRequestProperty("Content-Type", "application/zip")
+                    // (Otherwise the whole of a small zip fits in the socket's buffer at once: the bar would be full
+                    // long before the zip has left the phone.)
+                    if (c is HttpsURLConnection) c.sslSocketFactory = SmallSendBuffer(c.sslSocketFactory, SEND_BUFFER)
                     val total = body.length()
                     c.setFixedLengthStreamingMode(total)
                     c.outputStream.use { out ->
@@ -649,6 +765,20 @@ object Community {
             return c
         }
         throw IOException("too many redirects")
+    }
+
+    /** TLS sockets as [base] makes them, their send buffer [bytes] at most. */
+    private class SmallSendBuffer(private val base: SSLSocketFactory, private val bytes: Int) : SSLSocketFactory() {
+        private fun Socket.small(): Socket = apply { runCatching { sendBufferSize = bytes } }
+        override fun getDefaultCipherSuites(): Array<String> = base.defaultCipherSuites
+        override fun getSupportedCipherSuites(): Array<String> = base.supportedCipherSuites
+        override fun createSocket(s: Socket, host: String?, port: Int, autoClose: Boolean): Socket = base.createSocket(s.small(), host, port, autoClose).small()
+        override fun createSocket(): Socket = base.createSocket().small()
+        override fun createSocket(host: String?, port: Int): Socket = base.createSocket(host, port).small()
+        override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket = base.createSocket(host, port, localHost, localPort).small()
+        override fun createSocket(host: InetAddress?, port: Int): Socket = base.createSocket(host, port).small()
+        override fun createSocket(address: InetAddress?, port: Int, localAddress: InetAddress?, localPort: Int): Socket =
+            base.createSocket(address, port, localAddress, localPort).small()
     }
 
     private fun sha256(f: File): String {

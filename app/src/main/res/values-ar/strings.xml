@@ -146,8 +146,6 @@
     <string name="community_sort_likes">الأكثر إعجابًا</string>
     <string name="community_sort_name">الاسم</string>
     <string name="community_kept">الإشارات المرجعية</string>
-    <string name="community_tip_link">رابط الدعم</string>
-    <string name="community_tip_invalid">أدخل عنوانًا يبدأ بالبادئة https://‎</string>
     <string name="community_export">تصدير بياناتي</string>
     <string name="community_exported">تم تصدير البيانات</string>
     <string name="community_privacy">سياسة الخصوصية</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">اجعل %1$s تطبيق الشاشة الرئيسية</string>
     <string name="guide_home_summary">تظهر حزمة الأيقونات في تطبيق الشاشة الرئيسية الافتراضي فقط</string>
     <string name="community_sign_in_elsewhere">لم يبدأ تسجيل الدخول هذا على هذا الجهاز، لذا تم تجاهله</string>
+    <string name="community_support">طرق دعمك</string>
+    <string name="community_support_where">تظهر مع كل مكتبة ترفعها، ضمن «دعم المؤلف».</string>
+    <string name="community_signed_out">تم تسجيل الخروج</string>
+    <string name="community_delete_account_title">هل تريد حذف حسابك في المجتمع؟</string>
+    <string name="version_value">الإصدار %s</string>
+    <string name="upload_info">تفاصيل المكتبة</string>
+    <string name="upload_visibility">من يمكنه رؤيتها</string>
+    <string name="upload_public">الجميع</string>
+    <string name="upload_private">أنت فقط</string>
+    <string name="upload_public_summary">ظاهرة للجميع في المجتمع</string>
+    <string name="uploaded_private">تم رفع «%1$s» لك وحدك؛ ستُحذف في %2$s</string>
+    <string name="upload_preparing">جارٍ تجهيز الملفات</string>
+    <string name="upload_checking">في انتظار فحص الخادم</string>
+    <string name="upload_version_higher">يجب أن يكون أعلى من %s، الإصدار في المجتمع</string>
+    <string name="cover">الغلاف</string>
+    <string name="cover_picked">صورتك</string>
+    <string name="cover_auto">مكوَّن من أيقوناتها</string>
+    <string name="cover_removed">تمت إزالة الغلاف</string>
+    <string name="mine_update">تعديل وتحديث</string>
+    <string name="mine_make_private">جعلها خاصة</string>
+    <string name="mine_make_public">جعلها عامة</string>
+    <string name="mine_made_private">أصبحت «%1$s» لك وحدك؛ ستُحذف في %2$s</string>
+    <string name="mine_made_public">أصبحت «%s» عامة</string>
+    <string name="mine_private_until">خاصة حتى %s</string>
+    <string name="license_cc0">بلا حقوق محفوظة: يمكن لأي أحد استخدامها لأي غرض</string>
+    <string name="license_cc_by">استخدام وتعديل وبيع مع ذكر المؤلف</string>
+    <string name="license_cc_by_sa">مع ذكر المؤلف؛ التعديلات بالترخيص نفسه</string>
+    <string name="license_cc_by_nc">مع ذكر المؤلف؛ دون استخدام تجاري</string>
+    <string name="license_cc_by_nc_sa">مع ذكر المؤلف، دون استخدام تجاري؛ التعديلات بالترخيص نفسه</string>
+    <string name="license_apache">مع ذكر المؤلف والتغييرات؛ يتضمن ترخيص براءات</string>
+    <string name="license_mit">استخدام حر مع إبقاء إشعار حقوق النشر</string>
+    <string name="save_image">حفظ في المعرض</string>
+    <string name="image_saved">تم الحفظ في Pictures</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>
@@ -582,5 +613,21 @@
         <item quantity="few">نُقلت إعداداتك إلى هنا. لا يزال يحدّث %d حزم أيقونات أنشأها؛ وبعد إزالته لن يمكن تحديثها.</item>
         <item quantity="many">نُقلت إعداداتك إلى هنا. لا يزال يحدّث %d حزمة أيقونات أنشأها؛ وبعد إزالته لن يمكن تحديثها.</item>
         <item quantity="other">نُقلت إعداداتك إلى هنا. لا يزال يحدّث %d حزمة أيقونات أنشأها؛ وبعد إزالته لن يمكن تحديثها.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="zero">تخرج مكتباتك من المجتمع فورًا. بعد %d يوم يُحذف حسابك ومرفوعاتك وإعجاباتك ومكتباتك المحفوظة وطرق دعمك نهائيًا؛ وحتى ذلك الحين يمكنك التراجع، كما أن تسجيل الدخول مجددًا يستعيده.</item>
+        <item quantity="one">تخرج مكتباتك من المجتمع فورًا. بعد يوم واحد يُحذف حسابك ومرفوعاتك وإعجاباتك ومكتباتك المحفوظة وطرق دعمك نهائيًا؛ وحتى ذلك الحين يمكنك التراجع، كما أن تسجيل الدخول مجددًا يستعيده.</item>
+        <item quantity="two">تخرج مكتباتك من المجتمع فورًا. بعد يومين يُحذف حسابك ومرفوعاتك وإعجاباتك ومكتباتك المحفوظة وطرق دعمك نهائيًا؛ وحتى ذلك الحين يمكنك التراجع، كما أن تسجيل الدخول مجددًا يستعيده.</item>
+        <item quantity="few">تخرج مكتباتك من المجتمع فورًا. بعد %d أيام يُحذف حسابك ومرفوعاتك وإعجاباتك ومكتباتك المحفوظة وطرق دعمك نهائيًا؛ وحتى ذلك الحين يمكنك التراجع، كما أن تسجيل الدخول مجددًا يستعيده.</item>
+        <item quantity="many">تخرج مكتباتك من المجتمع فورًا. بعد %d يومًا يُحذف حسابك ومرفوعاتك وإعجاباتك ومكتباتك المحفوظة وطرق دعمك نهائيًا؛ وحتى ذلك الحين يمكنك التراجع، كما أن تسجيل الدخول مجددًا يستعيده.</item>
+        <item quantity="other">تخرج مكتباتك من المجتمع فورًا. بعد %d يوم يُحذف حسابك ومرفوعاتك وإعجاباتك ومكتباتك المحفوظة وطرق دعمك نهائيًا؛ وحتى ذلك الحين يمكنك التراجع، كما أن تسجيل الدخول مجددًا يستعيده.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="zero">تُحذف بعد %d يوم</item>
+        <item quantity="one">تُحذف بعد يوم واحد</item>
+        <item quantity="two">تُحذف بعد يومين</item>
+        <item quantity="few">تُحذف بعد %d أيام</item>
+        <item quantity="many">تُحذف بعد %d يومًا</item>
+        <item quantity="other">تُحذف بعد %d يوم</item>
     </plurals>
 </resources>

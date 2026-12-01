@@ -390,11 +390,15 @@ fun MainScreen(nav: Nav) {
             UpdateItem(lib, version, busy = downloading == lib.id || Libraries.Task.running && Libraries.Task.replacing == lib.id,
                 enabled = !Libraries.Task.running && downloading == null, shapes = shapes) { if (community) download(lib) else update(lib) }
         }
-        group(iconsHeader, 4) { i, shapes ->
-            when (i) {
+        // (The community libraries, unless switched off: beside the libraries they add to.)
+        val community = CommunityFeature.enabled
+        group(iconsHeader, if (community) 5 else 4) { i, shapes ->
+            when (if (!community && i >= 3) i + 1 else i) {
                 0 -> NavItem(R.drawable.ic_apps, stringResource(R.string.apps), rulesSummary, shapes, sel(Dest.Apps)) { nav.open(Dest.Apps) }
                 1 -> NavItem(R.drawable.ic_reorder, stringResource(R.string.chain), stageNames.joinToString(" › "), shapes, sel(Dest.Chain)) { nav.open(Dest.Chain) }
                 2 -> NavItem(R.drawable.ic_collections, stringResource(R.string.libraries), libSummary, shapes, sel(Dest.Libraries)) { nav.open(Dest.Libraries) }
+                3 -> NavItem(R.drawable.ic_cloud_download, stringResource(R.string.community), CommunityFeature.summary(ctx), shapes,
+                    sel(Dest.Community)) { nav.open(Dest.Community) }
                 // HomeTint's icons as an icon pack app, for launchers that use icon packs (no root needed there).
                 else -> NavItem(R.drawable.ic_grid_view, stringResource(R.string.icon_packs), packSummary, shapes, sel(Dest.IconPacks)) { nav.open(Dest.IconPacks) }
             }

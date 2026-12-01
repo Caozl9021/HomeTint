@@ -146,8 +146,6 @@
     <string name="community_sort_likes">赞最多</string>
     <string name="community_sort_name">名称</string>
     <string name="community_kept">收藏</string>
-    <string name="community_tip_link">打赏链接</string>
-    <string name="community_tip_invalid">请输入以 https:// 开头的网址</string>
     <string name="community_export">导出我的数据</string>
     <string name="community_exported">已导出数据</string>
     <string name="community_privacy">隐私政策</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">将 %1$s 设为默认桌面</string>
     <string name="guide_home_summary">图标包只在默认桌面上显示</string>
     <string name="community_sign_in_elsewhere">这次登录不是在本机发起的，已忽略</string>
+    <string name="community_support">打赏方式</string>
+    <string name="community_support_where">显示在你上传的每个图标库的“打赏作者”中。</string>
+    <string name="community_signed_out">已退出登录</string>
+    <string name="community_delete_account_title">删除社区账号？</string>
+    <string name="version_value">版本 %s</string>
+    <string name="upload_info">图标库信息</string>
+    <string name="upload_visibility">可见范围</string>
+    <string name="upload_public">公开</string>
+    <string name="upload_private">仅自己可见</string>
+    <string name="upload_public_summary">所有人都能在社区中看到和下载</string>
+    <string name="uploaded_private">已上传“%1$s”，仅你可见，将于 %2$s 删除</string>
+    <string name="upload_preparing">正在准备文件</string>
+    <string name="upload_checking">等待服务器检查</string>
+    <string name="upload_version_higher">须高于社区中的版本 %s</string>
+    <string name="cover">封面</string>
+    <string name="cover_picked">自选图片</string>
+    <string name="cover_auto">由图标拼成</string>
+    <string name="cover_removed">已改为由图标拼成</string>
+    <string name="mine_update">编辑并更新</string>
+    <string name="mine_make_private">设为仅自己可见</string>
+    <string name="mine_make_public">设为公开</string>
+    <string name="mine_made_private">“%1$s”已设为仅自己可见，将于 %2$s 删除</string>
+    <string name="mine_made_public">“%s”已公开</string>
+    <string name="mine_private_until">仅自己可见，至 %s</string>
+    <string name="license_cc0">放弃所有权利，任何人可任意使用</string>
+    <string name="license_cc_by">注明作者即可使用、修改和商用</string>
+    <string name="license_cc_by_sa">注明作者；改编后须以相同协议分享</string>
+    <string name="license_cc_by_nc">注明作者；不得商用</string>
+    <string name="license_cc_by_nc_sa">注明作者；不得商用；改编后须以相同协议分享</string>
+    <string name="license_apache">注明作者并说明改动；含专利授权</string>
+    <string name="license_mit">保留版权声明即可任意使用</string>
+    <string name="save_image">保存到相册</string>
+    <string name="image_saved">已保存到“图片”</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>
@@ -492,5 +523,11 @@
     </plurals>
     <plurals name="moved_other_packs">
         <item quantity="other">设置已迁移到这里。它制作的 %d 个图标包仍由它更新，卸载后这些图标包将无法再更新。</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="other">你上传的图标库会立即从社区下架。%d 天后，账号、上传的图标库、点赞、收藏和打赏方式将被永久删除；在此之前可以撤销，重新登录也会恢复。</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="other">%d 天后删除</item>
     </plurals>
 </resources>

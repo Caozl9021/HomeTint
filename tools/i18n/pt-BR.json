@@ -146,8 +146,6 @@
   "community_sort_likes": "Mais curtidas",
   "community_sort_name": "Nome",
   "community_kept": "Salvos",
-  "community_tip_link": "Link de apoio",
-  "community_tip_invalid": "Digite um endereço que comece com https://",
   "community_export": "Exportar meus dados",
   "community_exported": "Dados exportados",
   "community_privacy": "Política de privacidade",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "Apps que não estão neste dispositivo",
   "srv_open_app": "Voltar ao HomeTint",
   "srv_other_browser": "Este login foi aberto em outro navegador. Comece de novo no HomeTint.",
-  "community_sign_in_elsewhere": "Este login não foi iniciado neste dispositivo e foi ignorado"
+  "community_sign_in_elsewhere": "Este login não foi iniciado neste dispositivo e foi ignorado",
+  "community_support": "Formas de apoiar você",
+  "community_support_where": "Aparecem em cada biblioteca que você enviar, em “Apoiar o autor”.",
+  "community_signed_out": "Você saiu",
+  "community_delete_account_title": "Excluir sua conta da comunidade?",
+  "version_value": "Versão %s",
+  "upload_info": "Detalhes da biblioteca",
+  "upload_visibility": "Quem pode ver",
+  "upload_public": "Todos",
+  "upload_private": "Só você",
+  "upload_public_summary": "Visível para todos na comunidade",
+  "uploaded_private": "“%1$s” enviada só para você; será excluída em %2$s",
+  "upload_preparing": "Preparando arquivos",
+  "upload_checking": "Aguardando a verificação do servidor",
+  "upload_version_higher": "Precisa ser maior que %s, a versão na comunidade",
+  "cover": "Capa",
+  "cover_picked": "Sua imagem",
+  "cover_auto": "Feita com os ícones",
+  "cover_removed": "Capa removida",
+  "mine_update": "Editar e atualizar",
+  "mine_make_private": "Tornar privada",
+  "mine_make_public": "Tornar pública",
+  "mine_made_private": "“%1$s” agora é só sua; será excluída em %2$s",
+  "mine_made_public": "“%s” está pública",
+  "mine_private_until": "Privada até %s",
+  "license_cc0": "Nenhum direito reservado: qualquer um pode usar para tudo",
+  "license_cc_by": "Usar, modificar e vender com crédito",
+  "license_cc_by_sa": "Com crédito; mudanças sob a mesma licença",
+  "license_cc_by_nc": "Com crédito; sem uso comercial",
+  "license_cc_by_nc_sa": "Com crédito, sem uso comercial; mudanças sob a mesma licença",
+  "license_apache": "Com crédito e aviso das mudanças; inclui licença de patentes",
+  "license_mit": "Uso livre mantendo o aviso de copyright",
+  "save_image": "Salvar na galeria",
+  "image_saved": "Salvo em Pictures"
  },
  "plurals": {
   "custom_count": {
@@ -602,6 +633,16 @@
    "one": "Suas configurações foram movidas para cá. Ela ainda atualiza o %d pacote de ícones que criou; depois de desinstalada, ele não poderá mais ser atualizado.",
    "many": "Suas configurações foram movidas para cá. Ela ainda atualiza os %d de pacotes de ícones que criou; depois de desinstalada, eles não poderão mais ser atualizados.",
    "other": "Suas configurações foram movidas para cá. Ela ainda atualiza os %d pacotes de ícones que criou; depois de desinstalada, eles não poderão mais ser atualizados."
+  },
+  "community_delete_account_body": {
+   "one": "Suas bibliotecas saem da comunidade na hora. Em %d dia, sua conta, envios, curtidas, bibliotecas salvas e formas de apoio serão excluídos para sempre; até lá você pode desfazer, e entrar de novo também a restaura.",
+   "many": "Suas bibliotecas saem da comunidade na hora. Em %d de dias, sua conta, envios, curtidas, bibliotecas salvas e formas de apoio serão excluídos para sempre; até lá você pode desfazer, e entrar de novo também a restaura.",
+   "other": "Suas bibliotecas saem da comunidade na hora. Em %d dias, sua conta, envios, curtidas, bibliotecas salvas e formas de apoio serão excluídos para sempre; até lá você pode desfazer, e entrar de novo também a restaura."
+  },
+  "upload_private_summary": {
+   "one": "Excluída após %d dia",
+   "many": "Excluída após %d de dias",
+   "other": "Excluída após %d dias"
   }
  }
 }

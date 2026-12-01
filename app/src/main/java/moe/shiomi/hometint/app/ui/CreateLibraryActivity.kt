@@ -177,7 +177,9 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
     val author = rememberTextFieldState(updating?.author ?: authorPrefs(ctx).getString("author", "").orEmpty())
     val description = rememberTextFieldState(updating?.description.orEmpty())
     val version = rememberTextFieldState(updating?.let { Versions.next(it.version) } ?: "1.0")
-    val license = rememberTextFieldState(updating?.license.orEmpty())
+    // (A new library starts with the licence chosen last time, as the author.)
+    var license by rememberSaveable { mutableStateOf(updating?.license ?: authorPrefs(ctx).getString("license", "").orEmpty()) }
+    var choosingLicense by rememberSaveable { mutableStateOf(false) }
     val homepage = rememberTextFieldState(updating?.homepage.orEmpty())
     var shape by rememberSaveable { mutableStateOf(updating?.shape ?: ColorShape.KEEP) }
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -230,7 +232,7 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
         if (m.author.isNotEmpty()) author.setTextAndPlaceCursorAtEnd(m.author)
         description.setTextAndPlaceCursorAtEnd(m.description.ifEmpty { resources.getString(R.string.pack_description, m.name) })
         if (m.version.isNotEmpty()) version.setTextAndPlaceCursorAtEnd(m.version)
-        license.setTextAndPlaceCursorAtEnd(m.license)
+        license = m.license
         homepage.setTextAndPlaceCursorAtEnd(m.homepage.orEmpty())
         // A monochrome pack is a library of Monet icons.
         contentPack = if (m.mono) LibraryMaker.Content.MONO else LibraryMaker.Content.COLOR
@@ -265,12 +267,16 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                 icon = { Icon(painterResource(if (updating != null) R.drawable.ic_refresh else R.drawable.ic_library_add), contentDescription = create) },
                 onClick = {
                     val a = author.text.toString().trim()
-                    authorPrefs(ctx).edit { putString("author", a) }
+                    authorPrefs(ctx).edit {
+                        putString("author", a)
+                        // (A pack's licence is its author's, not a choice to start from next time.)
+                        if (source != IconSource.PACK) putString("license", license)
+                    }
                     val info = LibraryMaker.NewLibrary(
                         nameText.take(LibraryRef.NAME_MAX), a.take(LibraryRef.AUTHOR_MAX),
                         description.text.toString().trim().take(LibraryRef.DESCRIPTION_MAX),
                         version = Safe.text(version.text.toString(), LibraryRef.VERSION_MAX),
-                        license = Safe.text(license.text.toString(), LibraryRef.LICENSE_MAX),
+                        license = Safe.text(license, LibraryRef.LICENSE_MAX),
                         homepage = Safe.https(homepageText),
                         shape = if (content.color) shape else ColorShape.KEEP,
                         libId = updating?.libId,
@@ -329,7 +335,13 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
         // such as translations and aliases, is for authors writing the info file themselves).
         expandableGroup("advanced", R.string.advanced_options, advanced, { advanced = !advanced }, if (content.color) 3 else 2) { i, shapes ->
             when (i) {
-                0 -> TextFieldRow(stringResource(R.string.library_license), license, shapes)
+                0 -> SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = { choosingLicense = true },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    supportingContent = { Text(license.ifEmpty { stringResource(R.string.not_set) }) },
+                ) { Text(stringResource(R.string.library_license)) }
                 1 -> TextFieldRow(
                     stringResource(R.string.library_homepage), homepage, shapes, KeyboardType.Uri,
                     error = stringResource(R.string.homepage_invalid),
@@ -514,6 +526,12 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
         }
     }
 
+    if (choosingLicense) {
+        LicenseDialog(license, onDismiss = { choosingLicense = false }) {
+            license = it
+            choosingLicense = false
+        }
+    }
     val list = packs
     if (choosingPack && !list.isNullOrEmpty()) {
         ChoiceDialog(

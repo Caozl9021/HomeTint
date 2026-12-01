@@ -146,8 +146,6 @@
   "community_sort_likes": "En çok beğenilen",
   "community_sort_name": "Ad",
   "community_kept": "Kaydedilenler",
-  "community_tip_link": "Destek bağlantısı",
-  "community_tip_invalid": "https:// ile başlayan bir adres girin",
   "community_export": "Verilerimi dışa aktar",
   "community_exported": "Veriler dışa aktarıldı",
   "community_privacy": "Gizlilik politikası",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "Bu cihazda olmayan uygulamalar",
   "srv_open_app": "HomeTint'e dön",
   "srv_other_browser": "Bu oturum açma başka bir tarayıcıda açıldı. HomeTint'te yeniden başlayın.",
-  "community_sign_in_elsewhere": "Bu oturum açma bu cihazda başlatılmadığı için yok sayıldı"
+  "community_sign_in_elsewhere": "Bu oturum açma bu cihazda başlatılmadığı için yok sayıldı",
+  "community_support": "Destek yolların",
+  "community_support_where": "Yüklediğin her kitaplıkta “Yazarı destekle” altında görünür.",
+  "community_signed_out": "Oturum kapatıldı",
+  "community_delete_account_title": "Topluluk hesabın silinsin mi?",
+  "version_value": "Sürüm %s",
+  "upload_info": "Kitaplık bilgileri",
+  "upload_visibility": "Kimler görebilir",
+  "upload_public": "Herkes",
+  "upload_private": "Yalnızca sen",
+  "upload_public_summary": "Toplulukta herkese açık",
+  "uploaded_private": "“%1$s” yalnızca senin için yüklendi; %2$s tarihinde silinecek",
+  "upload_preparing": "Dosyalar hazırlanıyor",
+  "upload_checking": "Sunucunun denetimi bekleniyor",
+  "upload_version_higher": "Topluluktaki %s sürümünden yüksek olmalı",
+  "cover": "Kapak",
+  "cover_picked": "Kendi resmin",
+  "cover_auto": "Simgelerinden oluşturuldu",
+  "cover_removed": "Kapak kaldırıldı",
+  "mine_update": "Düzenle ve güncelle",
+  "mine_make_private": "Gizli yap",
+  "mine_make_public": "Herkese açık yap",
+  "mine_made_private": "“%1$s” artık yalnızca senin; %2$s tarihinde silinecek",
+  "mine_made_public": "“%s” herkese açık",
+  "mine_private_until": "%s tarihine kadar gizli",
+  "license_cc0": "Hiçbir hak saklı değil: herkes her amaçla kullanabilir",
+  "license_cc_by": "Atıf vererek kullan, değiştir ve sat",
+  "license_cc_by_sa": "Atıf vererek; değişiklikler aynı lisansla",
+  "license_cc_by_nc": "Atıf vererek; ticari kullanım yok",
+  "license_cc_by_nc_sa": "Atıf vererek, ticari kullanım yok; değişiklikler aynı lisansla",
+  "license_apache": "Atıf ve değişiklik notuyla; patent izni içerir",
+  "license_mit": "Telif hakkı bildirimi korunarak her amaçla kullanılabilir",
+  "save_image": "Galeriye kaydet",
+  "image_saved": "Pictures klasörüne kaydedildi"
  },
  "plurals": {
   "custom_count": {
@@ -578,6 +609,14 @@
   "moved_other_packs": {
    "one": "Ayarlarınız buraya taşındı. Oluşturduğu %d simge paketini hâlâ o güncelliyor; kaldırıldığında bu paketler artık güncellenemez.",
    "other": "Ayarlarınız buraya taşındı. Oluşturduğu %d simge paketini hâlâ o güncelliyor; kaldırıldığında bu paketler artık güncellenemez."
+  },
+  "community_delete_account_body": {
+   "one": "Kitaplıkların hemen topluluktan kalkar. %d gün sonra hesabın, yüklemelerin, beğenilerin, kaydettiğin kitaplıklar ve destek yolların kalıcı olarak silinir; o zamana kadar geri alabilirsin, yeniden oturum açmak da hesabı geri getirir.",
+   "other": "Kitaplıkların hemen topluluktan kalkar. %d gün sonra hesabın, yüklemelerin, beğenilerin, kaydettiğin kitaplıklar ve destek yolların kalıcı olarak silinir; o zamana kadar geri alabilirsin, yeniden oturum açmak da hesabı geri getirir."
+  },
+  "upload_private_summary": {
+   "one": "%d gün sonra silinir",
+   "other": "%d gün sonra silinir"
   }
  }
 }

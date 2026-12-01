@@ -52,7 +52,7 @@ With the community libraries switched off (Settings › General), the app doesn'
 | Libraries you upload and their details (name, author, description, licence, homepage, previews) | When you upload | To show them publicly and offer them for download |
 | Likes | When you like a library | Only each library's total is shown, never who liked it |
 | Favourites | When you keep a library | Visible only to you |
-| Tip link | When you set one | Shown publicly with your libraries |
+| Ways to support you (name and link, chain address or payment code picture) | When you add them | Shown publicly with your libraries. Payment codes usually carry your payee name: add only what you want public |
 | Reports (reason and note) | When you report | To handle infringing or abusive content |
 | When your account is to be deleted | When you ask for deletion | To delete it when the time comes |
 
@@ -68,7 +68,7 @@ The reverse proxy in front of the server keeps no access logs.
 
 ## 4. Legal bases
 
-- **Contract** (GDPR Art. 6(1)(b), LGPD Art. 7(V)): to provide your account, uploads, likes, favourites and tip link.
+- **Contract** (GDPR Art. 6(1)(b), LGPD Art. 7(V)): to provide your account, uploads, likes, favourites and ways to support you.
 - **Legitimate interests** (GDPR Art. 6(1)(f)): to prevent abuse, handle reports and keep the service secure.
 - **Consent**: only for the cross-border transfer in section 7, where separate consent is required (such as
   mainland China). You can withdraw it at any time by deleting your account. Withdrawal doesn't affect the lawfulness
@@ -85,18 +85,23 @@ Once you upload a library, the following are public:
 - the library and its details;
 - your GitHub user name;
 - its total likes;
-- your tip link, if you set one.
+- your ways to support you, if you added any.
+
+A library you upload for yourself only stays out of the catalog; only you see it.
 
 Don't put personal information you don't want public in a library's name, description or pictures.
 
 ## 6. How long we keep it
 
-- **Account information, libraries, likes, favourites and tip link**: until you delete them or your account.
+- **Account information, libraries, likes, favourites and ways to support you**: until you delete them or your account.
+- **Libraries for yourself only**: at most {privateDays} days after you upload them or make them private; then they are
+  deleted.
+- **Payment code pictures no longer used**: deleted a day later.
 - **Sessions**: at most 90 days; deleted at once when you sign out.
 - **Account deletion**:
   - At once: your libraries leave the catalog and your sign-ins on other devices end.
   - After {deleteDays} days: everything about you is deleted for good, including library files, likes, favourites,
-    tip link and sessions. Reports you made stay so the reported content can still be handled, but no longer name
+    ways to support you (with payment code pictures) and sessions. Reports you made stay so the reported content can still be handled, but no longer name
     your account.
   - Within those {deleteDays} days you can take the deletion back in the app; signing in again also takes it back.
 - **Reports**: deleted with the reported content once it has been handled or removed.
@@ -123,8 +128,8 @@ Wherever you are, you have these rights:
 
 - **Access and portability**: in the app's community account menu, Export my data gives you a JSON file with
   everything the server keeps about you.
-- **Correction**: your user name comes from GitHub; a library's details change when you upload it again; your tip
-  link can be changed at any time.
+- **Correction**: your user name comes from GitHub; a library's details change when you upload it again; your ways to
+  support you can be changed at any time.
 - **Deletion**: delete single libraries, or your whole account, in the app.
 - **Withdrawing consent, restriction, objection**: by deleting your account or contacting the operator.
 - **No discrimination** (CCPA): you won't be refused the service for using your rights.
@@ -161,7 +166,7 @@ If a breach puts your rights at risk, we will tell you and the authorities as th
 - **GitHub**, for signing in: you confirm on GitHub's page, and GitHub handles your information under its privacy
   statement. The server asks for no scopes and reads only your user name and user number. The About page also
   loads the author's avatar from GitHub (see section 2).
-- **Sites tip links point to** (such as Ko-fi, GitHub Sponsors or 爱发电) are run by their operators. HomeTint handles
+- **The services your ways to support you point to** (such as Ko-fi, GitHub Sponsors, 爱发电, WeChat Pay or Alipay) are run by their operators. HomeTint handles
   no money and sees no payment details.
 - We give your personal information to no other party, unless the law requires it.
 

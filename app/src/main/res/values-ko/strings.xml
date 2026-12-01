@@ -146,8 +146,6 @@
     <string name="community_sort_likes">좋아요순</string>
     <string name="community_sort_name">이름순</string>
     <string name="community_kept">북마크</string>
-    <string name="community_tip_link">후원 링크</string>
-    <string name="community_tip_invalid">https://로 시작하는 주소를 입력하세요</string>
     <string name="community_export">내 데이터 내보내기</string>
     <string name="community_exported">데이터를 내보냈습니다</string>
     <string name="community_privacy">개인정보처리방침</string>
@@ -439,6 +437,39 @@
     <string name="guide_home">%1$s을(를) 기본 홈 앱으로 설정</string>
     <string name="guide_home_summary">아이콘 팩은 기본 홈 앱에서만 표시됩니다</string>
     <string name="community_sign_in_elsewhere">이 기기에서 시작한 로그인이 아니어서 무시했습니다</string>
+    <string name="community_support">후원 방법</string>
+    <string name="community_support_where">업로드한 모든 라이브러리의 ‘제작자 후원’에 표시됩니다.</string>
+    <string name="community_signed_out">로그아웃했습니다</string>
+    <string name="community_delete_account_title">커뮤니티 계정을 삭제하시겠습니까?</string>
+    <string name="version_value">버전 %s</string>
+    <string name="upload_info">라이브러리 정보</string>
+    <string name="upload_visibility">공개 범위</string>
+    <string name="upload_public">전체 공개</string>
+    <string name="upload_private">나만 보기</string>
+    <string name="upload_public_summary">커뮤니티에서 누구나 보고 다운로드할 수 있습니다</string>
+    <string name="uploaded_private">‘%1$s’을(를) 나만 보기로 업로드했습니다. %2$s에 삭제됩니다</string>
+    <string name="upload_preparing">파일 준비 중</string>
+    <string name="upload_checking">서버 확인 대기 중</string>
+    <string name="upload_version_higher">커뮤니티의 버전 %s보다 높아야 합니다</string>
+    <string name="cover">표지</string>
+    <string name="cover_picked">선택한 이미지</string>
+    <string name="cover_auto">아이콘으로 만듦</string>
+    <string name="cover_removed">아이콘으로 만든 표지로 바꿨습니다</string>
+    <string name="mine_update">편집 및 업데이트</string>
+    <string name="mine_make_private">나만 보기로 설정</string>
+    <string name="mine_make_public">전체 공개로 설정</string>
+    <string name="mine_made_private">‘%1$s’을(를) 나만 보기로 설정했습니다. %2$s에 삭제됩니다</string>
+    <string name="mine_made_public">‘%s’을(를) 공개했습니다</string>
+    <string name="mine_private_until">%s까지 나만 보기</string>
+    <string name="license_cc0">모든 권리 포기, 누구나 자유롭게 사용</string>
+    <string name="license_cc_by">출처 표시 시 사용·수정·상업적 이용 가능</string>
+    <string name="license_cc_by_sa">출처 표시, 수정본은 같은 라이선스로 공유</string>
+    <string name="license_cc_by_nc">출처 표시, 상업적 이용 불가</string>
+    <string name="license_cc_by_nc_sa">출처 표시, 상업적 이용 불가, 수정본은 같은 라이선스로 공유</string>
+    <string name="license_apache">출처 및 변경 사항 표시, 특허 허락 포함</string>
+    <string name="license_mit">저작권 고지를 남기면 자유롭게 사용</string>
+    <string name="save_image">갤러리에 저장</string>
+    <string name="image_saved">Pictures에 저장했습니다</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>
@@ -492,5 +523,11 @@
     </plurals>
     <plurals name="moved_other_packs">
         <item quantity="other">설정이 이곳으로 이전되었습니다. 그 버전이 만든 아이콘 팩 %d개는 계속 그 버전에서 업데이트되며, 제거하면 더 이상 업데이트할 수 없습니다.</item>
+    </plurals>
+    <plurals name="community_delete_account_body">
+        <item quantity="other">업로드한 라이브러리가 즉시 커뮤니티에서 내려갑니다. %d일 후 계정, 업로드, 좋아요, 저장한 라이브러리, 후원 방법이 영구 삭제됩니다. 그전까지는 취소할 수 있으며 다시 로그인해도 복구됩니다.</item>
+    </plurals>
+    <plurals name="upload_private_summary">
+        <item quantity="other">%d일 후 삭제</item>
     </plurals>
 </resources>

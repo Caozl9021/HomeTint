@@ -146,8 +146,6 @@
   "community_sort_likes": "Plus aimées",
   "community_sort_name": "Nom",
   "community_kept": "Favoris",
-  "community_tip_link": "Lien de soutien",
-  "community_tip_invalid": "Saisissez une adresse commençant par https://",
   "community_export": "Exporter mes données",
   "community_exported": "Données exportées",
   "community_privacy": "Politique de confidentialité",
@@ -480,7 +478,40 @@
   "pack_not_on_device": "Applications absentes de cet appareil",
   "srv_open_app": "Revenir à HomeTint",
   "srv_other_browser": "Cette connexion a été ouverte dans un autre navigateur. Recommencez dans HomeTint.",
-  "community_sign_in_elsewhere": "Cette connexion n'a pas été lancée sur cet appareil ; elle a été ignorée"
+  "community_sign_in_elsewhere": "Cette connexion n'a pas été lancée sur cet appareil ; elle a été ignorée",
+  "community_support": "Moyens de vous soutenir",
+  "community_support_where": "Affichés avec chaque bibliothèque que vous publiez, sous « Soutenir l'auteur ».",
+  "community_signed_out": "Déconnecté",
+  "community_delete_account_title": "Supprimer votre compte communautaire ?",
+  "version_value": "Version %s",
+  "upload_info": "Détails de la bibliothèque",
+  "upload_visibility": "Qui peut la voir",
+  "upload_public": "Tout le monde",
+  "upload_private": "Vous seul",
+  "upload_public_summary": "Visible par tous dans la communauté",
+  "uploaded_private": "« %1$s » publiée pour vous seul ; supprimée le %2$s",
+  "upload_preparing": "Préparation des fichiers",
+  "upload_checking": "En attente des vérifications du serveur",
+  "upload_version_higher": "Doit être supérieure à %s, la version de la communauté",
+  "cover": "Couverture",
+  "cover_picked": "Votre image",
+  "cover_auto": "Composée de ses icônes",
+  "cover_removed": "Couverture retirée",
+  "mine_update": "Modifier et mettre à jour",
+  "mine_make_private": "Rendre privée",
+  "mine_make_public": "Rendre publique",
+  "mine_made_private": "« %1$s » est désormais privée ; supprimée le %2$s",
+  "mine_made_public": "« %s » est publique",
+  "mine_private_until": "Privée jusqu'au %s",
+  "license_cc0": "Aucun droit réservé : libre pour tout usage",
+  "license_cc_by": "Utiliser, modifier et vendre en citant l'auteur",
+  "license_cc_by_sa": "En citant l'auteur ; modifications sous la même licence",
+  "license_cc_by_nc": "En citant l'auteur ; pas d'usage commercial",
+  "license_cc_by_nc_sa": "En citant l'auteur, sans usage commercial ; modifications sous la même licence",
+  "license_apache": "En citant l'auteur et les modifications ; inclut une licence de brevets",
+  "license_mit": "Libre d'usage en conservant la mention de copyright",
+  "save_image": "Enregistrer dans la galerie",
+  "image_saved": "Enregistré dans Pictures"
  },
  "plurals": {
   "custom_count": {
@@ -602,6 +633,16 @@
    "one": "Vos réglages ont été transférés ici. Elle met toujours à jour le %d pack d'icônes qu'elle a créé ; une fois désinstallée, il ne pourra plus être mis à jour.",
    "many": "Vos réglages ont été transférés ici. Elle met toujours à jour les %d de packs d'icônes qu'elle a créés ; une fois désinstallée, ils ne pourront plus être mis à jour.",
    "other": "Vos réglages ont été transférés ici. Elle met toujours à jour les %d packs d'icônes qu'elle a créés ; une fois désinstallée, ils ne pourront plus être mis à jour."
+  },
+  "community_delete_account_body": {
+   "one": "Vos bibliothèques quittent la communauté tout de suite. Dans %d jour, votre compte, vos publications, vos J'aime, vos bibliothèques gardées et vos moyens de soutien seront supprimés définitivement ; d'ici là, vous pouvez annuler, et vous reconnecter le rétablit aussi.",
+   "many": "Vos bibliothèques quittent la communauté tout de suite. Dans %d de jours, votre compte, vos publications, vos J'aime, vos bibliothèques gardées et vos moyens de soutien seront supprimés définitivement ; d'ici là, vous pouvez annuler, et vous reconnecter le rétablit aussi.",
+   "other": "Vos bibliothèques quittent la communauté tout de suite. Dans %d jours, votre compte, vos publications, vos J'aime, vos bibliothèques gardées et vos moyens de soutien seront supprimés définitivement ; d'ici là, vous pouvez annuler, et vous reconnecter le rétablit aussi."
+  },
+  "upload_private_summary": {
+   "one": "Supprimée après %d jour",
+   "many": "Supprimée après %d de jours",
+   "other": "Supprimée après %d jours"
   }
  }
 }
