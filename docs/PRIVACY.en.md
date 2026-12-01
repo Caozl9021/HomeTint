@@ -106,12 +106,12 @@ Information deleted when its time comes cannot be recovered.
 
 ## 7. Where it is stored, and transfers
 
-The official server stores data in Japan (Microsoft Azure, Japan East region); files may be delivered through
-Cloudflare's global network. If you use the community from another country or region, your information is
-transferred there.
+The official server stores data in Osaka, Japan, on a virtual server rented from StarryDNS (a Hong Kong company).
+Files are served by that server itself, with no content delivery network in between. If you use the community from
+another country or region, your information is transferred to Japan.
 
 - **European Economic Area and UK**: the European Commission has found that Japan protects data adequately (an
-  adequacy decision), and our providers are bound by the EU Standard Contractual Clauses.
+  adequacy decision).
 - **Mainland China**: under PIPL Art. 39 we ask for your separate consent to the transfer before you first sign in.
   The overseas recipient's name and contact are at the top of this page, and you can exercise your rights with it as
   this policy describes.

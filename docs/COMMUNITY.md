@@ -148,7 +148,7 @@ icons.example.org {
 上线前逐项确认（[PRIVACY.md](PRIVACY.md) 是对用户的承诺）：
 
 - 在配置中填写 `operator` 和 `contact`，它们会出现在 `/privacy` 页面上。
-- 数据实际存放的地点与 PRIVACY.md 第 7 节一致（官方服务器：Azure 日本东部 + Cloudflare）。不一致时先修改文档。
+- 数据实际存放的地点与 PRIVACY.md 第 7 节一致（官方服务器：StarryDNS 日本大阪，文件直接由服务器提供，不经过 CDN）。不一致时先修改文档。
 - 反向代理不保存访问日志（Caddy 默认不写访问日志，不要加 `log` 指令）。
 - `dataDir` 的备份最多保留 30 天。
 - 收到导出、删除或更正请求时，在 15 天内处理。账户删除可以直接用 `DELETE /api/v1/me` 的流程（需要用户登录），也可以在服务器停止时手动编辑 `state.json`。
