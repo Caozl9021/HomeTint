@@ -64,7 +64,8 @@ data class ServerConfig(
     companion object {
         fun load(file: File?): ServerConfig {
             val p = Properties()
-            if (file != null) file.inputStream().use { p.load(it) }
+            // (Read as UTF-8: Properties reads a stream as ISO-8859-1, which garbles names such as the operator's.)
+            if (file != null) file.reader(Charsets.UTF_8).use { p.load(it) }
             val d = ServerConfig()
             fun s(k: String, def: String) = p.getProperty(k)?.trim()?.takeIf { it.isNotEmpty() } ?: def
             return ServerConfig(
