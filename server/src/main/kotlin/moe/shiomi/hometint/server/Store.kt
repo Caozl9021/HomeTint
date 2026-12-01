@@ -97,6 +97,27 @@ class Store(private val dir: File) {
     @Synchronized
     fun byOwner(login: String): List<Library> = libraries.values.filter { it.owner.equals(login, ignoreCase = true) }
 
+    /**
+     * The libraries of GitHub user [userId] (by number: a user name can change hands); libraries from before user
+     * numbers were kept count by [login].
+     */
+    @Synchronized
+    fun byOwnerId(userId: Long, login: String): List<Library> =
+        libraries.values.filter { it.ownerId == userId || (it.ownerId == 0L && it.owner.equals(login, ignoreCase = true)) }
+
+    /** A user's GitHub name changed (seen at sign-in): their libraries show the new one. */
+    @Synchronized
+    fun renameOwner(userId: Long, login: String) {
+        var changed = false
+        for (l in libraries.values.toList()) {
+            if (l.ownerId == userId && l.owner != login) {
+                libraries[l.id] = l.copy(owner = login)
+                changed = true
+            }
+        }
+        if (changed) save()
+    }
+
     @Synchronized
     fun bySha(sha: String): Library? = libraries.values.firstOrNull { it.sha256 == sha }
 
@@ -126,7 +147,8 @@ class Store(private val dir: File) {
     @Synchronized
     fun replace(old: Library, new: Library) {
         libraries[new.id] = new
-        reports.removeAll { it.library == new.id }
+        // (A hidden library's reports stay for the admin who decides on it.)
+        if (!new.hidden) reports.removeAll { it.library == new.id }
         save()
         val used = libraries.values.flatMap { listOf("${it.sha256}.zip") + it.previews }.toSet()
         (listOf("${old.sha256}.zip") + old.previews).filter { it !in used }.forEach { File(files, it).delete() }

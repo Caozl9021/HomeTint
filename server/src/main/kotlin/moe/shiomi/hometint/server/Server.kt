@@ -50,7 +50,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * to the first browser that opened its page. GitHub's answer becomes a one-time [code] for that app; the session is
      * made only when the app shows the code with the secret.
      */
-    private class LoginRequest(val id: String, val created: Long, val challenge: String, val app: String) {
+    private class LoginRequest(val id: String, val created: Long, val challenge: String, val app: String, val web: Boolean = false, val next: String = "/") {
         @Volatile var browser: String? = null
         @Volatile var login: String? = null
         @Volatile var userId: Long = 0
@@ -145,6 +145,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "POST" && p.startsWith("/api/v1/admin/libraries/") -> adminAction(c, p.removePrefix("/api/v1/admin/libraries/"))
             config.mockGithub && p.startsWith("/mock/github/") -> mockGithub(c, p.removePrefix("/mock/github"))
             m == "GET" && p == "/" -> webCatalog(c)
+            m == "GET" && p == "/sign-in" -> webSignIn(c)
+            m == "POST" && p == "/sign-out" -> webSignOut(c)
             m == "GET" && p.startsWith("/library/") && p.count { it == '/' } == 2 -> webLibrary(c, p.removePrefix("/library/"))
             m == "GET" && p.startsWith("/user/") && p.count { it == '/' } == 2 -> webUser(c, p.removePrefix("/user/"))
             m == "GET" && p == "/web.css" -> {
@@ -251,7 +253,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val f = File(store.files, name)
         if (!f.isFile) return c.error(404, "not_found")
         val zip = name.endsWith(".zip")
-        val viewer = (if (zip) user(c) else c.bearer()?.let(store::session))
+        // (The app's session, or a browser's from its cookie: a download changes nothing, so a cookie is enough.)
+        val viewer = c.bearer()?.let(store::session) ?: webSession(c)
+        if (zip && viewer == null) throw Rejected("signed_out", 401)
         if (zip) limiter.check("download:" + viewer!!.userId, 500, 86_400_000)
         if (!name.startsWith("code-")) {
             // (The same content may be uploaded once only, so a file belongs to one library.)
@@ -367,8 +371,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
             r.code = sha256(one.toByteArray())
             r.codeUntil = System.currentTimeMillis() + CODE_MS
             r.login = login
-            val back = r.app + ":/community-login?" + form("request" to r.id, "code" to one)
             c.ex.responseHeaders.add("Set-Cookie", "$LOGIN_COOKIE=; Path=/login; Max-Age=0; HttpOnly; SameSite=Lax")
+            if (r.web) {
+                // Started in this very browser (its cookie said so above): the session goes straight into another cookie.
+                logins.remove(r.id)
+                store.profile(userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
+                store.renameOwner(userId, login)
+                val (secret, _) = store.newSession(login, userId, config.sessionDays)
+                c.ex.responseHeaders.add("Set-Cookie", "$SESSION_COOKIE=$secret; Path=/; Max-Age=${config.sessionDays * 86_400L}; HttpOnly; SameSite=Lax$secureCookie")
+                c.ex.responseHeaders.add("Location", config.publicUrl + r.next.removePrefix("/"))
+                return c.send(303, null, ByteArray(0))
+            }
+            val back = r.app + ":/community-login?" + form("request" to r.id, "code" to one)
             // (The text is escaped first; the login, escaped too, goes in as bold markup.)
             c.page(200, "HomeTint") { t ->
                 """<meta http-equiv="refresh" content="0;url=${esc(back)}">""" +
@@ -421,8 +435,56 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val login = r.login ?: return c.error(410, "expired")
         // (Signing in again within the deletion window keeps the account, as the privacy policy says.)
         store.profile(r.userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
+        store.renameOwner(r.userId, login)
         val (secret, expires) = store.newSession(login, r.userId, config.sessionDays)
         c.json(200, mapOf("session" to secret, "login" to login, "expires" to expires))
+    }
+
+    // ---- signing in on the web ---------------------------------------------------------------------------------------
+
+    private val secureCookie get() = if (config.publicUrl.startsWith("https://")) "; Secure" else ""
+    private val publicOrigin: String get() = URI(config.publicUrl).let { u -> u.scheme + "://" + u.authority }
+
+    private fun webSecret(c: Call): String? = c.header("Cookie").orEmpty().split(';').map { it.trim() }
+        .firstOrNull { it.startsWith("$SESSION_COOKIE=") }?.substringAfter('=')?.takeIf { it.length in 16..200 }
+
+    /** The web session from its cookie, if any (pages and downloads in a browser). */
+    private fun webSession(c: Call): Session? = webSecret(c)?.let(store::session)
+
+    /** The form token that goes with web session [s]: other sites can't know it (defence besides SameSite and Origin). */
+    internal fun csrf(s: Session): String = sha256(("csrf\n" + s.hash).toByteArray()).take(32)
+
+    /**
+     * A change asked for on the web: signed in by cookie, sent from this site's own pages (Origin) with the session's
+     * form token ([token]); refused otherwise.
+     */
+    private fun webChange(c: Call, token: String?): Session {
+        val s = webSession(c) ?: throw Rejected("signed_out", 401)
+        val origin = c.header("Origin")
+        if (origin != null && origin != publicOrigin) throw Rejected("bad_origin", 403)
+        if (token == null || !MessageDigest.isEqual(token.toByteArray(), csrf(s).toByteArray())) throw Rejected("bad_token", 403)
+        return s
+    }
+
+    /** Starts a sign-in in this browser; [next]: the page to come back to (one of this site's own). */
+    private fun webSignIn(c: Call) {
+        limiter.check("login:" + c.ip, 30, 3_600_000)
+        val next = c.query["next"]?.takeIf { WEB_NEXT.matches(it) } ?: "/me"
+        val now = System.currentTimeMillis()
+        logins.values.removeIf { now - it.created > LOGIN_MS }
+        val r = LoginRequest(store.token(24), now, "", "", web = true, next = next)
+        logins[r.id] = r
+        c.ex.responseHeaders.add("Location", config.publicUrl + "login/" + r.id)
+        c.send(303, null, ByteArray(0))
+    }
+
+    /** Signs this browser out (its session only: the app's and other browsers' stay). */
+    private fun webSignOut(c: Call) {
+        webChange(c, Server.parseForm(String(c.body(1024)))["token"])
+        webSecret(c)?.let(store::endSession)
+        c.ex.responseHeaders.add("Set-Cookie", "$SESSION_COOKIE=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax$secureCookie")
+        c.ex.responseHeaders.add("Location", config.publicUrl)
+        c.send(303, null, ByteArray(0))
     }
 
     private fun logout(c: Call) {
@@ -452,9 +514,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun isAdmin(s: Session) = config.admins.any { it.equals(s.login, ignoreCase = true) }
 
+    /**
+     * Whether [s]'s user uploaded [l]: by GitHub user number (a user name can be given up and taken by someone else);
+     * libraries from before numbers were kept, by name.
+     */
+    private fun owns(s: Session, l: Library) = if (l.ownerId != 0L) l.ownerId == s.userId else l.owner.equals(s.login, ignoreCase = true)
+
     private fun me(c: Call) {
         val s = user(c)
-        val mine = store.byOwner(s.login)
+        val mine = store.byOwnerId(s.userId, s.login)
         c.json(200, linkedMapOf<String, Any?>(
             "login" to s.login, "admin" to isAdmin(s), "used" to mine.sumOf { it.size }, "quota" to config.quotaBytes,
             "uploadsPerDay" to config.uploadsPerDay, "maxSize" to config.maxZipBytes, "privateDays" to config.privateDays,
@@ -585,7 +653,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "exported" to System.currentTimeMillis(),
             "account" to linkedMapOf("login" to s.login, "githubUserId" to s.userId),
             "profile" to linkedMapOf("name" to p?.name.orEmpty(), "support" to p?.support.orEmpty().map(::supportJson), "deleteAt" to (p?.deleteAt ?: 0L)),
-            "libraries" to store.byOwner(s.login).map { l -> entry(l, withState = true) + mapOf("created" to l.created) },
+            "libraries" to store.byOwnerId(s.userId, s.login).map { l -> entry(l, withState = true) + mapOf("created" to l.created) },
             "liked" to store.likedBy(s.userId),
             "favorites" to store.favoritesOf(s.userId),
             "reports" to store.reportsBy(s.login).map { mapOf("library" to it.library, "reason" to it.reason, "note" to it.note, "at" to it.at) },
@@ -618,7 +686,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val replace = c.query["replace"]?.let { id -> store.get(id) ?: throw Rejected("not_found", 404) }
         // ("private=1": only the uploader sees it, for [ServerConfig.privateDays] from this upload; then it is deleted.)
         val private = c.query["private"] == "1"
-        if (replace != null && !replace.owner.equals(s.login, ignoreCase = true)) throw Rejected("not_owner", 403)
+        if (replace != null && !owns(s, replace)) throw Rejected("not_owner", 403)
+        // (An account being deleted uploads nothing: it would only stay out of sight.)
+        if ((store.profile(s.userId)?.deleteAt ?: 0L) > 0) throw Rejected("account_deleting", 409)
         val day = System.currentTimeMillis() - 86_400_000L
         val recent = uploads.computeIfAbsent(s.login.lowercase()) { mutableListOf() }
         synchronized(recent) {
@@ -646,14 +716,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
             val sha = md.digest().joinToString("") { "%02x".format(it) }
             store.bySha(sha)?.let { same ->
-                if (!same.owner.equals(s.login, ignoreCase = true)) throw Rejected("duplicate", 409)
+                if (!owns(s, same)) throw Rejected("duplicate", 409)
                 // (The same zip again: only who sees it can have changed.)
                 val now = System.currentTimeMillis()
                 val seen = if (same.private == private) same else same.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
                 if (seen !== same) store.put(seen)
                 return c.json(200, mapOf("library" to entry(seen, withState = true)))
             }
-            val used = store.byOwner(s.login).filter { it.id != replace?.id }.sumOf { it.size }
+            val used = store.byOwnerId(s.userId, s.login).filter { it.id != replace?.id }.sumOf { it.size }
             if (used + total > config.quotaBytes) throw Rejected("quota", 413)
             val lib = publish(store, config, tmp, sha, total, s.login, s.userId, replace, private)
             val now = lib.updated
@@ -672,7 +742,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val s = user(c)
         limiter.check("visibility:" + s.userId, 100, 86_400_000)
         val l = store.get(id) ?: throw Rejected("not_found", 404)
-        if (!l.owner.equals(s.login, ignoreCase = true)) throw Rejected("not_owner", 403)
+        if (!owns(s, l)) throw Rejected("not_owner", 403)
         val o = Json.obj(c.body(256)) ?: throw Rejected("bad_request")
         val private = o["private"] as? Boolean ?: throw Rejected("bad_request")
         val now = System.currentTimeMillis()
@@ -684,7 +754,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun delete(c: Call, id: String) {
         val s = user(c)
         val l = store.get(id) ?: throw Rejected("not_found", 404)
-        if (!l.owner.equals(s.login, ignoreCase = true) && !isAdmin(s)) throw Rejected("not_owner", 403)
+        if (!owns(s, l) && !isAdmin(s)) throw Rejected("not_owner", 403)
         store.remove(id)
         c.send(204, null, ByteArray(0))
     }
@@ -694,7 +764,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         limiter.check("report:" + s.login.lowercase(), 30, 86_400_000)
         val l = store.get(id)?.takeIf { !it.private } ?: throw Rejected("not_found", 404)
         // (Owners delete instead.)
-        if (l.owner.equals(s.login, ignoreCase = true)) throw Rejected("own_library", 403)
+        if (owns(s, l)) throw Rejected("own_library", 403)
         val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
         val reason = o.str("reason").takeIf { it in REASONS } ?: throw Rejected("bad_request")
         val note = Safe.text(o.str("note"), Limits.DESCRIPTION_MAX, multiline = true)
@@ -866,6 +936,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val CODE_MS = 3 * 60 * 1000L
         private const val REDEEM_TRIES = 5
         private const val LOGIN_COOKIE = "ht_login"
+        /** A web sign-in's session (HttpOnly, SameSite=Lax, Secure on https). */
+        private const val SESSION_COOKIE = "ht_session"
+        /** Where a web sign-in may come back to: this site's own pages only. */
+        private val WEB_NEXT = Regex("/(me|library/[0-9a-z-]{1,40}|user/[A-Za-z0-9-]{1,39})?")
         /** base64url(SHA-256(verifier)), no padding (RFC 7636 S256). */
         private val CHALLENGE = Regex("[A-Za-z0-9_-]{43}")
         private val VERIFIER = Regex("[A-Za-z0-9_-]{43,128}")
@@ -921,6 +995,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
 internal fun publish(store: Store, config: ServerConfig, tmp: File, sha: String, size: Long, owner: String, ownerId: Long,
                      replace: Library?, private: Boolean): Library {
     val checked = Validator.check(tmp)
+    // A new version says so: installed copies are told of it only by a higher version.
+    if (replace != null && replace.version.isNotEmpty() &&
+        (checked.info.version.isEmpty() || (moe.shiomi.hometint.format.Versions.compare(checked.info.version, replace.version) ?: 1) <= 0)) {
+        throw Rejected("version_not_higher", 409)
+    }
     val previews = checked.previews.mapIndexed { i, (ext, bytes) ->
         val name = "$sha-$i.$ext"
         val f = File.createTempFile("preview", ".tmp", store.files)
@@ -938,6 +1017,8 @@ internal fun publish(store: Store, config: ServerConfig, tmp: File, sha: String,
         color = checked.color, size = size, sha256 = sha, previews = previews, previewKinds = checked.kinds,
         created = replace?.created ?: now, updated = now,
         private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0,
+        // (Hidden by reports or an admin stays hidden: only an admin shows it again.)
+        hidden = replace?.hidden ?: false,
     )
     if (replace != null) store.replace(replace, lib) else store.put(lib)
     return lib

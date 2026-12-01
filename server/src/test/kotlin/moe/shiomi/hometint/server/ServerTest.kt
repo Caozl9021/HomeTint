@@ -428,6 +428,26 @@ class ServerTest {
         assertEquals(200, start("198.51.100.2"))
     }
 
+    @Test
+    fun ownershipFollowsTheGitHubUserNumberAndUpdatesKeepModeration() {
+        val alice = signIn("alice")
+        fun lib(name: String, version: String) = zip(mapOf(
+            "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to name, "license" to "CC0 1.0", "version" to version)).toByteArray(),
+            "com.a/monochrome.png" to png(64)))
+        val id = json(send("POST", "api/v1/libraries", lib("Versioned", "1.0"), alice, "application/zip")).obj("library")!!.str("id")
+        // A new version must say so.
+        assertEquals("version_not_higher", json(send("POST", "api/v1/libraries?replace=$id", lib("Versioned again", "1.0"), alice, "application/zip")).str("error"))
+        assertEquals(201, send("POST", "api/v1/libraries?replace=$id", lib("Versioned", "1.1"), alice, "application/zip").statusCode())
+        // Hidden by an admin: a new version stays hidden.
+        val admin = signIn("admin")
+        send("POST", "api/v1/admin/libraries/$id", body("action" to "hide"), admin)
+        assertEquals(201, send("POST", "api/v1/libraries?replace=$id", lib("Versioned", "1.2"), alice, "application/zip").statusCode())
+        assertEquals(null, entryOf(id))
+        // An account being deleted uploads nothing.
+        send("DELETE", "api/v1/me", session = alice)
+        assertEquals("account_deleting", json(send("POST", "api/v1/libraries", lib("Late", "1.0"), alice, "application/zip")).str("error"))
+    }
+
     /** A PNG tEXt chunk (CRC included). */
     private fun textChunk(key: String, text: String): ByteArray {
         val data = "tEXt".toByteArray() + key.toByteArray() + byteArrayOf(0) + text.toByteArray()
