@@ -168,8 +168,8 @@ fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes,
 @Composable
 fun SwipeAction(icon: Int, label: String, onClick: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(horizontal = Spacing.Space200), contentAlignment = Alignment.CenterEnd) {
-        Button(onClick = onClick, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Button(onClick = onClick, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight)))
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text(label)
         }

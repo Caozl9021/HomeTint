@@ -350,7 +350,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 // Its cover, else four of its icons (as installed libraries' pictures).
                 if (e.previews.isNotEmpty()) PreviewImage("community:${e.sha256}:$px:${e.previewKinds.joinToString()}", Spacing.Space700) {
                     Community.picture(ctx, src, e, px)
-                } else IconRes(R.drawable.ic_collections, Modifier.size(Spacing.Space700).padding(Spacing.Space150))
+                } else Box(Modifier.size(Spacing.Space700), contentAlignment = Alignment.Center) { IconRes(R.drawable.ic_collections) }
             },
             supportingContent = {
                 // Who uploaded it and its likes; the rest (licence, size, version…) is on its preview page. Its state
@@ -633,7 +633,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         group(null, entries.size, key = { entries[it].id }, id = "catalog") { i, shapes -> LibraryRow(source, entries[i], shapes) }
         item(contentType = "footer") {
             Text(stringResource(R.string.community_notice), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.Space300, bottom = Spacing.Space100))
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.Space300, bottom = Spacing.Space100).padding(horizontal = Spacing.Space200))
         }
     }
 

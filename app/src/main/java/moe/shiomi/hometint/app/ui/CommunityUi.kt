@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -253,7 +254,7 @@ fun SourceDialog(sources: List<String>, selected: String?, builtIn: String?, onD
                         Text(
                             s.removePrefix("https://").removeSuffix("/"),
                             style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f).padding(start = Spacing.Space200),
+                            modifier = Modifier.weight(1f).padding(start = Spacing.Space150),
                         )
                         if (s != builtIn) {
                             IconButton(onClick = { onRemove(s) }) {
@@ -263,7 +264,8 @@ fun SourceDialog(sources: List<String>, selected: String?, builtIn: String?, onD
                     }
                 }
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = onAdd) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.padding(end = Spacing.Space100))
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight)))
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                     Text(stringResource(R.string.community_add_source))
                 }
             }
@@ -309,7 +311,7 @@ fun ReportDialog(onDismiss: () -> Unit, onReport: (reason: String, note: String)
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             RadioButton(selected = reason == code, onClick = null)
-                            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.Space200))
+                            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.Space150))
                         }
                     }
                 }

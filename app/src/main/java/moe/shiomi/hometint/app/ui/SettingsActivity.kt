@@ -556,12 +556,12 @@ fun <T> ChoiceDialog(
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
                             .selectable(selected = value == choice, role = Role.RadioButton, onClick = { choice = value })
-                            // (Two lines: 8 dp above and below, as a two-line list item.)
-                            .padding(vertical = if (line != null) Spacing.Space100 else 0.dp),
+                            // (Two lines: 10 dp above and below, as an expressive list item.)
+                            .padding(vertical = if (line != null) 10.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = value == choice, onClick = null)
-                        Column(Modifier.padding(start = Spacing.Space200)) {
+                        Column(Modifier.padding(start = Spacing.Space150)) {
                             Text(label, style = MaterialTheme.typography.bodyLarge)
                             if (line != null) Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

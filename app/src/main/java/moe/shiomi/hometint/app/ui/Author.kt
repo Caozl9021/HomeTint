@@ -135,14 +135,14 @@ fun AuthorCard(avatar: ImageBitmap?, onSupport: (() -> Unit)?) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.Space100),
             verticalArrangement = Arrangement.spacedBy(Spacing.Space100),
         ) {
-            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = openProfile, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                Icon(painterResource(R.drawable.ic_code), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = openProfile, contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)) {
+                Icon(painterResource(R.drawable.ic_code), contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight)))
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text("GitHub", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (onSupport != null) {
-                Button(shapes = ButtonDefaults.shapes(), onClick = onSupport, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                    Icon(painterResource(R.drawable.ic_volunteer_activism), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Button(shapes = ButtonDefaults.shapes(), onClick = onSupport, contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)) {
+                    Icon(painterResource(R.drawable.ic_volunteer_activism), contentDescription = null, modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight)))
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                     val support = stringResource(R.string.about_support)
                     Text(support, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = TextCuts.watch(support, "button"))
