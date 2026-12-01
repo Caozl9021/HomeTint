@@ -66,6 +66,11 @@ used before 0.6.0.)
 - App bundle: `./gradlew :app:bundleNorootRelease` (signed with the release key) →
   `app/build/outputs/bundle/norootRelease/app-noroot-release.aab`.
 - Privacy policy URL: docs/PRIVACY.en.md (docs/PRIVACY.md) on the public repository.
+- Both editions must be signed with the same key wherever they come from: they declare the same signature permission
+  (`moe.shiomi.hometint.permission.MOVE_SETTINGS`), and Android refuses to install an app declaring a permission
+  another app with a different signature already declares. So a store that signs with a key of its own (F-Droid's
+  usual builds) would make the other edition impossible to install: use stores that publish the release APK as it is
+  (IzzyOnDroid), or F-Droid's reproducible builds that keep the developer's signature.
 - Not on Google Play (decided 2026-12-01): the no-root edition installs the icon packs it makes, with
   `REQUEST_INSTALL_PACKAGES`, which Play allows only for apps whose core purpose is one of its listed uses (browsers,
   communication with attachments, file management, enterprise management, backup and restore, phone transfer,

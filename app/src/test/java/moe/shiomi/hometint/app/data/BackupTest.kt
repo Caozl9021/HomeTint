@@ -201,6 +201,19 @@ class BackupTest {
         assertFalse(File(Store.iconsDir, "$notPng.png").exists())
     }
 
+    /** A picture that can't be saved (here: the icons folder is a file) stops the restore: nothing is replaced. */
+    @Test
+    fun aRestoreThatCannotSaveChangesNothing() {
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(40) { (it * 3).toByte() }
+        val own = Store.idOf('i', png)
+        val cfg = Config(rules = linkedMapOf("com.a" to AppRule(Rules.Kind.FILE, arg = own)))
+        val backup = zip("config.json" to cfg.toJson().toString().toByteArray(), "icons/$own.png" to png)
+        File(other.filesDir, "icons").apply { parentFile?.mkdirs() }.writeText("not a folder")
+        Store.init(other)
+        assertThrows(java.io.IOException::class.java) { Backup.import(ByteArrayInputStream(backup), trusted = true) }
+        assertEquals(Config(), Store.config)
+    }
+
     @Test
     fun notABackup() {
         assertThrows(Backup.NotABackupException::class.java) {

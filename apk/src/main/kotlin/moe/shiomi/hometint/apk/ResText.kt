@@ -43,15 +43,21 @@ object ResText {
         }
     }
 
+    /** Whitespace aapt2 trims before it looks for a reference ("@x", "?x"). */
+    private fun space(c: Char) = c == ' ' || c == '\t' || c == '\n' || c == '\r'
+
     /**
      * A string resource's content in values XML that aapt2 reads back as exactly [s] (after [clean]): its escapes
-     * (\\ \" \' \n \t, \@ and \? where a reference would start), XML's, and the whole in quotes where aapt2 would
-     * otherwise trim or join spaces.
+     * (\\ \" \' \n \t, \@ and \? where a reference would start, after any whitespace), XML's, and the whole in
+     * quotes where aapt2 would otherwise trim or join spaces.
      */
     fun string(s: String): String {
         val t = clean(s)
         val b = StringBuilder(t.length + 8)
+        var leading = true
         t.forEachIndexed { i, c ->
+            val first = leading
+            if (!space(c)) leading = false
             when (c) {
                 '\\' -> b.append("\\\\")
                 '"' -> b.append("\\\"")
@@ -60,7 +66,7 @@ object ResText {
                 '\t' -> b.append("\\t")
                 '\r' -> b.append("\\u000d")
                 '@', '?' -> {
-                    if (i == 0) b.append('\\')
+                    if (first) b.append('\\')
                     b.append(c)
                 }
                 '&' -> b.append("&amp;")
@@ -74,17 +80,25 @@ object ResText {
 
     /**
      * An attribute's value in an XML file aapt2 compiles (res/xml, res/drawable, the manifest) that it reads back as
-     * exactly [s] (after [clean]): backslashes doubled, \@ and \? where a reference would start, XML's escapes, and
-     * line breaks and tabs as character references (an XML parser turns raw ones into spaces).
+     * exactly [s] (after [clean]): backslashes doubled, \@ and \? where a reference would start (after any
+     * whitespace), XML's escapes, and line breaks and tabs as character references (an XML parser turns raw ones into
+     * spaces). A plain attribute aapt2 would otherwise read as a typed value ("true", "007", "#abc", "12dp") gets one
+     * escaped character: a value with an escape in it stays text (and "\e" is just "e").
      */
     fun attribute(s: String): String {
         val t = clean(s)
         val b = StringBuilder(t.length + 8)
+        // (The escape goes before the last character that isn't one with a meaning after a backslash: t, n, u.)
+        val mark = if (looksTyped(t)) t.indices.lastOrNull { t[it] !in "tnu" && !space(t[it]) && t[it] !in "&<>\"\\" } ?: -1 else -1
+        var leading = true
         t.forEachIndexed { i, c ->
+            val first = leading
+            if (!space(c)) leading = false
+            if (i == mark) b.append('\\')
             when (c) {
                 '\\' -> b.append("\\\\")
                 '@', '?' -> {
-                    if (i == 0) b.append('\\')
+                    if (first) b.append('\\')
                     b.append(c)
                 }
                 '&' -> b.append("&amp;")
@@ -98,6 +112,16 @@ object ResText {
             }
         }
         return b.toString()
+    }
+
+    private val NUMBER = Regex("^[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?\\s*([a-zA-Z]+|%p?)?$")
+    private val HEX = Regex("^[+-]?0[xX][0-9a-fA-F]+$")
+    private val COLOR = Regex("^#[0-9a-fA-F]+$")
+
+    /** What aapt2 would read as a boolean, number, dimension, fraction or colour in a plain attribute (generously). */
+    internal fun looksTyped(s: String): Boolean {
+        val v = s.trim()
+        return v.equals("true", true) || v.equals("false", true) || NUMBER.matches(v) || HEX.matches(v) || COLOR.matches(v)
     }
 
     /**

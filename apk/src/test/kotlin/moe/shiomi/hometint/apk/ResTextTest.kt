@@ -23,6 +23,9 @@ class ResTextTest {
         "emoji \uD83D\uDE00 中文 ภาษาไทย عربي", "\"whole in quotes\"", "'single'", "", " ", "\\", "\u0000ctrl\u0007", "x\uD800y",
         "{curly} [square] \$dollar #hash", "&#10; not a reference", "\u00A0nbsp\u3000ideographic", "</string><evil/>",
         "]]><!-- -->", "@null", "?", "@",
+        // What aapt2 trims before looking for a reference, and what it would read as a typed value.
+        " @string/x", "\t@null", "\n?attr/x", "\r\n @x", "true", "False", " true", "007", "1.10", "50%", "12dp", "3 sp", "#abc",
+        "#ffaabbcc", "0x1F", "-2", "1e3", "2048", "tnu", "nu",
     )
 
     @Test
@@ -34,6 +37,11 @@ class ResTextTest {
         assertEquals("&lt;b&gt; &amp;", ResText.string("<b> &"))
         assertEquals("a\\nb\\tc", ResText.string("a\nb\tc"))
         assertEquals("\\@x &quot;q&quot; a\\\\b&#10;", ResText.attribute("@x \"q\" a\\b\n"))
+        assertEquals(" \\@x", ResText.attribute(" @x"))
+        assertEquals("\\n\\?x", ResText.string("\n?x"))
+        assertEquals("00\\7", ResText.attribute("007"))
+        assertEquals("tru\\e", ResText.attribute("true"))
+        assertEquals("ht_a_com_x", ResText.attribute("ht_a_com_x"))
         assertEquals("ab\uD83D\uDE00", ResText.clean("a\u0000\u0007\uD800b\uDFFF\uD83D\uDE00\uFFFE"))
         assertEquals("-75%", ResText.value(ResValue.fraction(-75f), { null }))
         assertEquals("16dp", ResText.value(ResValue.dimension(16f, ResValue.UNIT_DIP), { null }))
@@ -108,7 +116,11 @@ class ResTextTest {
         // What the build sets itself is left to the build (the Android Gradle plugin refuses a manifest that sets it).
         for (gone in listOf("package=", "versionCode", "versionName", "uses-sdk", "minSdkVersion")) assertFalse(source, gone in source)
         assertTrue(source, "android:theme=\"@android:style/Theme.NoDisplay\"" in source)
-        write("AndroidManifest.xml", source.replaceFirst("<manifest", "<manifest package=\"t.roundtrip\""))
+        // The libraries' additions are removed when the project's build merges the manifests (not by aapt2 alone).
+        val removed = source.lines().filter { "tools:node=\"remove\"" in it }
+        assertEquals(source, 4, removed.size)
+        write("AndroidManifest.xml", source.lines().filterNot { it in removed }.joinToString("\n")
+            .replaceFirst("<manifest", "<manifest package=\"t.roundtrip\""))
 
         val compile = Sdk.run(dir, aapt2!!.path, "compile", "--dir", "res", "-o", "compiled.zip")
         assertEquals(compile.output, 0, compile.exit)

@@ -48,6 +48,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   template's sources (Apache-2.0) and the pack's own files written as source from the same build as its APK (icons,
   icon maps, texts in its languages, manifest); the build scripts take only its checked package name and version.
   Built from an exported project, a pack's resources and icon maps equal HomeTint's (checked with aapt2).
+  The project's manifest removes what the libraries' manifests would add (androidx.core's permission, androidx.startup's
+  provider, profileinstaller's receiver), its build keeps the languages the pack's own name and description are in, app
+  names that aapt2 would read as references or typed values ("2048", "#abc", " @x") stay text, and an export carries on
+  when the page is made again (turning the phone).
 - A pack's page says how many apps it has icons for, and how it covers the apps on the phone it is on ("Apps on this
   device: 25 have an icon · 5 don't"); a tap there opens the list of apps without an icon and goes to it. HomeTint's
   pack list says how many apps on this phone a pack had no icon for when it was made.
@@ -57,10 +61,13 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Settings move both ways: Settings › Backup › Move settings to the LSPosed / no-root edition, whenever the other
   edition is installed. The edition that received them then offers, on its start page, to uninstall the one they came
   from (saying how many of its icon packs would no longer be updated) or keep it.
+- Launchers that change icons only through their own themes (One UI Home, MIUI / HyperOS, Huawei, Honor, vivo) count as
+  not using icon packs, like Pixel's: the pack page doesn't offer them and the guide doesn't send people there.
 - Faster restores: images are decoded again on several threads, and those already here are kept (on the emulator,
   10,248 images: 46 s before, 32 s now from an empty phone, 0.2 s when they are all here). Settings moving over from
   the other edition keep HomeTint's own files as they are once their content hash and PNG header check out (16 s);
   backups from anywhere else are still decoded in full.
+  A picture that can't be saved (a full disk) stops the restore before anything is replaced, as before.
 - No-root edition: "Get started" on the start page shows the next step to icons on the home screen, one at a time:
   install a launcher that uses icon packs (when there is none), make an icon pack, then open that launcher's settings
   (ColorOS: the theme editor) to choose it; then, when that launcher isn't the default one, a last step opens the

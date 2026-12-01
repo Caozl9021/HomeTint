@@ -157,20 +157,33 @@ object Backup {
             }
         }
         val work = ArrayList<Pair<String, () -> String?>>(images)
-        masks.forEach { (id, b) -> work += id to { direct('i', id, b) ?: Libraries.decodeSampled(b, Keys.MASK_MAX)?.let(Store::saveMask) } }
+        // (A picture that isn't one decodes to null and is left out; any other failure, such as a full disk or no memory,
+        // stops the restore before anything is replaced, as before.)
+        masks.forEach { (id, b) ->
+            work += id to { direct('i', id, b) ?: Libraries.decodeSampled(b, Keys.MASK_MAX)?.let { bm -> Store.saveMask(bm).also { bm.recycle() } } }
+        }
         colors.forEach { (id, b) -> work += id to { direct('c', id, b) ?: Libraries.normalizeColor(b)?.let(Store::saveColor) } }
-        sources.forEach { (id, b) -> work += id to { direct('s', id, b) ?: Libraries.decodeSampled(b, SOURCE_MAX)?.let { Store.saveSource(it) } } }
+        sources.forEach { (id, b) ->
+            work += id to { direct('s', id, b) ?: Libraries.decodeSampled(b, SOURCE_MAX)?.let { bm -> Store.saveSource(bm).also { bm.recycle() } } }
+        }
         // (Results and progress are taken on this thread, in order.)
         val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 8))
         try {
             val futures = work.map { (id, job) ->
-                id to if (isHere(id)) null else pool.submit<String?> { runCatching(job).getOrNull() }
+                id to if (isHere(id)) null else pool.submit(java.util.concurrent.Callable { job() })
             }
             for ((id, f) in futures) {
                 if (f == null) {
                     ids[id] = id
                     here++
-                } else f.get()?.let { ids[id] = it }
+                } else {
+                    val new = try {
+                        f.get()
+                    } catch (e: java.util.concurrent.ExecutionException) {
+                        throw e.cause ?: e
+                    }
+                    new?.let { ids[id] = it }
+                }
                 step()
             }
         } finally {

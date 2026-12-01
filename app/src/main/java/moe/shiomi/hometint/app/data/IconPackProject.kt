@@ -3,7 +3,12 @@
 package moe.shiomi.hometint.app.data
 
 import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.util.Log
 import androidx.annotation.WorkerThread
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -27,6 +32,47 @@ internal object IconPackProject {
     /** Files of the template project whose names end in this are filled in for the pack (and lose it). */
     private const val FILLED = ".in"
 
+    /** The pack whose project is being exported (one at a time, on a thread of its own: pages may come and go). */
+    val running = mutableStateOf<String?>(null)
+
+    /** How many icons the export has made so far. */
+    val progress = mutableIntStateOf(0)
+
+    /** The last export's outcome, until a page has said it. */
+    val finished = mutableStateOf<Boolean?>(null)
+
+    /**
+     * Exports pack [r]'s project into document [uri] (just made by the system's file picker); the document goes again
+     * if the export fails, or when another export is still running.
+     */
+    fun start(ctx: Context, r: Record, uri: Uri) {
+        val app = ctx.applicationContext
+        synchronized(this) {
+            if (running.value != null) {
+                runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
+                return
+            }
+            running.value = r.pkg
+        }
+        progress.intValue = 0
+        Thread({
+            val ok = runCatching {
+                app.contentResolver.openOutputStream(uri)?.use { out -> export(app, r, out) { progress.intValue = it } } ?: error("no stream")
+            }.onFailure {
+                Log.w(IconPackExport.TAG, "project export failed", it)
+                // (Not a half-written zip left behind.)
+                runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
+            }.isSuccess
+            finished.value = ok
+            running.value = null
+        }, "HomeTintProject").start()
+    }
+
+    /** A document made for an export that can't start (its pack is gone): removed again. */
+    fun discard(ctx: Context, uri: Uri) {
+        runCatching { DocumentsContract.deleteDocument(ctx.applicationContext.contentResolver, uri) }
+    }
+
     /** The project of pack [r] as a zip (a folder named after its package) into [out]. */
     @WorkerThread
     fun export(ctx: Context, r: Record, out: OutputStream, progress: (Int) -> Unit) {
@@ -48,12 +94,17 @@ internal object IconPackProject {
         val versionName = r.versionName?.let(PackNames::version) ?: r.versionCode.toString()
         // (Both are checked names, without quotes, backslashes or dollar signs: nothing to escape in a Kotlin string.)
         check(PackNames.valid(r.pkg) && PackNames.version(versionName) == versionName)
+        // The resource qualifiers of the languages the pack has its own name or description in (kept by the build).
+        val locales = r.translations.keys.filter { it in IconPackExport.LANGUAGES }.map { IconPackExport.configOf(it).qualifiers }
+            .filter { it.isNotEmpty() }.distinct().sorted()
+        check(locales.all { Regex("[a-z]{2,3}(-r[A-Z]{2})?").matches(it) })
         return mapOf(
             "@PACKAGE@" to r.pkg,
             "@VERSION_CODE@" to r.versionCode.toString(),
             "@VERSION_NAME@" to versionName,
             "@MIN_SDK@" to MIN_SDK.toString(),
             "@TARGET_SDK@" to targetSdk.toString(),
+            "@PACK_LOCALES@" to locales.joinToString(", ") { "\"$it\"" },
         )
     }
 

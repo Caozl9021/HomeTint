@@ -153,32 +153,29 @@ fun IconPacksScreen(nav: Nav) {
         val risky = withContext(Dispatchers.IO) { IconPackExport.licenceWarnings() }
         if (risky.isEmpty()) shareNow(pkg) else licenceWarning = pkg to risky
     }
-    // A pack as an Android project (for app bundles): made from the icons as they are now, saved where the user picks.
-    var projectOf by remember { mutableStateOf<Record?>(null) }
-    var exporting by remember { mutableStateOf<String?>(null) }
-    var exported by remember { mutableIntStateOf(0) }
+    // A pack as an Android project (for app bundles): made from the icons as they are now, saved where the user picks;
+    // the export runs on its own (IconPackProject), so turning the phone or leaving the page doesn't stop or repeat it.
+    var projectOf by rememberSaveable { mutableStateOf<String?>(null) }
+    val exporting = IconPackProject.running.value
+    val exported = IconPackProject.progress.intValue
     val saveProject = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        val r = projectOf
+        val pkg = projectOf
         projectOf = null
-        if (uri != null && r != null) scope.launch {
-            exporting = r.pkg
-            exported = 0
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    ctx.contentResolver.openOutputStream(uri)?.use { out -> IconPackProject.export(ctx, r, out) { exported = it } } ?: error("no stream")
-                }.onFailure {
-                    android.util.Log.w(IconPackExport.TAG, "project export failed", it)
-                    // (Not a half-written zip left behind.)
-                    runCatching { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, uri) }
-                }.isSuccess
-            }
-            exporting = null
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(resources.getString(if (ok) R.string.pack_project_exported else R.string.export_failed), withDismissAction = true, duration = SnackbarDuration.Long)
-        }
+        if (uri == null) return@rememberLauncherForActivityResult
+        val row = rows?.firstOrNull { it.pkg == pkg }
+        val r = row?.record
+        if (r == null) IconPackProject.discard(ctx, uri)
+        else IconPackProject.start(ctx, r.copy(versionCode = maxOf(r.versionCode, row.installed?.versionCode ?: 0)), uri)
+    }
+    val finished = IconPackProject.finished.value
+    LaunchedEffect(finished) {
+        if (finished == null) return@LaunchedEffect
+        IconPackProject.finished.value = null
+        snackbar.currentSnackbarData?.dismiss()
+        snackbar.showSnackbar(resources.getString(if (finished) R.string.pack_project_exported else R.string.export_failed), withDismissAction = true, duration = SnackbarDuration.Long)
     }
     fun exportProject(r: Record) {
-        projectOf = r
+        projectOf = r.pkg
         saveProject.launch(r.pkg + "-" + (r.versionName ?: r.versionCode.toString()) + "-project.zip")
     }
     // The author's signing key (PackKeys): made here, imported from or exported to a .p12 file, removed; each change
@@ -362,9 +359,7 @@ fun IconPacksScreen(nav: Nav) {
                         add(Triple(R.string.pack_share_apk, R.drawable.ic_share) { share(row.pkg) })
                     }
                     // Its Android project, for stores that take app bundles only (Google Play).
-                    if (r != null && !busy && exporting == null) add(Triple(R.string.pack_export_project, R.drawable.ic_code) {
-                        exportProject(r.copy(versionCode = maxOf(r.versionCode, inst?.versionCode ?: 0)))
-                    })
+                    if (r != null && !busy && exporting == null) add(Triple(R.string.pack_export_project, R.drawable.ic_code) { exportProject(r) })
                     if (inst != null) {
                         // Whether it is a HomeTint pack as HomeTint makes them (a pack someone shared, too).
                         add(Triple(R.string.pack_verify, R.drawable.ic_check_circle) { verify(row.pkg) })

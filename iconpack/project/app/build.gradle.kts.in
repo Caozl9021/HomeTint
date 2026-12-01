@@ -36,11 +36,12 @@ android {
         }
     }
 
-    // The languages the template has (the libraries bring many more).
+    // The languages the template has (the libraries bring many more), and those this pack's name and description are in.
     androidResources {
         localeFilters += listOf(
             "en", "en-rGB", "zh-rCN", "zh-rTW", "zh-rHK", "ja", "ko", "de", "es", "fr", "pt-rBR", "ru", "tr", "ar", "vi", "in",
         )
+        localeFilters += listOf<String>(@PACK_LOCALES@)
     }
 
     signingConfigs {

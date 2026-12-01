@@ -45,6 +45,10 @@ class IconPackProjectTest {
         assertEquals("9", f["@VERSION_CODE@"])
         assertEquals("1.2.0", f["@VERSION_NAME@"])
         assertEquals("37", f["@TARGET_SDK@"])
+        assertEquals("", f["@PACK_LOCALES@"])
+        // The pack's own languages are kept by the build too (Italian isn't among the template's).
+        val tr = record().copy(translations = mapOf("it" to IconPackExport.Text("Icone", ""), "zh-TW" to IconPackExport.Text("圖示", ""), "xx" to IconPackExport.Text("x", "")))
+        assertEquals("\"it\", \"zh-rTW\"", IconPackProject.fields(tr, 37)["@PACK_LOCALES@"])
         // Without a version name, the code (as the pack's own manifest has it).
         assertEquals("9", IconPackProject.fields(record(versionName = null), 37)["@VERSION_NAME@"])
         // Nothing unchecked reaches a build script: a version name that isn't one is left out, as in the APK.

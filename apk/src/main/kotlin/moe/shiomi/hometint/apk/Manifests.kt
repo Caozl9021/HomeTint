@@ -105,11 +105,33 @@ object Manifests {
 
     /**
      * Manifest [tree] as an Android project's source manifest: what the build sets itself (package, versions, SDK
-     * levels: the app's build.gradle.kts) left out, as the Android Gradle plugin requires.
+     * levels: the app's build.gradle.kts) left out, as the Android Gradle plugin requires; and what the libraries'
+     * manifests would add to it removed (androidx.core's permission, androidx.startup's provider, profileinstaller's
+     * receiver), so the pack built from it has no more than the one HomeTint writes: no permission, its pages only.
      */
-    fun projectText(tree: Axml.Document, names: (Int) -> String?): String = tree.toText(names) { element, attr ->
-        element == "uses-sdk" && attr == null || element == "manifest" && attr in BUILD_ATTRS
+    fun projectText(tree: Axml.Document, names: (Int) -> String?): String {
+        var text = tree.toText(names) { element, attr ->
+            element == "uses-sdk" && attr == null || element == "manifest" && attr in BUILD_ATTRS
+        }
+        val root = "<manifest xmlns:android=\"${AndroidAttrs.NS}\">\n"
+        check(text.contains(root)) { "unexpected manifest root" }
+        text = text.replaceFirst(root, "<manifest xmlns:android=\"${AndroidAttrs.NS}\"\n    xmlns:tools=\"$TOOLS\">\n" +
+            "    <!-- Added by the libraries' manifests, not wanted in an icon pack. -->\n" +
+            REMOVED_TOP.joinToString("") { "    $it\n" })
+        val app = Regex("\n    <application\\b[^>]*>\n").find(text) ?: error("no application element")
+        return text.substring(0, app.range.last + 1) + REMOVED_APP.joinToString("") { "        $it\n" } + text.substring(app.range.last + 1)
     }
+
+    private const val TOOLS = "http://schemas.android.com/tools"
+    private const val PERMISSION = "\${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    private val REMOVED_TOP = listOf(
+        "<permission android:name=\"$PERMISSION\" tools:node=\"remove\" />",
+        "<uses-permission android:name=\"$PERMISSION\" tools:node=\"remove\" />",
+    )
+    private val REMOVED_APP = listOf(
+        "<provider android:name=\"androidx.startup.InitializationProvider\" android:authorities=\"\${applicationId}.androidx-startup\" tools:node=\"remove\" />",
+        "<receiver android:name=\"androidx.profileinstaller.ProfileInstallReceiver\" tools:node=\"remove\" />",
+    )
 
     private val BUILD_ATTRS = setOf(
         "package", "versionCode", "versionCodeMajor", "versionName", "compileSdkVersion", "compileSdkVersionCodename",
