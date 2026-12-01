@@ -126,14 +126,21 @@ internal object IconPackBuild {
         val files = LinkedHashMap<String, ByteArray>()
         // Its XML files as documents too, for a project's sources.
         val docs = HashMap<String, Axml.Document>()
-        fun xmlFile(path: String, doc: Axml.Document) {
-            files[path] = doc.toByteArray()
-            docs[path] = doc
-        }
-        // (Names and paths of the pack's own resources start with "ht_", apart from the template's.)
-        fun png(name: String, bytes: ByteArray): Int {
-            val path = "res/drawable-nodpi/ht_$name.png"
+        // The same bytes are one file: a resource whose file another one in the same folder already has gets that path
+        // (the folder too, since a project's sources put each file in its path's folder).
+        val byContent = HashMap<String, String>()
+        fun put(path: String, bytes: ByteArray): String = byContent.getOrPut(path.substringBeforeLast('/') + ":" + sha(bytes)) {
             files[path] = bytes
+            path
+        }
+        /** Adds [doc] at [path], or where the same XML already is; returns the path the resource names. */
+        fun xmlFile(path: String, doc: Axml.Document): String = put(path, doc.toByteArray()).also { docs[it] = doc }
+        // Pictures by path, as Store.smallest caches them: 'c' for colour icons (named as the store names them).
+        val pictureKinds = HashMap<String, Char>()
+        // (Names and paths of the pack's own resources start with "ht_", apart from the template's.)
+        fun png(name: String, bytes: ByteArray, kind: Char = 'i'): Int {
+            val path = put("res/drawable-nodpi/ht_$name.png", bytes)
+            pictureKinds[path] = kind
             return table.file("drawable", "ht_$name", path, nodpi)
         }
         // Theme colours by day and at night, as the system's themed icons use them.
@@ -143,9 +150,11 @@ internal object IconPackBuild {
         table.colorRef("ht_fg", android.R.color.system_accent1_100, ResConfig(night = true))
         // Each Monet icon's glyph (its mask image), by the icon's name.
         val maskIds = HashMap<String, Int>()
+        // (Icons whose glyphs are the same picture share its resource: only the pack's own drawables name it.)
+        val maskByContent = HashMap<String, Int>()
         /** A Monet icon: the glyph tinted on the theme colour, the glyph again as the monochrome layer. */
         fun themed(name: String, mask: ByteArray): Int {
-            val m = png("m$name", mask)
+            val m = maskByContent.getOrPut(sha(mask)) { png("m$name", mask) }
             maskIds[name] = m
             val xml = Axml.tree {
                 element("adaptive-icon") {
@@ -159,9 +168,7 @@ internal object IconPackBuild {
                     element("monochrome") { ref(AndroidAttrs.drawable, m) }
                 }
             }
-            val path = "res/drawable/ht_$name.xml"
-            xmlFile(path, xml)
-            return table.file("drawable", "ht_$name", path)
+            return table.file("drawable", "ht_$name", xmlFile("res/drawable/ht_$name.xml", xml))
         }
 
         val masks = HashMap<String, String>()
@@ -172,22 +179,20 @@ internal object IconPackBuild {
         val map = ArrayList<Triple<ComponentName, String, String>>()
         // The apps with a Monet icon, for the themed-icon map: component, glyph drawable, name.
         val themedIcons = ArrayList<Triple<ComponentName, Int, String>>()
-        val glyphIds = HashMap<String, Int>()
+        val glyphIds = HashMap<Int, Int>() // by mask
         /**
          * Icon [name]'s glyph as launchers' themed-icon maps take one (Android 12's grayscale_icon_map, which Lawnchair
          * reads): the drawable is the glyph's own area, which they inset by 20 % within the icon, so the 108 dp mask is
          * drawn 2.5 times the drawable's size (an inset of -75 %), at the size it has in the icon's monochrome layer.
          */
-        fun glyph(name: String): Int = glyphIds.getOrPut(name) {
+        fun glyph(name: String): Int = glyphIds.getOrPut(maskIds.getValue(name)) {
             val xml = Axml.tree {
                 element("inset") {
                     ref(AndroidAttrs.drawable, maskIds.getValue(name))
                     attr(AndroidAttrs.inset, ResValue.fraction(-75f))
                 }
             }
-            val path = "res/drawable/ht_g$name.xml"
-            xmlFile(path, xml)
-            table.file("drawable", "ht_g$name", path)
+            table.file("drawable", "ht_g$name", xmlFile("res/drawable/ht_g$name.xml", xml))
         }
         // The first four different icons: the pack's own icon is made of them.
         val samples = ArrayList<ByteArray>()
@@ -201,7 +206,7 @@ internal object IconPackBuild {
             return colorDrawables.getOrPut(Apps.targetOf(e)) {
                 val name = drawableName("c_", Apps.targetOf(e), usedNames)
                 val bytes = f.readBytes()
-                png(name, bytes)
+                png(name, bytes, 'c')
                 if (r.style == Style.COLOR && samples.size < 4 && sampled.add(id)) samples += bytes
                 "ht_$name"
             }
@@ -276,9 +281,7 @@ internal object IconPackBuild {
                         element("monochrome") { ref(AndroidAttrs.drawable, monoId) }
                     }
                 }
-                val path = "res/drawable/ht_icon.xml"
-                xmlFile(path, xml)
-                table.file("drawable", "ht_icon", path)
+                table.file("drawable", "ht_icon", xmlFile("res/drawable/ht_icon.xml", xml))
             }
         } else {
             val own = (ctx.packageManager.getApplicationIcon(ctx.packageName) as? AdaptiveIconDrawable)?.let {
@@ -368,11 +371,8 @@ internal object IconPackBuild {
                 for (d in map.map { it.second }.distinct()) element("item") { attr("drawable", d) }
             }
         }
-        xmlFile("res/xml/ht_drawable.xml", drawables)
-        table.file("xml", "drawable", "res/xml/ht_drawable.xml")
-        val appfilterPath = "res/xml/ht_appfilter.xml"
-        xmlFile(appfilterPath, appfilter)
-        table.file("xml", "appfilter", appfilterPath)
+        table.file("xml", "drawable", xmlFile("res/xml/ht_drawable.xml", drawables))
+        table.file("xml", "appfilter", xmlFile("res/xml/ht_appfilter.xml", appfilter))
         // Monet packs are a themed-icon source too: package (and, where an app has more than one entry, component) ->
         // glyph, as Lawnicons writes it; launchers look a component up first, then its package.
         if (themedIcons.isNotEmpty()) {
@@ -393,9 +393,7 @@ internal object IconPackBuild {
                     }
                 }
             }
-            val path = "res/xml/ht_grayscale_icon_map.xml"
-            xmlFile(path, grayscale)
-            table.file("xml", GRAYSCALE_MAP, path)
+            table.file("xml", GRAYSCALE_MAP, xmlFile("res/xml/ht_grayscale_icon_map.xml", grayscale))
         }
         val text = buildString {
             append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n")
@@ -454,6 +452,8 @@ internal object IconPackBuild {
                 Manifests.Activity("${r.pkg}.Launcher", exported = true, enabled = !r.hidden, targetActivity = if (r.page) ACTIVITY else DIALOG_ACTIVITY, filters = listOf(launcher)),
             ),
         )
+        // Its pictures as small as they can be without a pixel changing, since packs are shared.
+        shrink(files, pictureKinds)
         val unsigned = File(dir, "unsigned.apk")
         val signed = File(dir, "pack.apk")
         ApkWriter(unsigned, manifest.toByteArray()).use { w ->
@@ -483,6 +483,19 @@ internal object IconPackBuild {
     }
 
     private val DEX = Regex("classes\\d*\\.dex")
+
+    /** [files]' pictures ([kinds]: path -> kind) through Store.smallest on every core (cached); one that fails as it was. */
+    private fun shrink(files: MutableMap<String, ByteArray>, kinds: Map<String, Char>) {
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 8))
+        try {
+            val jobs = kinds.mapNotNull { (path, kind) ->
+                files[path]?.let { bytes -> path to pool.submit<ByteArray> { Store.smallest(bytes, kind) } }
+            }
+            for ((path, job) in jobs) runCatching { job.get() }.getOrNull()?.let { files[path] = it }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
 
     /**
      * The pack's own files as an Android project's sources: icons and other files under app/src/main/res-pack, named

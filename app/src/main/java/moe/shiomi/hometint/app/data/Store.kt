@@ -172,14 +172,20 @@ object Store {
 
     /**
      * HomeTint's PNG [f] as small as PngCompress makes it, without changing how a pixel looks: for what leaves the phone
-     * (libraries shared, exported or uploaded). Kept in the cache under its own name (a content hash: never stale); the
-     * file as it is when that is smaller or it can't be read.
+     * (libraries shared, exported or uploaded, icon packs). Kept in the cache under its own name (a content hash: never
+     * stale); the file as it is when that is smaller or it can't be read.
      */
     @WorkerThread
-    fun smallest(f: File): ByteArray {
-        val cache = File(File(app.cacheDir, "png-min").apply { mkdirs() }, f.name)
+    fun smallest(f: File): ByteArray = smallest(f.name) { f.readBytes() }
+
+    /** PNG [bytes] as [smallest] makes a file of them: cached by their id as [kind] (a colour icon's is its file's). */
+    @WorkerThread
+    fun smallest(bytes: ByteArray, kind: Char): ByteArray = smallest(hash(kind, bytes) + ".png") { bytes }
+
+    private fun smallest(name: String, read: () -> ByteArray): ByteArray {
+        val cache = File(File(app.cacheDir, "png-min").apply { mkdirs() }, name)
         if (cache.isFile && cache.length() > 0) return cache.readBytes()
-        val original = f.readBytes()
+        val original = read()
         // (Not premultiplied: the pixels exactly as the file has them.)
         val o = BitmapFactory.Options().apply {
             inPremultiplied = false

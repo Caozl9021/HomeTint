@@ -70,6 +70,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   "aliases") instead of a second copy; readers take up to 20,000 aliases and an info file of 1 MB (were 2,000 and
   64 KB), and the community server counts aliased icons. LIBRARY_FORMAT.md also says PNGs may be of any standard
   colour type.
+  Icon packs too: their pictures go through the same compression (cached by content, on every core), and the same
+  bytes are one file in the APK, icons with the same glyph one resource (on the emulator, a pack of 29 apps: pictures
+  188 KB in 62 files before, 104 KB in 56 now).
 - Faster restores: images are decoded again on several threads, and those already here are kept (on the emulator,
   10,248 images: 46 s before, 32 s now from an empty phone, 0.2 s when they are all here). Settings moving over from
   the other edition keep HomeTint's own files as they are once their content hash and PNG header check out (16 s);
