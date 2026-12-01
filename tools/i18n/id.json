@@ -524,7 +524,12 @@
   "community_report_note": "Detail",
   "community_report_note_needed": "Jelaskan masalahnya",
   "mine_newer_here": "Lebih baru di sini",
-  "reinstall": "Instal ulang"
+  "reinstall": "Instal ulang",
+  "admin_hide": "Sembunyikan (admin)",
+  "admin_delete": "Hapus (admin)",
+  "admin_hidden": "“%s” disembunyikan",
+  "admin_delete_title": "Hapus “%s” sebagai admin?",
+  "admin_delete_body": "%1$s mengunggah pustaka ini. Penghapusan tidak dapat dibatalkan; untuk menurunkannya sementara, sembunyikan saja."
  },
  "plurals": {
   "custom_count": {

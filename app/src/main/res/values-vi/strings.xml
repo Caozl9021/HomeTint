@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">Hãy cho biết vấn đề</string>
     <string name="mine_newer_here">Bản trên máy mới hơn</string>
     <string name="reinstall">Cài lại</string>
+    <string name="admin_hide">Ẩn (quản trị)</string>
+    <string name="admin_delete">Xóa (quản trị)</string>
+    <string name="admin_hidden">Đã ẩn “%s”</string>
+    <string name="admin_delete_title">Xóa “%s” với tư cách quản trị?</string>
+    <string name="admin_delete_body">%1$s đã tải lên thư viện này. Không thể hoàn tác khi xóa; để tạm gỡ xuống, hãy ẩn nó.</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

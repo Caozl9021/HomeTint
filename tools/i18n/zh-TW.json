@@ -524,7 +524,12 @@
   "community_report_note": "補充說明",
   "community_report_note_needed": "請寫明原因",
   "mine_newer_here": "本機版本較新",
-  "reinstall": "重新安裝"
+  "reinstall": "重新安裝",
+  "admin_hide": "隱藏（管理員）",
+  "admin_delete": "刪除（管理員）",
+  "admin_hidden": "已隱藏「%s」",
+  "admin_delete_title": "以管理員身分刪除「%s」？",
+  "admin_delete_body": "這是 %1$s 上傳的圖示庫，刪除後無法復原。只需暫時下架時，請改用「隱藏」。"
  },
  "plurals": {
   "custom_count": {

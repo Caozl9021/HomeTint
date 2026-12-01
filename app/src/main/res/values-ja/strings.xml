@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">理由を書いてください</string>
     <string name="mine_newer_here">この端末のほうが新しい</string>
     <string name="reinstall">再インストール</string>
+    <string name="admin_hide">非表示（管理者）</string>
+    <string name="admin_delete">削除（管理者）</string>
+    <string name="admin_hidden">「%s」を非表示にしました</string>
+    <string name="admin_delete_title">管理者として「%s」を削除しますか？</string>
+    <string name="admin_delete_body">%1$s がアップロードしたライブラリです。削除は元に戻せません。一時的に取り下げるだけなら「非表示」にしてください。</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

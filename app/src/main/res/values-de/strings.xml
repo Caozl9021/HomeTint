@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">Beschreibe, was nicht stimmt</string>
     <string name="mine_newer_here">Hier neuer</string>
     <string name="reinstall">Neu installieren</string>
+    <string name="admin_hide">Ausblenden (Admin)</string>
+    <string name="admin_delete">Löschen (Admin)</string>
+    <string name="admin_hidden">„%s“ ausgeblendet</string>
+    <string name="admin_delete_title">„%s“ als Admin löschen?</string>
+    <string name="admin_delete_body">%1$s hat diese Bibliothek hochgeladen. Löschen lässt sich nicht rückgängig machen; um sie vorerst zu entfernen, blende sie aus.</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

@@ -524,7 +524,12 @@
   "community_report_note": "詳細",
   "community_report_note_needed": "理由を書いてください",
   "mine_newer_here": "この端末のほうが新しい",
-  "reinstall": "再インストール"
+  "reinstall": "再インストール",
+  "admin_hide": "非表示（管理者）",
+  "admin_delete": "削除（管理者）",
+  "admin_hidden": "「%s」を非表示にしました",
+  "admin_delete_title": "管理者として「%s」を削除しますか？",
+  "admin_delete_body": "%1$s がアップロードしたライブラリです。削除は元に戻せません。一時的に取り下げるだけなら「非表示」にしてください。"
  },
  "plurals": {
   "custom_count": {

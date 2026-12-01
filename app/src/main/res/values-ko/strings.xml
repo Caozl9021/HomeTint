@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">이유를 적어 주세요</string>
     <string name="mine_newer_here">이 기기 버전이 최신</string>
     <string name="reinstall">다시 설치</string>
+    <string name="admin_hide">숨기기(관리자)</string>
+    <string name="admin_delete">삭제(관리자)</string>
+    <string name="admin_hidden">‘%s’을(를) 숨겼습니다</string>
+    <string name="admin_delete_title">관리자로서 ‘%s’을(를) 삭제하시겠습니까?</string>
+    <string name="admin_delete_body">%1$s 님이 업로드한 라이브러리입니다. 삭제하면 되돌릴 수 없습니다. 잠시 내리려면 ‘숨기기’를 사용하세요.</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

@@ -698,6 +698,13 @@ object Community {
         return entry(source, o["library"].asObject()) ?: throw IOException("bad answer")
     }
 
+    /** As an admin: takes someone else's library [id] out of the catalog ([hide]) or puts it back. */
+    @WorkerThread
+    fun adminHide(ctx: Context, source: String, id: String, hide: Boolean) {
+        require(isId(id))
+        authed(ctx, source, "POST", "api/v1/admin/libraries/$id", Json.write(mapOf("action" to if (hide) "hide" else "show")).toByteArray())
+    }
+
     @WorkerThread
     fun delete(ctx: Context, source: String, id: String) {
         authed(ctx, source, "DELETE", "api/v1/libraries/$id", null)

@@ -524,7 +524,12 @@
   "community_report_note": "Précisions",
   "community_report_note_needed": "Expliquez le problème",
   "mine_newer_here": "Plus récente ici",
-  "reinstall": "Réinstaller"
+  "reinstall": "Réinstaller",
+  "admin_hide": "Masquer (admin)",
+  "admin_delete": "Supprimer (admin)",
+  "admin_hidden": "« %s » masquée",
+  "admin_delete_title": "Supprimer « %s » en tant qu'admin ?",
+  "admin_delete_body": "%1$s a publié cette bibliothèque. La suppression est définitive ; pour la retirer temporairement, masquez-la."
  },
  "plurals": {
   "custom_count": {

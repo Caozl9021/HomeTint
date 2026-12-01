@@ -482,6 +482,11 @@
     <string name="community_report_note_needed">Say what is wrong</string>
     <string name="mine_newer_here">Newer here</string>
     <string name="reinstall">Reinstall</string>
+    <string name="admin_hide">Hide (admin)</string>
+    <string name="admin_delete">Delete (admin)</string>
+    <string name="admin_hidden">Hid “%s”</string>
+    <string name="admin_delete_title">Delete “%s” as admin?</string>
+    <string name="admin_delete_body">%1$s uploaded this library. Deleting it can\'t be undone; to take it down for now, hide it instead.</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

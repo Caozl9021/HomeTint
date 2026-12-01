@@ -524,7 +524,12 @@
   "community_report_note": "补充说明",
   "community_report_note_needed": "请写明原因",
   "mine_newer_here": "本机版本较新",
-  "reinstall": "重新安装"
+  "reinstall": "重新安装",
+  "admin_hide": "隐藏（管理员）",
+  "admin_delete": "删除（管理员）",
+  "admin_hidden": "已隐藏“%s”",
+  "admin_delete_title": "以管理员身份删除“%s”？",
+  "admin_delete_body": "这是 %1$s 上传的图标库，删除后无法撤销。只需暂时下架时，请改用“隐藏”。"
  },
  "plurals": {
   "custom_count": {

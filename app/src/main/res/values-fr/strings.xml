@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">Expliquez le problème</string>
     <string name="mine_newer_here">Plus récente ici</string>
     <string name="reinstall">Réinstaller</string>
+    <string name="admin_hide">Masquer (admin)</string>
+    <string name="admin_delete">Supprimer (admin)</string>
+    <string name="admin_hidden">« %s » masquée</string>
+    <string name="admin_delete_title">Supprimer « %s » en tant qu\'admin ?</string>
+    <string name="admin_delete_body">%1$s a publié cette bibliothèque. La suppression est définitive ; pour la retirer temporairement, masquez-la.</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

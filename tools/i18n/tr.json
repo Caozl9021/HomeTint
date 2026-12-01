@@ -524,7 +524,12 @@
   "community_report_note": "Ayrıntılar",
   "community_report_note_needed": "Sorunun ne olduğunu yazın",
   "mine_newer_here": "Bu cihazdaki daha yeni",
-  "reinstall": "Yeniden yükle"
+  "reinstall": "Yeniden yükle",
+  "admin_hide": "Gizle (yönetici)",
+  "admin_delete": "Sil (yönetici)",
+  "admin_hidden": "“%s” gizlendi",
+  "admin_delete_title": "“%s” yönetici olarak silinsin mi?",
+  "admin_delete_body": "Bu kitaplığı %1$s yükledi. Silme geri alınamaz; geçici olarak kaldırmak için gizleyin."
  },
  "plurals": {
   "custom_count": {

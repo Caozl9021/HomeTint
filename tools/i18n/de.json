@@ -524,7 +524,12 @@
   "community_report_note": "Details",
   "community_report_note_needed": "Beschreibe, was nicht stimmt",
   "mine_newer_here": "Hier neuer",
-  "reinstall": "Neu installieren"
+  "reinstall": "Neu installieren",
+  "admin_hide": "Ausblenden (Admin)",
+  "admin_delete": "Löschen (Admin)",
+  "admin_hidden": "„%s“ ausgeblendet",
+  "admin_delete_title": "„%s“ als Admin löschen?",
+  "admin_delete_body": "%1$s hat diese Bibliothek hochgeladen. Löschen lässt sich nicht rückgängig machen; um sie vorerst zu entfernen, blende sie aus."
  },
  "plurals": {
   "custom_count": {

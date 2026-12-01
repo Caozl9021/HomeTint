@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">Sorunun ne olduğunu yazın</string>
     <string name="mine_newer_here">Bu cihazdaki daha yeni</string>
     <string name="reinstall">Yeniden yükle</string>
+    <string name="admin_hide">Gizle (yönetici)</string>
+    <string name="admin_delete">Sil (yönetici)</string>
+    <string name="admin_hidden">“%s” gizlendi</string>
+    <string name="admin_delete_title">“%s” yönetici olarak silinsin mi?</string>
+    <string name="admin_delete_body">Bu kitaplığı %1$s yükledi. Silme geri alınamaz; geçici olarak kaldırmak için gizleyin.</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

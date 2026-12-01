@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">Опишите, что не так</string>
     <string name="mine_newer_here">Здесь новее</string>
     <string name="reinstall">Переустановить</string>
+    <string name="admin_hide">Скрыть (админ)</string>
+    <string name="admin_delete">Удалить (админ)</string>
+    <string name="admin_hidden">«%s» скрыта</string>
+    <string name="admin_delete_title">Удалить «%s» как администратор?</string>
+    <string name="admin_delete_body">Эту библиотеку загрузил %1$s. Удаление нельзя отменить; чтобы убрать её на время, скройте её.</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

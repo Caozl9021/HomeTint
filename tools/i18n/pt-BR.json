@@ -524,7 +524,12 @@
   "community_report_note": "Detalhes",
   "community_report_note_needed": "Diga o que está errado",
   "mine_newer_here": "Mais nova aqui",
-  "reinstall": "Reinstalar"
+  "reinstall": "Reinstalar",
+  "admin_hide": "Ocultar (admin)",
+  "admin_delete": "Excluir (admin)",
+  "admin_hidden": "“%s” oculta",
+  "admin_delete_title": "Excluir “%s” como admin?",
+  "admin_delete_body": "%1$s enviou esta biblioteca. Excluir não pode ser desfeito; para tirá-la do ar por enquanto, oculte-a."
  },
  "plurals": {
   "custom_count": {

@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">Explica qué ocurre</string>
     <string name="mine_newer_here">Más reciente aquí</string>
     <string name="reinstall">Reinstalar</string>
+    <string name="admin_hide">Ocultar (admin)</string>
+    <string name="admin_delete">Eliminar (admin)</string>
+    <string name="admin_hidden">Se ocultó “%s”</string>
+    <string name="admin_delete_title">¿Eliminar “%s” como admin?</string>
+    <string name="admin_delete_body">%1$s subió esta biblioteca. Eliminarla no se puede deshacer; para retirarla por ahora, ocúltala.</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

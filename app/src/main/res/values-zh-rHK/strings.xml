@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">請寫明原因</string>
     <string name="mine_newer_here">本機版本較新</string>
     <string name="reinstall">重新安裝</string>
+    <string name="admin_hide">隱藏（管理員）</string>
+    <string name="admin_delete">刪除（管理員）</string>
+    <string name="admin_hidden">已隱藏「%s」</string>
+    <string name="admin_delete_title">以管理員身分刪除「%s」？</string>
+    <string name="admin_delete_body">這是 %1$s 上載的圖示庫，刪除後無法復原。只需暫時下架時，請改用「隱藏」。</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

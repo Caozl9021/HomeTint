@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">Jelaskan masalahnya</string>
     <string name="mine_newer_here">Lebih baru di sini</string>
     <string name="reinstall">Instal ulang</string>
+    <string name="admin_hide">Sembunyikan (admin)</string>
+    <string name="admin_delete">Hapus (admin)</string>
+    <string name="admin_hidden">“%s” disembunyikan</string>
+    <string name="admin_delete_title">Hapus “%s” sebagai admin?</string>
+    <string name="admin_delete_body">%1$s mengunggah pustaka ini. Penghapusan tidak dapat dibatalkan; untuk menurunkannya sementara, sembunyikan saja.</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

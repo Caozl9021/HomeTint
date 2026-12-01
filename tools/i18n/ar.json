@@ -524,7 +524,12 @@
   "community_report_note": "التفاصيل",
   "community_report_note_needed": "اذكر ما الخطأ",
   "mine_newer_here": "الأحدث هنا",
-  "reinstall": "إعادة التثبيت"
+  "reinstall": "إعادة التثبيت",
+  "admin_hide": "إخفاء (مشرف)",
+  "admin_delete": "حذف (مشرف)",
+  "admin_hidden": "تم إخفاء «%s»",
+  "admin_delete_title": "هل تريد حذف «%s» بصفتك مشرفًا؟",
+  "admin_delete_body": "رفع %1$s هذه المكتبة. لا يمكن التراجع عن الحذف؛ لإزالتها مؤقتًا، أخفها بدلًا من ذلك."
  },
  "plurals": {
   "custom_count": {

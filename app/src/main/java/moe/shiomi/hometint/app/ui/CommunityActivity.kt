@@ -254,6 +254,22 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
     val accountHeader = stringResource(R.string.community_account)
     val catalogHeader = stringResource(R.string.libraries)
     fun date(ms: Long) = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(ms))
+    /** As an admin: [e] out of the catalog, with Undo. */
+    fun adminHide(e: Community.Entry) {
+        val s = source ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { Community.adminHide(ctx, s, e.id, true) } }.onSuccess {
+                reload++
+                snackbar.currentSnackbarData?.dismiss()
+                val r = snackbar.showSnackbar(resources.getString(R.string.admin_hidden, e.title(locale)), actionLabel = resources.getString(R.string.undo),
+                    duration = SnackbarDuration.Long)
+                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                    withContext(Dispatchers.IO) { runCatching { Community.adminHide(ctx, s, e.id, false) } }.onFailure(::failed)
+                    reload++
+                }
+            }.onFailure(::failed)
+        }
+    }
     fun setPrivate(e: Community.Entry, on: Boolean) {
         val s = source ?: return
         scope.launch {
@@ -300,10 +316,17 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
                     }
                 })
             }
-            if (own || mine || (login != null && me?.admin == true)) add(Triple(R.string.delete, R.drawable.ic_delete) {
+            if (own || mine) add(Triple(R.string.delete, R.drawable.ic_delete) {
                 target = e.id
                 dialog = "delete"
-            })
+            }) else if (login != null && me?.admin == true) {
+                // Someone else's library, as this server's admin: hiding first (it can be taken back), deleting asked.
+                add(Triple(R.string.admin_hide, R.drawable.ic_visibility_off) { adminHide(e) })
+                add(Triple(R.string.admin_delete, R.drawable.ic_delete) {
+                    target = e.id
+                    dialog = "admin_delete"
+                })
+            }
         }
         SegmentedListItem(
             verticalAlignment = listItemAlignment(),
@@ -697,10 +720,13 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
                     .onSuccess { message(resources.getString(R.string.community_reported)) }.onFailure(::failed)
             }
         }
-        "delete" -> AlertDialog(
+        "delete", "admin_delete" -> AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text(stringResource(R.string.community_delete_title, entryName)) },
-            text = { Text(stringResource(R.string.community_delete_body)) },
+            title = { Text(stringResource(if (dialog == "admin_delete") R.string.admin_delete_title else R.string.community_delete_title, entryName)) },
+            text = {
+                val uploader = (catalog?.getOrNull()?.entries.orEmpty()).firstOrNull { it.id == target }?.who.orEmpty()
+                Text(if (dialog == "admin_delete") stringResource(R.string.admin_delete_body, uploader) else stringResource(R.string.community_delete_body))
+            },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     dialog = null

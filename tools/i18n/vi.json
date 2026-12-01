@@ -524,7 +524,12 @@
   "community_report_note": "Chi tiết",
   "community_report_note_needed": "Hãy cho biết vấn đề",
   "mine_newer_here": "Bản trên máy mới hơn",
-  "reinstall": "Cài lại"
+  "reinstall": "Cài lại",
+  "admin_hide": "Ẩn (quản trị)",
+  "admin_delete": "Xóa (quản trị)",
+  "admin_hidden": "Đã ẩn “%s”",
+  "admin_delete_title": "Xóa “%s” với tư cách quản trị?",
+  "admin_delete_body": "%1$s đã tải lên thư viện này. Không thể hoàn tác khi xóa; để tạm gỡ xuống, hãy ẩn nó."
  },
  "plurals": {
   "custom_count": {

@@ -478,6 +478,11 @@
     <string name="community_report_note_needed">اذكر ما الخطأ</string>
     <string name="mine_newer_here">الأحدث هنا</string>
     <string name="reinstall">إعادة التثبيت</string>
+    <string name="admin_hide">إخفاء (مشرف)</string>
+    <string name="admin_delete">حذف (مشرف)</string>
+    <string name="admin_hidden">تم إخفاء «%s»</string>
+    <string name="admin_delete_title">هل تريد حذف «%s» بصفتك مشرفًا؟</string>
+    <string name="admin_delete_body">رفع %1$s هذه المكتبة. لا يمكن التراجع عن الحذف؛ لإزالتها مؤقتًا، أخفها بدلًا من ذلك.</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>
