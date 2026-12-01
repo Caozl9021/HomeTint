@@ -272,8 +272,10 @@ ${footer(lang)}
     /** The page around [body]: [title], the stylesheet, the language and its direction. */
     fun page(lang: Lang, title: String, body: String, viewer: Viewer? = null): String {
         // (Uploading shows signed out too: it signs in, then goes to one's libraries.)
-        val account = if (viewer == null) """<span class="bar-actions"><a class="button text" href="${esc(base)}sign-in?next=/me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("srv_upload_library")}</a><a class="button tonal" href="${esc(base)}sign-in">${lang.t("srv_sign_in")}</a></span>"""
-            else """<span class="bar-actions"><a class="button tonal" href="${esc(base)}me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("community_mine")} · ${esc(viewer.shown)}</a></span>"""
+        // (On a phone the bar holds icons and short words: uploading is an icon button, the account a short label.)
+        val upload = lang.t("srv_upload_library")
+        val account = if (viewer == null) """<span class="bar-actions"><a class="button text squeeze" href="${esc(base)}sign-in?next=/me" aria-label="$upload" title="$upload">${WebIcons.svg(WebIcons.UPLOAD)}<span class="wide">$upload</span></a><a class="button tonal" href="${esc(base)}sign-in">${lang.t("community_sign_in_short")}</a></span>"""
+            else """<span class="bar-actions"><a class="button tonal" href="${esc(base)}me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("community_mine")}<span class="wide"> · ${esc(viewer.shown)}</span></a></span>"""
         val language = """<a class="icon-button" href="${esc(base)}language" aria-label="${lang.t("language")}" title="${lang.t("language")}">${WebIcons.svg(WebIcons.LINK)}</a>"""
         val bar = """<nav class="bar"><a class="brand" href="${esc(base)}">HomeTint</a>${account.replaceFirst(">", ">$language")}</nav>"""
         return """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$bar$body</body></html>"""

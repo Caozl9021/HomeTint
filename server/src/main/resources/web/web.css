@@ -238,7 +238,7 @@ a.item:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 /* Tonal and text buttons (40 high, as the filled one); forms that are only a button sit in a row. */
 .button.tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
 .button.tonal:hover { background: color-mix(in oklab, var(--on-secondary-container) 8%, var(--secondary-container)); }
-.button.text { background: none; color: var(--primary); }
+.button.text { background: none; color: var(--primary); display: inline-flex; flex-direction: row; min-width: auto; }
 .button.text:hover { background: color-mix(in oklab, var(--primary) 8%, transparent); }
 button.button { border: 0; font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; cursor: pointer; }
 .actions form, .row-actions form { display: inline; margin: 0; }
@@ -262,3 +262,9 @@ a.name:hover { text-decoration: underline; }
 a.row { color: inherit; text-decoration: none; }
 a.row:hover { background: color-mix(in oklab, var(--on-surface) 8%, var(--surface-bright)); }
 a.row[aria-current] .label { color: var(--primary); }
+.button { white-space: nowrap; }
+@media (max-width: 599px) {
+  .bar .wide { display: none; }
+  .bar .squeeze { width: 40px; padding: 0; justify-content: center; color: var(--on-surface-variant); }
+  .bar .squeeze .icon { width: 24px; height: 24px; }
+}
