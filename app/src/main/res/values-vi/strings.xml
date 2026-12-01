@@ -149,7 +149,7 @@
     <string name="community_export">Xuất dữ liệu của tôi</string>
     <string name="community_exported">Đã xuất dữ liệu</string>
     <string name="community_privacy">Chính sách quyền riêng tư</string>
-    <string name="community_delete_account">Xóa tài khoản</string>
+    <string name="community_delete_account">Xóa tài khoản cộng đồng</string>
     <string name="community_deleting">Tài khoản sẽ bị xóa vào %1$s</string>
     <string name="community_consent_title">Trước khi đăng nhập</string>
     <string name="community_consent_body">Máy chủ này sẽ lưu tên người dùng và mã số người dùng GitHub của bạn, cùng các thư viện mà bạn tải lên, thích, đánh dấu và báo cáo. Dữ liệu của bạn được lưu trữ tại nơi mà chính sách quyền riêng tư của máy chủ nêu rõ, có thể ở ngoài quốc gia hoặc khu vực của bạn. Bạn có thể xuất dữ liệu hoặc xóa tài khoản bất cứ lúc nào.</string>
@@ -484,6 +484,7 @@
     <string name="admin_delete_title">Xóa “%s” với tư cách quản trị?</string>
     <string name="admin_delete_body">%1$s đã tải lên thư viện này. Không thể hoàn tác khi xóa; để tạm gỡ xuống, hãy ẩn nó.</string>
     <string name="community_sign_in_to_download">Đăng nhập cộng đồng để tải thư viện xuống</string>
+    <string name="community_sign_in_short">Đăng nhập</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

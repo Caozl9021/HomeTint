@@ -149,7 +149,7 @@
   "community_export": "匯出我的資料",
   "community_exported": "已匯出資料",
   "community_privacy": "私隱政策",
-  "community_delete_account": "刪除帳戶",
+  "community_delete_account": "刪除社群帳戶",
   "community_deleting": "帳戶將於 %1$s 刪除",
   "community_consent_title": "登入前請閱讀",
   "community_consent_body": "此伺服器會儲存你的 GitHub 使用者名稱和使用者編號，以及你上載、讚好、收藏和舉報的圖示庫。資料存放在其私隱政策所述的地點，可能位於你所在的國家或地區以外。你可以隨時匯出資料或刪除帳戶。",
@@ -538,7 +538,8 @@
   "srv_cancel": "取消",
   "srv_version_not_higher": "新版本的版本號必須高於社群中的版本。",
   "srv_account_deleting": "你的帳戶正在刪除中，在 HomeTint 中復原後才能上載。",
-  "srv_try_again": "操作未完成，請重新載入頁面後再試。"
+  "srv_try_again": "操作未完成，請重新載入頁面後再試。",
+  "community_sign_in_short": "登入"
  },
  "plurals": {
   "custom_count": {

@@ -149,7 +149,7 @@
   "community_export": "내 데이터 내보내기",
   "community_exported": "데이터를 내보냈습니다",
   "community_privacy": "개인정보처리방침",
-  "community_delete_account": "계정 삭제",
+  "community_delete_account": "커뮤니티 계정 삭제",
   "community_deleting": "계정이 %1$s에 삭제됩니다",
   "community_consent_title": "로그인하기 전에",
   "community_consent_body": "이 서버는 사용자의 GitHub 사용자 이름과 사용자 번호, 그리고 사용자가 업로드하거나 좋아요, 북마크, 신고한 라이브러리를 보관합니다. 데이터는 개인정보처리방침에 명시된 곳에 저장되며, 사용자가 있는 국가 또는 지역 밖일 수 있습니다. 언제든지 데이터를 내보내거나 계정을 삭제할 수 있습니다.",
@@ -538,7 +538,8 @@
   "srv_cancel": "취소",
   "srv_version_not_higher": "새 버전의 버전 번호는 커뮤니티의 버전보다 높아야 합니다.",
   "srv_account_deleting": "계정이 삭제되는 중입니다. HomeTint에서 복구해야 업로드할 수 있습니다.",
-  "srv_try_again": "완료되지 않았습니다. 페이지를 새로고침하고 다시 시도하세요."
+  "srv_try_again": "완료되지 않았습니다. 페이지를 새로고침하고 다시 시도하세요.",
+  "community_sign_in_short": "로그인"
  },
  "plurals": {
   "custom_count": {

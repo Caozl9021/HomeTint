@@ -149,7 +149,7 @@
   "community_export": "Export my data",
   "community_exported": "Data exported",
   "community_privacy": "Privacy policy",
-  "community_delete_account": "Delete account",
+  "community_delete_account": "Delete community account",
   "community_deleting": "Account will be deleted on %1$s",
   "community_consent_title": "Before you sign in",
   "community_consent_body": "This server will keep your GitHub user name and user number, and the libraries you upload, like, bookmark and report. Your data is stored where its privacy policy says, possibly outside your country or region. You can export it or delete your account at any time.",
@@ -538,7 +538,8 @@
   "srv_cancel": "Cancel",
   "srv_version_not_higher": "A new version needs a higher version number than the one in the community.",
   "srv_account_deleting": "Your account is being deleted; restore it in HomeTint to upload.",
-  "srv_try_again": "That didn't work. Reload the page and try again."
+  "srv_try_again": "That didn't work. Reload the page and try again.",
+  "community_sign_in_short": "Sign in"
  },
  "plurals": {
   "custom_count": {

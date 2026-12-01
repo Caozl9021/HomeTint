@@ -149,7 +149,7 @@
     <string name="community_export">导出我的数据</string>
     <string name="community_exported">已导出数据</string>
     <string name="community_privacy">隐私政策</string>
-    <string name="community_delete_account">删除账号</string>
+    <string name="community_delete_account">删除社区账号</string>
     <string name="community_deleting">账号将于 %1$s 删除</string>
     <string name="community_consent_title">登录前请阅读</string>
     <string name="community_consent_body">此服务器会保存你的 GitHub 用户名和用户编号，以及你上传、点赞、收藏和举报的图标库。数据存放在其隐私政策所述的地点，可能位于你所在的国家或地区之外。你可以随时导出数据或删除账号。</string>
@@ -484,6 +484,7 @@
     <string name="admin_delete_title">以管理员身份删除“%s”？</string>
     <string name="admin_delete_body">这是 %1$s 上传的图标库，删除后无法撤销。只需暂时下架时，请改用“隐藏”。</string>
     <string name="community_sign_in_to_download">登录社区后才能下载图标库</string>
+    <string name="community_sign_in_short">登录</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

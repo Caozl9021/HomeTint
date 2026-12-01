@@ -310,9 +310,9 @@ fun MainScreen(nav: Nav) {
         if (!CommunityFeature.signedIn(ctx)) {
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
-                val r = snackbar.showSnackbar(resources.getString(R.string.community_sign_in_to_download), actionLabel = resources.getString(R.string.community),
+                val r = snackbar.showSnackbar(resources.getString(R.string.community_sign_in_to_download), actionLabel = resources.getString(R.string.community_sign_in_short),
                     withDismissAction = true, duration = SnackbarDuration.Long)
-                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) CommunityFeature.browse(ctx)
+                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) CommunityFeature.signIn(ctx)
             }
             return
         }

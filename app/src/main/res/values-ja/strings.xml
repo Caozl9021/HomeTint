@@ -149,7 +149,7 @@
     <string name="community_export">自分のデータをエクスポート</string>
     <string name="community_exported">データをエクスポートしました</string>
     <string name="community_privacy">プライバシーポリシー</string>
-    <string name="community_delete_account">アカウントを削除</string>
+    <string name="community_delete_account">コミュニティのアカウントを削除</string>
     <string name="community_deleting">%1$s にアカウントを削除します</string>
     <string name="community_consent_title">ログインの前に</string>
     <string name="community_consent_body">このサーバーは、あなたの GitHub ユーザー名とユーザー番号、およびアップロード・いいね・お気に入り・報告したライブラリを保存します。データはプライバシーポリシーに記載の場所に保存され、お住まいの国や地域の外にある場合があります。データのエクスポートやアカウントの削除はいつでもできます。</string>
@@ -484,6 +484,7 @@
     <string name="admin_delete_title">管理者として「%s」を削除しますか？</string>
     <string name="admin_delete_body">%1$s がアップロードしたライブラリです。削除は元に戻せません。一時的に取り下げるだけなら「非表示」にしてください。</string>
     <string name="community_sign_in_to_download">ライブラリをダウンロードするにはコミュニティにログインしてください</string>
+    <string name="community_sign_in_short">ログイン</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

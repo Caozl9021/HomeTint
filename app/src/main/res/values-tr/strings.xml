@@ -149,7 +149,7 @@
     <string name="community_export">Verilerimi dışa aktar</string>
     <string name="community_exported">Veriler dışa aktarıldı</string>
     <string name="community_privacy">Gizlilik politikası</string>
-    <string name="community_delete_account">Hesabı sil</string>
+    <string name="community_delete_account">Topluluk hesabını sil</string>
     <string name="community_deleting">Hesap %1$s tarihinde silinecek</string>
     <string name="community_consent_title">Oturum açmadan önce</string>
     <string name="community_consent_body">Bu sunucu GitHub kullanıcı adınızı ve kullanıcı numaranızı, ayrıca yüklediğiniz, beğendiğiniz, kaydettiğiniz ve bildirdiğiniz kitaplıkları saklayacak. Verileriniz, sunucunun gizlilik politikasında belirtilen yerde depolanır; bu yer ülkenizin veya bölgenizin dışında olabilir. Verilerinizi dilediğiniz zaman dışa aktarabilir veya hesabınızı silebilirsiniz.</string>
@@ -484,6 +484,7 @@
     <string name="admin_delete_title">“%s” yönetici olarak silinsin mi?</string>
     <string name="admin_delete_body">Bu kitaplığı %1$s yükledi. Silme geri alınamaz; geçici olarak kaldırmak için gizleyin.</string>
     <string name="community_sign_in_to_download">Kitaplık indirmek için topluluğa giriş yapın</string>
+    <string name="community_sign_in_short">Giriş yap</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

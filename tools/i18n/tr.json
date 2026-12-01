@@ -149,7 +149,7 @@
   "community_export": "Verilerimi dışa aktar",
   "community_exported": "Veriler dışa aktarıldı",
   "community_privacy": "Gizlilik politikası",
-  "community_delete_account": "Hesabı sil",
+  "community_delete_account": "Topluluk hesabını sil",
   "community_deleting": "Hesap %1$s tarihinde silinecek",
   "community_consent_title": "Oturum açmadan önce",
   "community_consent_body": "Bu sunucu GitHub kullanıcı adınızı ve kullanıcı numaranızı, ayrıca yüklediğiniz, beğendiğiniz, kaydettiğiniz ve bildirdiğiniz kitaplıkları saklayacak. Verileriniz, sunucunun gizlilik politikasında belirtilen yerde depolanır; bu yer ülkenizin veya bölgenizin dışında olabilir. Verilerinizi dilediğiniz zaman dışa aktarabilir veya hesabınızı silebilirsiniz.",
@@ -538,7 +538,8 @@
   "srv_cancel": "İptal",
   "srv_version_not_higher": "Yeni sürümün numarası topluluktakinden yüksek olmalı.",
   "srv_account_deleting": "Hesabınız siliniyor; yüklemek için HomeTint'te geri alın.",
-  "srv_try_again": "Olmadı. Sayfayı yenileyip tekrar deneyin."
+  "srv_try_again": "Olmadı. Sayfayı yenileyip tekrar deneyin.",
+  "community_sign_in_short": "Giriş yap"
  },
  "plurals": {
   "custom_count": {

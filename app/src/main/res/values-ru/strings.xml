@@ -149,7 +149,7 @@
     <string name="community_export">Экспортировать мои данные</string>
     <string name="community_exported">Данные экспортированы</string>
     <string name="community_privacy">Политика конфиденциальности</string>
-    <string name="community_delete_account">Удалить аккаунт</string>
+    <string name="community_delete_account">Удалить аккаунт в сообществе</string>
     <string name="community_deleting">Аккаунт будет удалён %1$s</string>
     <string name="community_consent_title">Перед входом</string>
     <string name="community_consent_body">Этот сервер будет хранить ваше имя пользователя и номер пользователя GitHub, а также библиотеки, которые вы загружаете, отмечаете как понравившиеся, добавляете в закладки и на которые жалуетесь. Ваши данные хранятся там, где указано в политике конфиденциальности сервера, — возможно, за пределами вашей страны или региона. Вы можете в любой момент экспортировать их или удалить аккаунт.</string>
@@ -484,6 +484,7 @@
     <string name="admin_delete_title">Удалить «%s» как администратор?</string>
     <string name="admin_delete_body">Эту библиотеку загрузил %1$s. Удаление нельзя отменить; чтобы убрать её на время, скройте её.</string>
     <string name="community_sign_in_to_download">Войдите в сообщество, чтобы скачивать библиотеки</string>
+    <string name="community_sign_in_short">Войти</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

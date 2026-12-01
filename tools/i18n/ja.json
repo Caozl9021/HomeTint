@@ -149,7 +149,7 @@
   "community_export": "自分のデータをエクスポート",
   "community_exported": "データをエクスポートしました",
   "community_privacy": "プライバシーポリシー",
-  "community_delete_account": "アカウントを削除",
+  "community_delete_account": "コミュニティのアカウントを削除",
   "community_deleting": "%1$s にアカウントを削除します",
   "community_consent_title": "ログインの前に",
   "community_consent_body": "このサーバーは、あなたの GitHub ユーザー名とユーザー番号、およびアップロード・いいね・お気に入り・報告したライブラリを保存します。データはプライバシーポリシーに記載の場所に保存され、お住まいの国や地域の外にある場合があります。データのエクスポートやアカウントの削除はいつでもできます。",
@@ -538,7 +538,8 @@
   "srv_cancel": "キャンセル",
   "srv_version_not_higher": "新しいバージョンはコミュニティのバージョンより大きい番号にしてください。",
   "srv_account_deleting": "アカウントを削除中です。HomeTint で元に戻すとアップロードできます。",
-  "srv_try_again": "うまくいきませんでした。ページを再読み込みしてもう一度お試しください。"
+  "srv_try_again": "うまくいきませんでした。ページを再読み込みしてもう一度お試しください。",
+  "community_sign_in_short": "ログイン"
  },
  "plurals": {
   "custom_count": {

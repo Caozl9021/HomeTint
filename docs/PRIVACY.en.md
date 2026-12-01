@@ -41,12 +41,12 @@ You may switch off community libraries under Settings › General. The App then 
 
 ## 3. Personal information processed by the Community Service
 
-Browsing and downloading icon libraries requires no sign-in, and the Community Service does not identify visitors. Only after you sign in with a GitHub account does the Community Service process the personal information listed below. Processing is lawful, fair, necessary and limited to the minimum required for the stated purposes.
+Browsing the lists of icon libraries requires no sign-in, and the Community Service does not identify visitors; downloading, liking, keeping, uploading and reporting icon libraries require signing in with a GitHub account. Only after you sign in does the Community Service process the personal information listed below. Processing is lawful, fair, necessary and limited to the minimum required for the stated purposes.
 
 | Function | Personal information | Purpose | Public |
 |---|---|---|---|
 | Sign-in | GitHub user name and user number | Identifying your account; showing who uploaded a library | User name: yes |
-| Staying signed in | Session credential (the server keeps only its hash) | Keeping you signed in | No |
+| Staying signed in | Session credential (the server keeps only its hash; when you sign in on the web pages, kept in a cookie named ht_session) | Keeping you signed in | No |
 | Sign-in in the browser | Sign-in request number, in a cookie named ht_login used only during sign-in | Confirming that the browser that completed GitHub's authorisation is the one that started the sign-in, so a sign-in link cannot be misused by someone else | No |
 | Name shown | The display name you set | Shown with your libraries and on your author page | Yes |
 | Uploading libraries | Library files and their name, author, description, version, licence, homepage, previews and visibility | Showing and offering them to other users; libraries set to "only you" are shown to you alone | Public libraries: yes |
@@ -72,7 +72,7 @@ To prevent abuse, the Community Service counts requests per source in memory for
 
 ## 5. Cookies and similar technologies
 
-The Community Service uses a single strictly necessary cookie (ht_login), only while you sign in in a browser. It is set with the HttpOnly and SameSite attributes, serves only the purpose described in section 3, and is cleared when sign-in completes. It is not used for tracking, analytics or advertising. The Community Service's web pages use no third-party cookies, scripts or tracking technologies.
+The Community Service uses two strictly necessary cookies: ht_login, only while you sign in in a browser, cleared when sign-in completes; and ht_session, set only after you sign in on the community web pages, which keeps that browser signed in and stops working when you sign out or the session expires. Both are set with the HttpOnly, SameSite and Secure attributes and serve only the purposes described in section 3. They are not used for tracking, analytics or advertising. The Community Service's web pages use no third-party cookies, scripts or tracking technologies.
 
 ## 6. Processors, sharing, transfer and disclosure
 

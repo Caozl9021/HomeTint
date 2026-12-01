@@ -149,7 +149,7 @@
   "community_export": "导出我的数据",
   "community_exported": "已导出数据",
   "community_privacy": "隐私政策",
-  "community_delete_account": "删除账号",
+  "community_delete_account": "删除社区账号",
   "community_deleting": "账号将于 %1$s 删除",
   "community_consent_title": "登录前请阅读",
   "community_consent_body": "此服务器会保存你的 GitHub 用户名和用户编号，以及你上传、点赞、收藏和举报的图标库。数据存放在其隐私政策所述的地点，可能位于你所在的国家或地区之外。你可以随时导出数据或删除账号。",
@@ -538,7 +538,8 @@
   "srv_cancel": "取消",
   "srv_version_not_higher": "新版本的版本号须高于社区中的版本。",
   "srv_account_deleting": "你的账号正在删除中，在 HomeTint 中撤销删除后才能上传。",
-  "srv_try_again": "操作未完成，请刷新页面后重试。"
+  "srv_try_again": "操作未完成，请刷新页面后重试。",
+  "community_sign_in_short": "登录"
  },
  "plurals": {
   "custom_count": {

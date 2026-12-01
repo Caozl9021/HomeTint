@@ -149,7 +149,7 @@
   "community_export": "Ekspor data saya",
   "community_exported": "Data diekspor",
   "community_privacy": "Kebijakan privasi",
-  "community_delete_account": "Hapus akun",
+  "community_delete_account": "Hapus akun komunitas",
   "community_deleting": "Akun akan dihapus pada %1$s",
   "community_consent_title": "Sebelum Anda masuk",
   "community_consent_body": "Server ini akan menyimpan nama pengguna dan nomor pengguna GitHub Anda, serta pustaka yang Anda unggah, sukai, tandai, dan laporkan. Data Anda disimpan di lokasi yang disebutkan dalam kebijakan privasinya, yang mungkin berada di luar negara atau wilayah Anda. Anda dapat mengekspor data atau menghapus akun kapan saja.",
@@ -538,7 +538,8 @@
   "srv_cancel": "Batal",
   "srv_version_not_higher": "Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.",
   "srv_account_deleting": "Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.",
-  "srv_try_again": "Tidak berhasil. Muat ulang halaman dan coba lagi."
+  "srv_try_again": "Tidak berhasil. Muat ulang halaman dan coba lagi.",
+  "community_sign_in_short": "Masuk"
  },
  "plurals": {
   "custom_count": {

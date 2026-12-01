@@ -49,6 +49,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -141,7 +142,8 @@ fun StatusLabel(text: String, container: androidx.compose.ui.graphics.Color, con
  * Signing in at a source: [start] opens the server's sign-in page in the browser (GitHub confirms there); the browser
  * then comes back to this app ([SignInReturnActivity]), which finishes it and posts the result here. Meanwhile the
  * request is polled only to notice a refusal or the deadline. [signedIn] gets the GitHub user name. The request
- * survives rotation and the trip to the browser.
+ * survives rotation and the trip to the browser. The first sign-in at a source asks first, wherever it starts: what the
+ * server keeps and where (its privacy policy; PIPL's separate consent to a transfer abroad).
  */
 class SignIn(val waiting: Boolean, val start: () -> Unit)
 
@@ -152,6 +154,7 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
     var interval by rememberSaveable { mutableLongStateOf(2000L) }
     var until by rememberSaveable { mutableLongStateOf(0L) }
     var starting by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val req = request
     // The result the return link posted (also when it arrived while this page was gone).
     LaunchedEffect(source) {
@@ -178,8 +181,8 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
         request = null
         onError(Community.ApiException("expired", 410))
     }
-    return SignIn(waiting = req != null || starting) {
-        if (source == null || starting || request != null) return@SignIn
+    fun begin() {
+        if (source == null || starting || request != null) return
         starting = true
         // (Started from a click: the coroutine of the page that asked runs it.)
         Thread {
@@ -195,6 +198,40 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
             }
         }.start()
     }
+    if (asking && source != null) ConsentDialog(source, onDismiss = { asking = false }) {
+        asking = false
+        Community.consent(ctx, source)
+        begin()
+    }
+    return SignIn(waiting = req != null || starting) {
+        if (source == null || starting || request != null) return@SignIn
+        if (Community.consented(ctx, source)) begin() else asking = true
+    }
+}
+
+/** Asked before the first sign-in at [source]: what it keeps and where, with a link to its privacy policy. */
+@Composable
+private fun ConsentDialog(source: String, onDismiss: () -> Unit, onAgree: () -> Unit) {
+    val ctx = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.community_consent_title)) },
+        text = {
+            val body = stringResource(R.string.community_consent_body)
+            val policy = stringResource(R.string.community_privacy)
+            val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
+                color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+            Text(androidx.compose.ui.text.buildAnnotatedString {
+                append(body)
+                append("\n\n")
+                withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("privacy", link) {
+                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (source.trimEnd('/') + "/privacy").toUri())) }
+                }) { append(policy) }
+            })
+        },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onAgree) { Text(stringResource(R.string.community_consent_agree)) } },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }
 
 /** Choosing the source: one row per source (the added ones can be removed), and adding one by its address. */

@@ -78,10 +78,14 @@ class CommunityActivity : ComposeActivity() {
     override val dest get() = if (intent.getStringExtra(EXTRA_OWNER) == null) Dest.Community else null
 
     @Composable
-    override fun Content() = CommunityFeature.Page(this) { CommunityScreen(ActivityNav(this), intent.getStringExtra(EXTRA_OWNER)) }
+    override fun Content() = CommunityFeature.Page(this) {
+        CommunityScreen(ActivityNav(this), intent.getStringExtra(EXTRA_OWNER), intent.getBooleanExtra(EXTRA_SIGN_IN, false))
+    }
 
     companion object {
         const val EXTRA_OWNER = "owner"
+        /** Opened to sign in (from "sign in to download" elsewhere): signing in starts at once. */
+        const val EXTRA_SIGN_IN = "sign_in"
     }
 }
 
@@ -89,7 +93,7 @@ class CommunityActivity : ComposeActivity() {
 private val LOGIN_NAME = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
 
 @Composable
-fun CommunityScreen(nav: Nav, owner: String? = null) {
+fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = false) {
     if (owner != null && !LOGIN_NAME.matches(owner)) {
         LaunchedEffect(Unit) { nav.back?.invoke() }
         return
@@ -144,11 +148,15 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
         message(communityError(resources, e))
     }
     val signIn = rememberSignIn(source, onError = ::failed) { reload++ }
-    // Signing in at a source asks first, once: what the server keeps and where (its privacy policy; PIPL's separate
-    // consent to a transfer abroad).
-    fun signInAsked() {
-        val s = source ?: return
-        if (Community.consented(ctx, s)) signIn.start() else dialog = "consent"
+    // (The first time at a source, signing in asks first: rememberSignIn.)
+    fun signInAsked() = signIn.start()
+    // (Opened to sign in: once, unless already signed in.)
+    var signInPending by rememberSaveable { mutableStateOf(signInFirst) }
+    LaunchedEffect(source) {
+        if (signInPending && source != null) {
+            signInPending = false
+            if (login == null) signInAsked()
+        }
     }
     fun open(url: String?) {
         if (url != null) runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, url.toUri())) }
@@ -308,7 +316,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
                 }
                 val isKept = e.id in kept
                 add(Triple(if (isKept) R.string.community_unfavorite else R.string.community_favorite, if (isKept) R.drawable.ic_bookmark_fill else R.drawable.ic_bookmark) { keep(e, !isKept) })
-                if (e.support.isNotEmpty()) add(Triple(R.string.community_tip, R.drawable.ic_volunteer_activism) { supporting = e.id })
+                // (Not for one's own library: supporting oneself is no use.)
+                if (!mine && e.support.isNotEmpty()) add(Triple(R.string.community_tip, R.drawable.ic_volunteer_activism) { supporting = e.id })
                 // (Not on that uploader's own page.)
                 if (owner == null) e.owner?.let { o -> add(Triple(R.string.community_author_page, R.drawable.ic_account_circle) { CommunityFeature.author(ctx, o) }) }
                 if (!mine) add(Triple(R.string.community_report, R.drawable.ic_error) {
@@ -437,7 +446,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
                 else -> {
                     val rows = buildList {
                         if (first.github) add("github")
-                        if (first.support.isNotEmpty()) add("support")
+                        if (first.support.isNotEmpty() && !owner.equals(login, ignoreCase = true)) add("support")
                     }
                     group(null, rows.size, key = { rows[it] }, id = "author") { i, shapes ->
                         if (rows[i] == "github") NavItem(R.drawable.ic_language, "GitHub", "@$owner", shapes) { open("https://github.com/$owner") }
@@ -661,31 +670,6 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
             dialog = null
             reload++
         }
-        "consent" -> AlertDialog(
-            onDismissRequest = { dialog = null },
-            title = { Text(stringResource(R.string.community_consent_title)) },
-            text = {
-                val body = stringResource(R.string.community_consent_body)
-                val policy = stringResource(R.string.community_privacy)
-                val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
-                    color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
-                Text(androidx.compose.ui.text.buildAnnotatedString {
-                    append(body)
-                    if (privacy != null) {
-                        append("\n\n")
-                        withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("privacy", link) { open(privacy) }) { append(policy) }
-                    }
-                })
-            },
-            confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
-                    dialog = null
-                    source?.let { Community.consent(ctx, it) }
-                    signIn.start()
-                }) { Text(stringResource(R.string.community_consent_agree)) }
-            },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
-        )
         "name" -> TextInputDialog(
             title = stringResource(R.string.community_name), initial = me?.name.orEmpty(), confirm = stringResource(R.string.save),
             // (Emptied: the GitHub user name is shown.)

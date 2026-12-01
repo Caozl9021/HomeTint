@@ -149,7 +149,7 @@
     <string name="community_export">Ekspor data saya</string>
     <string name="community_exported">Data diekspor</string>
     <string name="community_privacy">Kebijakan privasi</string>
-    <string name="community_delete_account">Hapus akun</string>
+    <string name="community_delete_account">Hapus akun komunitas</string>
     <string name="community_deleting">Akun akan dihapus pada %1$s</string>
     <string name="community_consent_title">Sebelum Anda masuk</string>
     <string name="community_consent_body">Server ini akan menyimpan nama pengguna dan nomor pengguna GitHub Anda, serta pustaka yang Anda unggah, sukai, tandai, dan laporkan. Data Anda disimpan di lokasi yang disebutkan dalam kebijakan privasinya, yang mungkin berada di luar negara atau wilayah Anda. Anda dapat mengekspor data atau menghapus akun kapan saja.</string>
@@ -484,6 +484,7 @@
     <string name="admin_delete_title">Hapus “%s” sebagai admin?</string>
     <string name="admin_delete_body">%1$s mengunggah pustaka ini. Penghapusan tidak dapat dibatalkan; untuk menurunkannya sementara, sembunyikan saja.</string>
     <string name="community_sign_in_to_download">Masuk ke komunitas untuk mengunduh pustaka</string>
+    <string name="community_sign_in_short">Masuk</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

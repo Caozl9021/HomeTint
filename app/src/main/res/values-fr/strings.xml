@@ -149,7 +149,7 @@
     <string name="community_export">Exporter mes données</string>
     <string name="community_exported">Données exportées</string>
     <string name="community_privacy">Politique de confidentialité</string>
-    <string name="community_delete_account">Supprimer le compte</string>
+    <string name="community_delete_account">Supprimer le compte communautaire</string>
     <string name="community_deleting">Le compte sera supprimé le %1$s</string>
     <string name="community_consent_title">Avant de vous connecter</string>
     <string name="community_consent_body">Ce serveur conservera votre nom d\'utilisateur et votre numéro d\'utilisateur GitHub, ainsi que les bibliothèques que vous publiez, aimez, ajoutez aux favoris et signalez. Vos données sont stockées à l\'endroit indiqué dans sa politique de confidentialité, éventuellement en dehors de votre pays ou de votre région. Vous pouvez les exporter ou supprimer votre compte à tout moment.</string>
@@ -484,6 +484,7 @@
     <string name="admin_delete_title">Supprimer « %s » en tant qu\'admin ?</string>
     <string name="admin_delete_body">%1$s a publié cette bibliothèque. La suppression est définitive ; pour la retirer temporairement, masquez-la.</string>
     <string name="community_sign_in_to_download">Connectez-vous à la communauté pour télécharger des bibliothèques</string>
+    <string name="community_sign_in_short">Se connecter</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

@@ -153,7 +153,7 @@
     <string name="community_export">Export my data</string>
     <string name="community_exported">Data exported</string>
     <string name="community_privacy">Privacy policy</string>
-    <string name="community_delete_account">Delete account</string>
+    <string name="community_delete_account">Delete community account</string>
     <string name="community_deleting">Account will be deleted on %1$s</string>
     <string name="community_consent_title">Before you sign in</string>
     <string name="community_consent_body">This server will keep your GitHub user name and user number, and the libraries you upload, like, bookmark and report. Your data is stored where its privacy policy says, possibly outside your country or region. You can export it or delete your account at any time.</string>
@@ -488,6 +488,7 @@
     <string name="admin_delete_title">Delete “%s” as admin?</string>
     <string name="admin_delete_body">%1$s uploaded this library. Deleting it can\'t be undone; to take it down for now, hide it instead.</string>
     <string name="community_sign_in_to_download">Sign in to the community to download libraries</string>
+    <string name="community_sign_in_short">Sign in</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

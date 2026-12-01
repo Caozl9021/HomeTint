@@ -149,7 +149,7 @@
   "community_export": "Meine Daten exportieren",
   "community_exported": "Daten exportiert",
   "community_privacy": "Datenschutzerklärung",
-  "community_delete_account": "Konto löschen",
+  "community_delete_account": "Community-Konto löschen",
   "community_deleting": "Konto wird am %1$s gelöscht",
   "community_consent_title": "Vor der Anmeldung",
   "community_consent_body": "Dieser Server speichert deinen GitHub-Nutzernamen und deine GitHub-Nutzernummer sowie die Bibliotheken, die du hochlädst, mit „Gefällt mir“ markierst, dir merkst und meldest. Deine Daten werden dort gespeichert, wo seine Datenschutzerklärung es angibt, möglicherweise außerhalb deines Landes oder deiner Region. Du kannst sie jederzeit exportieren oder dein Konto löschen.",
@@ -538,7 +538,8 @@
   "srv_cancel": "Abbrechen",
   "srv_version_not_higher": "Eine neue Version braucht eine höhere Versionsnummer als die in der Community.",
   "srv_account_deleting": "Dein Konto wird gelöscht; stelle es in HomeTint wieder her, um hochzuladen.",
-  "srv_try_again": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
+  "srv_try_again": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.",
+  "community_sign_in_short": "Anmelden"
  },
  "plurals": {
   "custom_count": {

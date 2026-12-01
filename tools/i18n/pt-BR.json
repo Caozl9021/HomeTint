@@ -149,7 +149,7 @@
   "community_export": "Exportar meus dados",
   "community_exported": "Dados exportados",
   "community_privacy": "Política de privacidade",
-  "community_delete_account": "Excluir conta",
+  "community_delete_account": "Excluir conta da comunidade",
   "community_deleting": "A conta será excluída em %1$s",
   "community_consent_title": "Antes de entrar",
   "community_consent_body": "Este servidor guardará seu nome de usuário e seu número de usuário do GitHub, além das bibliotecas que você enviar, curtir, salvar e denunciar. Seus dados ficam armazenados onde a política de privacidade do servidor indica, possivelmente fora do seu país ou região. Você pode exportá-los ou excluir sua conta a qualquer momento.",
@@ -538,7 +538,8 @@
   "srv_cancel": "Cancelar",
   "srv_version_not_higher": "Uma nova versão precisa de um número maior que o da comunidade.",
   "srv_account_deleting": "Sua conta está sendo excluída; restaure-a no HomeTint para enviar.",
-  "srv_try_again": "Não deu certo. Recarregue a página e tente de novo."
+  "srv_try_again": "Não deu certo. Recarregue a página e tente de novo.",
+  "community_sign_in_short": "Entrar"
  },
  "plurals": {
   "custom_count": {
