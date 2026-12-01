@@ -84,6 +84,10 @@ img { display: block; }
 /* Large title (headline large, 32/40), as the app's pages. */
 .title { font-size: 32px; line-height: 40px; font-weight: 400; letter-spacing: 0; margin: 24px 16px 20px; overflow-wrap: anywhere; }
 .page.narrow { max-width: 720px; }
+/* (One column: an uploader's page shows who they are first.) */
+.columns.reverse { display: flex; flex-direction: column; }
+.columns.reverse .secondary { order: -1; }
+.head .title { margin-top: 24px; }
 
 /* Round tonal back button, 40 dp (the app's look). */
 .back {
@@ -130,9 +134,25 @@ img { display: block; }
 .libraries { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .libraries li:first-child .item { border-top-left-radius: 16px; border-top-right-radius: 16px; }
 .libraries li:last-child .item { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+/* Wide windows (expanded, 840 dp and up): the title beside the search bar; libraries as cards with their picture
+   large; a library's or uploader's page in two panes, 24 apart. */
 @media (min-width: 840px) {
-  .libraries { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
-  .libraries .item { border-radius: 16px !important; height: 100%; }
+  .page { max-width: 1280px; padding: 24px 24px 48px; }
+  .head { display: flex; align-items: center; gap: 24px; margin: 24px 0 16px; }
+  .head .title { margin: 0 16px; flex: none; }
+  .head .search { flex: 1; max-width: 640px; margin: 0 0 0 auto; }
+  .libraries { grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 16px; }
+  .libraries li .item { border-radius: 16px; height: 100%; flex-direction: column; align-items: stretch; gap: 16px; padding: 16px; }
+  .libraries .cover { width: 100%; height: auto; aspect-ratio: 1; border-radius: 16px; }
+  .libraries .cover.grid { gap: 8px; border-radius: 0; }
+  .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 24px; align-items: start; }
+  .columns.reverse { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); }
+  .columns.reverse .primary { order: 2; }
+  .columns.reverse .secondary { order: 1; }
+  .columns .secondary .group:first-child, .columns .primary .group:first-child { margin-top: 0; }
+  .detail .cover.large { width: 160px; height: 160px; border-radius: 32px; }
+  .detail .cover.large.grid { gap: 10px; border-radius: 0; }
+  .detail .hero { gap: 24px; }
 }
 .item {
   display: flex; align-items: center; gap: 16px;

@@ -21,7 +21,7 @@ import java.util.Locale
  * (web.css): no script, nothing from other sites; the text in the browser's language. [base] is the server's own
  * path ("/" usually), so it works below a path too.
  */
-internal class Web(private val messages: Messages, private val base: String) {
+internal class Web(private val messages: Messages, private val base: String, private val cssVersion: String = "") {
     /** A page's language: its text (escaped), plurals, dates and the order names sort in. */
     inner class Lang(val tag: String) {
         val locale: Locale = Locale.forLanguageTag(tag)
@@ -70,8 +70,8 @@ internal class Web(private val messages: Messages, private val base: String) {
             """<p class="empty">${lang.t(if (all.isEmpty()) "community_empty" else "no_matching_libraries")}</p>"""
         } else cards(lang, sorted, showOwner = true)
         return """<main class="page">
-<h1 class="title">${lang.t("community")}</h1>
-<form class="search" role="search" action="${esc(base)}" method="get"><label>${WebIcons.svg(WebIcons.SEARCH)}<input type="search" name="q" value="${esc(q)}" placeholder="${lang.t("community_search")}" aria-label="${lang.t("community_search")}" maxlength="${Search.MAX_QUERY}" enterkeyhint="search"></label>${if (sort != "new") "<input type=\"hidden\" name=\"sort\" value=\"${esc(sort)}\">" else ""}</form>
+<header class="head"><h1 class="title">${lang.t("community")}</h1>
+<form class="search" role="search" action="${esc(base)}" method="get"><label>${WebIcons.svg(WebIcons.SEARCH)}<input type="search" name="q" value="${esc(q)}" placeholder="${lang.t("community_search")}" aria-label="${lang.t("community_search")}" maxlength="${Search.MAX_QUERY}" enterkeyhint="search"></label>${if (sort != "new") "<input type=\"hidden\" name=\"sort\" value=\"${esc(sort)}\">" else ""}</form></header>
 <nav class="chips" aria-label="${lang.t("libraries")}">$chips</nav>
 $list
 ${footer(lang)}
@@ -124,14 +124,18 @@ ${footer(lang)}
             l.homepage?.let { add(lang.t("library_homepage") to """<a href="${esc(it)}" rel="noopener noreferrer nofollow ugc">${esc(it.removePrefix("https://").removeSuffix("/"))}</a>""") }
         }
         val details = rows.joinToString("", "<dl class=\"list\">", "</dl>") { (k, v) -> "<div class=\"row\"><div class=\"pair\"><dt>$k</dt><dd>$v</dd></div></div>" }
-        return """<main class="page narrow">
+        // (Wide windows: the library on the start side, its details beside it.)
+        return """<main class="page detail">
 <a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
 <h1 class="title">$name</h1>
+<div class="columns"><div class="primary">
 <section class="hero">${cover(l, "cover large")}<div><p class="byline">${lang.p("community_likes", i.likes)}</p><p class="about">$description</p></div></section>
 <div class="actions"><a class="button" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")} · ${size(l.size)}</a></div>
 <p class="hint">${lang.t("srv_import_hint")}</p>
-$details
 ${support(lang, i.support)}
+</div><aside class="secondary">
+$details
+</aside></div>
 ${footer(lang)}
 </main>"""
     }
@@ -145,13 +149,17 @@ ${footer(lang)}
         val rows = if (first.lib.ownerId <= 0) "" else
             """<dl class="list"><div class="row"><div class="pair"><dt>GitHub</dt><dd><a href="https://github.com/${esc(login)}" rel="noopener noreferrer nofollow">@${esc(login)}</a></dd></div></div></dl>"""
         val sorted = items.sortedByDescending { it.lib.updated }
-        return """<main class="page narrow">
+        // (Wide windows: who they are and how to support them on the side, their libraries in the main column.)
+        return """<main class="page detail">
 <a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
 <h1 class="title">$title</h1>
-$rows
-${support(lang, first.support)}
+<div class="columns reverse"><div class="primary">
 <h2 class="group">${lang.t("libraries")}</h2>
 ${cards(lang, sorted, showOwner = false)}
+</div><aside class="secondary">
+$rows
+${support(lang, first.support)}
+</aside></div>
 ${footer(lang)}
 </main>"""
     }
@@ -172,7 +180,7 @@ ${footer(lang)}
 
     /** The page around [body]: [title], the stylesheet, the language and its direction. */
     fun page(lang: Lang, title: String, body: String): String =
-        """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css"></head><body>$body</body></html>"""
+        """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$body</body></html>"""
 
     companion object {
         /** A download's file name: the library's name, kept to letters, digits and a few marks. */

@@ -39,8 +39,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** The pages' text, in the browser's language (Messages, from tools/i18n). */
     private val messages = Messages.load()
     /** The catalog and library pages for browsers. */
-    private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" })
-    private val webCss: ByteArray by lazy { Server::class.java.classLoader.getResourceAsStream("web/web.css")?.use { it.readBytes() } ?: ByteArray(0) }
+    private val webCss: ByteArray = Server::class.java.classLoader.getResourceAsStream("web/web.css")?.use { it.readBytes() } ?: ByteArray(0)
+    // (The stylesheet's address names its content: a new one is fetched as soon as it changes, though cached an hour.)
+    private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" }, sha256(webCss).take(12))
     private lateinit var server: HttpServer
 
     /**
