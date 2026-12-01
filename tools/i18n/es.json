@@ -529,7 +529,8 @@
   "admin_delete": "Eliminar (admin)",
   "admin_hidden": "Se ocultó “%s”",
   "admin_delete_title": "¿Eliminar “%s” como admin?",
-  "admin_delete_body": "%1$s subió esta biblioteca. Eliminarla no se puede deshacer; para retirarla por ahora, ocúltala."
+  "admin_delete_body": "%1$s subió esta biblioteca. Eliminarla no se puede deshacer; para retirarla por ahora, ocúltala.",
+  "community_sign_in_to_download": "Inicia sesión en la comunidad para descargar bibliotecas"
  },
  "plurals": {
   "custom_count": {

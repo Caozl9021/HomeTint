@@ -483,6 +483,7 @@
     <string name="admin_hidden">Se ocultó “%s”</string>
     <string name="admin_delete_title">¿Eliminar “%s” como admin?</string>
     <string name="admin_delete_body">%1$s subió esta biblioteca. Eliminarla no se puede deshacer; para retirarla por ahora, ocúltala.</string>
+    <string name="community_sign_in_to_download">Inicia sesión en la comunidad para descargar bibliotecas</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

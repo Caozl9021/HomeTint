@@ -483,6 +483,7 @@
     <string name="admin_hidden">«%s» скрыта</string>
     <string name="admin_delete_title">Удалить «%s» как администратор?</string>
     <string name="admin_delete_body">Эту библиотеку загрузил %1$s. Удаление нельзя отменить; чтобы убрать её на время, скройте её.</string>
+    <string name="community_sign_in_to_download">Войдите в сообщество, чтобы скачивать библиотеки</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

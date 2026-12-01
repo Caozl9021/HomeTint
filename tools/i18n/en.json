@@ -529,7 +529,8 @@
   "admin_delete": "Delete (admin)",
   "admin_hidden": "Hid “%s”",
   "admin_delete_title": "Delete “%s” as admin?",
-  "admin_delete_body": "%1$s uploaded this library. Deleting it can't be undone; to take it down for now, hide it instead."
+  "admin_delete_body": "%1$s uploaded this library. Deleting it can't be undone; to take it down for now, hide it instead.",
+  "community_sign_in_to_download": "Sign in to the community to download libraries"
  },
  "plurals": {
   "custom_count": {

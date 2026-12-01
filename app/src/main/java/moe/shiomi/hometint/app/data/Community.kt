@@ -415,12 +415,18 @@ object Community {
         if (f.isFile && f.length() == e.size && sha256(f) == e.sha256) return f.also { it.setLastModified(System.currentTimeMillis()) }
         val part = File(dir, "${e.sha256}.part")
         try {
+            // (Libraries are for signed-in users only: the session goes along, to the source itself only.)
             val c = try {
-                open(source, e.url)
+                open(source, e.url, session = session(ctx, source) ?: throw ApiException("signed_out", 401))
             } catch (x: IOException) {
+                if (x is ApiException) throw x
                 throw UnavailableException(x)
             }
             try {
+                if (c.responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
+                    forget(ctx, source)
+                    throw ApiException("signed_out", 401)
+                }
                 if (c.responseCode != HttpURLConnection.HTTP_OK) throw UnavailableException(IOException("HTTP ${c.responseCode}"))
                 if (c.contentLengthLong > e.size) throw MismatchException()
                 val md = MessageDigest.getInstance("SHA-256")

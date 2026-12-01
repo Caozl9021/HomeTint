@@ -483,6 +483,7 @@
     <string name="admin_hidden">「%s」を非表示にしました</string>
     <string name="admin_delete_title">管理者として「%s」を削除しますか？</string>
     <string name="admin_delete_body">%1$s がアップロードしたライブラリです。削除は元に戻せません。一時的に取り下げるだけなら「非表示」にしてください。</string>
+    <string name="community_sign_in_to_download">ライブラリをダウンロードするにはコミュニティにログインしてください</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

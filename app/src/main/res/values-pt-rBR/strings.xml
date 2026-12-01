@@ -483,6 +483,7 @@
     <string name="admin_hidden">“%s” oculta</string>
     <string name="admin_delete_title">Excluir “%s” como admin?</string>
     <string name="admin_delete_body">%1$s enviou esta biblioteca. Excluir não pode ser desfeito; para tirá-la do ar por enquanto, oculte-a.</string>
+    <string name="community_sign_in_to_download">Entre na comunidade para baixar bibliotecas</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>

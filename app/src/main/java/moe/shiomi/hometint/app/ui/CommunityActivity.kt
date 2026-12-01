@@ -230,6 +230,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
 
     fun get(s: String, e: Community.Entry) {
         if (downloading != null) return
+        // (Libraries are for signed-in users: looking through the catalog is not.)
+        if (login == null) return signInAsked()
         downloading = e.id
         progress = 0f
         scope.launch {

@@ -529,7 +529,8 @@
   "admin_delete": "Hapus (admin)",
   "admin_hidden": "“%s” disembunyikan",
   "admin_delete_title": "Hapus “%s” sebagai admin?",
-  "admin_delete_body": "%1$s mengunggah pustaka ini. Penghapusan tidak dapat dibatalkan; untuk menurunkannya sementara, sembunyikan saja."
+  "admin_delete_body": "%1$s mengunggah pustaka ini. Penghapusan tidak dapat dibatalkan; untuk menurunkannya sementara, sembunyikan saja.",
+  "community_sign_in_to_download": "Masuk ke komunitas untuk mengunduh pustaka"
  },
  "plurals": {
   "custom_count": {

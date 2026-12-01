@@ -529,7 +529,8 @@
   "admin_delete": "Sil (yönetici)",
   "admin_hidden": "“%s” gizlendi",
   "admin_delete_title": "“%s” yönetici olarak silinsin mi?",
-  "admin_delete_body": "Bu kitaplığı %1$s yükledi. Silme geri alınamaz; geçici olarak kaldırmak için gizleyin."
+  "admin_delete_body": "Bu kitaplığı %1$s yükledi. Silme geri alınamaz; geçici olarak kaldırmak için gizleyin.",
+  "community_sign_in_to_download": "Kitaplık indirmek için topluluğa giriş yapın"
  },
  "plurals": {
   "custom_count": {

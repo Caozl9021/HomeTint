@@ -483,6 +483,7 @@
     <string name="admin_hidden">“%s” disembunyikan</string>
     <string name="admin_delete_title">Hapus “%s” sebagai admin?</string>
     <string name="admin_delete_body">%1$s mengunggah pustaka ini. Penghapusan tidak dapat dibatalkan; untuk menurunkannya sementara, sembunyikan saja.</string>
+    <string name="community_sign_in_to_download">Masuk ke komunitas untuk mengunduh pustaka</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

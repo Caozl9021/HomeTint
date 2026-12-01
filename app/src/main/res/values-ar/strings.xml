@@ -483,6 +483,7 @@
     <string name="admin_hidden">تم إخفاء «%s»</string>
     <string name="admin_delete_title">هل تريد حذف «%s» بصفتك مشرفًا؟</string>
     <string name="admin_delete_body">رفع %1$s هذه المكتبة. لا يمكن التراجع عن الحذف؛ لإزالتها مؤقتًا، أخفها بدلًا من ذلك.</string>
+    <string name="community_sign_in_to_download">سجّل الدخول إلى المجتمع لتنزيل المكتبات</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

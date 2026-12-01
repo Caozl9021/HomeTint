@@ -241,10 +241,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private val fileName = Regex("[0-9a-f]{64}(\\.zip|-[0-3]\\.(png|webp))|code-[0-9a-f]{64}\\.png")
 
+    /**
+     * A file by its content hash. Libraries (zips) only for signed-in users, counted per user; a private library's zip
+     * and previews only for its uploader (or an admin). Previews and payment codes of public libraries are public: the
+     * catalog is for everyone to look through.
+     */
     private fun file(c: Call, name: String) {
         if (!fileName.matches(name)) return c.error(404, "not_found")
         val f = File(store.files, name)
         if (!f.isFile) return c.error(404, "not_found")
+        val zip = name.endsWith(".zip")
+        val viewer = (if (zip) user(c) else c.bearer()?.let(store::session))
+        if (zip) limiter.check("download:" + viewer!!.userId, 500, 86_400_000)
+        if (!name.startsWith("code-")) {
+            // (The same content may be uploaded once only, so a file belongs to one library.)
+            val owner = store.bySha(name.take(64))
+            if (owner != null && owner.private && (viewer == null || (owner.ownerId != viewer.userId && !isAdmin(viewer)))) return c.error(404, "not_found")
+        }
         val type = when {
             name.endsWith(".zip") -> "application/zip"
             name.endsWith(".png") -> "image/png"

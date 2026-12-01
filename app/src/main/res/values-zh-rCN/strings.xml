@@ -483,6 +483,7 @@
     <string name="admin_hidden">已隐藏“%s”</string>
     <string name="admin_delete_title">以管理员身份删除“%s”？</string>
     <string name="admin_delete_body">这是 %1$s 上传的图标库，删除后无法撤销。只需暂时下架时，请改用“隐藏”。</string>
+    <string name="community_sign_in_to_download">登录社区后才能下载图标库</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

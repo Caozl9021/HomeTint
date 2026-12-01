@@ -34,6 +34,9 @@ object CommunityFeature {
 
     fun browse(ctx: Context) = ctx.startActivity(Intent(ctx, CommunityActivity::class.java))
 
+    /** Signed in at the current source (libraries are downloaded only then). */
+    fun signedIn(ctx: Context): Boolean = enabled && runCatching { Community.current(ctx)?.let { Community.login(ctx, it) } != null }.getOrDefault(false)
+
     /** The library here this phone uploaded as community entry [community] (at the current source), if any. */
     fun uploadedFrom(ctx: Context, community: String?): String? = if (!enabled || community == null) null else runCatching {
         val s = Community.current(ctx) ?: return null

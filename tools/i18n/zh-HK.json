@@ -529,7 +529,8 @@
   "admin_delete": "刪除（管理員）",
   "admin_hidden": "已隱藏「%s」",
   "admin_delete_title": "以管理員身分刪除「%s」？",
-  "admin_delete_body": "這是 %1$s 上載的圖示庫，刪除後無法復原。只需暫時下架時，請改用「隱藏」。"
+  "admin_delete_body": "這是 %1$s 上載的圖示庫，刪除後無法復原。只需暫時下架時，請改用「隱藏」。",
+  "community_sign_in_to_download": "登入社群後才能下載圖示庫"
  },
  "plurals": {
   "custom_count": {

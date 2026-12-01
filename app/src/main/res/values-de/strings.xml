@@ -483,6 +483,7 @@
     <string name="admin_hidden">„%s“ ausgeblendet</string>
     <string name="admin_delete_title">„%s“ als Admin löschen?</string>
     <string name="admin_delete_body">%1$s hat diese Bibliothek hochgeladen. Löschen lässt sich nicht rückgängig machen; um sie vorerst zu entfernen, blende sie aus.</string>
+    <string name="community_sign_in_to_download">Melde dich bei der Community an, um Bibliotheken herunterzuladen</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

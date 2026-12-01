@@ -483,6 +483,7 @@
     <string name="admin_hidden">Đã ẩn “%s”</string>
     <string name="admin_delete_title">Xóa “%s” với tư cách quản trị?</string>
     <string name="admin_delete_body">%1$s đã tải lên thư viện này. Không thể hoàn tác khi xóa; để tạm gỡ xuống, hãy ẩn nó.</string>
+    <string name="community_sign_in_to_download">Đăng nhập cộng đồng để tải thư viện xuống</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

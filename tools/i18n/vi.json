@@ -529,7 +529,8 @@
   "admin_delete": "Xóa (quản trị)",
   "admin_hidden": "Đã ẩn “%s”",
   "admin_delete_title": "Xóa “%s” với tư cách quản trị?",
-  "admin_delete_body": "%1$s đã tải lên thư viện này. Không thể hoàn tác khi xóa; để tạm gỡ xuống, hãy ẩn nó."
+  "admin_delete_body": "%1$s đã tải lên thư viện này. Không thể hoàn tác khi xóa; để tạm gỡ xuống, hãy ẩn nó.",
+  "community_sign_in_to_download": "Đăng nhập cộng đồng để tải thư viện xuống"
  },
  "plurals": {
   "custom_count": {

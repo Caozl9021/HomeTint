@@ -529,7 +529,8 @@
   "admin_delete": "Supprimer (admin)",
   "admin_hidden": "« %s » masquée",
   "admin_delete_title": "Supprimer « %s » en tant qu'admin ?",
-  "admin_delete_body": "%1$s a publié cette bibliothèque. La suppression est définitive ; pour la retirer temporairement, masquez-la."
+  "admin_delete_body": "%1$s a publié cette bibliothèque. La suppression est définitive ; pour la retirer temporairement, masquez-la.",
+  "community_sign_in_to_download": "Connectez-vous à la communauté pour télécharger des bibliothèques"
  },
  "plurals": {
   "custom_count": {

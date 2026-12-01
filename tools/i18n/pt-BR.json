@@ -529,7 +529,8 @@
   "admin_delete": "Excluir (admin)",
   "admin_hidden": "“%s” oculta",
   "admin_delete_title": "Excluir “%s” como admin?",
-  "admin_delete_body": "%1$s enviou esta biblioteca. Excluir não pode ser desfeito; para tirá-la do ar por enquanto, oculte-a."
+  "admin_delete_body": "%1$s enviou esta biblioteca. Excluir não pode ser desfeito; para tirá-la do ar por enquanto, oculte-a.",
+  "community_sign_in_to_download": "Entre na comunidade para baixar bibliotecas"
  },
  "plurals": {
   "custom_count": {

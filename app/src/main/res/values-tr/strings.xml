@@ -483,6 +483,7 @@
     <string name="admin_hidden">“%s” gizlendi</string>
     <string name="admin_delete_title">“%s” yönetici olarak silinsin mi?</string>
     <string name="admin_delete_body">Bu kitaplığı %1$s yükledi. Silme geri alınamaz; geçici olarak kaldırmak için gizleyin.</string>
+    <string name="community_sign_in_to_download">Kitaplık indirmek için topluluğa giriş yapın</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

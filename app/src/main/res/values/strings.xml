@@ -487,6 +487,7 @@
     <string name="admin_hidden">Hid “%s”</string>
     <string name="admin_delete_title">Delete “%s” as admin?</string>
     <string name="admin_delete_body">%1$s uploaded this library. Deleting it can\'t be undone; to take it down for now, hide it instead.</string>
+    <string name="community_sign_in_to_download">Sign in to the community to download libraries</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

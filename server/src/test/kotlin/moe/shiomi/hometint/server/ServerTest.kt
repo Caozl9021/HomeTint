@@ -188,7 +188,11 @@ class ServerTest {
         val catalog = json(send("GET", "api/v1/catalog"))
         val entry = catalog.list("libraries").single() as Map<*, *>
         assertEquals("Sea Salt", entry["name"])
-        val file = send("GET", entry["url"] as String).body()
+        // Libraries only for signed-in users; the catalog and previews for everyone.
+        assertEquals(401, send("GET", entry["url"] as String).statusCode())
+        assertEquals(401, send("HEAD", entry["url"] as String).statusCode())
+        assertEquals(200, send("GET", (entry["previews"] as List<*>).first() as String).statusCode())
+        val file = send("GET", entry["url"] as String, session = alice).body()
         assertEquals(sha(zip), sha(file))
         assertEquals(sha(zip), entry["sha256"])
 
@@ -346,6 +350,10 @@ class ServerTest {
         assertEquals(404, send("POST", "api/v1/libraries/$id/report", body("reason" to "other", "note" to ""), bob).statusCode())
         assertEquals(listOf(id), json(send("GET", "api/v1/me", session = alice)).list("libraries").map { (it as Map<*, *>)["id"] })
         assertEquals(7L, json(send("GET", "api/v1/me", session = alice)).long("privateDays"))
+        // Its files: its uploader's alone, even for someone who knows their names.
+        assertEquals(200, send("GET", "files/${sha(zip)}.zip", session = alice).statusCode())
+        assertEquals(404, send("GET", "files/${sha(zip)}.zip", session = bob).statusCode())
+        assertEquals(404, send("GET", "files/${sha(zip)}-0.png").statusCode())
 
         // Only the uploader changes who sees it.
         assertEquals(403, send("PUT", "api/v1/libraries/$id/visibility", body("private" to false), bob).statusCode())

@@ -529,7 +529,8 @@
   "admin_delete": "削除（管理者）",
   "admin_hidden": "「%s」を非表示にしました",
   "admin_delete_title": "管理者として「%s」を削除しますか？",
-  "admin_delete_body": "%1$s がアップロードしたライブラリです。削除は元に戻せません。一時的に取り下げるだけなら「非表示」にしてください。"
+  "admin_delete_body": "%1$s がアップロードしたライブラリです。削除は元に戻せません。一時的に取り下げるだけなら「非表示」にしてください。",
+  "community_sign_in_to_download": "ライブラリをダウンロードするにはコミュニティにログインしてください"
  },
  "plurals": {
   "custom_count": {

@@ -306,6 +306,16 @@ fun MainScreen(nav: Nav) {
     var downloading by remember { mutableStateOf<String?>(null) }
     fun download(lib: LibraryRef) {
         if (downloading != null) return
+        // (Libraries come only to signed-in users: the community page signs in.)
+        if (!CommunityFeature.signedIn(ctx)) {
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                val r = snackbar.showSnackbar(resources.getString(R.string.community_sign_in_to_download), actionLabel = resources.getString(R.string.community),
+                    withDismissAction = true, duration = SnackbarDuration.Long)
+                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) CommunityFeature.browse(ctx)
+            }
+            return
+        }
         downloading = lib.id
         scope.launch {
             val intent = withContext(Dispatchers.IO) { CommunityFeature.downloadUpdate(ctx, lib.id) }
