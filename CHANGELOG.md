@@ -61,8 +61,6 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Settings move both ways: Settings › Backup › Move settings to the LSPosed / no-root edition, whenever the other
   edition is installed. The edition that received them then offers, on its start page, to uninstall the one they came
   from (saying how many of its icon packs would no longer be updated) or keep it.
-- Launchers that change icons only through their own themes (One UI Home, MIUI / HyperOS, Huawei, Honor, vivo) count as
-  not using icon packs, like Pixel's: the pack page doesn't offer them and the guide doesn't send people there.
 - Faster restores: images are decoded again on several threads, and those already here are kept (on the emulator,
   10,248 images: 46 s before, 32 s now from an empty phone, 0.2 s when they are all here). Settings moving over from
   the other edition keep HomeTint's own files as they are once their content hash and PNG header check out (16 s);

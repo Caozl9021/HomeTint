@@ -84,13 +84,8 @@ public final class PackActivity extends AppCompatActivity {
     private static final int CHOICE = 3;
     private static final int GAP = 4;
 
-    /**
-     * Launchers that read no icon packs (HomeTint's core/Keys.NO_ICON_PACKS: Pixel and AOSP Launcher3, and phone makers'
-     * own that theme icons their own way): not offered.
-     */
-    private static final List<String> NO_ICON_PACKS = List.of("com.google.android.apps.nexuslauncher", "com.android.launcher3",
-            "com.sec.android.app.launcher", "com.miui.home", "com.huawei.android.launcher", "com.hihonor.android.launcher",
-            "com.bbk.launcher2");
+    /** Launchers HomeTint hooks that read no icon packs (HomeTint's core/Keys.NO_ICON_PACKS: Pixel, AOSP Launcher3): not offered. */
+    private static final List<String> NO_ICON_PACKS = List.of("com.google.android.apps.nexuslauncher", "com.android.launcher3");
     /** ColorOS' launcher, whose icon packs are applied in the theme editor (Home screen › Icons) rather than its settings. */
     private static final String COLOROS_LAUNCHER = "com.android.launcher";
     private static final String COLOROS_THEME_EDIT = "com.oplus.wallpapers.action.THEME_EDIT";

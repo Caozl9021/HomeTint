@@ -18,13 +18,11 @@ public final class Keys {
     /** Every launcher the module hooks (also its static scope, META-INF/xposed/scope.list). */
     public static final java.util.List<String> LAUNCHERS = java.util.List.of(LAUNCHER, PIXEL_LAUNCHER, AOSP_LAUNCHER);
     /**
-     * Launchers that read no icon packs: the Launcher3 ones HomeTint hooks, and phone makers' own that change icons only
-     * through their themes (Samsung One UI Home, Xiaomi MIUI / HyperOS, Huawei, Honor, vivo). ColorOS' applies icon
-     * packs in its theme editor.
+     * The ones among them that read no icon packs (Launcher3, tested); ColorOS' applies them in its theme editor. (Other
+     * phone makers' launchers are left out: some apply icon packs one way or another, such as Samsung's through Good
+     * Lock's Theme Park, and none of them was tested.)
      */
-    public static final java.util.List<String> NO_ICON_PACKS = java.util.List.of(PIXEL_LAUNCHER, AOSP_LAUNCHER,
-            "com.sec.android.app.launcher", "com.miui.home", "com.huawei.android.launcher", "com.hihonor.android.launcher",
-            "com.bbk.launcher2");
+    public static final java.util.List<String> NO_ICON_PACKS = java.util.List.of(PIXEL_LAUNCHER, AOSP_LAUNCHER);
     /** ColorOS' theme editor (Wallpapers & themes › edit): its Home screen › Icons is where an icon pack is applied. */
     public static final String COLOROS_THEME_EDIT = "com.oplus.wallpapers.action.THEME_EDIT";
     public static final String GROUP = "hometint";
