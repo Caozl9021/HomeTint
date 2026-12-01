@@ -14,6 +14,7 @@ import androidx.annotation.WorkerThread
 import androidx.core.content.edit
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -169,6 +170,9 @@ object Store {
         return prefix + d.joinToString("") { "%02x".format(it) }
     }
 
+    /** The id [bytes] are stored under as a mask ('i'), a colour icon ('c') or a source image ('s'): their hash. */
+    fun idOf(kind: Char, bytes: ByteArray): String = hash(kind, bytes)
+
     fun png(b: Bitmap): ByteArray = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
 
     /** Stores a mask (white glyph on transparent, 108 dp canvas) and returns its id. */
@@ -197,8 +201,10 @@ object Store {
 
     /** Stores an original image (for regenerating a mask with another mode) and returns its id. */
     @WorkerThread
-    fun saveSource(b: Bitmap): String {
-        val bytes = png(b)
+    fun saveSource(b: Bitmap): String = saveSource(png(b))
+
+    @WorkerThread
+    fun saveSource(bytes: ByteArray): String {
         val id = hash('s', bytes)
         val f = File(sourcesDir, "$id.png")
         if (!f.isFile) writeAtomic(f, bytes)
@@ -211,10 +217,16 @@ object Store {
     fun source(id: String?): Bitmap? =
         if (id != null && id.matches(Regex("s[0-9a-f]{40}"))) BitmapFactory.decodeFile(File(sourcesDir, "$id.png").path) else null
 
+    // (A temporary file of its own each time: images are saved from several threads at once, as a restore does, and two
+    // of them may be the same picture.)
     private fun writeAtomic(f: File, bytes: ByteArray) {
-        val tmp = File(f.path + ".tmp")
-        tmp.writeBytes(bytes)
-        tmp.renameTo(f)
+        val tmp = File.createTempFile(f.name, ".tmp", f.parentFile)
+        try {
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(f) && !f.isFile) throw IOException("not saved: ${f.name}")
+        } finally {
+            tmp.delete()
+        }
     }
 
     /** Masks for previews, alpha-only (a quarter of ARGB), up to 8 MB; ids are content hashes, so never stale. */

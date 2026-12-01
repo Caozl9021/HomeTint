@@ -216,7 +216,7 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null, fromMove: Boolean = false) {
             // (Shown at the top while it runs: decoding every image again takes long with many libraries.)
             restoring = -1f
             count = ctx.contentResolver.openInputStream(uri)?.use { input ->
-                Backup.import(input, { p -> if (p - (restoring ?: 0f) >= 0.01f || p >= 1f) restoring = p }) { ui -> UiPrefs.fromJson(ctx, ui) }
+                Backup.import(input, { p -> if (p - (restoring ?: 0f) >= 0.01f || p >= 1f) restoring = p }, trusted = moved) { ui -> UiPrefs.fromJson(ctx, ui) }
             } ?: error("no stream")
             // (From the other edition: the start page then offers to uninstall it.)
             if (moved) UiPrefs.setMovedFrom(ctx, Edition.OTHER)

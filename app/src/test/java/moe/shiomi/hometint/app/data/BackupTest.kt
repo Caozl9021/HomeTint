@@ -149,6 +149,58 @@ class BackupTest {
         assertTrue(calls.toString(), calls.isEmpty())
     }
 
+    /** A restore's images: those already here are kept (named by content, they are the same), the rest decoded. */
+    @Test
+    fun imagesAlreadyHereAreKept() {
+        here(Store.iconsDir, mask)
+        val cfg = Config(rules = linkedMapOf("com.a" to AppRule(Rules.Kind.FILE, arg = mask), "com.b" to AppRule(Rules.Kind.FILE, arg = missing)))
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(40) { it.toByte() }
+        Backup.import(ByteArrayInputStream(zip(
+            "config.json" to cfg.toJson().toString().toByteArray(), "icons/$mask.png" to png, "icons/$missing.png" to png,
+        )))
+        // (com.b's picture would be decoded: unreadable in unit tests, see the class comment.)
+        assertEquals(setOf("com.a"), Store.config.rules.keys)
+        assertTrue(File(Store.iconsDir, "$mask.png").readBytes().contentEquals(byteArrayOf(1, 2, 3)))
+    }
+
+    /**
+     * Settings moving over from the other edition (trusted): HomeTint's own files go in as they are, without decoding;
+     * a file whose bytes don't hash to its name, or that isn't a PNG, is decoded like any (here: dropped, see the class
+     * comment). From anywhere else every image is decoded.
+     */
+    @Test
+    fun aMoveKeepsHomeTintsOwnFilesAsTheyAre() {
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(40) { it.toByte() }
+        val own = Store.idOf('i', png)
+        val forged = Store.idOf('i', png + byteArrayOf(7)) // named after other bytes than it holds
+        val text = "not a picture".toByteArray()
+        val notPng = Store.idOf('i', text)
+        val ownColor = Store.idOf('c', png)
+        val cfg = Config(
+            rules = linkedMapOf(
+                "com.a" to AppRule(Rules.Kind.FILE, arg = own),
+                "com.b" to AppRule(Rules.Kind.FILE, arg = forged),
+                "com.c" to AppRule(Rules.Kind.FILE, arg = notPng),
+            ),
+            colorRules = linkedMapOf("com.a" to ColorRule(ownColor)),
+        )
+        val backup = zip(
+            "config.json" to cfg.toJson().toString().toByteArray(),
+            "icons/$own.png" to png, "icons/$forged.png" to png, "icons/$notPng.png" to text, "colors/$ownColor.png" to png,
+        )
+        Backup.import(ByteArrayInputStream(backup))
+        assertTrue(Store.config.rules.isEmpty())
+        assertFalse(File(Store.iconsDir, "$own.png").exists())
+
+        Store.init(other)
+        Backup.import(ByteArrayInputStream(backup), trusted = true)
+        assertEquals(setOf("com.a"), Store.config.rules.keys)
+        assertTrue(File(Store.iconsDir, "$own.png").readBytes().contentEquals(png))
+        assertEquals(ownColor, Store.config.colorRules["com.a"]?.file)
+        assertFalse(File(Store.iconsDir, "$forged.png").exists())
+        assertFalse(File(Store.iconsDir, "$notPng.png").exists())
+    }
+
     @Test
     fun notABackup() {
         assertThrows(Backup.NotABackupException::class.java) {

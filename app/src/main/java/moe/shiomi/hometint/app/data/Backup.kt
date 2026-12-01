@@ -83,9 +83,15 @@ object Backup {
      * Restores a backup, replacing the whole configuration; returns how many custom apps and libraries it brought. The
      * settings app's own choices, when the backup has them, go to [ui] (UiPrefs.fromJson checks each). [progress] hears
      * how far the images are (0 to 1): decoding each again is what takes long.
+     *
+     * Images are decoded again on several threads. Two kinds need no decoding: a file already here under the id the
+     * backup names (ids are content hashes of HomeTint's own files: it is the same picture), and, from a [trusted]
+     * source, a PNG whose content hash is its id. Trusted is the other edition of HomeTint moving its settings over,
+     * through the way in only apps signed with HomeTint's key may use: its files were made safe when they came into it,
+     * and the hash shows the bytes are those files (decoding would give them back byte for byte). Twice as fast.
      */
     @WorkerThread
-    fun import(input: InputStream, progress: (Float) -> Unit = {}, ui: (JSONObject) -> Unit = {}): Int {
+    fun import(input: InputStream, progress: (Float) -> Unit = {}, trusted: Boolean = false, ui: (JSONObject) -> Unit = {}): Int {
         var config: Config? = null
         var uiJson: JSONObject? = null
         val libraries = HashMap<String, List<LibIcon>>()
@@ -130,16 +136,47 @@ object Backup {
 
         // Every image decoded within limits and stored as a PNG of our own: old id -> new id (the same for HomeTint's
         // own files, which come out byte for byte the same).
+        val t0 = System.nanoTime()
         val ids = HashMap<String, String>()
         val images = masks.size + colors.size + sources.size
         var decoded = 0
+        var here = 0
+        val copied = java.util.concurrent.atomic.AtomicInteger()
         fun step() {
             decoded++
             progress(decoded.toFloat() / images)
         }
-        masks.forEach { (id, b) -> Libraries.decodeSampled(b, Keys.MASK_MAX)?.let { ids[id] = Store.saveMask(it) }; step() }
-        colors.forEach { (id, b) -> Libraries.normalizeColor(b)?.let { ids[id] = Store.saveColor(it) }; step() }
-        sources.forEach { (id, b) -> Libraries.decodeSampled(b, SOURCE_MAX)?.let { ids[id] = Store.saveSource(it) }; step() }
+        /** From a trusted source, HomeTint's own file stored as it is (see above), or null: 'i' mask, 'c' colour, 's' source. */
+        fun direct(kind: Char, id: String, b: ByteArray): String? {
+            if (!trusted || !isPng(b) || Store.idOf(kind, b) != id) return null
+            copied.incrementAndGet()
+            return when (kind) {
+                'i' -> Store.saveMask(b)
+                'c' -> Store.saveColor(b)
+                else -> Store.saveSource(b)
+            }
+        }
+        val work = ArrayList<Pair<String, () -> String?>>(images)
+        masks.forEach { (id, b) -> work += id to { direct('i', id, b) ?: Libraries.decodeSampled(b, Keys.MASK_MAX)?.let(Store::saveMask) } }
+        colors.forEach { (id, b) -> work += id to { direct('c', id, b) ?: Libraries.normalizeColor(b)?.let(Store::saveColor) } }
+        sources.forEach { (id, b) -> work += id to { direct('s', id, b) ?: Libraries.decodeSampled(b, SOURCE_MAX)?.let { Store.saveSource(it) } } }
+        // (Results and progress are taken on this thread, in order.)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 8))
+        try {
+            val futures = work.map { (id, job) ->
+                id to if (isHere(id)) null else pool.submit<String?> { runCatching(job).getOrNull() }
+            }
+            for ((id, f) in futures) {
+                if (f == null) {
+                    ids[id] = id
+                    here++
+                } else f.get()?.let { ids[id] = it }
+                step()
+            }
+        } finally {
+            pool.shutdownNow()
+        }
+        android.util.Log.i("HomeTint", "restore: $images images ($here already here, ${copied.get()} kept as they are) in ${(System.nanoTime() - t0) / 1_000_000} ms")
         // A file the backup doesn't carry may already be here (the backup was made on this phone).
         fun id(old: String?): String? = old?.let { ids[it] ?: it.takeIf(::isHere) }
 
@@ -159,6 +196,9 @@ object Backup {
         uiJson?.let(ui)
         return rules.size + kept.size
     }
+
+    private fun isPng(b: ByteArray): Boolean =
+        b.size > 8 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte() && b[2] == 'N'.code.toByte() && b[3] == 'G'.code.toByte()
 
     private fun isHere(id: String): Boolean = when {
         Keys.isFileId(id) -> File(Store.iconsDir, "$id.png").isFile
