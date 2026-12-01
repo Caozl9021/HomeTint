@@ -423,6 +423,7 @@
     <string name="pack_export_project">Android プロジェクトをエクスポート</string>
     <string name="pack_project_exporting">Android プロジェクトをエクスポートしています</string>
     <string name="pack_project_exported">Android プロジェクトをエクスポートしました</string>
+    <string name="pack_managed_by">%1$sで管理</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

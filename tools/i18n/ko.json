@@ -461,7 +461,8 @@
   "pack_export_project": "Android 프로젝트 내보내기",
   "pack_project_exporting": "Android 프로젝트 내보내는 중",
   "pack_project_exported": "Android 프로젝트를 내보냈습니다",
-  "pack_on_device": "이 기기의 앱"
+  "pack_on_device": "이 기기의 앱",
+  "pack_managed_by": "%1$s에서 관리"
  },
  "plurals": {
   "custom_count": {

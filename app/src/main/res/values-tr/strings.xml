@@ -423,6 +423,7 @@
     <string name="pack_export_project">Android projesini dışa aktar</string>
     <string name="pack_project_exporting">Android projesi dışa aktarılıyor</string>
     <string name="pack_project_exported">Android projesi dışa aktarıldı</string>
+    <string name="pack_managed_by">Yöneten: %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

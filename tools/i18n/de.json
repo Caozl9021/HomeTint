@@ -461,7 +461,8 @@
   "pack_export_project": "Android-Projekt exportieren",
   "pack_project_exporting": "Android-Projekt wird exportiert",
   "pack_project_exported": "Android-Projekt exportiert",
-  "pack_on_device": "Apps auf diesem Gerät"
+  "pack_on_device": "Apps auf diesem Gerät",
+  "pack_managed_by": "Verwaltet von der %1$s"
  },
  "plurals": {
   "custom_count": {

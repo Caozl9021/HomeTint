@@ -51,6 +51,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - A pack's page says how many apps it has icons for, and how it covers the apps on the phone it is on ("Apps on this
   device: 25 have an icon · 5 don't"); a tap there opens the list of apps without an icon and goes to it. HomeTint's
   pack list says how many apps on this phone a pack had no icon for when it was made.
+- Packs the other edition of HomeTint made on this phone say so in the pack list ("Managed by HomeTint's LSPosed
+  edition"), and packs made with HomeTint are no longer offered as icon sources to move over.
+- Store listing texts for the no-root edition (fastlane/metadata/android: English, Simplified and Traditional
+  Chinese) and tools/store_shots.sh for its screenshots; RELEASING.md notes Google Play's install-permission policy.
 
 - One build again: the online and offline builds are merged (both requested permissions since icon pack export, so
   the offline one no longer spared a hidden launcher icon its stand-in). The community libraries can be switched

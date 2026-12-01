@@ -461,7 +461,8 @@
   "pack_export_project": "Android プロジェクトをエクスポート",
   "pack_project_exporting": "Android プロジェクトをエクスポートしています",
   "pack_project_exported": "Android プロジェクトをエクスポートしました",
-  "pack_on_device": "この端末のアプリ"
+  "pack_on_device": "この端末のアプリ",
+  "pack_managed_by": "%1$sで管理"
  },
  "plurals": {
   "custom_count": {

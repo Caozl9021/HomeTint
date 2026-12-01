@@ -461,7 +461,8 @@
   "pack_export_project": "تصدير مشروع Android",
   "pack_project_exporting": "جارٍ تصدير مشروع Android",
   "pack_project_exported": "تم تصدير مشروع Android",
-  "pack_on_device": "التطبيقات على هذا الجهاز"
+  "pack_on_device": "التطبيقات على هذا الجهاز",
+  "pack_managed_by": "تتم إدارته من: %1$s"
  },
  "plurals": {
   "custom_count": {

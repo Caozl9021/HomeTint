@@ -409,8 +409,11 @@ object IconPackExport {
 
     // ---- what is installed ----------------------------------------------------------------------------------------
 
-    /** An installed pack: its version, and whether it is signed with this phone's pack key (so it can be updated). */
-    data class Installed(val versionCode: Long, val ours: Boolean, val label: String)
+    /**
+     * An installed pack: its version, whether it is signed with this phone's pack key (so it can be updated), and the
+     * app that installed it.
+     */
+    data class Installed(val versionCode: Long, val ours: Boolean, val label: String, val installer: String? = null)
 
     @WorkerThread
     fun installed(ctx: Context, pkg: String): Installed? = runCatching {
@@ -420,7 +423,8 @@ object IconPackExport {
         val mine = listOfNotNull(Keys.certificate()?.encoded, PackKeys.author(ctx)?.cert?.encoded)
         val signers = pi.signingInfo?.apkContentsSigners.orEmpty()
         Installed(pi.longVersionCode, signers.any { s -> mine.any { it.contentEquals(s.toByteArray()) } },
-            pi.applicationInfo?.loadLabel(pm)?.toString().orEmpty())
+            pi.applicationInfo?.loadLabel(pm)?.toString().orEmpty(),
+            runCatching { pm.getInstallSourceInfo(pkg).installingPackageName }.getOrNull())
     }.getOrNull()
 
     /**

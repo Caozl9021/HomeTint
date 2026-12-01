@@ -461,7 +461,8 @@
   "pack_export_project": "Ekspor proyek Android",
   "pack_project_exporting": "Mengekspor proyek Android",
   "pack_project_exported": "Proyek Android diekspor",
-  "pack_on_device": "Aplikasi di perangkat ini"
+  "pack_on_device": "Aplikasi di perangkat ini",
+  "pack_managed_by": "Dikelola oleh: %1$s"
  },
  "plurals": {
   "custom_count": {

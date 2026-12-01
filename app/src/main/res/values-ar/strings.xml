@@ -423,6 +423,7 @@
     <string name="pack_export_project">تصدير مشروع Android</string>
     <string name="pack_project_exporting">جارٍ تصدير مشروع Android</string>
     <string name="pack_project_exported">تم تصدير مشروع Android</string>
+    <string name="pack_managed_by">تتم إدارته من: %1$s</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

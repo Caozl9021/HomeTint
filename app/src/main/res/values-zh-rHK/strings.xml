@@ -423,6 +423,7 @@
     <string name="pack_export_project">匯出 Android 專案</string>
     <string name="pack_project_exporting">正在匯出 Android 專案</string>
     <string name="pack_project_exported">已匯出 Android 專案</string>
+    <string name="pack_managed_by">由%1$s管理</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

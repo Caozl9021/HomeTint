@@ -423,6 +423,7 @@
     <string name="pack_export_project">Exporter le projet Android</string>
     <string name="pack_project_exporting">Exportation du projet Android</string>
     <string name="pack_project_exported">Projet Android exporté</string>
+    <string name="pack_managed_by">Géré par : %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

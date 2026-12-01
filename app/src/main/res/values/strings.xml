@@ -427,6 +427,7 @@
     <string name="pack_export_project">Export Android project</string>
     <string name="pack_project_exporting">Exporting Android project</string>
     <string name="pack_project_exported">Android project exported</string>
+    <string name="pack_managed_by">Managed by HomeTint\'s %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

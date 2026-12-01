@@ -461,7 +461,8 @@
   "pack_export_project": "Android projesini dışa aktar",
   "pack_project_exporting": "Android projesi dışa aktarılıyor",
   "pack_project_exported": "Android projesi dışa aktarıldı",
-  "pack_on_device": "Bu cihazdaki uygulamalar"
+  "pack_on_device": "Bu cihazdaki uygulamalar",
+  "pack_managed_by": "Yöneten: %1$s"
  },
  "plurals": {
   "custom_count": {

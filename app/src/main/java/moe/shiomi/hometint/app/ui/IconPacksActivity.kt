@@ -329,6 +329,11 @@ fun IconPacksScreen(nav: Nav) {
                                     if (r != null && r.missing > 0) add(pluralStringResource(R.plurals.pack_missing_apps, r.missing, r.missing))
                                     when {
                                         inst == null -> add(stringResource(R.string.pack_not_installed))
+                                        // (Made by the other edition of HomeTint on this phone, which updates it.)
+                                        r == null && inst.installer == moe.shiomi.hometint.app.Edition.OTHER -> add(stringResource(
+                                            R.string.pack_managed_by,
+                                            stringResource(if (moe.shiomi.hometint.app.Edition.MODULE) R.string.edition_noroot else R.string.edition_lsposed),
+                                        ))
                                         r == null -> add(stringResource(R.string.pack_unmanaged))
                                         // (Made here with the author's key, which is gone: say how to get it back.)
                                         !inst.ours && r.signer != null -> add(stringResource(R.string.pack_key_missing))

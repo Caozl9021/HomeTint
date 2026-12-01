@@ -461,7 +461,8 @@
   "pack_export_project": "Xuất dự án Android",
   "pack_project_exporting": "Đang xuất dự án Android",
   "pack_project_exported": "Đã xuất dự án Android",
-  "pack_on_device": "Ứng dụng trên thiết bị này"
+  "pack_on_device": "Ứng dụng trên thiết bị này",
+  "pack_managed_by": "Được quản lý bởi: %1$s"
  },
  "plurals": {
   "custom_count": {

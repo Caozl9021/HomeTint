@@ -423,6 +423,7 @@
     <string name="pack_export_project">Ekspor proyek Android</string>
     <string name="pack_project_exporting">Mengekspor proyek Android</string>
     <string name="pack_project_exported">Proyek Android diekspor</string>
+    <string name="pack_managed_by">Dikelola oleh: %1$s</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

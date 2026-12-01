@@ -461,7 +461,8 @@
   "pack_export_project": "Export Android project",
   "pack_project_exporting": "Exporting Android project",
   "pack_project_exported": "Android project exported",
-  "pack_on_device": "Apps on this device"
+  "pack_on_device": "Apps on this device",
+  "pack_managed_by": "Managed by HomeTint's %1$s"
  },
  "plurals": {
   "custom_count": {

@@ -423,6 +423,7 @@
     <string name="pack_export_project">Xuất dự án Android</string>
     <string name="pack_project_exporting">Đang xuất dự án Android</string>
     <string name="pack_project_exported">Đã xuất dự án Android</string>
+    <string name="pack_managed_by">Được quản lý bởi: %1$s</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

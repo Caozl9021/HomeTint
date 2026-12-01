@@ -54,3 +54,20 @@ used before 0.6.0.)
    title = version name, body = the changelog entry, and the signed LSPosed edition's APK (`HomeTint-v<version>.apk`,
    not the `-noroot` one) from the GitHub release attached. Create it
    together with the APK: the bot only picks up releases created with their APK.
+
+## App stores (the no-root edition)
+
+- Listing texts: `fastlane/metadata/android/<locale>/` (`title.txt`, `short_description.txt`, `full_description.txt`;
+  en-US, zh-CN, zh-TW), the layout F-Droid, IzzyOnDroid and fastlane read. They describe the no-root edition.
+- Screenshots: `PACK=<an installed HomeTint pack> tools/store_shots.sh` on the HomeTint_API37 emulator writes six per
+  listing language to `fastlane/metadata/android/<locale>/images/phoneScreenshots/` (1080 × 2160: stores take at
+  most 2:1; System UI demo mode for a tidy status bar). Run it on a set-up with real icons and packs: whatever apps,
+  rules and packs the emulator has are what the listing shows.
+- App bundle: `./gradlew :app:bundleNorootRelease` (signed with the release key) →
+  `app/build/outputs/bundle/norootRelease/app-noroot-release.aab`.
+- Privacy policy URL: docs/PRIVACY.en.md (docs/PRIVACY.md) on the public repository.
+- Google Play: the no-root edition installs the icon packs it makes, with `REQUEST_INSTALL_PACKAGES`. Play allows
+  that permission only for apps whose core purpose is one of its listed uses (browsers, communication with
+  attachments, file management, enterprise management, backup and restore, phone transfer, wearable companions);
+  making and installing one's own icon packs is not among them, so a listing there would likely be refused as the
+  edition is. Channels that take the APK as it is: GitHub Releases, F-Droid / IzzyOnDroid, other app stores.

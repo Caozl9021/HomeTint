@@ -186,10 +186,12 @@ object IconPacks {
     /**
      * The installed packs whose icons are monochrome glyphs (Lawnicons, Arcticons and other themed-icon sources), with
      * what they say about themselves, that no library here was converted from yet: what can be moved over to HomeTint.
+     * (Not packs made with HomeTint, by either edition or an older version: their icons are HomeTint's already.)
      */
     @WorkerThread
     fun migratable(ctx: Context, converted: Set<String>): List<Pair<Pack, Meta>> =
-        list(ctx).filter { it.pkg !in converted }.mapNotNull { p -> meta(ctx, p.pkg)?.takeIf { it.mono }?.let { p to it } }
+        list(ctx).filter { it.pkg !in converted && !PackNames.isHomeTintPack(ctx, it.pkg) }
+            .mapNotNull { p -> meta(ctx, p.pkg)?.takeIf { it.mono }?.let { p to it } }
 
     @SuppressLint("DiscouragedApi", "UseCompatLoadingForDrawables")
     fun drawable(ctx: Context, pkg: String, name: String): Drawable? = runCatching {

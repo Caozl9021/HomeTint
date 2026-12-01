@@ -461,7 +461,8 @@
   "pack_export_project": "匯出 Android 專案",
   "pack_project_exporting": "正在匯出 Android 專案",
   "pack_project_exported": "已匯出 Android 專案",
-  "pack_on_device": "本機應用程式"
+  "pack_on_device": "本機應用程式",
+  "pack_managed_by": "由%1$s管理"
  },
  "plurals": {
   "custom_count": {

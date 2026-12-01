@@ -1,0 +1,20 @@
+HomeTint makes icon packs from the apps on your phone: Monet icons that take your wallpaper colours and follow dark mode, or colour icons. Apply them in a launcher that supports icon packs, such as Lawnchair, Nova or Kvaesitso; on ColorOS and OxygenOS, in the system theme editor. No root needed.
+
+• Every app gets a Monet icon: its own monochrome layer, an icon from your icon libraries, or one HomeTint generates. Choose the source and size app by app.
+• Icon libraries: import a zip of icons, matched to apps by package name; make one from your current icons and share it; browse community libraries (optional, can be switched off).
+• Icon packs are made and installed on the phone, and update themselves when your icons or apps change.
+• Each pack has its own page: its icons, how many of the phone's apps it covers, author and licence details, and a short guide.
+• Share or sell your packs: your own package name, version and signing key, ways to support you, icon requests by e-mail, and export as an Android project to build an app bundle. Every pack is checked before it is installed or shared: HomeTint's template and your icons only, no permissions.
+• Preview every app's icon, Monet or colour, light or dark.
+• Backup and restore.
+• Material 3 Expressive with dynamic colour, 16 languages, two panes on tablets and foldables.
+
+Pixel Launcher and AOSP Launcher3 don't use icon packs.
+
+Permissions
+• Install apps: to install the icon packs you make. The first install of each pack asks you; updates to your own packs don't.
+• Internet: community libraries (can be switched off) and the author's picture in About.
+
+HomeTint collects no personal information: no analytics, ads or crash reports.
+
+There is also an LSPosed edition of HomeTint, which draws Monet icons in the system launcher itself; this is the edition without root.

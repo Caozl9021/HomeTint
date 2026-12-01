@@ -423,6 +423,7 @@
     <string name="pack_export_project">Экспортировать проект Android</string>
     <string name="pack_project_exporting">Экспорт проекта Android</string>
     <string name="pack_project_exported">Проект Android экспортирован</string>
+    <string name="pack_managed_by">Управляет: %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>
