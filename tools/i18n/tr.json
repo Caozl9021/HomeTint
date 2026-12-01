@@ -520,7 +520,10 @@
   "community_name": "Görünen ad",
   "community_uploader": "Yükleyen",
   "community_sign_out_title": "Oturum kapatılsın mı?",
-  "community_sign_out_body": "Yüklemek, beğenmek ve kitaplık kaydetmek için GitHub ile yeniden oturum açmanız gerekir."
+  "community_sign_out_body": "Yüklemek, beğenmek ve kitaplık kaydetmek için GitHub ile yeniden oturum açmanız gerekir.",
+  "community_report_note": "Ayrıntılar",
+  "community_report_note_needed": "Sorunun ne olduğunu yazın",
+  "mine_newer_here": "Bu cihazdaki daha yeni"
  },
  "plurals": {
   "custom_count": {

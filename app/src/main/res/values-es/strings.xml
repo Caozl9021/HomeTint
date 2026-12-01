@@ -474,6 +474,9 @@
     <string name="community_uploader">Subida por</string>
     <string name="community_sign_out_title">¿Cerrar sesión?</string>
     <string name="community_sign_out_body">Para subir, dar Me gusta y guardar bibliotecas tendrás que volver a iniciar sesión con GitHub.</string>
+    <string name="community_report_note">Detalles</string>
+    <string name="community_report_note_needed">Explica qué ocurre</string>
+    <string name="mine_newer_here">Más reciente aquí</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

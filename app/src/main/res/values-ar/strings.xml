@@ -474,6 +474,9 @@
     <string name="community_uploader">رفعها</string>
     <string name="community_sign_out_title">تسجيل الخروج؟</string>
     <string name="community_sign_out_body">ستحتاج إلى تسجيل الدخول عبر GitHub مجددًا لرفع المكتبات والإعجاب بها وحفظها.</string>
+    <string name="community_report_note">التفاصيل</string>
+    <string name="community_report_note_needed">اذكر ما الخطأ</string>
+    <string name="mine_newer_here">الأحدث هنا</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

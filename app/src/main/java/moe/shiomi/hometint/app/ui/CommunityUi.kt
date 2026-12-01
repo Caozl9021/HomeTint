@@ -250,6 +250,53 @@ val REPORT_REASONS = listOf(
 )
 
 /**
+ * Reporting a library: the reason (radio buttons, as a single-choice dialog), and details in the reporter's own words
+ * (several lines; needed for "Other", which says nothing by itself).
+ */
+@Composable
+fun ReportDialog(onDismiss: () -> Unit, onReport: (reason: String, note: String) -> Unit) {
+    var reason by rememberSaveable { mutableStateOf<String?>(null) }
+    val note = rememberTextFieldState()
+    val text = Safe.text(note.text.toString(), moe.shiomi.hometint.format.Limits.DESCRIPTION_MAX, multiline = true)
+    val missing = reason == "other" && text.isEmpty()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.community_report_reason)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column(Modifier.selectableGroup()) {
+                    REPORT_REASONS.forEach { (code, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
+                                .selectable(selected = reason == code, role = Role.RadioButton, onClick = { reason = code }),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = reason == code, onClick = null)
+                            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = Spacing.Space200))
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    state = note,
+                    label = { Text(stringResource(R.string.community_report_note)) },
+                    isError = missing && note.text.isNotEmpty(),
+                    supportingText = if (missing) ({ Text(stringResource(R.string.community_report_note_needed)) }) else null,
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 5),
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
+                )
+            }
+        },
+        confirmButton = {
+            val r = reason
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = r != null && !missing, onClick = { if (r != null) onReport(r, text) }) {
+                Text(stringResource(R.string.community_report))
+            }
+        },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
+/**
  * One line of text in a dialog. [check] turns the input into the value to keep (null: not acceptable, with [invalid]
  * shown once something is typed); Done confirms.
  */

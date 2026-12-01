@@ -9,8 +9,9 @@ import kotlin.system.exitProcess
  * java -jar hometint-community.jar [--config community.properties] [command]
  *
  * Commands: serve (default); list; reports; hide <id>; show <id>; delete <id>;
- * add <zip> <user name> <user number> [--private]: publishes a library as that account (checked as an upload is; a
- * negative number makes a local account no GitHub user has, e.g. for test libraries);
+ * add <zip> <user name> <user number> [--private] [--replace <id>]: publishes a library as that account (checked as an
+ * upload is; a negative number makes a local account no GitHub user has, e.g. for test libraries), or a new version of
+ * that account's library <id>;
  * profile <user number> <user name> [--name <name>] [--page <label>=<https url>] [--address <label>=<address>]
  * [--code <label>=<png file>]: sets that account's shown name and ways to be supported (checked as the API checks them).
  * The others work on the data folder directly; stop the server first so the two don't write the state at the same time.
@@ -53,15 +54,19 @@ fun main(args: Array<String>) {
             val bytes = zip.readBytes()
             val sha = Server.sha256(bytes)
             store.bySha(sha)?.let { fail("already there: ${it.id}") }
+            val replace = rest.indexOf("--replace").takeIf { it >= 0 }?.let { k ->
+                val id = rest.getOrNull(k + 1) ?: fail("missing library id")
+                store.get(id)?.takeIf { it.ownerId == userId } ?: fail("no library $id of user $userId")
+            }
             val tmp = File.createTempFile("add", ".zip", store.files)
             try {
                 tmp.writeBytes(bytes)
                 val l = try {
-                    publish(store, config, tmp, sha, bytes.size.toLong(), login, userId, null, "--private" in rest)
+                    publish(store, config, tmp, sha, bytes.size.toLong(), login, userId, replace, "--private" in rest)
                 } catch (e: Rejected) {
                     fail("refused: ${e.code}")
                 }
-                println("added: ${l.id}  @${l.owner}  ${l.name}")
+                println("${if (replace != null) "updated" else "added"}: ${l.id}  @${l.owner}  ${l.name}  ${l.version}")
             } finally {
                 tmp.delete()
             }

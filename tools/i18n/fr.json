@@ -520,7 +520,10 @@
   "community_name": "Nom affiché",
   "community_uploader": "Publiée par",
   "community_sign_out_title": "Se déconnecter ?",
-  "community_sign_out_body": "Pour publier, aimer et garder des bibliothèques, il faudra vous reconnecter avec GitHub."
+  "community_sign_out_body": "Pour publier, aimer et garder des bibliothèques, il faudra vous reconnecter avec GitHub.",
+  "community_report_note": "Précisions",
+  "community_report_note_needed": "Expliquez le problème",
+  "mine_newer_here": "Plus récente ici"
  },
  "plurals": {
   "custom_count": {

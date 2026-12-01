@@ -520,7 +520,10 @@
   "community_name": "Nome exibido",
   "community_uploader": "Enviada por",
   "community_sign_out_title": "Sair da conta?",
-  "community_sign_out_body": "Para enviar, curtir e salvar bibliotecas, você precisará entrar com o GitHub de novo."
+  "community_sign_out_body": "Para enviar, curtir e salvar bibliotecas, você precisará entrar com o GitHub de novo.",
+  "community_report_note": "Detalhes",
+  "community_report_note_needed": "Diga o que está errado",
+  "mine_newer_here": "Mais nova aqui"
  },
  "plurals": {
   "custom_count": {

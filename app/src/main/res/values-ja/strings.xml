@@ -474,6 +474,9 @@
     <string name="community_uploader">アップロードしたユーザー</string>
     <string name="community_sign_out_title">ログアウトしますか？</string>
     <string name="community_sign_out_body">アップロード、いいね、保存には GitHub でもう一度ログインする必要があります。</string>
+    <string name="community_report_note">詳細</string>
+    <string name="community_report_note_needed">理由を書いてください</string>
+    <string name="mine_newer_here">この端末のほうが新しい</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

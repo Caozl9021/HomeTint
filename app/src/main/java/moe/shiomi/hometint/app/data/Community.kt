@@ -705,8 +705,9 @@ object Community {
 
     /** Reports [id]; [reason] one of copyright, inappropriate, broken, other. */
     @WorkerThread
-    fun report(ctx: Context, source: String, id: String, reason: String) {
-        authed(ctx, source, "POST", "api/v1/libraries/$id/report", Json.write(mapOf("reason" to reason)).toByteArray())
+    fun report(ctx: Context, source: String, id: String, reason: String, note: String = "") {
+        val body = mapOf("reason" to reason, "note" to Safe.text(note, Limits.DESCRIPTION_MAX, multiline = true))
+        authed(ctx, source, "POST", "api/v1/libraries/$id/report", Json.write(body).toByteArray())
     }
 
     /** The library a local library was uploaded as at [source] (so uploading again updates it), if any. */

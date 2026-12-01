@@ -520,7 +520,10 @@
   "community_name": "الاسم المعروض",
   "community_uploader": "رفعها",
   "community_sign_out_title": "تسجيل الخروج؟",
-  "community_sign_out_body": "ستحتاج إلى تسجيل الدخول عبر GitHub مجددًا لرفع المكتبات والإعجاب بها وحفظها."
+  "community_sign_out_body": "ستحتاج إلى تسجيل الدخول عبر GitHub مجددًا لرفع المكتبات والإعجاب بها وحفظها.",
+  "community_report_note": "التفاصيل",
+  "community_report_note_needed": "اذكر ما الخطأ",
+  "mine_newer_here": "الأحدث هنا"
  },
  "plurals": {
   "custom_count": {

@@ -474,6 +474,9 @@
     <string name="community_uploader">Загрузил</string>
     <string name="community_sign_out_title">Выйти?</string>
     <string name="community_sign_out_body">Чтобы загружать, отмечать и сохранять библиотеки, нужно будет снова войти через GitHub.</string>
+    <string name="community_report_note">Подробности</string>
+    <string name="community_report_note_needed">Опишите, что не так</string>
+    <string name="mine_newer_here">Здесь новее</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

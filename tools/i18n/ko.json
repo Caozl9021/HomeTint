@@ -520,7 +520,10 @@
   "community_name": "표시 이름",
   "community_uploader": "업로더",
   "community_sign_out_title": "로그아웃하시겠습니까?",
-  "community_sign_out_body": "업로드, 좋아요, 저장을 하려면 GitHub로 다시 로그인해야 합니다."
+  "community_sign_out_body": "업로드, 좋아요, 저장을 하려면 GitHub로 다시 로그인해야 합니다.",
+  "community_report_note": "자세한 내용",
+  "community_report_note_needed": "이유를 적어 주세요",
+  "mine_newer_here": "이 기기 버전이 최신"
  },
  "plurals": {
   "custom_count": {

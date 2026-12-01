@@ -520,7 +520,10 @@
   "community_name": "Tên hiển thị",
   "community_uploader": "Người tải lên",
   "community_sign_out_title": "Đăng xuất?",
-  "community_sign_out_body": "Bạn sẽ cần đăng nhập lại bằng GitHub để tải lên, thích và lưu thư viện."
+  "community_sign_out_body": "Bạn sẽ cần đăng nhập lại bằng GitHub để tải lên, thích và lưu thư viện.",
+  "community_report_note": "Chi tiết",
+  "community_report_note_needed": "Hãy cho biết vấn đề",
+  "mine_newer_here": "Bản trên máy mới hơn"
  },
  "plurals": {
   "custom_count": {

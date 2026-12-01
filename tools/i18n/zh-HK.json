@@ -520,7 +520,10 @@
   "community_name": "暱稱",
   "community_uploader": "上載者",
   "community_sign_out_title": "要登出嗎？",
-  "community_sign_out_body": "登出後，上載、讚好和收藏需要重新用 GitHub 登入。"
+  "community_sign_out_body": "登出後，上載、讚好和收藏需要重新用 GitHub 登入。",
+  "community_report_note": "補充說明",
+  "community_report_note_needed": "請寫明原因",
+  "mine_newer_here": "本機版本較新"
  },
  "plurals": {
   "custom_count": {

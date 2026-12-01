@@ -474,6 +474,9 @@
     <string name="community_uploader">Hochgeladen von</string>
     <string name="community_sign_out_title">Abmelden?</string>
     <string name="community_sign_out_body">Zum Hochladen, Liken und Merken musst du dich wieder mit GitHub anmelden.</string>
+    <string name="community_report_note">Details</string>
+    <string name="community_report_note_needed">Beschreibe, was nicht stimmt</string>
+    <string name="mine_newer_here">Hier neuer</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

@@ -520,7 +520,10 @@
   "community_name": "Name shown",
   "community_uploader": "Uploaded by",
   "community_sign_out_title": "Sign out?",
-  "community_sign_out_body": "You'll need to sign in with GitHub again to upload, like and save libraries."
+  "community_sign_out_body": "You'll need to sign in with GitHub again to upload, like and save libraries.",
+  "community_report_note": "Details",
+  "community_report_note_needed": "Say what is wrong",
+  "mine_newer_here": "Newer here"
  },
  "plurals": {
   "custom_count": {

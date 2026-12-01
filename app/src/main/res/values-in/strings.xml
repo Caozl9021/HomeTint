@@ -474,6 +474,9 @@
     <string name="community_uploader">Diunggah oleh</string>
     <string name="community_sign_out_title">Keluar?</string>
     <string name="community_sign_out_body">Anda perlu masuk lagi dengan GitHub untuk mengunggah, menyukai, dan menyimpan pustaka.</string>
+    <string name="community_report_note">Detail</string>
+    <string name="community_report_note_needed">Jelaskan masalahnya</string>
+    <string name="mine_newer_here">Lebih baru di sini</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

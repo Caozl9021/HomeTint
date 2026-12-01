@@ -520,7 +520,10 @@
   "community_name": "Отображаемое имя",
   "community_uploader": "Загрузил",
   "community_sign_out_title": "Выйти?",
-  "community_sign_out_body": "Чтобы загружать, отмечать и сохранять библиотеки, нужно будет снова войти через GitHub."
+  "community_sign_out_body": "Чтобы загружать, отмечать и сохранять библиотеки, нужно будет снова войти через GitHub.",
+  "community_report_note": "Подробности",
+  "community_report_note_needed": "Опишите, что не так",
+  "mine_newer_here": "Здесь новее"
  },
  "plurals": {
   "custom_count": {

@@ -474,6 +474,9 @@
     <string name="community_uploader">Người tải lên</string>
     <string name="community_sign_out_title">Đăng xuất?</string>
     <string name="community_sign_out_body">Bạn sẽ cần đăng nhập lại bằng GitHub để tải lên, thích và lưu thư viện.</string>
+    <string name="community_report_note">Chi tiết</string>
+    <string name="community_report_note_needed">Hãy cho biết vấn đề</string>
+    <string name="mine_newer_here">Bản trên máy mới hơn</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

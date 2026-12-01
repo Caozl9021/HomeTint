@@ -321,13 +321,17 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
                 // Who uploaded it and its likes; the rest (licence, size, version…) is on its preview page. Its state
                 // here as labels under them.
                 val likes = counts[e.id] ?: e.likes
-                val line = listOfNotNull(e.who.takeIf { !own && owner == null }, pluralStringResource(R.plurals.community_likes, likes, likes))
+                // (One's own uploads: which version is up, to tell it from the one here.)
+                val line = listOfNotNull(e.who.takeIf { !own && owner == null }, e.version.takeIf { own && it.isNotEmpty() }?.let { stringResource(R.string.version_value, it) },
+                    pluralStringResource(R.plurals.community_likes, likes, likes))
                 Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50)) {
                     Text(line.joinToString(" · "))
                     val c = MaterialTheme.colorScheme
                     val labels = buildList {
                         if (!own && local.isNotEmpty()) add(if (upToDate) Triple(R.string.installed, c.secondaryContainer, c.onSecondaryContainer)
                             else Triple(R.string.community_update, c.primaryContainer, c.onPrimaryContainer))
+                        // The library here is newer than the upload: "Edit and update" sends it.
+                        if (own && local.any { (Versions.compare(it.version, e.version) ?: 0) > 0 }) add(Triple(R.string.mine_newer_here, c.primaryContainer, c.onPrimaryContainer))
                         // (The owner sees why others don't.)
                         if (own && e.hidden) add(Triple(R.string.community_hidden, c.errorContainer, c.onErrorContainer))
                     }
@@ -684,18 +688,12 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
             },
             dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
         )
-        "report" -> ChoiceDialog(
-            title = stringResource(R.string.community_report_reason),
-            options = REPORT_REASONS.map { (code, label) -> code to stringResource(label) },
-            selected = null,
-            confirm = stringResource(R.string.community_report),
-            onDismiss = { dialog = null },
-        ) { reason ->
+        "report" -> ReportDialog(onDismiss = { dialog = null }) { reason, note ->
             dialog = null
-            val s = source ?: return@ChoiceDialog
-            val id = target ?: return@ChoiceDialog
+            val s = source ?: return@ReportDialog
+            val id = target ?: return@ReportDialog
             scope.launch {
-                withContext(Dispatchers.IO) { runCatching { Community.report(ctx, s, id, reason) } }
+                withContext(Dispatchers.IO) { runCatching { Community.report(ctx, s, id, reason, note) } }
                     .onSuccess { message(resources.getString(R.string.community_reported)) }.onFailure(::failed)
             }
         }

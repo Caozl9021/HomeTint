@@ -520,7 +520,10 @@
   "community_name": "Nombre visible",
   "community_uploader": "Subida por",
   "community_sign_out_title": "¿Cerrar sesión?",
-  "community_sign_out_body": "Para subir, dar Me gusta y guardar bibliotecas tendrás que volver a iniciar sesión con GitHub."
+  "community_sign_out_body": "Para subir, dar Me gusta y guardar bibliotecas tendrás que volver a iniciar sesión con GitHub.",
+  "community_report_note": "Detalles",
+  "community_report_note_needed": "Explica qué ocurre",
+  "mine_newer_here": "Más reciente aquí"
  },
  "plurals": {
   "custom_count": {

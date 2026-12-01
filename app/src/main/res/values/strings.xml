@@ -478,6 +478,9 @@
     <string name="community_uploader">Uploaded by</string>
     <string name="community_sign_out_title">Sign out?</string>
     <string name="community_sign_out_body">You\'ll need to sign in with GitHub again to upload, like and save libraries.</string>
+    <string name="community_report_note">Details</string>
+    <string name="community_report_note_needed">Say what is wrong</string>
+    <string name="mine_newer_here">Newer here</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

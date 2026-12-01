@@ -474,6 +474,9 @@
     <string name="community_uploader">Yükleyen</string>
     <string name="community_sign_out_title">Oturum kapatılsın mı?</string>
     <string name="community_sign_out_body">Yüklemek, beğenmek ve kitaplık kaydetmek için GitHub ile yeniden oturum açmanız gerekir.</string>
+    <string name="community_report_note">Ayrıntılar</string>
+    <string name="community_report_note_needed">Sorunun ne olduğunu yazın</string>
+    <string name="mine_newer_here">Bu cihazdaki daha yeni</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>
