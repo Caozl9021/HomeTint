@@ -428,6 +428,13 @@
     <string name="pack_project_exporting">Exporting Android project</string>
     <string name="pack_project_exported">Android project exported</string>
     <string name="pack_managed_by">Managed by HomeTint\'s %1$s</string>
+    <string name="guide_header">Get started</string>
+    <string name="guide_launcher">Install a launcher that uses icon packs</string>
+    <string name="guide_launcher_summary">The current launcher doesn\'t use icon packs; Lawnchair, Nova and Kvaesitso do.</string>
+    <string name="guide_make">Make your icon pack</string>
+    <string name="guide_make_summary">HomeTint\'s icons as an icon pack, installed on this device</string>
+    <string name="guide_apply">Apply it in %1$s</string>
+    <string name="guide_apply_summary">Choose the icon pack “%1$s” there</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

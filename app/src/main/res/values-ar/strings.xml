@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">جارٍ تصدير مشروع Android</string>
     <string name="pack_project_exported">تم تصدير مشروع Android</string>
     <string name="pack_managed_by">تتم إدارته من: %1$s</string>
+    <string name="guide_header">البدء</string>
+    <string name="guide_launcher">ثبّت مشغّلًا يدعم حزم الأيقونات</string>
+    <string name="guide_launcher_summary">المشغّل الحالي لا يستخدم حزم الأيقونات؛ أما Lawnchair وNova وKvaesitso فتستخدمها.</string>
+    <string name="guide_make">أنشئ حزمة الأيقونات</string>
+    <string name="guide_make_summary">أيقونات HomeTint في حزمة أيقونات مثبّتة على هذا الجهاز</string>
+    <string name="guide_apply">طبّقها في %1$s</string>
+    <string name="guide_apply_summary">اختر هناك حزمة الأيقونات «%1$s»</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

@@ -146,6 +146,11 @@ object UiPrefs {
     /** Whether the start page suggests the no-root edition while LSPosed hasn't loaded HomeTint (until "don't show again"). */
     fun moveHint(ctx: Context): Boolean = p(ctx).getBoolean("move_hint", true)
 
+    /** The start page's "Get started" was followed to its end (the pack applied in a launcher). */
+    fun guideDone(ctx: Context): Boolean = p(ctx).getBoolean("guide_done", false)
+
+    fun setGuideDone(ctx: Context) = p(ctx).edit { putBoolean("guide_done", true) }
+
     fun setMoveHint(ctx: Context, on: Boolean) = p(ctx).edit { putBoolean("move_hint", on) }
 
     fun setLastActive(ctx: Context, line: String?) {

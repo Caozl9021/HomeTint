@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">正在匯出 Android 專案</string>
     <string name="pack_project_exported">已匯出 Android 專案</string>
     <string name="pack_managed_by">由%1$s管理</string>
+    <string name="guide_header">開始使用</string>
+    <string name="guide_launcher">安裝支援圖示包的啟動器</string>
+    <string name="guide_launcher_summary">目前的啟動器不支援圖示包；Lawnchair、Nova、Kvaesitso 等啟動器支援。</string>
+    <string name="guide_make">產生圖示包</string>
+    <string name="guide_make_summary">把 HomeTint 的圖示做成圖示包，安裝到本機</string>
+    <string name="guide_apply">在 %1$s 中套用</string>
+    <string name="guide_apply_summary">在其中選擇圖示包「%1$s」</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

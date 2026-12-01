@@ -100,6 +100,26 @@ private enum class StatusAction(val label: Int) {
     THEMED_ON(R.string.turn_on), EXPORT_LOG(R.string.export_log),
     MOVE(R.string.move_to_noroot), GET(R.string.get_noroot), NOT_AGAIN(R.string.dont_show_again),
 }
+/**
+ * The no-root edition's next step to icons on the home screen, until it is taken: a launcher that applies icon packs,
+ * then a pack, then choosing the pack in that launcher.
+ */
+private sealed interface Guide {
+    data object Launcher : Guide
+    data object Make : Guide
+    class Apply(val launcher: moe.shiomi.hometint.app.Launchers.PackLauncher, val pack: String) : Guide
+
+    companion object {
+        fun of(ctx: android.content.Context): Guide? {
+            if (Edition.MODULE || UiPrefs.guideDone(ctx)) return null
+            val launcher = moe.shiomi.hometint.app.Launchers.forPacks(ctx).firstOrNull() ?: return Launcher
+            val pack = moe.shiomi.hometint.app.data.IconPackExport.records(ctx)
+                .firstOrNull { moe.shiomi.hometint.app.data.IconPackExport.installed(ctx, it.pkg) != null } ?: return Make
+            return Apply(launcher, pack.name)
+        }
+    }
+}
+
 /** [more]: a second, lesser action beside [action] (a text button). */
 private class Status(val tone: Tone, val title: Int, val body: String?, val action: StatusAction?, val more: StatusAction? = null)
 
@@ -243,6 +263,10 @@ fun MainScreen(nav: Nav) {
         value = withContext(Dispatchers.IO) { moe.shiomi.hometint.app.data.IconPackExport.records(ctx).size }
     }
     val packSummary = if (packCount == 0) null else pluralStringResource(R.plurals.pack_count, packCount, packCount)
+    var guideTick by remember { mutableIntStateOf(0) }
+    val guide by produceState<Guide?>(null, resumed, packTick, guideTick) {
+        value = withContext(Dispatchers.IO) { runCatching { Guide.of(ctx) }.getOrNull() }
+    }
 
     // Libraries with a new version, one tap each. Converted from an icon pack updated since: made again with the
     // choices they were made with (as the create page starts an update), said here with Undo. From a community catalog
@@ -295,12 +319,30 @@ fun MainScreen(nav: Nav) {
     fun sel(d: Dest): Boolean? = if (listing) Embedding.isOpen(task, d.key) else null
 
     val updateHeader = stringResource(R.string.update_available)
+    val guideHeader = stringResource(R.string.guide_header)
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
         // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump. (The no-root
         // edition has no module to report on.)
         if (Edition.MODULE && status?.tone != Tone.HIDDEN) {
             group(null, 1) { _, shapes ->
                 StatusItem(status ?: Status(Tone.CHECKING, R.string.status_checking, null, null), shapes, busy = if (moving) StatusAction.MOVE else null) { act(it) }
+            }
+        }
+        guide?.let { g ->
+            group(guideHeader, 1, id = "guide") { _, shapes ->
+                GuideItem(g, shapes) {
+                    when (g) {
+                        Guide.Launcher -> Unit
+                        Guide.Make -> PackEditActivity.open(ctx)
+                        is Guide.Apply -> {
+                            // (Done once the launcher's screen opens: choosing the pack there is the user's.)
+                            if (runCatching { ctx.startActivity(g.launcher.open) }.isSuccess) {
+                                UiPrefs.setGuideDone(ctx)
+                                guideTick++
+                            }
+                        }
+                    }
+                }
             }
         }
         group(updateHeader, updates.size, key = { updates[it].first.id }, id = "updates") { i, shapes ->
@@ -325,6 +367,33 @@ fun MainScreen(nav: Nav) {
             }
         }
     }
+}
+
+/** The guide's step: what to do and why, and the button that does it (none for installing a launcher). */
+@Composable
+private fun GuideItem(g: Guide, shapes: ListItemShapes, onAction: () -> Unit) {
+    val ctx = LocalContext.current
+    val (title, summary, action) = when (g) {
+        Guide.Launcher -> Triple(stringResource(R.string.guide_launcher), stringResource(R.string.guide_launcher_summary), null)
+        Guide.Make -> Triple(stringResource(R.string.guide_make), stringResource(R.string.guide_make_summary), stringResource(R.string.create))
+        is Guide.Apply -> Triple(stringResource(R.string.guide_apply, g.launcher.label), stringResource(R.string.guide_apply_summary, g.pack),
+            stringResource(R.string.open))
+    }
+    SegmentedListItem(
+        verticalAlignment = listItemAlignment(),
+        shapes = shapes,
+        colors = segmentedColors(),
+        leadingContent = {
+            if (g is Guide.Apply) {
+                val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
+                PreviewImage("guide:${g.launcher.pkg}", Spacing.Space700) {
+                    runCatching { ctx.packageManager.getApplicationIcon(g.launcher.pkg).toBitmap(px, px) }.getOrNull()
+                }
+            } else IconRes(if (g == Guide.Make) R.drawable.ic_grid_view else R.drawable.ic_info)
+        },
+        supportingContent = { Text(summary) },
+        trailingContent = action?.let { label -> { FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onAction) { Text(label) } } },
+    ) { Text(title) }
 }
 
 /**

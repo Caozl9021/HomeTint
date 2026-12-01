@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">Exportando proyecto de Android</string>
     <string name="pack_project_exported">Proyecto de Android exportado</string>
     <string name="pack_managed_by">Gestionado por: %1$s</string>
+    <string name="guide_header">Primeros pasos</string>
+    <string name="guide_launcher">Instala un launcher compatible con paquetes de iconos</string>
+    <string name="guide_launcher_summary">El launcher actual no usa paquetes de iconos; Lawnchair, Nova y Kvaesitso sí.</string>
+    <string name="guide_make">Crea tu paquete de iconos</string>
+    <string name="guide_make_summary">Los iconos de HomeTint como paquete de iconos, instalado en este dispositivo</string>
+    <string name="guide_apply">Aplícalo en %1$s</string>
+    <string name="guide_apply_summary">Elige allí el paquete de iconos «%1$s»</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

@@ -462,7 +462,14 @@
   "pack_project_exporting": "Экспорт проекта Android",
   "pack_project_exported": "Проект Android экспортирован",
   "pack_on_device": "Приложения на этом устройстве",
-  "pack_managed_by": "Управляет: %1$s"
+  "pack_managed_by": "Управляет: %1$s",
+  "guide_header": "Начало работы",
+  "guide_launcher": "Установите лаунчер с поддержкой наборов значков",
+  "guide_launcher_summary": "Текущий лаунчер не поддерживает наборы значков; Lawnchair, Nova и Kvaesitso поддерживают.",
+  "guide_make": "Создайте набор значков",
+  "guide_make_summary": "Значки HomeTint в виде набора, установленного на этом устройстве",
+  "guide_apply": "Примените в %1$s",
+  "guide_apply_summary": "Выберите там набор значков «%1$s»"
  },
  "plurals": {
   "custom_count": {

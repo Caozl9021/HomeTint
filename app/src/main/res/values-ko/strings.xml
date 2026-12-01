@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">Android 프로젝트 내보내는 중</string>
     <string name="pack_project_exported">Android 프로젝트를 내보냈습니다</string>
     <string name="pack_managed_by">%1$s에서 관리</string>
+    <string name="guide_header">시작하기</string>
+    <string name="guide_launcher">아이콘 팩을 지원하는 런처 설치</string>
+    <string name="guide_launcher_summary">현재 런처는 아이콘 팩을 지원하지 않습니다. Lawnchair, Nova, Kvaesitso 등은 지원합니다.</string>
+    <string name="guide_make">아이콘 팩 만들기</string>
+    <string name="guide_make_summary">HomeTint의 아이콘을 아이콘 팩으로 만들어 이 기기에 설치합니다</string>
+    <string name="guide_apply">%1$s에서 적용</string>
+    <string name="guide_apply_summary">그곳에서 아이콘 팩 ‘%1$s’을(를) 선택하세요</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

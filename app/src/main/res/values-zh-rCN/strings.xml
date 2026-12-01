@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">正在导出 Android 工程</string>
     <string name="pack_project_exported">已导出 Android 工程</string>
     <string name="pack_managed_by">由%1$s管理</string>
+    <string name="guide_header">开始使用</string>
+    <string name="guide_launcher">安装支持图标包的桌面</string>
+    <string name="guide_launcher_summary">当前桌面不支持图标包；Lawnchair、Nova、Kvaesitso 等桌面支持。</string>
+    <string name="guide_make">生成图标包</string>
+    <string name="guide_make_summary">把 HomeTint 的图标做成图标包，安装到本机</string>
+    <string name="guide_apply">在 %1$s 中应用</string>
+    <string name="guide_apply_summary">在其中选择图标包「%1$s」</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

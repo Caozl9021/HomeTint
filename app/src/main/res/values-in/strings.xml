@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">Mengekspor proyek Android</string>
     <string name="pack_project_exported">Proyek Android diekspor</string>
     <string name="pack_managed_by">Dikelola oleh: %1$s</string>
+    <string name="guide_header">Mulai</string>
+    <string name="guide_launcher">Pasang peluncur yang mendukung paket ikon</string>
+    <string name="guide_launcher_summary">Peluncur saat ini tidak memakai paket ikon; Lawnchair, Nova, dan Kvaesitso memakainya.</string>
+    <string name="guide_make">Buat paket ikon</string>
+    <string name="guide_make_summary">Ikon HomeTint sebagai paket ikon, terpasang di perangkat ini</string>
+    <string name="guide_apply">Terapkan di %1$s</string>
+    <string name="guide_apply_summary">Pilih paket ikon “%1$s” di sana</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

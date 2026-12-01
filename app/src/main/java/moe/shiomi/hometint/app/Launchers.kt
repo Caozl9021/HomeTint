@@ -31,6 +31,36 @@ object Launchers {
         return home?.takeIf { it in Keys.LAUNCHERS } ?: Keys.LAUNCHER
     }
 
+    /** A launcher here that applies icon packs, and the screen where it does: its settings (ColorOS: the theme editor). */
+    class PackLauncher(val pkg: String, val label: String, val open: Intent)
+
+    /**
+     * The launchers here that apply icon packs, the default home app first, as a pack's page lists them: those with a
+     * settings screen, and ColorOS' through its theme editor; not Pixel's or AOSP's, which read no icon packs.
+     */
+    fun forPacks(ctx: Context): List<PackLauncher> {
+        val pm = ctx.packageManager
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val current = runCatching { pm.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName }.getOrNull()
+        val out = ArrayList<PackLauncher>()
+        val seen = HashSet<String>()
+        for (r in runCatching { pm.queryIntentActivities(home, 0) }.getOrDefault(emptyList())) {
+            val p = r.activityInfo.packageName
+            // (Settings' FallbackHome answers HOME as well.)
+            if (!seen.add(p) || p in Keys.NO_ICON_PACKS || p == "com.android.settings" || p == ctx.packageName) continue
+            val open = if (p == Keys.LAUNCHER) {
+                val edit = pm.resolveActivity(Intent(Keys.COLOROS_THEME_EDIT), 0) ?: continue
+                Intent(Keys.COLOROS_THEME_EDIT).setClassName(edit.activityInfo.packageName, edit.activityInfo.name)
+            } else {
+                val s = pm.resolveActivity(Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(p), 0) ?: continue
+                Intent(Intent.ACTION_APPLICATION_PREFERENCES).setClassName(p, s.activityInfo.name)
+            }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val l = PackLauncher(p, r.loadLabel(pm).toString(), open)
+            if (p == current) out.add(0, l) else out += l
+        }
+        return out
+    }
+
     /** The ColorOS launcher, with the features only it has. */
     fun isOplus(ctx: Context? = app): Boolean = current(ctx) == Keys.LAUNCHER
 

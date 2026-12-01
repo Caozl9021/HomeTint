@@ -462,7 +462,14 @@
   "pack_project_exporting": "正在导出 Android 工程",
   "pack_project_exported": "已导出 Android 工程",
   "pack_on_device": "本机应用",
-  "pack_managed_by": "由%1$s管理"
+  "pack_managed_by": "由%1$s管理",
+  "guide_header": "开始使用",
+  "guide_launcher": "安装支持图标包的桌面",
+  "guide_launcher_summary": "当前桌面不支持图标包；Lawnchair、Nova、Kvaesitso 等桌面支持。",
+  "guide_make": "生成图标包",
+  "guide_make_summary": "把 HomeTint 的图标做成图标包，安装到本机",
+  "guide_apply": "在 %1$s 中应用",
+  "guide_apply_summary": "在其中选择图标包「%1$s」"
  },
  "plurals": {
   "custom_count": {

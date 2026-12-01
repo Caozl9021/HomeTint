@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">Exportation du projet Android</string>
     <string name="pack_project_exported">Projet Android exporté</string>
     <string name="pack_managed_by">Géré par : %1$s</string>
+    <string name="guide_header">Premiers pas</string>
+    <string name="guide_launcher">Installez un lanceur compatible avec les packs d\'icônes</string>
+    <string name="guide_launcher_summary">Le lanceur actuel n\'utilise pas de packs d\'icônes ; Lawnchair, Nova et Kvaesitso, si.</string>
+    <string name="guide_make">Créez votre pack d\'icônes</string>
+    <string name="guide_make_summary">Les icônes de HomeTint en pack d\'icônes, installé sur cet appareil</string>
+    <string name="guide_apply">Appliquez-le dans %1$s</string>
+    <string name="guide_apply_summary">Choisissez-y le pack d\'icônes « %1$s »</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">Android プロジェクトをエクスポートしています</string>
     <string name="pack_project_exported">Android プロジェクトをエクスポートしました</string>
     <string name="pack_managed_by">%1$sで管理</string>
+    <string name="guide_header">はじめに</string>
+    <string name="guide_launcher">アイコンパック対応のランチャーをインストール</string>
+    <string name="guide_launcher_summary">現在のランチャーはアイコンパックに対応していません。Lawnchair、Nova、Kvaesitso などは対応しています。</string>
+    <string name="guide_make">アイコンパックを作成</string>
+    <string name="guide_make_summary">HomeTint のアイコンをアイコンパックにして、この端末にインストールします</string>
+    <string name="guide_apply">%1$s で適用</string>
+    <string name="guide_apply_summary">そこでアイコンパック「%1$s」を選びます</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

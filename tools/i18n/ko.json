@@ -462,7 +462,14 @@
   "pack_project_exporting": "Android 프로젝트 내보내는 중",
   "pack_project_exported": "Android 프로젝트를 내보냈습니다",
   "pack_on_device": "이 기기의 앱",
-  "pack_managed_by": "%1$s에서 관리"
+  "pack_managed_by": "%1$s에서 관리",
+  "guide_header": "시작하기",
+  "guide_launcher": "아이콘 팩을 지원하는 런처 설치",
+  "guide_launcher_summary": "현재 런처는 아이콘 팩을 지원하지 않습니다. Lawnchair, Nova, Kvaesitso 등은 지원합니다.",
+  "guide_make": "아이콘 팩 만들기",
+  "guide_make_summary": "HomeTint의 아이콘을 아이콘 팩으로 만들어 이 기기에 설치합니다",
+  "guide_apply": "%1$s에서 적용",
+  "guide_apply_summary": "그곳에서 아이콘 팩 ‘%1$s’을(를) 선택하세요"
  },
  "plurals": {
   "custom_count": {

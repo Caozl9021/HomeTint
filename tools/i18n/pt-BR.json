@@ -462,7 +462,14 @@
   "pack_project_exporting": "Exportando projeto Android",
   "pack_project_exported": "Projeto Android exportado",
   "pack_on_device": "Apps neste dispositivo",
-  "pack_managed_by": "Gerenciado por: %1$s"
+  "pack_managed_by": "Gerenciado por: %1$s",
+  "guide_header": "Primeiros passos",
+  "guide_launcher": "Instale um launcher compatível com pacotes de ícones",
+  "guide_launcher_summary": "O launcher atual não usa pacotes de ícones; Lawnchair, Nova e Kvaesitso usam.",
+  "guide_make": "Crie seu pacote de ícones",
+  "guide_make_summary": "Os ícones do HomeTint como pacote de ícones, instalado neste dispositivo",
+  "guide_apply": "Aplique no %1$s",
+  "guide_apply_summary": "Escolha lá o pacote de ícones “%1$s”"
  },
  "plurals": {
   "custom_count": {

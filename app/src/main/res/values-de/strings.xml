@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">Android-Projekt wird exportiert</string>
     <string name="pack_project_exported">Android-Projekt exportiert</string>
     <string name="pack_managed_by">Verwaltet von der %1$s</string>
+    <string name="guide_header">Erste Schritte</string>
+    <string name="guide_launcher">Launcher mit Symbolpaketen installieren</string>
+    <string name="guide_launcher_summary">Der aktuelle Launcher nutzt keine Symbolpakete; Lawnchair, Nova und Kvaesitso schon.</string>
+    <string name="guide_make">Symbolpaket erstellen</string>
+    <string name="guide_make_summary">HomeTints Symbole als Symbolpaket, auf diesem Gerät installiert</string>
+    <string name="guide_apply">In %1$s anwenden</string>
+    <string name="guide_apply_summary">Dort das Symbolpaket „%1$s“ wählen</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

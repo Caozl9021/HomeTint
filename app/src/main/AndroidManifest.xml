@@ -41,6 +41,10 @@
         <intent>
             <action android:name="android.intent.action.SET_WALLPAPER" />
         </intent>
+        <!-- ColorOS' theme editor, where its launcher's icon pack is chosen -->
+        <intent>
+            <action android:name="com.oplus.wallpapers.action.THEME_EDIT" />
+        </intent>
         <!-- Icon packs -->
         <intent>
             <action android:name="org.adw.launcher.THEMES" />

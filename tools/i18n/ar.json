@@ -462,7 +462,14 @@
   "pack_project_exporting": "جارٍ تصدير مشروع Android",
   "pack_project_exported": "تم تصدير مشروع Android",
   "pack_on_device": "التطبيقات على هذا الجهاز",
-  "pack_managed_by": "تتم إدارته من: %1$s"
+  "pack_managed_by": "تتم إدارته من: %1$s",
+  "guide_header": "البدء",
+  "guide_launcher": "ثبّت مشغّلًا يدعم حزم الأيقونات",
+  "guide_launcher_summary": "المشغّل الحالي لا يستخدم حزم الأيقونات؛ أما Lawnchair وNova وKvaesitso فتستخدمها.",
+  "guide_make": "أنشئ حزمة الأيقونات",
+  "guide_make_summary": "أيقونات HomeTint في حزمة أيقونات مثبّتة على هذا الجهاز",
+  "guide_apply": "طبّقها في %1$s",
+  "guide_apply_summary": "اختر هناك حزمة الأيقونات «%1$s»"
  },
  "plurals": {
   "custom_count": {

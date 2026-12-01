@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">Android projesi dışa aktarılıyor</string>
     <string name="pack_project_exported">Android projesi dışa aktarıldı</string>
     <string name="pack_managed_by">Yöneten: %1$s</string>
+    <string name="guide_header">Başlarken</string>
+    <string name="guide_launcher">Simge paketlerini destekleyen bir başlatıcı yükleyin</string>
+    <string name="guide_launcher_summary">Geçerli başlatıcı simge paketlerini kullanmıyor; Lawnchair, Nova ve Kvaesitso kullanıyor.</string>
+    <string name="guide_make">Simge paketinizi oluşturun</string>
+    <string name="guide_make_summary">HomeTint simgeleri, bu cihaza yüklenen bir simge paketi olarak</string>
+    <string name="guide_apply">%1$s içinde uygulayın</string>
+    <string name="guide_apply_summary">Orada “%1$s” simge paketini seçin</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

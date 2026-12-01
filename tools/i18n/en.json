@@ -462,7 +462,14 @@
   "pack_project_exporting": "Exporting Android project",
   "pack_project_exported": "Android project exported",
   "pack_on_device": "Apps on this device",
-  "pack_managed_by": "Managed by HomeTint's %1$s"
+  "pack_managed_by": "Managed by HomeTint's %1$s",
+  "guide_header": "Get started",
+  "guide_launcher": "Install a launcher that uses icon packs",
+  "guide_launcher_summary": "The current launcher doesn't use icon packs; Lawnchair, Nova and Kvaesitso do.",
+  "guide_make": "Make your icon pack",
+  "guide_make_summary": "HomeTint's icons as an icon pack, installed on this device",
+  "guide_apply": "Apply it in %1$s",
+  "guide_apply_summary": "Choose the icon pack “%1$s” there"
  },
  "plurals": {
   "custom_count": {

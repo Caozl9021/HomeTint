@@ -424,6 +424,13 @@
     <string name="pack_project_exporting">Đang xuất dự án Android</string>
     <string name="pack_project_exported">Đã xuất dự án Android</string>
     <string name="pack_managed_by">Được quản lý bởi: %1$s</string>
+    <string name="guide_header">Bắt đầu</string>
+    <string name="guide_launcher">Cài trình khởi chạy hỗ trợ gói biểu tượng</string>
+    <string name="guide_launcher_summary">Trình khởi chạy hiện tại không dùng gói biểu tượng; Lawnchair, Nova và Kvaesitso có hỗ trợ.</string>
+    <string name="guide_make">Tạo gói biểu tượng</string>
+    <string name="guide_make_summary">Biểu tượng của HomeTint thành gói biểu tượng, cài trên thiết bị này</string>
+    <string name="guide_apply">Áp dụng trong %1$s</string>
+    <string name="guide_apply_summary">Chọn gói biểu tượng “%1$s” ở đó</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>
