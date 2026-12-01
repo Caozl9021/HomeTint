@@ -37,10 +37,19 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val messages = Messages.load()
     private lateinit var server: HttpServer
 
-    private class LoginRequest(val id: String, val created: Long) {
+    /**
+     * A sign-in under way (docs/COMMUNITY.md §3): [challenge] is the hash of a secret only the app that started it
+     * holds (PKCE, RFC 7636); [app] is the app's own link scheme the browser goes back to; [browser] binds the request
+     * to the first browser that opened its page. GitHub's answer becomes a one-time [code] for that app; the session is
+     * made only when the app shows the code with the secret.
+     */
+    private class LoginRequest(val id: String, val created: Long, val challenge: String, val app: String) {
+        @Volatile var browser: String? = null
         @Volatile var login: String? = null
-        @Volatile var session: String? = null
-        @Volatile var expires: Long = 0
+        @Volatile var userId: Long = 0
+        @Volatile var code: String? = null
+        @Volatile var codeUntil: Long = 0
+        @Volatile var tries: Int = 0
         @Volatile var failed: String? = null
     }
 
@@ -89,6 +98,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/api/v1/catalog" -> catalog(c)
             (m == "GET" || m == "HEAD") && p.startsWith("/files/") -> file(c, p.removePrefix("/files/"))
             m == "POST" && p == "/api/v1/login" -> loginStart(c)
+            m == "POST" && p.startsWith("/api/v1/login/") && p.endsWith("/redeem") ->
+                loginRedeem(c, p.removePrefix("/api/v1/login/").removeSuffix("/redeem"))
             m == "POST" && p.startsWith("/api/v1/login/") -> loginPoll(c, p.removePrefix("/api/v1/login/"))
             m == "GET" && p == "/login/callback" -> loginCallback(c)
             m == "GET" && p.startsWith("/login/") -> loginPage(c, p.removePrefix("/login/"))
@@ -171,19 +182,43 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     // ---- signing in with GitHub ------------------------------------------------------------------------------------
 
+    /**
+     * The app asks to sign in, sending the hash of a secret it keeps ("challenge", 43 base64url characters) and its
+     * link scheme ("app", its package name). An app without them (before 0.6.0's sign-in rework) is told to update.
+     */
     private fun loginStart(c: Call) {
         limiter.check("login:" + c.ip, 30, 3_600_000)
+        val o = Json.obj(c.body(1024)) ?: emptyMap()
+        val challenge = o.str("challenge").takeIf { CHALLENGE.matches(it) } ?: return c.error(400, "update_required")
+        val app = o.str("app").takeIf { it.length <= 100 && APP_SCHEME.matches(it) } ?: return c.error(400, "update_required")
         val now = System.currentTimeMillis()
         logins.values.removeIf { now - it.created > LOGIN_MS }
-        val r = LoginRequest(store.token(24), now)
+        val r = LoginRequest(store.token(24), now, challenge, app)
         logins[r.id] = r
         c.json(200, mapOf("request" to r.id, "url" to config.publicUrl + "login/" + r.id, "interval" to 2, "expires" to LOGIN_MS / 1000))
     }
 
     private fun live(id: String): LoginRequest? = logins[id]?.takeIf { System.currentTimeMillis() - it.created <= LOGIN_MS }
 
+    /** The cookie binding a sign-in to the browser that first opened its page (sent back on GitHub's redirect: Lax). */
+    private fun browserCookie(c: Call): String? = c.header("Cookie").orEmpty().split(';').map { it.trim() }
+        .firstOrNull { it.startsWith("$LOGIN_COOKIE=") }?.substringAfter('=')?.takeIf { it.length in 16..100 }
+
     private fun loginPage(c: Call, id: String) {
         val r = live(id) ?: return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
+        // The first browser to open the page holds the sign-in; another one (a link passed on) is refused.
+        val held = r.browser
+        if (held == null) {
+            val nonce = store.token(24)
+            synchronized(r) {
+                if (r.browser == null) r.browser = sha256(nonce.toByteArray())
+            }
+            if (r.browser != sha256(nonce.toByteArray())) return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
+            val secure = if (config.publicUrl.startsWith("https://")) "; Secure" else ""
+            c.ex.responseHeaders.add("Set-Cookie", "$LOGIN_COOKIE=$nonce; Path=/login; Max-Age=${LOGIN_MS / 1000}; HttpOnly; SameSite=Lax$secure")
+        } else if (browserCookie(c)?.let { sha256(it.toByteArray()) } != held) {
+            return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
+        }
         val authorize = config.githubBase + "/login/oauth/authorize?" + form(
             "client_id" to config.githubClientId.ifEmpty { "mock" },
             "redirect_uri" to config.publicUrl + "login/callback",
@@ -204,6 +239,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun loginCallback(c: Call) {
         val q = c.query
         val r = live(q["state"].orEmpty()) ?: return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
+        // Only the browser that opened this sign-in's page may finish it.
+        val held = r.browser
+        if (held == null || browserCookie(c)?.let { sha256(it.toByteArray()) } != held) {
+            return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
+        }
+        if (r.login != null) return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
         val code = q["code"]
         if (code.isNullOrEmpty()) {
             r.failed = "denied"
@@ -221,31 +262,71 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val login = user.str("login")
             val userId = user.long("id")
             if (!LOGIN.matches(login) || userId <= 0) throw IOException("bad user")
+            // The server needed the token for this one request: the whole authorization goes, so nothing of HomeTint
+            // stays in the user's GitHub account (and each sign-in asks GitHub again).
             revoke(token)
-            // (Signing in again within the deletion window keeps the account, as the privacy policy says.)
-            store.profile(userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
-            val (secret, expires) = store.newSession(login, userId, config.sessionDays)
+            // A one-time code for the app that started this: worthless without the secret only that app holds.
+            val one = store.token(24)
+            r.userId = userId
+            r.code = sha256(one.toByteArray())
+            r.codeUntil = System.currentTimeMillis() + CODE_MS
             r.login = login
-            r.expires = expires
-            r.session = secret
+            val back = r.app + ":/community-login?" + form("request" to r.id, "code" to one)
+            c.ex.responseHeaders.add("Set-Cookie", "$LOGIN_COOKIE=; Path=/login; Max-Age=0; HttpOnly; SameSite=Lax")
             // (The text is escaped first; the login, escaped too, goes in as bold markup.)
-            c.page(200, "HomeTint") { t -> "<p>" + esc(t("srv_signed_in")).replace("%1${'$'}s", "<b>@${esc(login)}</b>") + "</p>" }
+            c.page(200, "HomeTint") { t ->
+                """<meta http-equiv="refresh" content="0;url=${esc(back)}">""" +
+                    "<p>" + esc(t("srv_signed_in")).replace("%1${'$'}s", "<b>@${esc(login)}</b>") + "</p>" +
+                    """<p><a class="button" href="${esc(back)}">${esc(t("srv_open_app"))}</a></p>"""
+            }
         } catch (e: IOException) {
             r.failed = "github"
             c.page(502, "HomeTint") { t -> "<p>${esc(t("srv_not_confirmed"))}</p>" }
         }
     }
 
+    /** How the sign-in is going, for the app's waiting screen: never the session (that takes the code and secret). */
     private fun loginPoll(c: Call, id: String) {
         val r = live(id) ?: return c.error(410, "expired")
         r.failed?.let {
             logins.remove(id)
             return c.error(400, "login_$it")
         }
-        val session = r.session ?: return c.json(202, mapOf("pending" to true))
+        if (r.login == null) return c.json(202, mapOf("pending" to true))
+        c.json(202, mapOf("pending" to true, "confirmed" to true))
+    }
+
+    /**
+     * The app comes back with GitHub's one-time [code] (from the browser) and the secret whose hash it sent at the
+     * start ("verifier"). Both must match; a few wrong tries end the request. Only then is a session made.
+     */
+    private fun loginRedeem(c: Call, id: String) {
+        limiter.check("redeem:" + c.ip, 60, 3_600_000)
+        val r = live(id) ?: return c.error(410, "expired")
+        val o = Json.obj(c.body(1024)) ?: return c.error(400, "bad_request")
+        val code = o.str("code")
+        val verifier = o.str("verifier")
+        val held = r.code
+        if (held == null || System.currentTimeMillis() > r.codeUntil) return c.error(410, "expired")
+        val ok = synchronized(r) {
+            r.tries++
+            r.tries <= REDEEM_TRIES &&
+                MessageDigest.isEqual(sha256(code.toByteArray()).toByteArray(), held.toByteArray()) &&
+                VERIFIER.matches(verifier) &&
+                MessageDigest.isEqual(challengeOf(verifier).toByteArray(), r.challenge.toByteArray()) &&
+                r.code != null
+        }
+        if (!ok) {
+            if (r.tries >= REDEEM_TRIES) logins.remove(id)
+            return c.error(400, "login_mismatch")
+        }
         // Handed over once.
-        logins.remove(id)
-        c.json(200, mapOf("session" to session, "login" to r.login, "expires" to r.expires))
+        if (logins.remove(id) == null) return c.error(410, "expired")
+        val login = r.login ?: return c.error(410, "expired")
+        // (Signing in again within the deletion window keeps the account, as the privacy policy says.)
+        store.profile(r.userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
+        val (secret, expires) = store.newSession(login, r.userId, config.sessionDays)
+        c.json(200, mapOf("session" to secret, "login" to login, "expires" to expires))
     }
 
     private fun logout(c: Call) {
@@ -253,12 +334,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.send(204, null, ByteArray(0))
     }
 
-    /** Asks GitHub to forget [token] at once: the server needed it for one request and keeps nothing. */
+    /**
+     * Asks GitHub to forget the authorization [token] came with (DELETE …/grant: the token and the app's entry in the
+     * user's "Authorized OAuth Apps"): the server needed it for one request and keeps nothing.
+     */
     private fun revoke(token: String) {
         if (config.mockGithub) return
         runCatching {
             val auth = java.util.Base64.getEncoder().encodeToString("${config.githubClientId}:${config.githubClientSecret}".toByteArray())
-            val req = HttpRequest.newBuilder(URI("https://api.github.com/applications/${config.githubClientId}/token"))
+            val req = HttpRequest.newBuilder(URI("https://api.github.com/applications/${config.githubClientId}/grant"))
                 .method("DELETE", HttpRequest.BodyPublishers.ofString(Json.write(mapOf("access_token" to token))))
                 .header("Authorization", "Basic $auth").header("Accept", "application/vnd.github+json")
                 .header("User-Agent", USER_AGENT).timeout(Duration.ofSeconds(15)).build()
@@ -516,7 +600,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 c.json(200, mapOf("access_token" to "mocktoken_" + code.removePrefix("mock_"), "token_type" to "bearer", "scope" to ""))
             }
             // For scripted tests: sign-in requests waiting for a browser (development mode on this machine only).
-            p == "/pending" -> c.json(200, mapOf("requests" to logins.values.filter { it.session == null && it.failed == null }.map { it.id }))
+            p == "/pending" -> c.json(200, mapOf("requests" to logins.values.filter { it.login == null && it.failed == null }.map { it.id }))
             p == "/user" -> {
                 val user = c.bearer()?.removePrefix("mocktoken_") ?: return c.error(401, "signed_out")
                 if (!LOGIN.matches(user)) return c.error(401, "signed_out")
@@ -599,6 +683,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     companion object {
         private const val LOGIN_MS = 10 * 60 * 1000L
+        /** How long GitHub's answer waits for the app to come back with it. */
+        private const val CODE_MS = 3 * 60 * 1000L
+        private const val REDEEM_TRIES = 5
+        private const val LOGIN_COOKIE = "ht_login"
+        /** base64url(SHA-256(verifier)), no padding (RFC 7636 S256). */
+        private val CHALLENGE = Regex("[A-Za-z0-9_-]{43}")
+        private val VERIFIER = Regex("[A-Za-z0-9_-]{43,128}")
+        /** The app's own link scheme: a reverse domain name (RFC 8252 §7.1), e.g. its package name. */
+        private val APP_SCHEME = Regex("[a-z][a-z0-9]*(\\.[a-z][a-z0-9_]*){2,}")
+
+        fun challengeOf(verifier: String): String = java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)))
         private const val USER_AGENT = "HomeTint-Community-Server"
         private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
         private val REASONS = setOf("copyright", "inappropriate", "broken", "other")

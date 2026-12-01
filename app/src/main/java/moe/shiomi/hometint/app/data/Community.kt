@@ -29,6 +29,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Locale
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -62,6 +63,11 @@ object Community {
     /** Longest tip link taken from a server. */
     private const val TIP_MAX = 300
     private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
+    /** A sign-in request's id and GitHub's one-time code as the server makes them (24 random bytes, base64url). */
+    private val REQUEST = Regex("[A-Za-z0-9_-]{16,100}")
+    private val CODE = Regex("[A-Za-z0-9_-]{16,100}")
+    /** The sign-in under way: its source, request, secret and deadline (encrypted). */
+    private const val PENDING = "pending_login"
 
     fun isId(s: String?): Boolean = Safe.communityId(s) != null
 
@@ -368,33 +374,84 @@ object Community {
     private fun session(ctx: Context, source: String): String? =
         prefs(ctx).getString("session:" + key(source), null)?.let { runCatching { decrypt(it) }.getOrNull() }
 
-    /** Starts signing in at [source]: the page to open in the browser, and the request to poll. */
+    /**
+     * Starts signing in at [source] (docs/COMMUNITY.md §3): a secret made here and kept here (encrypted), only its hash
+     * sent (PKCE, RFC 7636), with this app's link scheme for the way back. Returns the page to open in the browser.
+     * The session comes from [finishLogin] when the browser hands back GitHub's one-time code, with the secret.
+     */
     @WorkerThread
-    fun startLogin(source: String): LoginStart {
-        val o = call(source, "POST", "api/v1/login", ByteArray(0), null)
-        val request = o.str("request").takeIf { it.length in 16..100 && it.all { c -> c.isLetterOrDigit() || c == '-' || c == '_' } } ?: throw IOException("bad answer")
-        val url = o.str("url").takeIf { it.startsWith(source + "login/") } ?: throw IOException("bad answer")
+    fun startLogin(ctx: Context, source: String): LoginStart {
+        val verifier = Base64.encodeToString(ByteArray(48).also(SecureRandom()::nextBytes), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        val challenge = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
+            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        val o = call(source, "POST", "api/v1/login", Json.write(mapOf("challenge" to challenge, "app" to ctx.packageName)).toByteArray(), null)
+        val request = o.str("request").takeIf { REQUEST.matches(it) } ?: throw IOException("bad answer")
+        val url = o.str("url").takeIf { it == source + "login/" + request } ?: throw IOException("bad answer")
         val interval = o.long("interval", 2).coerceIn(1, 10)
-        return LoginStart(request, url, interval * 1000, System.currentTimeMillis() + o.long("expires", 600).coerceIn(60, 1800) * 1000)
+        val until = System.currentTimeMillis() + o.long("expires", 600).coerceIn(60, 1800) * 1000
+        // One sign-in at a time: a new one replaces any left over.
+        prefs(ctx).edit {
+            putString(PENDING, encrypt(Json.write(mapOf("source" to source, "request" to request, "verifier" to verifier, "until" to until))))
+        }
+        return LoginStart(request, url, interval * 1000, until)
     }
 
-    /** Asks whether the sign-in [request] is done: the user name once it is (the session is kept), null while not yet. */
+    /** How the sign-in [request] is going: [LoginState.CONFIRMED] once GitHub said yes (the app is about to come back). */
     @WorkerThread
-    fun pollLogin(ctx: Context, source: String, request: String): String? {
+    fun pollLogin(source: String, request: String): LoginState {
         val c = open(source, source + "api/v1/login/$request", "POST", ByteArray(0))
         try {
-            if (c.responseCode == HttpURLConnection.HTTP_ACCEPTED) return null
-            val o = answer(c)
-            val login = o.str("login").takeIf { LOGIN.matches(it) } ?: throw IOException("bad answer")
-            val session = o.str("session").takeIf { it.length in 16..200 } ?: throw IOException("bad answer")
-            prefs(ctx).edit {
-                putString("session:" + key(source), encrypt(session))
-                putString("login:" + key(source), login)
+            if (c.responseCode == HttpURLConnection.HTTP_ACCEPTED) {
+                val o = runCatching { answer(c) }.getOrDefault(emptyMap())
+                return if (o.bool("confirmed")) LoginState.CONFIRMED else LoginState.PENDING
             }
-            return login
+            answer(c)
+            return LoginState.PENDING
         } finally {
             c.disconnect()
         }
+    }
+
+    enum class LoginState { PENDING, CONFIRMED }
+
+    /** A sign-in finished (or failed) by the link back from the browser: for the page that waits on it. */
+    class LoginResult(val source: String, val login: String?, val error: Throwable?)
+
+    /** The last sign-in result (the return link runs in its own activity; the waiting page collects this). */
+    val loginResults = kotlinx.coroutines.flow.MutableStateFlow<LoginResult?>(null)
+
+    /**
+     * The browser came back with [request] and GitHub's one-time [code]: they are traded, with the secret kept at
+     * [startLogin], for a session. A link for a sign-in this app didn't start (someone else's link) is refused
+     * ("elsewhere") and the code is never sent anywhere.
+     */
+    @WorkerThread
+    fun finishLogin(ctx: Context, request: String, code: String): LoginResult {
+        val pending = prefs(ctx).getString(PENDING, null)?.let { runCatching { Json.obj(decrypt(it).toByteArray()) }.getOrNull() }
+        val source = pending?.str("source").orEmpty()
+        val result = when {
+            pending == null || pending.str("request") != request || !REQUEST.matches(request) || !CODE.matches(code) ->
+                LoginResult(source, null, ApiException("elsewhere", 0))
+            System.currentTimeMillis() > pending.long("until", 0) -> LoginResult(source, null, ApiException("expired", 410))
+            else -> try {
+                val o = call(source, "POST", "api/v1/login/$request/redeem",
+                    Json.write(mapOf("code" to code, "verifier" to pending.str("verifier"))).toByteArray(), null)
+                val login = o.str("login").takeIf { LOGIN.matches(it) } ?: throw IOException("bad answer")
+                val session = o.str("session").takeIf { it.length in 16..200 } ?: throw IOException("bad answer")
+                prefs(ctx).edit {
+                    putString("session:" + key(source), encrypt(session))
+                    putString("login:" + key(source), login)
+                    remove(PENDING)
+                }
+                LoginResult(source, login, null)
+            } catch (e: IOException) {
+                prefs(ctx).edit { remove(PENDING) }
+                LoginResult(source, null, e)
+            }
+        }
+        // (A refused link leaves this app's own sign-in, if one is under way, as it was.)
+        loginResults.value = result
+        return result
     }
 
     @WorkerThread

@@ -477,7 +477,10 @@
   "keep": "Behalten",
   "guide_home": "%1$s als Start-App festlegen",
   "guide_home_summary": "Das Symbolpaket erscheint nur in der Standard-Start-App",
-  "pack_not_on_device": "Apps, die nicht auf diesem Gerät sind"
+  "pack_not_on_device": "Apps, die nicht auf diesem Gerät sind",
+  "srv_open_app": "Zurück zu HomeTint",
+  "srv_other_browser": "Diese Anmeldung wurde in einem anderen Browser geöffnet. Beginne in HomeTint von vorn.",
+  "community_sign_in_elsewhere": "Diese Anmeldung wurde nicht auf diesem Gerät gestartet und wurde ignoriert"
  },
  "plurals": {
   "custom_count": {

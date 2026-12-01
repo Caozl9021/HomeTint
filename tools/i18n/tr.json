@@ -477,7 +477,10 @@
   "keep": "Koru",
   "guide_home": "%1$s uygulamasını ana ekran uygulaması yapın",
   "guide_home_summary": "Simge paketi yalnızca varsayılan ana ekran uygulamasında görünür",
-  "pack_not_on_device": "Bu cihazda olmayan uygulamalar"
+  "pack_not_on_device": "Bu cihazda olmayan uygulamalar",
+  "srv_open_app": "HomeTint'e dön",
+  "srv_other_browser": "Bu oturum açma başka bir tarayıcıda açıldı. HomeTint'te yeniden başlayın.",
+  "community_sign_in_elsewhere": "Bu oturum açma bu cihazda başlatılmadığı için yok sayıldı"
  },
  "plurals": {
   "custom_count": {

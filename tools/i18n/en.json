@@ -477,7 +477,10 @@
   "keep": "Keep",
   "guide_home": "Make %1$s your home app",
   "guide_home_summary": "The icon pack shows only in your default launcher",
-  "pack_not_on_device": "Apps not on this device"
+  "pack_not_on_device": "Apps not on this device",
+  "srv_open_app": "Back to HomeTint",
+  "srv_other_browser": "This sign-in was opened in another browser. Start again in HomeTint.",
+  "community_sign_in_elsewhere": "This sign-in wasn't started on this device, so it was ignored"
  },
  "plurals": {
   "custom_count": {

@@ -438,6 +438,7 @@
     <string name="keep">Оставить</string>
     <string name="guide_home">Сделайте %1$s главным экраном по умолчанию</string>
     <string name="guide_home_summary">Набор значков виден только на главном экране по умолчанию</string>
+    <string name="community_sign_in_elsewhere">Этот вход начат не на этом устройстве и был проигнорирован</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

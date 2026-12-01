@@ -57,7 +57,7 @@ TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", 
                  "pack_request_body", "pack_request_subject", "pack_save_image", "pack_saved", "pack_save_failed", "pack_copied", "pack_licenses", "pack_sources",
                  "pack_on_device", "pack_not_on_device", "pack_app_count", "pack_device_covered", "pack_device_missing", "pack_device_all"}
 # The community server's pages: written to its messages.json only (srv_*), or there as well (community_privacy).
-SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "srv_cancelled", "srv_signed_in",
+SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "srv_cancelled", "srv_signed_in", "srv_open_app", "srv_other_browser",
           "srv_not_confirmed", "community_privacy"}
 SERVER_ONLY = {k for k in SERVER if k.startswith("srv_")}
 SERVER_JSON = os.path.join(SRC, "..", "..", "server", "src", "main", "resources", "messages.json")

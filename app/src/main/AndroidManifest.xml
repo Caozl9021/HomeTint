@@ -141,6 +141,23 @@
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.PackEditActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.AboutActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.CommunityActivity" android:exported="false" />
+        <!-- The browser's way back from a community sign-in (this app's own scheme, its package name: RFC 8252). What it
+             carries is useless without the secret this app kept (PKCE), so another app catching it gains nothing. -->
+        <activity
+            android:name=".app.ui.SignInReturnActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <!-- (No host in these links, so a path here wouldn't narrow the match; the activity checks it.) -->
+                <data android:scheme="${applicationId}" />
+            </intent-filter>
+        </activity>
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.UploadActivity" android:exported="false" />
         <!-- Results of installing an exported icon pack (PackageInstaller sessions; only the system sends them). -->
         <receiver android:name=".app.data.PackInstallReceiver" android:exported="false" />

@@ -477,7 +477,10 @@
   "keep": "保留",
   "guide_home": "將 %1$s 設為預設啟動器",
   "guide_home_summary": "圖示包只會在預設啟動器上顯示",
-  "pack_not_on_device": "本機未安裝的應用程式"
+  "pack_not_on_device": "本機未安裝的應用程式",
+  "srv_open_app": "返回 HomeTint",
+  "srv_other_browser": "此登入已在另一個瀏覽器中開啟，請在 HomeTint 中重新開始。",
+  "community_sign_in_elsewhere": "這次登入不是在本機發起的，已忽略"
  },
  "plurals": {
   "custom_count": {

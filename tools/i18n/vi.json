@@ -477,7 +477,10 @@
   "keep": "Giữ lại",
   "guide_home": "Đặt %1$s làm ứng dụng màn hình chính",
   "guide_home_summary": "Gói biểu tượng chỉ hiển thị trong ứng dụng màn hình chính mặc định",
-  "pack_not_on_device": "Ứng dụng không có trên thiết bị này"
+  "pack_not_on_device": "Ứng dụng không có trên thiết bị này",
+  "srv_open_app": "Quay lại HomeTint",
+  "srv_other_browser": "Phiên đăng nhập này đã được mở trong trình duyệt khác. Hãy bắt đầu lại trong HomeTint.",
+  "community_sign_in_elsewhere": "Phiên đăng nhập này không bắt đầu trên thiết bị này nên đã bị bỏ qua"
  },
  "plurals": {
   "custom_count": {

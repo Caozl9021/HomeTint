@@ -438,6 +438,7 @@
     <string name="keep">保留</string>
     <string name="guide_home">將 %1$s 設為預設啟動器</string>
     <string name="guide_home_summary">圖示包只會在預設啟動器上顯示</string>
+    <string name="community_sign_in_elsewhere">這次登入不是在本機發起的，已忽略</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

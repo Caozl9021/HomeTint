@@ -438,6 +438,7 @@
     <string name="keep">Giữ lại</string>
     <string name="guide_home">Đặt %1$s làm ứng dụng màn hình chính</string>
     <string name="guide_home_summary">Gói biểu tượng chỉ hiển thị trong ứng dụng màn hình chính mặc định</string>
+    <string name="community_sign_in_elsewhere">Phiên đăng nhập này không bắt đầu trên thiết bị này nên đã bị bỏ qua</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

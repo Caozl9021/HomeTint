@@ -438,6 +438,7 @@
     <string name="keep">الاحتفاظ</string>
     <string name="guide_home">اجعل %1$s تطبيق الشاشة الرئيسية</string>
     <string name="guide_home_summary">تظهر حزمة الأيقونات في تطبيق الشاشة الرئيسية الافتراضي فقط</string>
+    <string name="community_sign_in_elsewhere">لم يبدأ تسجيل الدخول هذا على هذا الجهاز، لذا تم تجاهله</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

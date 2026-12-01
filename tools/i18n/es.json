@@ -477,7 +477,10 @@
   "keep": "Conservar",
   "guide_home": "Establece %1$s como app de inicio",
   "guide_home_summary": "El paquete de iconos solo se ve en la app de inicio predeterminada",
-  "pack_not_on_device": "Aplicaciones que no están en este dispositivo"
+  "pack_not_on_device": "Aplicaciones que no están en este dispositivo",
+  "srv_open_app": "Volver a HomeTint",
+  "srv_other_browser": "Este inicio de sesión se abrió en otro navegador. Vuelve a empezar en HomeTint.",
+  "community_sign_in_elsewhere": "Este inicio de sesión no se inició en este dispositivo, así que se ignoró"
  },
  "plurals": {
   "custom_count": {

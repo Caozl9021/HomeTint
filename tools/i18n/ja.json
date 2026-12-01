@@ -477,7 +477,10 @@
   "keep": "残す",
   "guide_home": "%1$s をデフォルトのランチャーに設定",
   "guide_home_summary": "アイコンパックはデフォルトのランチャーでのみ表示されます",
-  "pack_not_on_device": "この端末にないアプリ"
+  "pack_not_on_device": "この端末にないアプリ",
+  "srv_open_app": "HomeTint に戻る",
+  "srv_other_browser": "このログインは別のブラウザで開かれています。HomeTint からやり直してください。",
+  "community_sign_in_elsewhere": "このログインはこのデバイスで開始されていないため、無視しました"
  },
  "plurals": {
   "custom_count": {

@@ -477,7 +477,10 @@
   "keep": "الاحتفاظ",
   "guide_home": "اجعل %1$s تطبيق الشاشة الرئيسية",
   "guide_home_summary": "تظهر حزمة الأيقونات في تطبيق الشاشة الرئيسية الافتراضي فقط",
-  "pack_not_on_device": "تطبيقات غير موجودة على هذا الجهاز"
+  "pack_not_on_device": "تطبيقات غير موجودة على هذا الجهاز",
+  "srv_open_app": "العودة إلى HomeTint",
+  "srv_other_browser": "فُتح تسجيل الدخول هذا في متصفح آخر. ابدأ من جديد في HomeTint.",
+  "community_sign_in_elsewhere": "لم يبدأ تسجيل الدخول هذا على هذا الجهاز، لذا تم تجاهله"
  },
  "plurals": {
   "custom_count": {

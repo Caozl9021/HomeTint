@@ -442,6 +442,7 @@
     <string name="keep">Keep</string>
     <string name="guide_home">Make %1$s your home app</string>
     <string name="guide_home_summary">The icon pack shows only in your default launcher</string>
+    <string name="community_sign_in_elsewhere">This sign-in wasn\'t started on this device, so it was ignored</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

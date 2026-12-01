@@ -477,7 +477,10 @@
   "keep": "Manter",
   "guide_home": "Defina o %1$s como app de início",
   "guide_home_summary": "O pacote de ícones só aparece no app de início padrão",
-  "pack_not_on_device": "Apps que não estão neste dispositivo"
+  "pack_not_on_device": "Apps que não estão neste dispositivo",
+  "srv_open_app": "Voltar ao HomeTint",
+  "srv_other_browser": "Este login foi aberto em outro navegador. Comece de novo no HomeTint.",
+  "community_sign_in_elsewhere": "Este login não foi iniciado neste dispositivo e foi ignorado"
  },
  "plurals": {
   "custom_count": {

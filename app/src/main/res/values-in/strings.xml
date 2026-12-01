@@ -438,6 +438,7 @@
     <string name="keep">Simpan</string>
     <string name="guide_home">Jadikan %1$s aplikasi layar utama</string>
     <string name="guide_home_summary">Paket ikon hanya tampil di aplikasi layar utama default</string>
+    <string name="community_sign_in_elsewhere">Proses masuk ini tidak dimulai di perangkat ini, jadi diabaikan</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

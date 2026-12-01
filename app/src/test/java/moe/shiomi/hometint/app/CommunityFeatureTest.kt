@@ -55,7 +55,7 @@ class CommunityFeatureTest {
             assertTrue("$page must close when the switch is off", Regex("""override fun Content\(\) = CommunityFeature\.Page\(this\)""").containsMatchIn(text))
         }
         val feature = File(sources, "app/CommunityFeature.kt").readText()
-        for (fn in listOf("updates", "downloadUpdate")) {
+        for (fn in listOf("updates", "downloadUpdate", "finishSignIn")) {
             assertTrue("$fn must check the switch first", Regex("""fun $fn\([^)]*\)[^=]*= if \(!enabled\)""").containsMatchIn(feature))
         }
     }

@@ -51,36 +51,110 @@ class ServerTest {
         dir.deleteRecursively()
     }
 
-    private fun send(method: String, path: String, body: ByteArray? = null, session: String? = null, type: String = "application/json", language: String? = null): HttpResponse<ByteArray> {
+    private fun send(method: String, path: String, body: ByteArray? = null, session: String? = null, type: String = "application/json", language: String? = null, cookie: String? = null): HttpResponse<ByteArray> {
         val b = HttpRequest.newBuilder(URI(if (path.startsWith("http")) path else base + path.removePrefix("/")))
             .method(method, if (body == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofByteArray(body))
         if (body != null) b.header("Content-Type", type)
         if (session != null) b.header("Authorization", "Bearer $session")
         if (language != null) b.header("Accept-Language", language)
+        if (cookie != null) b.header("Cookie", cookie)
         return http.send(b.build(), HttpResponse.BodyHandlers.ofByteArray())
     }
 
     private fun json(r: HttpResponse<ByteArray>) = Json.obj(r.body()) ?: emptyMap()
 
-    /** Signs in as [user] the way a person would: start in the app, open the page, confirm on (mock) GitHub, poll. */
-    private fun signIn(user: String): String {
-        val start = json(send("POST", "api/v1/login", ByteArray(0)))
-        val request = start.str("request")
-        val pending = send("POST", "api/v1/login/$request", ByteArray(0))
-        assertEquals(202, pending.statusCode())
-        val page = String(send("GET", start.str("url")).body())
-        val authorize = Regex("href=\"([^\"]*authorize[^\"]*)\"").find(page)!!.groupValues[1].replace("&amp;", "&")
-        val q = Server.parseForm(authorize.substringAfter('?'))
-        assertEquals(request, q["state"])
-        val approve = send("GET", "mock/github/approve?" + Server.form("user" to user, "redirect_uri" to q["redirect_uri"]!!, "state" to request))
+    private fun rnd(bytes: Int): String =
+        java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(bytes).also(java.security.SecureRandom()::nextBytes))
+
+    private companion object {
+        /** The app's link scheme (its package name), as the app sends it. */
+        const val APP = "moe.shiomi.hometint"
+    }
+
+
+    /** A sign-in started the way the app starts one: its secret (kept) and the request the server made. */
+    private class Started(val verifier: String, val request: String, val url: String)
+
+    private fun startSignIn(): Started {
+        val verifier = rnd(48)
+        val start = json(send("POST", "api/v1/login", body("challenge" to Server.challengeOf(verifier), "app" to APP)))
+        return Started(verifier, start.str("request"), start.str("url"))
+    }
+
+    /** Opens the sign-in page as a browser does; the cookie it gets (null when refused). */
+    private fun openPage(s: Started, cookie: String? = null): Pair<HttpResponse<ByteArray>, String?> {
+        val page = send("GET", s.url, cookie = cookie)
+        return page to page.headers().firstValue("Set-Cookie").orElse(null)?.substringBefore(';')
+    }
+
+    /** GitHub (mock) confirms [user]; the callback in the browser holding [cookie]: the page and the link back to the app. */
+    private fun confirm(s: Started, user: String, cookie: String?): Pair<HttpResponse<ByteArray>, Map<String, String>?> {
+        val approve = send("GET", "mock/github/approve?" + Server.form("user" to user, "redirect_uri" to base + "login/callback", "state" to s.request))
         assertEquals(302, approve.statusCode())
-        val callback = send("GET", approve.headers().firstValue("Location").get())
+        val callback = send("GET", approve.headers().firstValue("Location").get(), cookie = cookie)
+        val back = Regex("href=\"(" + Regex.escape(APP) + ":/community-login\\?[^\"]*)\"").find(String(callback.body()))
+            ?.groupValues?.get(1)?.replace("&amp;", "&")
+        return callback to back?.let { Server.parseForm(it.substringAfter('?')) }
+    }
+
+    private fun redeem(request: String, code: String?, verifier: String) =
+        send("POST", "api/v1/login/$request/redeem", body("code" to code, "verifier" to verifier))
+
+    /** Signs in as [user] the way a person would: start in the app, open the page, confirm on (mock) GitHub, come back. */
+    private fun signIn(user: String): String {
+        val s = startSignIn()
+        assertEquals(202, send("POST", "api/v1/login/${s.request}", ByteArray(0)).statusCode())
+        val (page, cookie) = openPage(s)
+        assertEquals(200, page.statusCode())
+        val authorize = Regex("href=\"([^\"]*authorize[^\"]*)\"").find(String(page.body()))!!.groupValues[1].replace("&amp;", "&")
+        val q = Server.parseForm(authorize.substringAfter('?'))
+        assertEquals(s.request, q["state"])
+        val (callback, back) = confirm(s, user, cookie)
         assertEquals(200, callback.statusCode())
-        val done = json(send("POST", "api/v1/login/$request", ByteArray(0)))
+        assertEquals(s.request, back!!["request"])
+        // Waiting is all the poll ever says: the session is never handed out for the request alone.
+        val poll = send("POST", "api/v1/login/${s.request}", ByteArray(0))
+        assertEquals(202, poll.statusCode())
+        assertEquals(null, json(poll)["session"])
+        val done = json(redeem(s.request, back["code"], s.verifier))
         assertEquals(user, done.str("login"))
         // Handed over once only.
-        assertEquals(410, send("POST", "api/v1/login/$request", ByteArray(0)).statusCode())
+        assertEquals(410, redeem(s.request, back["code"], s.verifier).statusCode())
         return done.str("session")
+    }
+
+    @Test
+    fun aSignInLinkPassedOnCantTakeTheAccount() {
+        // An app from before the rework (no secret) is told to update.
+        assertEquals("update_required", json(send("POST", "api/v1/login", ByteArray(0))).str("error"))
+        assertEquals(400, send("POST", "api/v1/login", body("challenge" to "short", "app" to APP)).statusCode())
+
+        // Someone starts a sign-in and sends the link to a victim, who opens it and confirms on GitHub. The code goes
+        // back to the victim's own device; the one who started it has the secret but not the code.
+        val attacker = startSignIn()
+        val (_, victimCookie) = openPage(attacker)
+        val (_, back) = confirm(attacker, "victim", victimCookie)
+        assertEquals(202, send("POST", "api/v1/login/${attacker.request}", ByteArray(0)).statusCode())
+        assertEquals(400, redeem(attacker.request, "guess", attacker.verifier).statusCode())
+        // The code without the secret is no use either (an app catching the link back).
+        assertEquals(400, redeem(attacker.request, back!!["code"], rnd(48)).statusCode())
+        // A few wrong tries end the request.
+        repeat(3) { redeem(attacker.request, "guess", attacker.verifier) }
+        assertEquals(410, redeem(attacker.request, back["code"], attacker.verifier).statusCode())
+
+        // The page belongs to the first browser that opened it: another one is refused, and so is a callback in it.
+        val s = startSignIn()
+        val (_, cookie) = openPage(s)
+        assertEquals(409, openPage(s).first.statusCode())
+        assertEquals(409, openPage(s, "ht_login=" + rnd(24)).first.statusCode())
+        assertEquals(200, openPage(s, cookie).first.statusCode())
+        val (otherBrowser, none) = confirm(s, "mallory", null)
+        assertEquals(409, otherBrowser.statusCode())
+        assertEquals(null, none)
+        // The right browser still finishes it.
+        val (ok, link) = confirm(s, "alice", cookie)
+        assertEquals(200, ok.statusCode())
+        assertEquals("alice", json(redeem(s.request, link!!["code"], s.verifier)).str("login"))
     }
 
     private fun png(side: Int): ByteArray {

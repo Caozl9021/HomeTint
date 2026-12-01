@@ -438,6 +438,7 @@
     <string name="keep">Behalten</string>
     <string name="guide_home">%1$s als Start-App festlegen</string>
     <string name="guide_home_summary">Das Symbolpaket erscheint nur in der Standard-Start-App</string>
+    <string name="community_sign_in_elsewhere">Diese Anmeldung wurde nicht auf diesem Gerät gestartet und wurde ignoriert</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

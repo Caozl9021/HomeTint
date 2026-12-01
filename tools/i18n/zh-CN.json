@@ -477,7 +477,10 @@
   "keep": "保留",
   "guide_home": "将 %1$s 设为默认桌面",
   "guide_home_summary": "图标包只在默认桌面上显示",
-  "pack_not_on_device": "本机未安装的应用"
+  "pack_not_on_device": "本机未安装的应用",
+  "srv_open_app": "返回 HomeTint",
+  "srv_other_browser": "此登录已在另一个浏览器中打开，请在 HomeTint 中重新开始。",
+  "community_sign_in_elsewhere": "这次登录不是在本机发起的，已忽略"
  },
  "plurals": {
   "custom_count": {

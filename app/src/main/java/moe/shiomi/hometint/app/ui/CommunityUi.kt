@@ -69,7 +69,8 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "not_owner" -> R.string.err_not_owner
             "not_found" -> R.string.err_not_found
             "bad_link" -> R.string.community_tip_invalid
-            "login_denied", "login_github", "expired" -> R.string.community_sign_in_failed
+            "login_denied", "login_github", "login_mismatch", "update_required", "expired" -> R.string.community_sign_in_failed
+            "elsewhere" -> R.string.community_sign_in_elsewhere
             else -> R.string.err_server
         }
         else -> R.string.community_unavailable
@@ -77,9 +78,10 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
 )
 
 /**
- * Signing in at a source: [start] opens the server's sign-in page in the browser (GitHub confirms there), then the
- * request is polled until it is done, refused or expired. [signedIn] gets the GitHub user name. The request survives
- * rotation and the trip to the browser.
+ * Signing in at a source: [start] opens the server's sign-in page in the browser (GitHub confirms there); the browser
+ * then comes back to this app ([SignInReturnActivity]), which finishes it and posts the result here. Meanwhile the
+ * request is polled only to notice a refusal or the deadline. [signedIn] gets the GitHub user name. The request
+ * survives rotation and the trip to the browser.
  */
 class SignIn(val waiting: Boolean, val start: () -> Unit)
 
@@ -91,18 +93,23 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
     var until by rememberSaveable { mutableLongStateOf(0L) }
     var starting by remember { mutableStateOf(false) }
     val req = request
+    // The result the return link posted (also when it arrived while this page was gone).
+    LaunchedEffect(source) {
+        Community.loginResults.collect { r ->
+            if (r == null || source == null || r.source != source) return@collect
+            Community.loginResults.value = null
+            request = null
+            if (r.login != null) signedIn(r.login) else if (r.error != null) onError(r.error)
+        }
+    }
     LaunchedEffect(req, source) {
         if (req == null || source == null) return@LaunchedEffect
         while (System.currentTimeMillis() < until) {
             delay(interval)
-            val r = withContext(Dispatchers.IO) { runCatching { Community.pollLogin(ctx, source, req) } }
-            r.onSuccess { login ->
-                if (login != null) {
-                    request = null
-                    signedIn(login)
-                    return@LaunchedEffect
-                }
-            }.onFailure {
+            val r = withContext(Dispatchers.IO) { runCatching { Community.pollLogin(source, req) } }
+            r.onFailure {
+                // (Gone after the code was traded: the result comes through loginResults.)
+                if ((it as? Community.ApiException)?.code == "expired" && Community.login(ctx, source) != null) return@LaunchedEffect
                 request = null
                 onError(it)
                 return@LaunchedEffect
@@ -116,7 +123,7 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
         starting = true
         // (Started from a click: the coroutine of the page that asked runs it.)
         Thread {
-            val r = runCatching { Community.startLogin(source) }
+            val r = runCatching { Community.startLogin(ctx.applicationContext, source) }
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 starting = false
                 r.onSuccess { s ->

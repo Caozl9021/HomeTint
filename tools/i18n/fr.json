@@ -477,7 +477,10 @@
   "keep": "Conserver",
   "guide_home": "Définissez %1$s comme application d'accueil",
   "guide_home_summary": "Le pack d'icônes ne s'affiche que dans l'application d'accueil par défaut",
-  "pack_not_on_device": "Applications absentes de cet appareil"
+  "pack_not_on_device": "Applications absentes de cet appareil",
+  "srv_open_app": "Revenir à HomeTint",
+  "srv_other_browser": "Cette connexion a été ouverte dans un autre navigateur. Recommencez dans HomeTint.",
+  "community_sign_in_elsewhere": "Cette connexion n'a pas été lancée sur cet appareil ; elle a été ignorée"
  },
  "plurals": {
   "custom_count": {

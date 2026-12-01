@@ -438,6 +438,7 @@
     <string name="keep">Koru</string>
     <string name="guide_home">%1$s uygulamasını ana ekran uygulaması yapın</string>
     <string name="guide_home_summary">Simge paketi yalnızca varsayılan ana ekran uygulamasında görünür</string>
+    <string name="community_sign_in_elsewhere">Bu oturum açma bu cihazda başlatılmadığı için yok sayıldı</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

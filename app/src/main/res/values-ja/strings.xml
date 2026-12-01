@@ -438,6 +438,7 @@
     <string name="keep">残す</string>
     <string name="guide_home">%1$s をデフォルトのランチャーに設定</string>
     <string name="guide_home_summary">アイコンパックはデフォルトのランチャーでのみ表示されます</string>
+    <string name="community_sign_in_elsewhere">このログインはこのデバイスで開始されていないため、無視しました</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

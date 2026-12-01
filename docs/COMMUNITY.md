@@ -17,7 +17,7 @@
 
 - **来源**：社区服务器的地址。应用可以添加多个来源（必须是 `https://`），随时切换。
 - **浏览和下载**：点按图标库 →“下载”。下载完成后，文件的大小和 SHA-256 会与目录核对，然后进入普通的导入预览，确认后再安装。
-- **登录**：上传、删除和举报需要用 GitHub 账号登录。应用会打开浏览器，你在 GitHub 页面上确认后返回应用即可。
+- **登录**：上传、删除和举报需要用 GitHub 账号登录。应用会打开浏览器，你在 GitHub 页面上确认后，浏览器把你带回应用完成登录。
 - **上传**：在“图标库”页点按图标库 →“上传到社区”。必须填写许可协议，上传后立即公开。再次上传同一个图标库会更新社区中的版本。
 - **举报和删除**：可以举报别人的图标库（侵犯版权、不当内容、无法使用、其他），也可以删除自己上传的图标库。被足够多的不同用户举报后，图标库会先隐藏，等待管理员处理。
 - **点赞和收藏**：登录后可以给别人的图标库点赞（只公开总数，不能给自己点），也可以收藏（只有自己看得到）。目录可以按最新、赞数或名称排序，也可以只看收藏。
@@ -30,6 +30,8 @@
 ### 应用
 
 - 只连接 https 地址（唯一的例外是本机 127.0.0.1，供本地测试服务器使用）；登录凭证只发给来源本身，不会随重定向发往其他地址。
+- 登录按 RFC 8252 和 PKCE（RFC 7636）进行：应用在本机生成一个随机校验串并加密保存，只把它的 SHA-256 发给服务器；浏览器在 GitHub 确认后带着一次性授权码回到应用（应用自己的链接方案，即包名），应用再用授权码和校验串换取登录凭证。校验串从不出现在网址里，授权码单独拿到也没有用。别人发来的登录链接即使在你的浏览器里确认，授权码也只会回到你自己的手机，而你的应用没有发起过这次登录，会拒绝它并提示。
+- 登录页属于第一个打开它的浏览器（仅限本站的 Cookie），转给别的浏览器打开或在别的浏览器里完成回调都会被拒绝。服务器读取 GitHub 用户名后立即撤销整个授权，GitHub 账号里不留 HomeTint 的授权记录，每次登录都会重新询问。
 - 目录中的文字会被清理并限制长度，地址必须是 https 或来源本身。
 - 下载的文件必须与目录中的大小和 SHA-256 一致，否则立即丢弃；随后与任何导入的图标库一样，经过全部格式和安全检查，所有图片都会被重新绘制。
 - 应用从不接触 GitHub 密码或令牌。服务器给的会话凭证用 Android Keystore 中的密钥加密保存。
@@ -52,8 +54,9 @@
 |---|---|---|
 | `GET /api/v1/catalog` | 否 | 目录（见第 5 节），支持 `ETag` / `If-None-Match` |
 | `GET /files/<sha256>.zip`、`/files/<sha256>-<n>.png` | 否 | 图标库和预览图，永久缓存 |
-| `POST /api/v1/login` | 否 | 开始登录：返回 `request`、`url`（在浏览器中打开）、`interval`、`expires` |
-| `POST /api/v1/login/<request>` | 否 | 查询登录：202 等待中；200 返回 `session`、`login`、`expires`（只返回一次） |
+| `POST /api/v1/login` | 否 | 开始登录，请求体 `{"challenge": base64url(SHA-256(校验串)), "app": 应用的链接方案}`：返回 `request`、`url`（在浏览器中打开）、`interval`、`expires`；缺少这两项时返回 `update_required` |
+| `POST /api/v1/login/<request>` | 否 | 查询进度：202 `{"pending": true}`，GitHub 已确认时加上 `"confirmed": true`；从不返回登录凭证 |
+| `POST /api/v1/login/<request>/redeem` | 否 | 浏览器带回的 `code` 和开始时的 `verifier`：都对才返回 `session`、`login`、`expires`（只返回一次，错 5 次作废） |
 | `POST /api/v1/logout` | 是 | 注销当前会话 |
 | `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏的）、已用空间、限额、`liked`、`favorites`、`tip`、`deleteAt` |
 | `PUT /api/v1/me/profile` | 是 | `{"tip": "https://…"}` 设置打赏链接，空字符串删除 |
@@ -71,7 +74,7 @@
 
 登录凭证放在请求头 `Authorization: Bearer <session>` 中。
 
-错误代码：`bad_link`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`server_error`。
+错误代码：`bad_link`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`。
 
 ## 5. 目录格式
 

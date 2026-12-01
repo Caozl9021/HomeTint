@@ -46,6 +46,14 @@ object CommunityFeature {
      * The newer version of library [libraryId] downloaded (size and SHA-256 checked) and ready for the import preview,
      * which shows it before anything is installed: the intent that opens it, or null if it couldn't be downloaded.
      */
+    /**
+     * The browser's way back from a sign-in ([moe.shiomi.hometint.app.ui.SignInReturnActivity]): traded for a session
+     * by [Community.finishLogin]. Null with the community switched off: the link is then ignored.
+     */
+    @WorkerThread
+    fun finishSignIn(ctx: Context, request: String, code: String): Community.LoginResult? = if (!enabled) null else
+        Community.finishLogin(ctx, request, code)
+
     @WorkerThread
     fun downloadUpdate(ctx: Context, libraryId: String): Intent? = if (!enabled) null else runCatching {
         val (source, e) = Community.cachedUpdates(ctx, Store.config.libraries)[libraryId] ?: return null

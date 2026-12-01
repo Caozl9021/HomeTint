@@ -438,6 +438,7 @@
     <string name="keep">Conserver</string>
     <string name="guide_home">Définissez %1$s comme application d\'accueil</string>
     <string name="guide_home_summary">Le pack d\'icônes ne s\'affiche que dans l\'application d\'accueil par défaut</string>
+    <string name="community_sign_in_elsewhere">Cette connexion n\'a pas été lancée sur cet appareil ; elle a été ignorée</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>
