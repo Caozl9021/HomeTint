@@ -476,7 +476,7 @@
   "moved_other_summary": "Your settings moved here.",
   "keep": "Keep",
   "guide_home": "Make %1$s your home app",
-  "guide_home_summary": "The icon pack shows on its home screen only once it is your default",
+  "guide_home_summary": "The icon pack shows only in your default launcher",
   "pack_not_on_device": "Apps not on this device"
  },
  "plurals": {

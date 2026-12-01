@@ -441,7 +441,7 @@
     <string name="moved_other_summary">Your settings moved here.</string>
     <string name="keep">Keep</string>
     <string name="guide_home">Make %1$s your home app</string>
-    <string name="guide_home_summary">The icon pack shows on its home screen only once it is your default</string>
+    <string name="guide_home_summary">The icon pack shows only in your default launcher</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>
