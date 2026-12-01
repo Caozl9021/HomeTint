@@ -469,7 +469,12 @@
   "guide_make": "アイコンパックを作成",
   "guide_make_summary": "HomeTint のアイコンをアイコンパックにして、この端末にインストールします",
   "guide_apply": "%1$s で適用",
-  "guide_apply_summary": "そこでアイコンパック「%1$s」を選びます"
+  "guide_apply_summary": "そこでアイコンパック「%1$s」を選びます",
+  "move_to_lsposed": "設定を LSPosed 版へ移行",
+  "move_summary": "設定とアイコンライブラリ。アイコンパックは作成した版で引き続き管理されます",
+  "moved_other_installed": "%1$sがまだインストールされています",
+  "moved_other_summary": "設定はこちらに移行されました。",
+  "keep": "残す"
  },
  "plurals": {
   "custom_count": {
@@ -540,6 +545,9 @@
   },
   "pack_missing_apps": {
    "other": "アイコンのないアプリ %d 個"
+  },
+  "moved_other_packs": {
+   "other": "設定はこちらに移行されました。作成した %d 個のアイコンパックは引き続きそちらで更新され、アンインストールすると更新できなくなります。"
   }
  }
 }

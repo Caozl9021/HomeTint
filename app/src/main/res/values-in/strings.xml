@@ -431,6 +431,11 @@
     <string name="guide_make_summary">Ikon HomeTint sebagai paket ikon, terpasang di perangkat ini</string>
     <string name="guide_apply">Terapkan di %1$s</string>
     <string name="guide_apply_summary">Pilih paket ikon “%1$s” di sana</string>
+    <string name="move_to_lsposed">Pindahkan setelan ke edisi LSPosed</string>
+    <string name="move_summary">Setelan dan pustaka ikon; paket ikon tetap dikelola edisi yang membuatnya</string>
+    <string name="moved_other_installed">Masih terpasang: %1$s</string>
+    <string name="moved_other_summary">Setelan Anda sudah dipindahkan ke sini.</string>
+    <string name="keep">Simpan</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>
@@ -481,5 +486,8 @@
     </plurals>
     <plurals name="pack_missing_apps">
         <item quantity="other">%d aplikasi tanpa ikon</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="other">Setelan Anda sudah dipindahkan ke sini. Edisi itu masih memperbarui %d paket ikon yang dibuatnya; setelah dicopot, paket itu tidak bisa diperbarui lagi.</item>
     </plurals>
 </resources>

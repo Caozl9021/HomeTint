@@ -469,7 +469,12 @@
   "guide_make": "Créez votre pack d'icônes",
   "guide_make_summary": "Les icônes de HomeTint en pack d'icônes, installé sur cet appareil",
   "guide_apply": "Appliquez-le dans %1$s",
-  "guide_apply_summary": "Choisissez-y le pack d'icônes « %1$s »"
+  "guide_apply_summary": "Choisissez-y le pack d'icônes « %1$s »",
+  "move_to_lsposed": "Transférer les réglages vers l'édition LSPosed",
+  "move_summary": "Réglages et bibliothèques d'icônes ; les packs d'icônes restent à l'édition qui les a créés",
+  "moved_other_installed": "Toujours installée : %1$s",
+  "moved_other_summary": "Vos réglages ont été transférés ici.",
+  "keep": "Conserver"
  },
  "plurals": {
   "custom_count": {
@@ -586,6 +591,11 @@
    "one": "%d application sans icône",
    "many": "%d d'applications sans icône",
    "other": "%d applications sans icône"
+  },
+  "moved_other_packs": {
+   "one": "Vos réglages ont été transférés ici. Elle met toujours à jour le %d pack d'icônes qu'elle a créé ; une fois désinstallée, il ne pourra plus être mis à jour.",
+   "many": "Vos réglages ont été transférés ici. Elle met toujours à jour les %d de packs d'icônes qu'elle a créés ; une fois désinstallée, ils ne pourront plus être mis à jour.",
+   "other": "Vos réglages ont été transférés ici. Elle met toujours à jour les %d packs d'icônes qu'elle a créés ; une fois désinstallée, ils ne pourront plus être mis à jour."
   }
  }
 }

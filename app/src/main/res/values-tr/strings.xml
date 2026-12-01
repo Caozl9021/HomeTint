@@ -431,6 +431,11 @@
     <string name="guide_make_summary">HomeTint simgeleri, bu cihaza yüklenen bir simge paketi olarak</string>
     <string name="guide_apply">%1$s içinde uygulayın</string>
     <string name="guide_apply_summary">Orada “%1$s” simge paketini seçin</string>
+    <string name="move_to_lsposed">Ayarları LSPosed sürümüne taşı</string>
+    <string name="move_summary">Ayarlar ve simge kitaplıkları; simge paketleri onları oluşturan sürümde kalır</string>
+    <string name="moved_other_installed">Hâlâ yüklü: %1$s</string>
+    <string name="moved_other_summary">Ayarlarınız buraya taşındı.</string>
+    <string name="keep">Koru</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>
@@ -498,5 +503,9 @@
     <plurals name="pack_missing_apps">
         <item quantity="one">%d uygulama simgesiz</item>
         <item quantity="other">%d uygulama simgesiz</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="one">Ayarlarınız buraya taşındı. Oluşturduğu %d simge paketini hâlâ o güncelliyor; kaldırıldığında bu paketler artık güncellenemez.</item>
+        <item quantity="other">Ayarlarınız buraya taşındı. Oluşturduğu %d simge paketini hâlâ o güncelliyor; kaldırıldığında bu paketler artık güncellenemez.</item>
     </plurals>
 </resources>

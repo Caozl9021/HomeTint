@@ -469,7 +469,12 @@
   "guide_make": "Simge paketinizi oluşturun",
   "guide_make_summary": "HomeTint simgeleri, bu cihaza yüklenen bir simge paketi olarak",
   "guide_apply": "%1$s içinde uygulayın",
-  "guide_apply_summary": "Orada “%1$s” simge paketini seçin"
+  "guide_apply_summary": "Orada “%1$s” simge paketini seçin",
+  "move_to_lsposed": "Ayarları LSPosed sürümüne taşı",
+  "move_summary": "Ayarlar ve simge kitaplıkları; simge paketleri onları oluşturan sürümde kalır",
+  "moved_other_installed": "Hâlâ yüklü: %1$s",
+  "moved_other_summary": "Ayarlarınız buraya taşındı.",
+  "keep": "Koru"
  },
  "plurals": {
   "custom_count": {
@@ -563,6 +568,10 @@
   "pack_missing_apps": {
    "one": "%d uygulama simgesiz",
    "other": "%d uygulama simgesiz"
+  },
+  "moved_other_packs": {
+   "one": "Ayarlarınız buraya taşındı. Oluşturduğu %d simge paketini hâlâ o güncelliyor; kaldırıldığında bu paketler artık güncellenemez.",
+   "other": "Ayarlarınız buraya taşındı. Oluşturduğu %d simge paketini hâlâ o güncelliyor; kaldırıldığında bu paketler artık güncellenemez."
   }
  }
 }

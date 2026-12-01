@@ -469,7 +469,12 @@
   "guide_make": "Make your icon pack",
   "guide_make_summary": "HomeTint's icons as an icon pack, installed on this device",
   "guide_apply": "Apply it in %1$s",
-  "guide_apply_summary": "Choose the icon pack “%1$s” there"
+  "guide_apply_summary": "Choose the icon pack “%1$s” there",
+  "move_to_lsposed": "Move settings to LSPosed edition",
+  "move_summary": "Settings and icon libraries; icon packs stay with the edition that made them",
+  "moved_other_installed": "HomeTint's %1$s is still installed",
+  "moved_other_summary": "Your settings moved here.",
+  "keep": "Keep"
  },
  "plurals": {
   "custom_count": {
@@ -563,6 +568,10 @@
   "pack_missing_apps": {
    "one": "%d app without an icon",
    "other": "%d apps without an icon"
+  },
+  "moved_other_packs": {
+   "one": "Your settings moved here. It still updates the %d icon pack it made; once it's uninstalled, that pack can't be updated.",
+   "other": "Your settings moved here. It still updates the %d icon packs it made; once it's uninstalled, they can't be updated."
   }
  }
 }

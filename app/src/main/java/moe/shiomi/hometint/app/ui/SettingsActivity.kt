@@ -10,6 +10,9 @@ import android.net.Uri
 import moe.shiomi.hometint.app.data.ThemedScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.foundation.layout.size
+import moe.shiomi.hometint.app.MoveSettings
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -77,7 +80,8 @@ class SettingsActivity : ComposeActivity() {
     override val dest get() = Dest.Settings
 
     @Composable
-    override fun Content() = SettingsScreen(ActivityNav(this), intent.data)
+    // (Opened through the way in only the other edition may use: settings moving over from it.)
+    override fun Content() = SettingsScreen(ActivityNav(this), intent.data, fromMove = componentName.className == moe.shiomi.hometint.app.MoveSettings.ENTRY)
 
     companion object {
         /** Settings, restoring backup [uri] (opened or shared from another app; read permission passed on). */
@@ -120,7 +124,7 @@ private fun nearestLanguage(tag: String): String {
 }
 
 @Composable
-fun SettingsScreen(nav: Nav, incoming: Uri? = null) {
+fun SettingsScreen(nav: Nav, incoming: Uri? = null, fromMove: Boolean = false) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val tick = Store.tick.intValue
@@ -197,20 +201,25 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null) {
             ctx.contentResolver.openOutputStream(uri)?.use { LogExport.write(ctx, it) } ?: error("no stream")
         }
     }
-    fun restore(uri: Uri) {
+    fun restore(uri: Uri, moved: Boolean = false) {
         // How much came back (custom apps and libraries), so a restore that brought nothing shows it.
         var count = 0
         // (The theme and such come back with it; Undo puts them back as well.)
         val uiBefore = UiPrefs.toJson()
         replace({
             if (count > 0) resources.getQuantityString(R.plurals.restored_count, count, count) else resources.getString(R.string.restored)
-        }, undoAlso = { UiPrefs.fromJson(ctx, uiBefore) }) {
+        }, undoAlso = {
+            UiPrefs.fromJson(ctx, uiBefore)
+            if (moved) UiPrefs.setMovedFrom(ctx, null)
+        }) {
             val before = Store.snapshot()
             // (Shown at the top while it runs: decoding every image again takes long with many libraries.)
             restoring = -1f
             count = ctx.contentResolver.openInputStream(uri)?.use { input ->
                 Backup.import(input, { p -> if (p - (restoring ?: 0f) >= 0.01f || p >= 1f) restoring = p }) { ui -> UiPrefs.fromJson(ctx, ui) }
             } ?: error("no stream")
+            // (From the other edition: the start page then offers to uninstall it.)
+            if (moved) UiPrefs.setMovedFrom(ctx, Edition.OTHER)
             before
         }
     }
@@ -220,7 +229,7 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null) {
     LaunchedEffect(incoming) {
         if (incoming != null && !restored) {
             restored = true
-            restore(incoming)
+            restore(incoming, moved = fromMove)
         }
     }
 
@@ -239,6 +248,8 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null) {
     val iconsHeader = stringResource(R.string.section_icons)
     val oplus = remember { moe.shiomi.hometint.app.Launchers.isOplus(ctx) }
     val moduleActive = Edition.moduleActiveState()
+    val otherInstalled = remember(resumed) { runCatching { ctx.packageManager.getPackageInfo(Edition.OTHER, 0) }.isSuccess }
+    var moving by remember { mutableStateOf(false) }
     Page(title = stringResource(R.string.settings), onBack = nav.back, snackbar = snackbar) {
         // A restore takes a while with many libraries (every image is decoded again): its progress first, as the
         // libraries page shows an import.
@@ -388,14 +399,22 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null) {
             }
         }
 
-        // (Reset only while the configuration differs from a new one: otherwise it would do nothing.)
-        group(backupHeader, if (c == Config()) 3 else 4) { i, shapes ->
-            when (i) {
-                0 -> NavItem(R.drawable.ic_backup, stringResource(R.string.export_backup), null, shapes) {
+        // (Reset only while the configuration differs from a new one: otherwise it would do nothing. Moving over while
+        // the other edition is installed, either way.)
+        val backupRows = buildList {
+            add("export")
+            add("auto")
+            add("import")
+            if (otherInstalled) add("move")
+            if (c != Config()) add("reset")
+        }
+        group(backupHeader, backupRows.size, key = { backupRows[it] }) { i, shapes ->
+            when (backupRows[i]) {
+                "export" -> NavItem(R.drawable.ic_backup, stringResource(R.string.export_backup), null, shapes) {
                     exportDoc.launch("hometint-backup-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date()) + ".zip")
                 }
                 // On: the folder it backs up to (or that the last backup failed); turning it on asks for the folder.
-                1 -> {
+                "auto" -> {
                     val on = autoFolder != null
                     SegmentedListItem(
                         verticalAlignment = listItemAlignment(),
@@ -417,9 +436,27 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null) {
                         trailingContent = { SettingSwitch(on) },
                     ) { Text(stringResource(R.string.auto_backup)) }
                 }
-                2 -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes) {
+                "import" -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes) {
                     importDoc.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                 }
+                // Settings over to the other edition, as a backup it restores with Undo (the start page's move, both ways).
+                "move" -> SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = {
+                        if (!moving) scope.launch {
+                            moving = true
+                            val intent = withContext(Dispatchers.IO) { runCatching { MoveSettings.intent(ctx) }.getOrNull() }
+                            moving = false
+                            if (intent == null || runCatching { ctx.startActivity(intent) }.isFailure) say(R.string.backup_failed)
+                        }
+                    },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = { IconRes(R.drawable.ic_backup) },
+                    supportingContent = { Text(stringResource(R.string.move_summary)) },
+                    // (Writing the backup takes a few seconds with many libraries.)
+                    trailingContent = if (moving) ({ LoadingIndicator(Modifier.size(Spacing.Space600)) }) else null,
+                ) { Text(stringResource(if (Edition.MODULE) R.string.move_to_noroot else R.string.move_to_lsposed)) }
                 else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes) { replace({ resources.getString(R.string.reset_done) }) { Store.reset() } }
             }
         }

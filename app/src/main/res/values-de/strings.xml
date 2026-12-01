@@ -431,6 +431,11 @@
     <string name="guide_make_summary">HomeTints Symbole als Symbolpaket, auf diesem Gerät installiert</string>
     <string name="guide_apply">In %1$s anwenden</string>
     <string name="guide_apply_summary">Dort das Symbolpaket „%1$s“ wählen</string>
+    <string name="move_to_lsposed">Einstellungen in die LSPosed-Version übertragen</string>
+    <string name="move_summary">Einstellungen und Symbolbibliotheken; Symbolpakete bleiben bei der Version, die sie erstellt hat</string>
+    <string name="moved_other_installed">Die %1$s ist noch installiert</string>
+    <string name="moved_other_summary">Deine Einstellungen sind jetzt hier.</string>
+    <string name="keep">Behalten</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>
@@ -498,5 +503,9 @@
     <plurals name="pack_missing_apps">
         <item quantity="one">%d App ohne Symbol</item>
         <item quantity="other">%d Apps ohne Symbol</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="one">Deine Einstellungen sind jetzt hier. Das %d Symbolpaket, das sie erstellt hat, aktualisiert weiterhin sie; nach der Deinstallation lässt es sich nicht mehr aktualisieren.</item>
+        <item quantity="other">Deine Einstellungen sind jetzt hier. Die %d Symbolpakete, die sie erstellt hat, aktualisiert weiterhin sie; nach der Deinstallation lassen sie sich nicht mehr aktualisieren.</item>
     </plurals>
 </resources>

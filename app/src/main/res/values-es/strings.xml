@@ -431,6 +431,11 @@
     <string name="guide_make_summary">Los iconos de HomeTint como paquete de iconos, instalado en este dispositivo</string>
     <string name="guide_apply">Aplícalo en %1$s</string>
     <string name="guide_apply_summary">Elige allí el paquete de iconos «%1$s»</string>
+    <string name="move_to_lsposed">Mover los ajustes a la edición LSPosed</string>
+    <string name="move_summary">Ajustes y bibliotecas de iconos; los paquetes de iconos siguen con la edición que los creó</string>
+    <string name="moved_other_installed">Sigue instalada: %1$s</string>
+    <string name="moved_other_summary">Tus ajustes se han movido aquí.</string>
+    <string name="keep">Conservar</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>
@@ -515,5 +520,10 @@
         <item quantity="one">%d aplicación sin icono</item>
         <item quantity="many">%d de aplicaciones sin icono</item>
         <item quantity="other">%d aplicaciones sin icono</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="one">Tus ajustes se han movido aquí. Sigue actualizando el %d paquete de iconos que creó; si la desinstalas, ya no se podrá actualizar.</item>
+        <item quantity="many">Tus ajustes se han movido aquí. Sigue actualizando los %d de paquetes de iconos que creó; si la desinstalas, ya no se podrán actualizar.</item>
+        <item quantity="other">Tus ajustes se han movido aquí. Sigue actualizando los %d paquetes de iconos que creó; si la desinstalas, ya no se podrán actualizar.</item>
     </plurals>
 </resources>

@@ -431,6 +431,11 @@
     <string name="guide_make_summary">أيقونات HomeTint في حزمة أيقونات مثبّتة على هذا الجهاز</string>
     <string name="guide_apply">طبّقها في %1$s</string>
     <string name="guide_apply_summary">اختر هناك حزمة الأيقونات «%1$s»</string>
+    <string name="move_to_lsposed">نقل الإعدادات إلى إصدار LSPosed</string>
+    <string name="move_summary">الإعدادات ومكتبات الأيقونات؛ تبقى حزم الأيقونات مع الإصدار الذي أنشأها</string>
+    <string name="moved_other_installed">لا يزال مثبّتًا: %1$s</string>
+    <string name="moved_other_summary">نُقلت إعداداتك إلى هنا.</string>
+    <string name="keep">الاحتفاظ</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>
@@ -566,5 +571,13 @@
         <item quantity="few">%d تطبيقات بلا أيقونة</item>
         <item quantity="many">%d تطبيقًا بلا أيقونة</item>
         <item quantity="other">%d تطبيق بلا أيقونة</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="zero">نُقلت إعداداتك إلى هنا.</item>
+        <item quantity="one">نُقلت إعداداتك إلى هنا. لا يزال يحدّث حزمة الأيقونات التي أنشأها؛ وبعد إزالته لن يمكن تحديثها.</item>
+        <item quantity="two">نُقلت إعداداتك إلى هنا. لا يزال يحدّث حزمتي الأيقونات اللتين أنشأهما؛ وبعد إزالته لن يمكن تحديثهما.</item>
+        <item quantity="few">نُقلت إعداداتك إلى هنا. لا يزال يحدّث %d حزم أيقونات أنشأها؛ وبعد إزالته لن يمكن تحديثها.</item>
+        <item quantity="many">نُقلت إعداداتك إلى هنا. لا يزال يحدّث %d حزمة أيقونات أنشأها؛ وبعد إزالته لن يمكن تحديثها.</item>
+        <item quantity="other">نُقلت إعداداتك إلى هنا. لا يزال يحدّث %d حزمة أيقونات أنشأها؛ وبعد إزالته لن يمكن تحديثها.</item>
     </plurals>
 </resources>

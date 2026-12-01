@@ -435,6 +435,11 @@
     <string name="guide_make_summary">HomeTint\'s icons as an icon pack, installed on this device</string>
     <string name="guide_apply">Apply it in %1$s</string>
     <string name="guide_apply_summary">Choose the icon pack “%1$s” there</string>
+    <string name="move_to_lsposed">Move settings to LSPosed edition</string>
+    <string name="move_summary">Settings and icon libraries; icon packs stay with the edition that made them</string>
+    <string name="moved_other_installed">HomeTint\'s %1$s is still installed</string>
+    <string name="moved_other_summary">Your settings moved here.</string>
+    <string name="keep">Keep</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>
@@ -502,5 +507,9 @@
     <plurals name="pack_missing_apps">
         <item quantity="one">%d app without an icon</item>
         <item quantity="other">%d apps without an icon</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="one">Your settings moved here. It still updates the %d icon pack it made; once it\'s uninstalled, that pack can\'t be updated.</item>
+        <item quantity="other">Your settings moved here. It still updates the %d icon packs it made; once it\'s uninstalled, they can\'t be updated.</item>
     </plurals>
 </resources>

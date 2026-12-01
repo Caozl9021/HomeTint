@@ -146,6 +146,11 @@ object UiPrefs {
     /** Whether the start page suggests the no-root edition while LSPosed hasn't loaded HomeTint (until "don't show again"). */
     fun moveHint(ctx: Context): Boolean = p(ctx).getBoolean("move_hint", true)
 
+    /** The edition settings were moved here from (the start page offers to uninstall it while it is installed). */
+    fun movedFrom(ctx: Context): String? = p(ctx).getString("moved_from", null)
+
+    fun setMovedFrom(ctx: Context, pkg: String?) = p(ctx).edit { if (pkg == null) remove("moved_from") else putString("moved_from", pkg) }
+
     /** The start page's "Get started" was followed to its end (the pack applied in a launcher). */
     fun guideDone(ctx: Context): Boolean = p(ctx).getBoolean("guide_done", false)
 

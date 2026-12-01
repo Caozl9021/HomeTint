@@ -469,7 +469,12 @@
   "guide_make": "Crie seu pacote de ícones",
   "guide_make_summary": "Os ícones do HomeTint como pacote de ícones, instalado neste dispositivo",
   "guide_apply": "Aplique no %1$s",
-  "guide_apply_summary": "Escolha lá o pacote de ícones “%1$s”"
+  "guide_apply_summary": "Escolha lá o pacote de ícones “%1$s”",
+  "move_to_lsposed": "Mover as configurações para a edição LSPosed",
+  "move_summary": "Configurações e bibliotecas de ícones; os pacotes de ícones ficam com a edição que os criou",
+  "moved_other_installed": "Ainda instalada: %1$s",
+  "moved_other_summary": "Suas configurações foram movidas para cá.",
+  "keep": "Manter"
  },
  "plurals": {
   "custom_count": {
@@ -586,6 +591,11 @@
    "one": "%d app sem ícone",
    "many": "%d de apps sem ícone",
    "other": "%d apps sem ícone"
+  },
+  "moved_other_packs": {
+   "one": "Suas configurações foram movidas para cá. Ela ainda atualiza o %d pacote de ícones que criou; depois de desinstalada, ele não poderá mais ser atualizado.",
+   "many": "Suas configurações foram movidas para cá. Ela ainda atualiza os %d de pacotes de ícones que criou; depois de desinstalada, eles não poderão mais ser atualizados.",
+   "other": "Suas configurações foram movidas para cá. Ela ainda atualiza os %d pacotes de ícones que criou; depois de desinstalada, eles não poderão mais ser atualizados."
   }
  }
 }

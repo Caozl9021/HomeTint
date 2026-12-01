@@ -70,9 +70,11 @@ HomeTint comes in two editions, both called HomeTint (About says which); both ca
 - **No-root edition** (`HomeTint-v*-noroot.apk`): no module and no root code, no LSPosed needed. Your icons become an
   icon pack, applied in launchers that take icon packs (Lawnchair, Nova, ColorOS' theme editor and others).
 
-Moving to the no-root edition: install it, then tap "Move to no-root edition" on the LSPosed edition's start page;
-settings and icon libraries go over as a backup the no-root edition restores (with Undo). Icon packs stay with the
-edition that made them.
+Moving between the editions: install the other one, then use Settings › Backup › Move settings to … (or, while the
+LSPosed edition has no framework loading it, its start page); settings and icon libraries go over as a backup the other
+edition restores (with Undo). Icon packs stay with the edition that made them. Afterwards the edition that received the
+settings offers, on its start page, to uninstall the one they came from or keep it; once it's uninstalled, the packs it
+made can't be updated.
 
 The LSPosed edition works with any framework that has the modern Xposed API 102, such as LSPosed or Vector:
 

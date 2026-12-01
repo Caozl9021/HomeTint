@@ -431,6 +431,11 @@
     <string name="guide_make_summary">Os ícones do HomeTint como pacote de ícones, instalado neste dispositivo</string>
     <string name="guide_apply">Aplique no %1$s</string>
     <string name="guide_apply_summary">Escolha lá o pacote de ícones “%1$s”</string>
+    <string name="move_to_lsposed">Mover as configurações para a edição LSPosed</string>
+    <string name="move_summary">Configurações e bibliotecas de ícones; os pacotes de ícones ficam com a edição que os criou</string>
+    <string name="moved_other_installed">Ainda instalada: %1$s</string>
+    <string name="moved_other_summary">Suas configurações foram movidas para cá.</string>
+    <string name="keep">Manter</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>
@@ -515,5 +520,10 @@
         <item quantity="one">%d app sem ícone</item>
         <item quantity="many">%d de apps sem ícone</item>
         <item quantity="other">%d apps sem ícone</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="one">Suas configurações foram movidas para cá. Ela ainda atualiza o %d pacote de ícones que criou; depois de desinstalada, ele não poderá mais ser atualizado.</item>
+        <item quantity="many">Suas configurações foram movidas para cá. Ela ainda atualiza os %d de pacotes de ícones que criou; depois de desinstalada, eles não poderão mais ser atualizados.</item>
+        <item quantity="other">Suas configurações foram movidas para cá. Ela ainda atualiza os %d pacotes de ícones que criou; depois de desinstalada, eles não poderão mais ser atualizados.</item>
     </plurals>
 </resources>

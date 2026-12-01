@@ -263,6 +263,20 @@ fun MainScreen(nav: Nav) {
         value = withContext(Dispatchers.IO) { moe.shiomi.hometint.app.data.IconPackExport.records(ctx).size }
     }
     val packSummary = if (packCount == 0) null else pluralStringResource(R.plurals.pack_count, packCount, packCount)
+    // Settings moved here from the other edition, still installed: offered to uninstall, with what that means for the
+    // packs it made (they stay its own: signed with its key, only it can update them).
+    var movedTick by remember { mutableIntStateOf(0) }
+    val movedFrom by produceState<Int?>(null, resumed, movedTick) {
+        value = withContext(Dispatchers.IO) {
+            val from = UiPrefs.movedFrom(ctx) ?: return@withContext null
+            if (from != Edition.OTHER || runCatching { ctx.packageManager.getPackageInfo(from, 0) }.isFailure) {
+                UiPrefs.setMovedFrom(ctx, null)
+                return@withContext null
+            }
+            moe.shiomi.hometint.app.data.IconPackExport.unmanaged(ctx)
+                .count { moe.shiomi.hometint.app.data.IconPackExport.installed(ctx, it)?.installer == from }
+        }
+    }
     var guideTick by remember { mutableIntStateOf(0) }
     val guide by produceState<Guide?>(null, resumed, packTick, guideTick) {
         value = withContext(Dispatchers.IO) { runCatching { Guide.of(ctx) }.getOrNull() }
@@ -328,6 +342,16 @@ fun MainScreen(nav: Nav) {
                 StatusItem(status ?: Status(Tone.CHECKING, R.string.status_checking, null, null), shapes, busy = if (moving) StatusAction.MOVE else null) { act(it) }
             }
         }
+        movedFrom?.let { packs ->
+            group(null, 1, id = "moved") { _, shapes ->
+                MovedItem(packs, shapes, onUninstall = {
+                    runCatching { ctx.startActivity(Intent(Intent.ACTION_DELETE, "package:${Edition.OTHER}".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }) {
+                    UiPrefs.setMovedFrom(ctx, null)
+                    movedTick++
+                }
+            }
+        }
         guide?.let { g ->
             group(guideHeader, 1, id = "guide") { _, shapes ->
                 GuideItem(g, shapes) {
@@ -367,6 +391,32 @@ fun MainScreen(nav: Nav) {
             }
         }
     }
+}
+
+/**
+ * The other edition, still installed after settings moved here from it: uninstall it, or keep it (the row goes). Its
+ * [packs] stay its own: they can't be updated once it is gone.
+ */
+@Composable
+private fun MovedItem(packs: Int, shapes: ListItemShapes, onUninstall: () -> Unit, onKeep: () -> Unit) {
+    val other = stringResource(if (Edition.MODULE) R.string.edition_noroot else R.string.edition_lsposed)
+    SegmentedListItem(
+        verticalAlignment = listItemAlignment(),
+        shapes = shapes,
+        colors = segmentedColors(),
+        leadingContent = { IconRes(R.drawable.ic_info) },
+        // (Buttons under the text, as on the status card.)
+        supportingContent = {
+            Column {
+                Text(if (packs > 0) pluralStringResource(R.plurals.moved_other_packs, packs, packs) else stringResource(R.string.moved_other_summary))
+                Spacer(Modifier.height(Spacing.Space100))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
+                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onUninstall) { Text(stringResource(R.string.uninstall)) }
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onKeep) { Text(stringResource(R.string.keep)) }
+                }
+            }
+        },
+    ) { Text(stringResource(R.string.moved_other_installed, other)) }
 }
 
 /** The guide's step: what to do and why, and the button that does it (none for installing a launcher). */

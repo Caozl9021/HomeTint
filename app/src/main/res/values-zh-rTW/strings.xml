@@ -431,6 +431,11 @@
     <string name="guide_make_summary">把 HomeTint 的圖示做成圖示包，安裝到本機</string>
     <string name="guide_apply">在 %1$s 中套用</string>
     <string name="guide_apply_summary">在其中選擇圖示包「%1$s」</string>
+    <string name="move_to_lsposed">將設定移轉到 LSPosed 版</string>
+    <string name="move_summary">設定和圖示庫；圖示包仍由製作它的版本管理</string>
+    <string name="moved_other_installed">%1$s仍在本機</string>
+    <string name="moved_other_summary">設定已移轉到這裡。</string>
+    <string name="keep">保留</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>
@@ -481,5 +486,8 @@
     </plurals>
     <plurals name="pack_missing_apps">
         <item quantity="other">%d 個應用程式沒有圖示</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="other">設定已移轉到這裡。它製作的 %d 個圖示包仍由它更新，解除安裝後這些圖示包將無法再更新。</item>
     </plurals>
 </resources>

@@ -469,7 +469,12 @@
   "guide_make": "아이콘 팩 만들기",
   "guide_make_summary": "HomeTint의 아이콘을 아이콘 팩으로 만들어 이 기기에 설치합니다",
   "guide_apply": "%1$s에서 적용",
-  "guide_apply_summary": "그곳에서 아이콘 팩 ‘%1$s’을(를) 선택하세요"
+  "guide_apply_summary": "그곳에서 아이콘 팩 ‘%1$s’을(를) 선택하세요",
+  "move_to_lsposed": "설정을 LSPosed 버전으로 이전",
+  "move_summary": "설정과 아이콘 라이브러리. 아이콘 팩은 만든 버전에서 계속 관리됩니다",
+  "moved_other_installed": "%1$s이(가) 아직 설치되어 있습니다",
+  "moved_other_summary": "설정이 이곳으로 이전되었습니다.",
+  "keep": "유지"
  },
  "plurals": {
   "custom_count": {
@@ -540,6 +545,9 @@
   },
   "pack_missing_apps": {
    "other": "아이콘 없는 앱 %d개"
+  },
+  "moved_other_packs": {
+   "other": "설정이 이곳으로 이전되었습니다. 그 버전이 만든 아이콘 팩 %d개는 계속 그 버전에서 업데이트되며, 제거하면 더 이상 업데이트할 수 없습니다."
   }
  }
 }

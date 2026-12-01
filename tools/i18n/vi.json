@@ -469,7 +469,12 @@
   "guide_make": "Tạo gói biểu tượng",
   "guide_make_summary": "Biểu tượng của HomeTint thành gói biểu tượng, cài trên thiết bị này",
   "guide_apply": "Áp dụng trong %1$s",
-  "guide_apply_summary": "Chọn gói biểu tượng “%1$s” ở đó"
+  "guide_apply_summary": "Chọn gói biểu tượng “%1$s” ở đó",
+  "move_to_lsposed": "Chuyển cài đặt sang bản LSPosed",
+  "move_summary": "Cài đặt và thư viện biểu tượng; gói biểu tượng vẫn do bản đã tạo ra quản lý",
+  "moved_other_installed": "Vẫn còn cài đặt: %1$s",
+  "moved_other_summary": "Cài đặt đã được chuyển sang đây.",
+  "keep": "Giữ lại"
  },
  "plurals": {
   "custom_count": {
@@ -540,6 +545,9 @@
   },
   "pack_missing_apps": {
    "other": "%d ứng dụng chưa có biểu tượng"
+  },
+  "moved_other_packs": {
+   "other": "Cài đặt đã được chuyển sang đây. Bản kia vẫn cập nhật %d gói biểu tượng do nó tạo; sau khi gỡ cài đặt, các gói này sẽ không thể cập nhật nữa."
   }
  }
 }

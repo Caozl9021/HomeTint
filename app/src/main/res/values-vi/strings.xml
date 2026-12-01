@@ -431,6 +431,11 @@
     <string name="guide_make_summary">Biểu tượng của HomeTint thành gói biểu tượng, cài trên thiết bị này</string>
     <string name="guide_apply">Áp dụng trong %1$s</string>
     <string name="guide_apply_summary">Chọn gói biểu tượng “%1$s” ở đó</string>
+    <string name="move_to_lsposed">Chuyển cài đặt sang bản LSPosed</string>
+    <string name="move_summary">Cài đặt và thư viện biểu tượng; gói biểu tượng vẫn do bản đã tạo ra quản lý</string>
+    <string name="moved_other_installed">Vẫn còn cài đặt: %1$s</string>
+    <string name="moved_other_summary">Cài đặt đã được chuyển sang đây.</string>
+    <string name="keep">Giữ lại</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>
@@ -481,5 +486,8 @@
     </plurals>
     <plurals name="pack_missing_apps">
         <item quantity="other">%d ứng dụng chưa có biểu tượng</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="other">Cài đặt đã được chuyển sang đây. Bản kia vẫn cập nhật %d gói biểu tượng do nó tạo; sau khi gỡ cài đặt, các gói này sẽ không thể cập nhật nữa.</item>
     </plurals>
 </resources>

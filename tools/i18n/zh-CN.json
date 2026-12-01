@@ -469,7 +469,12 @@
   "guide_make": "生成图标包",
   "guide_make_summary": "把 HomeTint 的图标做成图标包，安装到本机",
   "guide_apply": "在 %1$s 中应用",
-  "guide_apply_summary": "在其中选择图标包「%1$s」"
+  "guide_apply_summary": "在其中选择图标包「%1$s」",
+  "move_to_lsposed": "迁移设置到 LSPosed 版",
+  "move_summary": "设置和图标库；图标包仍由制作它的版本管理",
+  "moved_other_installed": "%1$s仍在本机",
+  "moved_other_summary": "设置已迁移到这里。",
+  "keep": "保留"
  },
  "plurals": {
   "custom_count": {
@@ -540,6 +545,9 @@
   },
   "pack_missing_apps": {
    "other": "%d 个应用没有图标"
+  },
+  "moved_other_packs": {
+   "other": "设置已迁移到这里。它制作的 %d 个图标包仍由它更新，卸载后这些图标包将无法再更新。"
   }
  }
 }

@@ -431,6 +431,11 @@
     <string name="guide_make_summary">Les icônes de HomeTint en pack d\'icônes, installé sur cet appareil</string>
     <string name="guide_apply">Appliquez-le dans %1$s</string>
     <string name="guide_apply_summary">Choisissez-y le pack d\'icônes « %1$s »</string>
+    <string name="move_to_lsposed">Transférer les réglages vers l\'édition LSPosed</string>
+    <string name="move_summary">Réglages et bibliothèques d\'icônes ; les packs d\'icônes restent à l\'édition qui les a créés</string>
+    <string name="moved_other_installed">Toujours installée : %1$s</string>
+    <string name="moved_other_summary">Vos réglages ont été transférés ici.</string>
+    <string name="keep">Conserver</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>
@@ -515,5 +520,10 @@
         <item quantity="one">%d application sans icône</item>
         <item quantity="many">%d d\'applications sans icône</item>
         <item quantity="other">%d applications sans icône</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="one">Vos réglages ont été transférés ici. Elle met toujours à jour le %d pack d\'icônes qu\'elle a créé ; une fois désinstallée, il ne pourra plus être mis à jour.</item>
+        <item quantity="many">Vos réglages ont été transférés ici. Elle met toujours à jour les %d de packs d\'icônes qu\'elle a créés ; une fois désinstallée, ils ne pourront plus être mis à jour.</item>
+        <item quantity="other">Vos réglages ont été transférés ici. Elle met toujours à jour les %d packs d\'icônes qu\'elle a créés ; une fois désinstallée, ils ne pourront plus être mis à jour.</item>
     </plurals>
 </resources>

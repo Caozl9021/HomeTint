@@ -431,6 +431,11 @@
     <string name="guide_make_summary">Значки HomeTint в виде набора, установленного на этом устройстве</string>
     <string name="guide_apply">Примените в %1$s</string>
     <string name="guide_apply_summary">Выберите там набор значков «%1$s»</string>
+    <string name="move_to_lsposed">Перенести настройки в версию для LSPosed</string>
+    <string name="move_summary">Настройки и библиотеки значков; наборы значков остаются за версией, которая их создала</string>
+    <string name="moved_other_installed">Ещё установлена: %1$s</string>
+    <string name="moved_other_summary">Настройки перенесены сюда.</string>
+    <string name="keep">Оставить</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>
@@ -532,5 +537,11 @@
         <item quantity="few">%d приложения без значка</item>
         <item quantity="many">%d приложений без значка</item>
         <item quantity="other">%d приложения без значка</item>
+    </plurals>
+    <plurals name="moved_other_packs">
+        <item quantity="one">Настройки перенесены сюда. Созданный ею %d набор значков по-прежнему обновляет она; после удаления его нельзя будет обновить.</item>
+        <item quantity="few">Настройки перенесены сюда. Созданные ею %d набора значков по-прежнему обновляет она; после удаления их нельзя будет обновить.</item>
+        <item quantity="many">Настройки перенесены сюда. Созданные ею %d наборов значков по-прежнему обновляет она; после удаления их нельзя будет обновить.</item>
+        <item quantity="other">Настройки перенесены сюда. Созданные ею %d набора значков по-прежнему обновляет она; после удаления их нельзя будет обновить.</item>
     </plurals>
 </resources>
