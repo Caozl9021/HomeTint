@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: Apache-2.0
+// An icon pack made with HomeTint, from HomeTint's icon pack template (Apache-2.0: see LICENSE and NOTICE).
+buildscript {
+    dependencies {
+        // The Kotlin Gradle plugin version the Android Gradle plugin runs with, as when HomeTint builds the template.
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:@KOTLIN@")
+    }
+}
+
+plugins {
+    id("com.android.application") version "@AGP@" apply false
+}

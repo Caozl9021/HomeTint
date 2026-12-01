@@ -420,6 +420,9 @@
     <string name="pack_verified">Без изменений: только шаблон и данные HomeTint, без разрешений</string>
     <string name="pack_verify_template">Шаблон отличается от этой версии HomeTint: другая версия или изменён</string>
     <string name="pack_verify_bad">Не так, как HomeTint создаёт наборы: %1$s</string>
+    <string name="pack_export_project">Экспортировать проект Android</string>
+    <string name="pack_project_exporting">Экспорт проекта Android</string>
+    <string name="pack_project_exported">Проект Android экспортирован</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

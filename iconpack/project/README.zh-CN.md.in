@@ -1,0 +1,40 @@
+# @PACKAGE@
+
+[English](README.md)
+
+用 HomeTint 制作的图标包的 Android 工程：可以构建成 Google Play 要求的 App Bundle（AAB），也可以构建成 APK。
+
+## 构建
+
+- Android Studio：打开这个文件夹，然后选「Build › Generate Signed App Bundle or APK」。
+- 命令行（需要 JDK 17 或更高版本）：Windows 上运行 `gradlew.bat bundleRelease`，其他系统运行 `sh gradlew bundleRelease`。
+  生成的文件在 `app/build/outputs/bundle/release/app-release.aab`；`assembleRelease` 生成 APK。
+
+## 签名
+
+使用 HomeTint 为图标包签名时所用的密钥签名后，构建出的版本可以直接更新用户通过 HomeTint 生成的 APK 安装的图标包。
+在 HomeTint 的「图标包 › 签名密钥 › 导出」中，可以将该密钥保存为 .p12 文件（密钥别名为 `hometint`，密钥密码与文件密码相同）。
+
+如需在命令行中签名，请将 .p12 文件和 `signing.properties` 放在 `settings.gradle.kts` 所在的目录：
+
+```
+storeFile=hometint-key.p12
+storePassword=…
+keyAlias=hometint
+keyPassword=…
+```
+
+这两个文件已列入 `.gitignore`，不会提交到版本库。
+
+在 Google Play 上，请在 Play 应用签名中上传自己的密钥，不要使用 Google 生成的新密钥。这样 Play 版本与 APK 的签名一致，两者可以相互更新。
+
+## 版本
+
+每次发布新版本前，把 `app/build.gradle.kts` 里的 `versionCode` 加大；`versionName` 是显示给用户看的版本名。
+
+## 内容
+
+- `app/src/main/java`、`app/src/main/res`：HomeTint 的图标包模板，即图标包的页面和对话框（Apache-2.0，见随图标包一起提供的 `LICENSE` 和 `NOTICE`）。
+- `app/src/main/res-pack`：这个图标包自己的图标、图标映射和文字；`app/src/main/assets/appfilter.xml`：文本形式的图标映射，部分启动器读取这个文件。
+
+需要更新图标时，在 HomeTint 中重新导出这个图标包。

@@ -457,7 +457,10 @@
   "pack_verify": "Verificar",
   "pack_verified": "Sin cambios: solo la plantilla y los datos de HomeTint, sin permisos",
   "pack_verify_template": "La plantilla no coincide con este HomeTint: otra versión, o modificada",
-  "pack_verify_bad": "No es como HomeTint crea paquetes: %1$s"
+  "pack_verify_bad": "No es como HomeTint crea paquetes: %1$s",
+  "pack_export_project": "Exportar proyecto de Android",
+  "pack_project_exporting": "Exportando proyecto de Android",
+  "pack_project_exported": "Proyecto de Android exportado"
  },
  "plurals": {
   "custom_count": {

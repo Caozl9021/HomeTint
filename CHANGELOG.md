@@ -43,6 +43,11 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   signer and is only made again with that key (packs from before keep this phone's key).
 - PackGuard checks every pack before it is installed: the template's code unchanged, only HomeTint's own data, no
   permission or component beyond the template's pages; anything else is refused.
+- Icon packs › a pack › Export Android project: the pack as an Android Studio / Gradle project, to build an app bundle
+  for Google Play (or an APK) and sign it with the author's key (signing.properties or Android Studio). It holds the
+  template's sources (Apache-2.0) and the pack's own files written as source from the same build as its APK (icons,
+  icon maps, texts in its languages, manifest); the build scripts take only its checked package name and version.
+  Built from an exported project, a pack's resources and icon maps equal HomeTint's (checked with aapt2).
 
 - One build again: the online and offline builds are merged (both requested permissions since icon pack export, so
   the offline one no longer spared a hidden launcher icon its stand-in). The community libraries can be switched

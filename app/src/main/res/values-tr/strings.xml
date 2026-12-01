@@ -420,6 +420,9 @@
     <string name="pack_verified">Değiştirilmemiş: yalnızca HomeTint şablonu ve verileri, izin yok</string>
     <string name="pack_verify_template">Şablon bu HomeTint\'ten farklı: başka bir sürüm veya değiştirilmiş</string>
     <string name="pack_verify_bad">HomeTint\'in paket yapışı gibi değil: %1$s</string>
+    <string name="pack_export_project">Android projesini dışa aktar</string>
+    <string name="pack_project_exporting">Android projesi dışa aktarılıyor</string>
+    <string name="pack_project_exported">Android projesi dışa aktarıldı</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

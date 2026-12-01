@@ -61,6 +61,7 @@ import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.Launchers
 import moe.shiomi.hometint.app.data.IconPackExport
+import moe.shiomi.hometint.app.data.IconPackProject
 import moe.shiomi.hometint.app.data.PackKeys
 import moe.shiomi.hometint.app.data.IconPackExport.Record
 import moe.shiomi.hometint.app.data.IconPackExport.State
@@ -151,6 +152,34 @@ fun IconPacksScreen(nav: Nav) {
     fun share(pkg: String) = scope.launch {
         val risky = withContext(Dispatchers.IO) { IconPackExport.licenceWarnings() }
         if (risky.isEmpty()) shareNow(pkg) else licenceWarning = pkg to risky
+    }
+    // A pack as an Android project (for app bundles): made from the icons as they are now, saved where the user picks.
+    var projectOf by remember { mutableStateOf<Record?>(null) }
+    var exporting by remember { mutableStateOf<String?>(null) }
+    var exported by remember { mutableIntStateOf(0) }
+    val saveProject = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val r = projectOf
+        projectOf = null
+        if (uri != null && r != null) scope.launch {
+            exporting = r.pkg
+            exported = 0
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openOutputStream(uri)?.use { out -> IconPackProject.export(ctx, r, out) { exported = it } } ?: error("no stream")
+                }.onFailure {
+                    android.util.Log.w(IconPackExport.TAG, "project export failed", it)
+                    // (Not a half-written zip left behind.)
+                    runCatching { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, uri) }
+                }.isSuccess
+            }
+            exporting = null
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(resources.getString(if (ok) R.string.pack_project_exported else R.string.export_failed), withDismissAction = true, duration = SnackbarDuration.Long)
+        }
+    }
+    fun exportProject(r: Record) {
+        projectOf = r
+        saveProject.launch(r.pkg + "-" + (r.versionName ?: r.versionCode.toString()) + "-project.zip")
     }
     // The author's signing key (PackKeys): made here, imported from or exported to a .p12 file, removed; each change
     // can be undone from its snackbar.
@@ -288,7 +317,8 @@ fun IconPacksScreen(nav: Nav) {
                     },
                     supportingContent = {
                         val parts = buildList {
-                            when (state) {
+                            if (exporting == row.pkg) add(if (exported > 0) pluralStringResource(R.plurals.icon_count, exported, exported) else stringResource(R.string.pack_project_exporting))
+                            else when (state) {
                                 State.Building -> add(if (running == row.pkg && IconPackExport.Task.progress > 0) pluralStringResource(R.plurals.icon_count, IconPackExport.Task.progress, IconPackExport.Task.progress) else stringResource(R.string.creating))
                                 State.Installing, is State.Confirm -> add(stringResource(R.string.pack_installing))
                                 is State.Failed -> add(if (state.conflict) stringResource(R.string.pack_conflict) else stringResource(R.string.pack_failed, state.message.ifEmpty { "—" }))
@@ -323,6 +353,12 @@ fun IconPacksScreen(nav: Nav) {
                         add(Triple(R.string.open, R.drawable.ic_grid_view) { IconPackExport.Installer.open(ctx, row.pkg) })
                         // Its APK, for others to install (checked again before it goes).
                         add(Triple(R.string.pack_share_apk, R.drawable.ic_share) { share(row.pkg) })
+                    }
+                    // Its Android project, for stores that take app bundles only (Google Play).
+                    if (r != null && !busy && exporting == null) add(Triple(R.string.pack_export_project, R.drawable.ic_code) {
+                        exportProject(r.copy(versionCode = maxOf(r.versionCode, inst?.versionCode ?: 0)))
+                    })
+                    if (inst != null) {
                         // Whether it is a HomeTint pack as HomeTint makes them (a pack someone shared, too).
                         add(Triple(R.string.pack_verify, R.drawable.ic_check_circle) { verify(row.pkg) })
                         add(Triple(R.string.uninstall, R.drawable.ic_delete) { IconPackExport.Installer.uninstall(ctx, row.pkg) })

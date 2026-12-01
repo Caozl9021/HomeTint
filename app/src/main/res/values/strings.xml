@@ -424,6 +424,9 @@
     <string name="pack_verified">Unchanged: HomeTint\'s template and data only, no permissions</string>
     <string name="pack_verify_template">Its template differs from this HomeTint\'s: made by another version, or changed</string>
     <string name="pack_verify_bad">Not as HomeTint makes packs: %1$s</string>
+    <string name="pack_export_project">Export Android project</string>
+    <string name="pack_project_exporting">Exporting Android project</string>
+    <string name="pack_project_exported">Android project exported</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

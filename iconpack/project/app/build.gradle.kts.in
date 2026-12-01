@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: Apache-2.0
+// An icon pack made with HomeTint, from HomeTint's icon pack template (Apache-2.0: see LICENSE and NOTICE).
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+}
+
+// Signing a release from the command line (optional): signing.properties next to settings.gradle.kts, with storeFile,
+// storePassword, keyAlias and keyPassword (see README.md). Android Studio's "Generate Signed App Bundle" asks instead.
+val signing = rootProject.file("signing.properties").takeIf { it.isFile }?.let { f ->
+    Properties().apply { f.inputStream().use { load(it) } }
+}
+
+android {
+    namespace = "moe.shiomi.hometint.iconpack"
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+
+    defaultConfig {
+        applicationId = "@PACKAGE@"
+        minSdk = @MIN_SDK@
+        targetSdk = @TARGET_SDK@
+        // Raise versionCode for every new version you publish.
+        versionCode = @VERSION_CODE@
+        versionName = "@VERSION_NAME@"
+    }
+
+    sourceSets {
+        getByName("main") {
+            // This pack's own resources (icons, icon maps, texts), next to the template's.
+            res.srcDir("src/main/res-pack")
+        }
+    }
+
+    // The languages the template has (the libraries bring many more).
+    androidResources {
+        localeFilters += listOf(
+            "en", "en-rGB", "zh-rCN", "zh-rTW", "zh-rHK", "ja", "ko", "de", "es", "fr", "pt-rBR", "ru", "tr", "ar", "vi", "in",
+        )
+    }
+
+    signingConfigs {
+        if (signing != null) create("release") {
+            storeFile = rootProject.file(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("storePassword")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("keyPassword")
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// The old split stdlib artifacts are empty since Kotlin 1.8 (merged into kotlin-stdlib); the library BOM still names them.
+configurations.configureEach {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
+}
+
+dependencies {
+    // Material Components (Material 3 Expressive themes and components for Views).
+    implementation("com.google.android.material:material:1.14.0")
+}

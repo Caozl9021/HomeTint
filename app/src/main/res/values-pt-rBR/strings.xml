@@ -420,6 +420,9 @@
     <string name="pack_verified">Sem alterações: só o modelo e os dados do HomeTint, sem permissões</string>
     <string name="pack_verify_template">O modelo difere deste HomeTint: outra versão, ou alterado</string>
     <string name="pack_verify_bad">Não é como o HomeTint cria pacotes: %1$s</string>
+    <string name="pack_export_project">Exportar projeto Android</string>
+    <string name="pack_project_exporting">Exportando projeto Android</string>
+    <string name="pack_project_exported">Projeto Android exportado</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: Apache-2.0
+    The pack's own resources are read by name (icon maps name the icons; the page reads its texts and settings by
+    name): kept when the release build shrinks resources.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ht_*,@xml/appfilter,@xml/drawable,@xml/grayscale_icon_map,@string/ht_*,@string/hometint_*,@string/theme_*,@string/authorLink,@bool/hometint_*,@integer/hometint_*,@color/ht_*" />

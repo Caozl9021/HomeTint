@@ -420,6 +420,9 @@
     <string name="pack_verified">改変なし：HomeTint のテンプレートとデータのみ、権限なし</string>
     <string name="pack_verify_template">テンプレートがこの HomeTint と異なります：別のバージョン製か、改変されています</string>
     <string name="pack_verify_bad">HomeTint が作るパックと異なります：%1$s</string>
+    <string name="pack_export_project">Android プロジェクトをエクスポート</string>
+    <string name="pack_project_exporting">Android プロジェクトをエクスポートしています</string>
+    <string name="pack_project_exported">Android プロジェクトをエクスポートしました</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

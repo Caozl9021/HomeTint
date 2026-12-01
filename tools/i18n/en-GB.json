@@ -18,7 +18,10 @@
   "preview_no_color": "No colour icon",
   "pack_licenses": "Open-source licences",
   "pack_licence_title": "Check the icons' licences",
-  "pack_licence_body": "These icon libraries give no licence, or one that forbids commercial use or changes: %1$s. Make sure you may share or sell their icons first."
+  "pack_licence_body": "These icon libraries give no licence, or one that forbids commercial use or changes: %1$s. Make sure you may share or sell their icons first.",
+  "pack_export_project": "Export Android project",
+  "pack_project_exporting": "Exporting Android project",
+  "pack_project_exported": "Android project exported"
  },
  "plurals": {
   "custom_count": {

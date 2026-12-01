@@ -35,7 +35,7 @@ object TestParse {
                 if (n and 0x80 != 0) n = (n and 0x7F shl 8) or u8(b, p++)
                 val bytes = ByteArray(n) { b.get(p + it) }
                 assertEquals("UTF-8 terminator", 0, u8(b, p + n))
-                String(bytes, Charsets.UTF_8)
+                utf8(bytes)
             } else {
                 var n = u16(b, p)
                 p += 2
@@ -46,6 +46,26 @@ object TestParse {
             }
         }
         return Pool(strings, utf8, size)
+    }
+
+    /**
+     * UTF-8 as string pools hold it: standard (4-byte sequences, as [StringPool] writes them) or modified (a surrogate
+     * pair as two 3-byte sequences, as aapt2 writes them); the platform reads both.
+     */
+    private fun utf8(bytes: ByteArray): String {
+        val out = StringBuilder(bytes.size)
+        var i = 0
+        fun cont(k: Int) = bytes[i + k].toInt() and 0x3F
+        while (i < bytes.size) {
+            val c = bytes[i].toInt() and 0xFF
+            when {
+                c < 0x80 -> { out.append(c.toChar()); i += 1 }
+                c < 0xE0 -> { out.append((c and 0x1F shl 6 or cont(1)).toChar()); i += 2 }
+                c < 0xF0 -> { out.append((c and 0x0F shl 12 or (cont(1) shl 6) or cont(2)).toChar()); i += 3 }
+                else -> { out.appendCodePoint(c and 0x07 shl 18 or (cont(1) shl 12) or (cont(2) shl 6) or cont(3)); i += 4 }
+            }
+        }
+        return out.toString()
     }
 
     // ---- Binary XML ----

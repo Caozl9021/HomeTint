@@ -420,6 +420,9 @@
     <string name="pack_verified">Tidak diubah: hanya templat dan data HomeTint, tanpa izin</string>
     <string name="pack_verify_template">Templat berbeda dari HomeTint ini: dibuat versi lain, atau diubah</string>
     <string name="pack_verify_bad">Tidak seperti paket buatan HomeTint: %1$s</string>
+    <string name="pack_export_project">Ekspor proyek Android</string>
+    <string name="pack_project_exporting">Mengekspor proyek Android</string>
+    <string name="pack_project_exported">Proyek Android diekspor</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

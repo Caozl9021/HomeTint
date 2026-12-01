@@ -36,7 +36,10 @@ Icon packs made with HomeTint may be shared, published and sold. This is what to
 - Whoever receives a pack can Verify it in HomeTint: unchanged, made by another HomeTint version, or holding what no
   HomeTint pack has.
 - Places that take APKs (your own site, GitHub Releases, many app stores) can take this APK as it is.
-- Google Play takes AABs only, which HomeTint can't make yet.
+- Google Play takes app bundles (AAB) only. Icon packs › menu › Export Android project saves the pack as a project to
+  build one with Android Studio or on the command line; its README says how to build and sign it.
+- Packs with a package name HomeTint made (`moe.shiomi.hometint.iconpack.…`) are for sharing; for a store, make a pack
+  with your own package name.
 
 ## Support and icon requests
 

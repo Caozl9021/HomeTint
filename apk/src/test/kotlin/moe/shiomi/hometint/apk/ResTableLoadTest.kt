@@ -232,7 +232,7 @@ class ResTableLoadTest {
         val manifest = Manifests.iconPack(
             packageName = PACK, versionCode = 1, versionName = "1", minSdk = minSdk, targetSdk = 37, label = label,
             icon = icon, hasCode = false, theme = theme,
-        )
+        ).toByteArray()
         val apk = File(testOut, "$outName.apk")
         writeApk(apk, template, manifest, merged, mapOf(
             "res/drawable-nodpi/pack_glyph.png" to TestPng.glyph(64),
@@ -306,7 +306,7 @@ class ResTableLoadTest {
         val manifest = Manifests.iconPack(
             packageName = PACK, versionCode = 1, versionName = "1", minSdk = 31, targetSdk = 37, label = label,
             icon = icon, hasCode = true, theme = theme,
-        )
+        ).toByteArray()
         val apk = File(testOut, "merged-template.apk")
         writeApk(apk, template, manifest, merged, mapOf(
             "res/drawable-nodpi/pack_glyph.png" to TestPng.glyph(64),

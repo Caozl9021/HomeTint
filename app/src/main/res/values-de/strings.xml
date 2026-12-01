@@ -420,6 +420,9 @@
     <string name="pack_verified">Unverändert: nur HomeTints Vorlage und Daten, keine Berechtigungen</string>
     <string name="pack_verify_template">Vorlage weicht von diesem HomeTint ab: andere Version oder verändert</string>
     <string name="pack_verify_bad">Nicht wie HomeTint Pakete erstellt: %1$s</string>
+    <string name="pack_export_project">Android-Projekt exportieren</string>
+    <string name="pack_project_exporting">Android-Projekt wird exportiert</string>
+    <string name="pack_project_exported">Android-Projekt exportiert</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

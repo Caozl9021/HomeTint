@@ -104,6 +104,27 @@ class ResTable private constructor(val packageName: String, val packageId: Int, 
     fun value(type: String, name: String, value: ResValue, config: ResConfig = ResConfig.DEFAULT): Int =
         put(type, name, config, Value(null, value))
 
+    /** `type/name` of one of this table's own ids (a loaded table's too), or null for any other id. */
+    fun name(id: Int): String? {
+        if (id ushr 24 != packageId) return null
+        val t = types.getOrNull((id ushr 16 and 0xFF) - 1) ?: return null
+        val e = t.entries.getOrNull(id and 0xFFFF) ?: return null
+        return "${t.name}/${e.name}"
+    }
+
+    /**
+     * A value added to this table, not one a loaded table had: a file ([isFile], [string] is its path in the APK), a
+     * string ([string]) or a typed [value].
+     */
+    class Added(val type: String, val name: String, val config: ResConfig, val string: String?, val value: ResValue?) {
+        val isFile: Boolean get() = type in FILE_TYPES && string != null
+    }
+
+    /** Every value added here: by type id, then entry id, then in the order its configurations were added. */
+    fun added(): List<Added> = types.flatMap { t ->
+        t.entries.filterNotNull().flatMap { e -> e.values.map { (c, v) -> Added(t.name, e.name, c, v.string, v.value) } }
+    }
+
     fun build(): ByteArray {
         for (t in types) for (e in t.entries) if (e != null) {
             check(e.values.isNotEmpty() || e.oldConfigs.isNotEmpty()) { "${t.name}/${e.name} was named but has no value" }

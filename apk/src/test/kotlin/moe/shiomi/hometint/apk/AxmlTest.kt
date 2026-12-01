@@ -156,7 +156,7 @@ class AxmlTest {
         val bytes = Manifests.iconPack(
             packageName = "com.example.rtl", versionCode = 1, versionName = "1", minSdk = 31, targetSdk = 37,
             label = 0x7f040000, icon = 0x7f020000, hasCode = true, supportsRtl = true,
-        )
+        ).toByteArray()
         val app = TestParse.xml(bytes).root.children.first { it.name == "application" }
         val rtl = app.attrs.first { it.resId == AndroidAttrs.supportsRtl.id }
         assertEquals(ResValue.TYPE_INT_BOOLEAN, rtl.type)

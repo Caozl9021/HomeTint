@@ -22,7 +22,7 @@ class ApkWriterTest {
     private val manifest = Manifests.iconPack(
         packageName = "com.example.zip", versionCode = 1, versionName = "1", minSdk = 31, targetSdk = 37,
         label = 0x7f040000, icon = 0x7f020000, hasCode = false,
-    )
+    ).toByteArray()
 
     private fun content(): Map<String, ByteArray> {
         val r = Random(7)

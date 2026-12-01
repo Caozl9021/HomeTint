@@ -34,7 +34,7 @@ class LanguagesTest {
         assertEquals(config, LANGUAGES.map { it.first })
         val folders = stringFolders("app/src/main/res")
         assertEquals(config.toSet(), folders.map(::tagOf).toSet())
-        for (gradle in listOf("app/build.gradle.kts", "iconpack/build.gradle.kts")) {
+        for (gradle in listOf("app/build.gradle.kts", "iconpack/build.gradle.kts", "iconpack/project/app/build.gradle.kts.in")) {
             val text = File(root, gradle).readText()
             val filters = Regex("""localeFilters \+= listOf\(([^)]*)\)""").find(text)!!.groupValues[1]
                 .split(',').map { it.trim().trim('"') }.filter { it.isNotEmpty() }.toSet()

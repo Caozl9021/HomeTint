@@ -2,7 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package moe.shiomi.hometint.apk
 
-/** The binary AndroidManifest.xml of an icon pack. */
+/** The AndroidManifest.xml of an icon pack: binary in the APK, as source in a project ([projectText]). */
 object Manifests {
     class IntentFilter(
         val actions: List<String>,
@@ -54,9 +54,9 @@ object Manifests {
         queries: List<String> = emptyList(),
         queryIntents: List<IntentFilter> = emptyList(),
         activities: List<Activity> = emptyList(),
-    ): ByteArray {
+    ): Axml.Document {
         require(versionCode >= 0) { "versionCode: $versionCode" }
-        return Axml.document {
+        return Axml.tree {
             element("manifest") {
                 attr("package", packageName)
                 attr(AndroidAttrs.versionCode, versionCode.toInt()) // the low 32 bits
@@ -102,4 +102,16 @@ object Manifests {
             }
         }
     }
+
+    /**
+     * Manifest [tree] as an Android project's source manifest: what the build sets itself (package, versions, SDK
+     * levels: the app's build.gradle.kts) left out, as the Android Gradle plugin requires.
+     */
+    fun projectText(tree: Axml.Document, names: (Int) -> String?): String = tree.toText(names) { element, attr ->
+        element == "uses-sdk" && attr == null || element == "manifest" && attr in BUILD_ATTRS
+    }
+
+    private val BUILD_ATTRS = setOf(
+        "package", "versionCode", "versionCodeMajor", "versionName", "compileSdkVersion", "compileSdkVersionCodename",
+    )
 }

@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+
+# Signing material stays out of version control
+signing.properties
+*.p12
+*.jks
+*.keystore

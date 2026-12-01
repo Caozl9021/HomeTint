@@ -1,0 +1,44 @@
+# @PACKAGE@
+
+[简体中文](README.zh-CN.md)
+
+An icon pack made with HomeTint, as an Android project: build it as an app bundle (AAB) for Google Play, or as an APK.
+
+## Building
+
+- Android Studio: open this folder, then Build › Generate Signed App Bundle or APK.
+- Command line (JDK 17 or later): `gradlew.bat bundleRelease` on Windows, `sh gradlew bundleRelease` elsewhere. The
+  bundle is `app/build/outputs/bundle/release/app-release.aab`; `assembleRelease` makes an APK.
+
+## Signing
+
+Signed with the key HomeTint signs the pack with, a build updates the pack people installed from HomeTint's APK.
+HomeTint › Icon packs › Signing key › Export saves that key as a .p12 file (key alias `hometint`, its key password is
+the file's password).
+
+To sign from the command line, put the .p12 and a `signing.properties` next to `settings.gradle.kts`:
+
+```
+storeFile=hometint-key.p12
+storePassword=…
+keyAlias=hometint
+keyPassword=…
+```
+
+Both stay out of version control (`.gitignore`).
+
+On Google Play, give Play App Signing your own key instead of one Google makes: then the version from Play is signed
+as the APK is, and either can update the other.
+
+## Versions
+
+Raise `versionCode` in `app/build.gradle.kts` for every version you publish; `versionName` is what people see.
+
+## What's in it
+
+- `app/src/main/java`, `app/src/main/res`: HomeTint's icon pack template, the pack's page and dialog (Apache-2.0: see
+  `LICENSE` and `NOTICE`, which go with the pack).
+- `app/src/main/res-pack`: this pack's icons, icon maps and texts; `app/src/main/assets/appfilter.xml`: the icon map as
+  text, as launchers also read it.
+
+For a newer set of icons, export the pack from HomeTint again.

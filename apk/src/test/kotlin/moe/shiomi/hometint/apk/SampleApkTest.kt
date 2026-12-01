@@ -97,7 +97,7 @@ class SampleApkTest {
                             listOf("android.intent.category.LAUNCHER"))),
                     ),
                 ),
-            )
+            ).toByteArray()
             val png = TestPng.glyph(96)
             val cert = TestCert.selfSigned(keys)
             ApkWriter.write(out, manifest, keys.private, cert, v3) {

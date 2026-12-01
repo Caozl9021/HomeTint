@@ -20,6 +20,7 @@ import moe.shiomi.hometint.apk.Manifests
 import moe.shiomi.hometint.apk.RawZip
 import moe.shiomi.hometint.apk.ResConfig
 import moe.shiomi.hometint.apk.ResTable
+import moe.shiomi.hometint.apk.ResText
 import moe.shiomi.hometint.apk.ResValue
 import moe.shiomi.hometint.app.data.IconPackExport.ACTIVITY
 import moe.shiomi.hometint.app.data.IconPackExport.DIALOG_ACTIVITY
@@ -85,9 +86,20 @@ internal object IconPackBuild {
     /** The themed-icon map's resource name (res/xml), as launchers look it up. */
     internal const val GRAYSCALE_MAP = "grayscale_icon_map"
 
-    /** Builds pack [r] as a signed APK in the cache; returns it and the record with what it holds. */
+    /**
+     * What a pack's Android project (IconPackProject) takes from its build: the pack's own files as source, by their
+     * paths in the project.
+     */
+    internal class Project {
+        val files = LinkedHashMap<String, ByteArray>()
+    }
+
+    /**
+     * Builds pack [r] as a signed APK in the cache; returns it and the record with what it holds. With [project], the
+     * APK is left unsigned (only checked) and the pack's own files go into [project] as source too.
+     */
     @WorkerThread
-    fun build(ctx: Context, r: Record, progress: (Int) -> Unit): Pair<File, Record> {
+    fun build(ctx: Context, r: Record, progress: (Int) -> Unit, project: Project? = null): Pair<File, Record> {
         val t0 = android.os.SystemClock.elapsedRealtime()
         // A folder of its own (another pack may be installing from its folder); folders left by a stopped build go.
         val root = File(ctx.cacheDir, "iconpack")
@@ -112,6 +124,12 @@ internal object IconPackBuild {
         val nodpi = ResConfig(density = ResConfig.DENSITY_NONE)
         // Files of the pack, kept until the zip is started (its manifest, written first, needs their resource ids).
         val files = LinkedHashMap<String, ByteArray>()
+        // Its XML files as documents too, for a project's sources.
+        val docs = HashMap<String, Axml.Document>()
+        fun xmlFile(path: String, doc: Axml.Document) {
+            files[path] = doc.toByteArray()
+            docs[path] = doc
+        }
         // (Names and paths of the pack's own resources start with "ht_", apart from the template's.)
         fun png(name: String, bytes: ByteArray): Int {
             val path = "res/drawable-nodpi/ht_$name.png"
@@ -129,7 +147,7 @@ internal object IconPackBuild {
         fun themed(name: String, mask: ByteArray): Int {
             val m = png("m$name", mask)
             maskIds[name] = m
-            val xml = Axml.document {
+            val xml = Axml.tree {
                 element("adaptive-icon") {
                     element("background") { ref(AndroidAttrs.drawable, bg) }
                     element("foreground") {
@@ -142,7 +160,7 @@ internal object IconPackBuild {
                 }
             }
             val path = "res/drawable/ht_$name.xml"
-            files[path] = xml
+            xmlFile(path, xml)
             return table.file("drawable", "ht_$name", path)
         }
 
@@ -161,14 +179,14 @@ internal object IconPackBuild {
          * drawn 2.5 times the drawable's size (an inset of -75 %), at the size it has in the icon's monochrome layer.
          */
         fun glyph(name: String): Int = glyphIds.getOrPut(name) {
-            val xml = Axml.document {
+            val xml = Axml.tree {
                 element("inset") {
                     ref(AndroidAttrs.drawable, maskIds.getValue(name))
                     attr(AndroidAttrs.inset, ResValue.fraction(-75f))
                 }
             }
             val path = "res/drawable/ht_g$name.xml"
-            files[path] = xml
+            xmlFile(path, xml)
             table.file("drawable", "ht_g$name", path)
         }
         // The first four different icons: the pack's own icon is made of them.
@@ -251,7 +269,7 @@ internal object IconPackBuild {
                 val art = grid(samples, glyphs = false)
                 val fgId = png("icon_fg", art)
                 val monoId = png("icon_mono", tintedWhite(art))
-                val xml = Axml.document {
+                val xml = Axml.tree {
                     element("adaptive-icon") {
                         element("background") { ref(AndroidAttrs.drawable, bg) }
                         element("foreground") { ref(AndroidAttrs.drawable, fgId) }
@@ -259,7 +277,7 @@ internal object IconPackBuild {
                     }
                 }
                 val path = "res/drawable/ht_icon.xml"
-                files[path] = xml
+                xmlFile(path, xml)
                 table.file("drawable", "ht_icon", path)
             }
         } else {
@@ -331,7 +349,7 @@ internal object IconPackBuild {
 
         // The icon map, compiled (res/xml) and as text (assets), the two places launchers read it from.
         // (With the app's name, as Lawnicons writes it: the pack's page and launchers show it.)
-        val appfilter = Axml.document {
+        val appfilter = Axml.tree {
             element("resources") {
                 for ((cn, d, name) in map) element("item") {
                     attr("component", "ComponentInfo{${cn.packageName}/${cn.className}}")
@@ -345,20 +363,20 @@ internal object IconPackBuild {
             }
         }
         // Every icon once, for launchers' "choose an icon" pickers (res/xml/drawable.xml, as icon-pack dashboards write it).
-        val drawables = Axml.document {
+        val drawables = Axml.tree {
             element("resources") {
                 for (d in map.map { it.second }.distinct()) element("item") { attr("drawable", d) }
             }
         }
-        files["res/xml/ht_drawable.xml"] = drawables
+        xmlFile("res/xml/ht_drawable.xml", drawables)
         table.file("xml", "drawable", "res/xml/ht_drawable.xml")
         val appfilterPath = "res/xml/ht_appfilter.xml"
-        files[appfilterPath] = appfilter
+        xmlFile(appfilterPath, appfilter)
         table.file("xml", "appfilter", appfilterPath)
         // Monet packs are a themed-icon source too: package (and, where an app has more than one entry, component) ->
         // glyph, as Lawnicons writes it; launchers look a component up first, then its package.
         if (themedIcons.isNotEmpty()) {
-            val grayscale = Axml.document {
+            val grayscale = Axml.tree {
                 element("icons") {
                     for ((pkg, entries) in themedIcons.groupBy { it.first.packageName }) {
                         element("icon") {
@@ -376,7 +394,7 @@ internal object IconPackBuild {
                 }
             }
             val path = "res/xml/ht_grayscale_icon_map.xml"
-            files[path] = grayscale
+            xmlFile(path, grayscale)
             table.file("xml", GRAYSCALE_MAP, path)
         }
         val text = buildString {
@@ -438,7 +456,7 @@ internal object IconPackBuild {
         )
         val unsigned = File(dir, "unsigned.apk")
         val signed = File(dir, "pack.apk")
-        ApkWriter(unsigned, manifest).use { w ->
+        ApkWriter(unsigned, manifest.toByteArray()).use { w ->
             // The template's code and resource files as they are stored there (its manifest, table and signature are
             // the pack's own): deflated ones copied as they are, the dex left uncompressed as the template has it.
             RawZip(template).use { z ->
@@ -452,6 +470,10 @@ internal object IconPackBuild {
             w.add("resources.arsc", table.build())
             w.finish()
         }
+        if (project != null) {
+            sources(ctx, project, r.pkg, table, files, docs, manifest, text)
+            return unsigned to r
+        }
         // The key it was signed with before (a pack never changes signer); missing here, it can't be made.
         val (key, cert) = PackKeys.signerFor(ctx, r) ?: error(ctx.getString(moe.shiomi.hometint.R.string.pack_key_missing))
         ApkWriter.sign(unsigned, signed, key, cert)
@@ -461,6 +483,37 @@ internal object IconPackBuild {
     }
 
     private val DEX = Regex("classes\\d*\\.dex")
+
+    /**
+     * The pack's own files as an Android project's sources: icons and other files under app/src/main/res-pack, named
+     * as the table names them (a file name is a resource's name there), its values per language and theme, its
+     * manifest, the text icon map. References are written by name: the pack's and the template's from [table], the
+     * framework's from the system.
+     */
+    private fun sources(
+        ctx: Context, project: Project, pkg: String, table: ResTable, files: Map<String, ByteArray>,
+        docs: Map<String, Axml.Document>, manifest: Axml.Document, appfilter: String,
+    ) {
+        val names: (Int) -> String? = { id ->
+            if (id ushr 24 == 0x01) runCatching { ctx.resources.getResourceName(id) }.getOrNull() else table.name(id)
+        }
+        val res = "app/src/main/res-pack/"
+        val added = table.added()
+        for (a in added) if (a.isFile) {
+            val path = a.string!!
+            val dir = path.removePrefix("res/").substringBefore('/')
+            project.files[res + dir + "/" + a.name + "." + path.substringAfterLast('.')] =
+                docs[path]?.toText(names)?.toByteArray() ?: files.getValue(path)
+        }
+        for ((dir, text) in ResText.values(added, names)) project.files["$res$dir/values.xml"] = text.toByteArray()
+        // (The launcher entry the page switches is "<its package>.Launcher": named after the build's applicationId, so
+        // it stays that if the author changes the package.)
+        val source = Manifests.projectText(manifest, names)
+            .replace("android:name=\"$pkg.Launcher\"", "android:name=\"\${applicationId}.Launcher\"")
+        check("\${applicationId}.Launcher" in source) { "no launcher entry" }
+        project.files["app/src/main/AndroidManifest.xml"] = source.toByteArray()
+        project.files["app/src/main/assets/appfilter.xml"] = appfilter.toByteArray()
+    }
 
     /**
      * The template APK out of HomeTint's assets, once per HomeTint version (it is stored compressed in the APK, so it

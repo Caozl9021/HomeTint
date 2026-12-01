@@ -457,7 +457,10 @@
   "pack_verify": "تحقق",
   "pack_verified": "دون تعديل: قالب HomeTint وبياناته فقط، بلا أذونات",
   "pack_verify_template": "القالب يختلف عن HomeTint هذا: إصدار آخر، أو معدَّل",
-  "pack_verify_bad": "ليست كما ينشئ HomeTint الحزم: %1$s"
+  "pack_verify_bad": "ليست كما ينشئ HomeTint الحزم: %1$s",
+  "pack_export_project": "تصدير مشروع Android",
+  "pack_project_exporting": "جارٍ تصدير مشروع Android",
+  "pack_project_exported": "تم تصدير مشروع Android"
  },
  "plurals": {
   "custom_count": {

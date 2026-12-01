@@ -26,6 +26,9 @@ annotation class AxmlDsl
 object Axml {
     fun document(block: Document.() -> Unit): ByteArray = Document().apply(block).toByteArray()
 
+    /** The document itself, to write as binary XML ([Document.toByteArray]) or as source ([Document.toText]). */
+    fun tree(block: Document.() -> Unit): Document = Document().apply(block)
+
     @AxmlDsl
     class Document internal constructor() {
         private val namespaces = LinkedHashMap<String, String>() // uri -> prefix
@@ -41,7 +44,47 @@ object Axml {
             root = Element(name).apply(block)
         }
 
-        internal fun toByteArray(): ByteArray {
+        /**
+         * The document as XML source that aapt2 compiles back to the same attributes: strings exactly as they are
+         * (escaped as aapt2 reads them, see [ResText.attribute]), references by name ([names] gives `type/name` for an
+         * id, `android:type/name` for a framework one), other values as resource XML writes them. [omit] leaves out an
+         * element ([omit] (element, null)) or an attribute of it, by name.
+         */
+        fun toText(names: (Int) -> String?, omit: (element: String, attr: String?) -> Boolean = { _, _ -> false }): String {
+            val root = checkNotNull(root) { "no root element" }
+            val used = LinkedHashMap(namespaces)
+            root.walk { e -> if (e.attrs.any { it.ns == AndroidAttrs.NS }) used.putIfAbsent(AndroidAttrs.NS, "android") }
+            val out = StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+            fun write(e: Element, depth: Int) {
+                val indent = "    ".repeat(depth)
+                val attrs = ArrayList<String>()
+                if (depth == 0) for ((uri, prefix) in used) attrs += "xmlns:$prefix=\"${ResText.attribute(uri)}\""
+                for (a in e.attrs) {
+                    if (omit(e.name, a.name)) continue
+                    val prefix = a.ns?.let { (used[it] ?: error("namespace $it not declared")) + ":" } ?: ""
+                    val v = a.string?.let(ResText::attribute) ?: ResText.xml(ResText.value(a.value!!, names))
+                    attrs += "$prefix${a.name}=\"$v\""
+                }
+                val children = e.children.filterNot { omit(it.name, null) }
+                val close = if (children.isEmpty()) " />" else ">"
+                val inline = "$indent<${e.name}" + attrs.joinToString("") { " $it" } + close
+                // One line where it fits, else an attribute per line (as Android Studio lays out a manifest).
+                if (inline.length <= 120 || attrs.size < 2) out.append(inline).append('\n')
+                else {
+                    out.append(indent).append('<').append(e.name).append('\n')
+                    attrs.forEachIndexed { i, a -> out.append(indent).append("    ").append(a).append(if (i == attrs.size - 1) close else "").append('\n') }
+                }
+                if (children.isNotEmpty()) {
+                    children.forEach { write(it, depth + 1) }
+                    out.append(indent).append("</").append(e.name).append(">\n")
+                }
+            }
+            check(!omit(root.name, null)) { "the root element can't be left out" }
+            write(root, 0)
+            return out.toString()
+        }
+
+        fun toByteArray(): ByteArray {
             val root = checkNotNull(root) { "no root element" }
             // Attribute names with ids lead the pool, in id order, so the resource map is index-aligned with them.
             val ids = TreeMap<Int, String> { a, b -> Integer.compareUnsigned(a, b) }

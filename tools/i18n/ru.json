@@ -457,7 +457,10 @@
   "pack_verify": "Проверить",
   "pack_verified": "Без изменений: только шаблон и данные HomeTint, без разрешений",
   "pack_verify_template": "Шаблон отличается от этой версии HomeTint: другая версия или изменён",
-  "pack_verify_bad": "Не так, как HomeTint создаёт наборы: %1$s"
+  "pack_verify_bad": "Не так, как HomeTint создаёт наборы: %1$s",
+  "pack_export_project": "Экспортировать проект Android",
+  "pack_project_exporting": "Экспорт проекта Android",
+  "pack_project_exported": "Проект Android экспортирован"
  },
  "plurals": {
   "custom_count": {

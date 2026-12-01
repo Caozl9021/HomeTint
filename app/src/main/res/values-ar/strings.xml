@@ -420,6 +420,9 @@
     <string name="pack_verified">دون تعديل: قالب HomeTint وبياناته فقط، بلا أذونات</string>
     <string name="pack_verify_template">القالب يختلف عن HomeTint هذا: إصدار آخر، أو معدَّل</string>
     <string name="pack_verify_bad">ليست كما ينشئ HomeTint الحزم: %1$s</string>
+    <string name="pack_export_project">تصدير مشروع Android</string>
+    <string name="pack_project_exporting">جارٍ تصدير مشروع Android</string>
+    <string name="pack_project_exported">تم تصدير مشروع Android</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

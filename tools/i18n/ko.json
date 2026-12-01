@@ -457,7 +457,10 @@
   "pack_verify": "검증",
   "pack_verified": "변경 없음: HomeTint 템플릿과 데이터만 있고 권한 없음",
   "pack_verify_template": "템플릿이 이 HomeTint와 다릅니다: 다른 버전으로 만들었거나 변경되었습니다",
-  "pack_verify_bad": "HomeTint가 만드는 팩과 다릅니다: %1$s"
+  "pack_verify_bad": "HomeTint가 만드는 팩과 다릅니다: %1$s",
+  "pack_export_project": "Android 프로젝트 내보내기",
+  "pack_project_exporting": "Android 프로젝트 내보내는 중",
+  "pack_project_exported": "Android 프로젝트를 내보냈습니다"
  },
  "plurals": {
   "custom_count": {

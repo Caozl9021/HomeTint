@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 import java.util.Properties
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
 
 plugins {
     id("com.android.application")
@@ -179,8 +182,73 @@ val iconPackTemplate = tasks.register<IconPackTemplate>("iconPackTemplate") {
     apk.set(rootProject.layout.projectDirectory.file("iconpack/build/outputs/apk/release/iconpack-release-unsigned.apk"))
 }
 
+// The template as an Android project, into the assets as iconpack/project.zip (read by app/data/IconPackProject.kt,
+// which adds a pack's own files): its sources, the project files in iconpack/project (".in" files are filled in per
+// pack; @AGP@ and @KOTLIN@ here), its licence and Gradle's wrapper. Entries in a fixed order with a fixed time: the same sources make
+// the same zip.
+abstract class IconPackProjectZip : DefaultTask() {
+    /** Folders by their place in the project ("" = its root). */
+    @get:Input
+    abstract val dirs: MapProperty<String, String>
+
+    /** Single files by their path in the project. */
+    @get:Input
+    abstract val single: MapProperty<String, String>
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    @get:Input
+    abstract val agp: Property<String>
+
+    @get:Input
+    abstract val kotlin: Property<String>
+
+    @get:OutputDirectory
+    abstract val out: DirectoryProperty
+
+    @TaskAction
+    fun zip() {
+        val files = sortedMapOf<String, File>()
+        for ((into, dir) in dirs.get()) File(dir).walkTopDown().filter { it.isFile }.forEach {
+            files[into + it.relativeTo(File(dir)).invariantSeparatorsPath] = it
+        }
+        for ((name, f) in single.get()) files[name] = File(f)
+        val zip = out.get().asFile.resolve("iconpack").apply { mkdirs() }.resolve("project.zip")
+        ZipOutputStream(zip.outputStream()).use { z ->
+            for ((name, f) in files) {
+                check(f.isFile) { "missing: $f" }
+                var bytes = f.readBytes()
+                if (name.endsWith(".in")) bytes = bytes.toString(Charsets.UTF_8).replace("@AGP@", agp.get()).replace("@KOTLIN@", kotlin.get()).toByteArray()
+                z.putNextEntry(ZipEntry(name).apply { time = 315532800000L })
+                z.write(bytes)
+                z.closeEntry()
+            }
+        }
+    }
+}
+
+val iconPackProject = tasks.register<IconPackProjectZip>("iconPackProject") {
+    val root = rootProject.layout.projectDirectory
+    val dirs = mapOf("" to "iconpack/project", "app/src/main/java/" to "iconpack/src/main/java", "app/src/main/res/" to "iconpack/src/main/res")
+    val single = mapOf(
+        "app/proguard-rules.pro" to "iconpack/proguard-rules.pro", "LICENSE" to "iconpack/LICENSE", "NOTICE" to "iconpack/NOTICE",
+        "gradlew" to "gradlew", "gradlew.bat" to "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar" to "gradle/wrapper/gradle-wrapper.jar",
+        "gradle/wrapper/gradle-wrapper.properties" to "gradle/wrapper/gradle-wrapper.properties",
+    )
+    this.dirs.set(dirs.mapValues { root.dir(it.value).asFile.path })
+    this.single.set(single.mapValues { root.file(it.value).asFile.path })
+    sources.from(dirs.values.map { root.dir(it) }, single.values.map { root.file(it) })
+    agp.set(com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION)
+    kotlin.set(getKotlinPluginVersion())
+}
+
 androidComponents {
-    onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(iconPackTemplate, IconPackTemplate::out) }
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(iconPackTemplate, IconPackTemplate::out)
+        variant.sources.assets?.addGeneratedSourceDirectory(iconPackProject, IconPackProjectZip::out)
+    }
 }
 
 // Some unit tests read sources and data files rather than compiled classes (the hook code against
@@ -189,6 +257,7 @@ androidComponents {
 tasks.withType<Test>().configureEach {
     inputs.dir(layout.projectDirectory.dir("src/main")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(rootProject.layout.projectDirectory.dir("iconpack/src/main/res")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.layout.projectDirectory.dir("iconpack/project")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootProject.layout.projectDirectory.file("tools/hook_targets.json")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootProject.layout.projectDirectory.file("iconpack/build.gradle.kts")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

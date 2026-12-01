@@ -457,7 +457,10 @@
   "pack_verify": "Kiểm tra",
   "pack_verified": "Nguyên vẹn: chỉ có mẫu và dữ liệu của HomeTint, không xin quyền",
   "pack_verify_template": "Mẫu khác với HomeTint này: do phiên bản khác tạo, hoặc đã bị sửa",
-  "pack_verify_bad": "Không giống gói do HomeTint tạo: %1$s"
+  "pack_verify_bad": "Không giống gói do HomeTint tạo: %1$s",
+  "pack_export_project": "Xuất dự án Android",
+  "pack_project_exporting": "Đang xuất dự án Android",
+  "pack_project_exported": "Đã xuất dự án Android"
  },
  "plurals": {
   "custom_count": {

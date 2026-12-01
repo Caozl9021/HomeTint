@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: Apache-2.0
+// An icon pack made with HomeTint, from HomeTint's icon pack template (Apache-2.0: see LICENSE and NOTICE).
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "@PACKAGE@"
+include(":app")

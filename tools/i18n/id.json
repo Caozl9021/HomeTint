@@ -457,7 +457,10 @@
   "pack_verify": "Verifikasi",
   "pack_verified": "Tidak diubah: hanya templat dan data HomeTint, tanpa izin",
   "pack_verify_template": "Templat berbeda dari HomeTint ini: dibuat versi lain, atau diubah",
-  "pack_verify_bad": "Tidak seperti paket buatan HomeTint: %1$s"
+  "pack_verify_bad": "Tidak seperti paket buatan HomeTint: %1$s",
+  "pack_export_project": "Ekspor proyek Android",
+  "pack_project_exporting": "Mengekspor proyek Android",
+  "pack_project_exported": "Proyek Android diekspor"
  },
  "plurals": {
   "custom_count": {
