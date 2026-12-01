@@ -136,9 +136,16 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
     val loading = stringResource(R.string.loading)
     // A version of an installed library (same id or community entry): installing updates it; a guess (same name and
     // author, no id) is offered instead of chosen.
-    val existing = remember(s) { s?.let { Libraries.existing(it.meta, it.name, community) } }
+    val existing = remember(s) { s?.let { Libraries.existing(it.meta, it.name, community, CommunityFeature.uploadedFrom(ctx, community)) } }
     val replaces = existing?.takeIf { it.second }?.first
-    val install = stringResource(if (replaces != null) R.string.update else R.string.install)
+    // This very version already installed: installing it again restores it (nothing newer to update to).
+    val same = replaces != null && replaces.version.isNotEmpty() && s != null && s.meta.version.isNotEmpty() &&
+        Versions.compare(s.meta.version, replaces.version) == 0
+    val install = stringResource(when {
+        same -> R.string.reinstall
+        replaces != null -> R.string.update
+        else -> R.string.install
+    })
     fun start(replace: String?) {
         val i = s ?: return
         Inspections.take(uri)
@@ -219,7 +226,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                     val otherAuthor = lib.author.isNotEmpty() && s.meta.author.isNotEmpty() && !lib.author.equals(s.meta.author, ignoreCase = true)
                     SegmentedListItem(
                         shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
-                        leadingContent = { IconRes(R.drawable.ic_refresh) },
+                        leadingContent = { IconRes(if (sure && cmp == 0) R.drawable.ic_check_circle else R.drawable.ic_refresh) },
                         supportingContent = if (otherAuthor) ({ Text(stringResource(R.string.update_author, lib.author, s.meta.author)) }) else null,
                     ) { Text(text, color = if (cmp != null && cmp < 0) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified) }
                 } else {

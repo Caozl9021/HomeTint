@@ -477,6 +477,7 @@
     <string name="community_report_note">Detail</string>
     <string name="community_report_note_needed">Jelaskan masalahnya</string>
     <string name="mine_newer_here">Lebih baru di sini</string>
+    <string name="reinstall">Instal ulang</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

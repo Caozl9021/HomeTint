@@ -153,6 +153,8 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
         stage = Community.UploadStage.PREPARING
         progress = 0f
         if (version != lib.version) update { it.copy(version = version) }
+        // (A library made before ids gets one: later versions, here and on other phones, are known by it.)
+        if (lib.libId == null) update { it.copy(libId = Libraries.newLibId()) }
         val title = lib.title(locale)
         scope.launch {
             val current = Store.config.libraries.firstOrNull { it.id == lib.id } ?: lib

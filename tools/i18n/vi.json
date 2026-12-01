@@ -523,7 +523,8 @@
   "community_sign_out_body": "Bạn sẽ cần đăng nhập lại bằng GitHub để tải lên, thích và lưu thư viện.",
   "community_report_note": "Chi tiết",
   "community_report_note_needed": "Hãy cho biết vấn đề",
-  "mine_newer_here": "Bản trên máy mới hơn"
+  "mine_newer_here": "Bản trên máy mới hơn",
+  "reinstall": "Cài lại"
  },
  "plurals": {
   "custom_count": {

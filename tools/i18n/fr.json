@@ -523,7 +523,8 @@
   "community_sign_out_body": "Pour publier, aimer et garder des bibliothèques, il faudra vous reconnecter avec GitHub.",
   "community_report_note": "Précisions",
   "community_report_note_needed": "Expliquez le problème",
-  "mine_newer_here": "Plus récente ici"
+  "mine_newer_here": "Plus récente ici",
+  "reinstall": "Réinstaller"
  },
  "plurals": {
   "custom_count": {

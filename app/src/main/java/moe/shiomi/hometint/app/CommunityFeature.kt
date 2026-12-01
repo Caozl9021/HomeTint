@@ -34,6 +34,12 @@ object CommunityFeature {
 
     fun browse(ctx: Context) = ctx.startActivity(Intent(ctx, CommunityActivity::class.java))
 
+    /** The library here this phone uploaded as community entry [community] (at the current source), if any. */
+    fun uploadedFrom(ctx: Context, community: String?): String? = if (!enabled || community == null) null else runCatching {
+        val s = Community.current(ctx) ?: return null
+        Store.config.libraries.firstOrNull { Community.uploaded(ctx, it.id, s) == community }?.id
+    }.getOrNull()
+
     /** One uploader's page ([owner]: their GitHub user name): their libraries, how to support them. */
     fun author(ctx: Context, owner: String) =
         ctx.startActivity(Intent(ctx, CommunityActivity::class.java).putExtra(CommunityActivity.EXTRA_OWNER, owner))

@@ -523,7 +523,8 @@
   "community_sign_out_body": "アップロード、いいね、保存には GitHub でもう一度ログインする必要があります。",
   "community_report_note": "詳細",
   "community_report_note_needed": "理由を書いてください",
-  "mine_newer_here": "この端末のほうが新しい"
+  "mine_newer_here": "この端末のほうが新しい",
+  "reinstall": "再インストール"
  },
  "plurals": {
   "custom_count": {

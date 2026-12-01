@@ -477,6 +477,7 @@
     <string name="community_report_note">자세한 내용</string>
     <string name="community_report_note_needed">이유를 적어 주세요</string>
     <string name="mine_newer_here">이 기기 버전이 최신</string>
+    <string name="reinstall">다시 설치</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

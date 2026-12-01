@@ -477,6 +477,7 @@
     <string name="community_report_note">التفاصيل</string>
     <string name="community_report_note_needed">اذكر ما الخطأ</string>
     <string name="mine_newer_here">الأحدث هنا</string>
+    <string name="reinstall">إعادة التثبيت</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

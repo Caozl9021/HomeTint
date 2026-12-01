@@ -523,7 +523,8 @@
   "community_sign_out_body": "Чтобы загружать, отмечать и сохранять библиотеки, нужно будет снова войти через GitHub.",
   "community_report_note": "Подробности",
   "community_report_note_needed": "Опишите, что не так",
-  "mine_newer_here": "Здесь новее"
+  "mine_newer_here": "Здесь новее",
+  "reinstall": "Переустановить"
  },
  "plurals": {
   "custom_count": {

@@ -523,7 +523,8 @@
   "community_sign_out_body": "Yüklemek, beğenmek ve kitaplık kaydetmek için GitHub ile yeniden oturum açmanız gerekir.",
   "community_report_note": "Ayrıntılar",
   "community_report_note_needed": "Sorunun ne olduğunu yazın",
-  "mine_newer_here": "Bu cihazdaki daha yeni"
+  "mine_newer_here": "Bu cihazdaki daha yeni",
+  "reinstall": "Yeniden yükle"
  },
  "plurals": {
   "custom_count": {

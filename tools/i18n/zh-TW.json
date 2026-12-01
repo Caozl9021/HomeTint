@@ -523,7 +523,8 @@
   "community_sign_out_body": "登出後，上傳、按讚和收藏需要重新用 GitHub 登入。",
   "community_report_note": "補充說明",
   "community_report_note_needed": "請寫明原因",
-  "mine_newer_here": "本機版本較新"
+  "mine_newer_here": "本機版本較新",
+  "reinstall": "重新安裝"
  },
  "plurals": {
   "custom_count": {

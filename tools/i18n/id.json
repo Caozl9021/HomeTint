@@ -523,7 +523,8 @@
   "community_sign_out_body": "Anda perlu masuk lagi dengan GitHub untuk mengunggah, menyukai, dan menyimpan pustaka.",
   "community_report_note": "Detail",
   "community_report_note_needed": "Jelaskan masalahnya",
-  "mine_newer_here": "Lebih baru di sini"
+  "mine_newer_here": "Lebih baru di sini",
+  "reinstall": "Instal ulang"
  },
  "plurals": {
   "custom_count": {

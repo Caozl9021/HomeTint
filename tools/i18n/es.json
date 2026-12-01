@@ -523,7 +523,8 @@
   "community_sign_out_body": "Para subir, dar Me gusta y guardar bibliotecas tendrás que volver a iniciar sesión con GitHub.",
   "community_report_note": "Detalles",
   "community_report_note_needed": "Explica qué ocurre",
-  "mine_newer_here": "Más reciente aquí"
+  "mine_newer_here": "Más reciente aquí",
+  "reinstall": "Reinstalar"
  },
  "plurals": {
   "custom_count": {

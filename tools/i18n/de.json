@@ -523,7 +523,8 @@
   "community_sign_out_body": "Zum Hochladen, Liken und Merken musst du dich wieder mit GitHub anmelden.",
   "community_report_note": "Details",
   "community_report_note_needed": "Beschreibe, was nicht stimmt",
-  "mine_newer_here": "Hier neuer"
+  "mine_newer_here": "Hier neuer",
+  "reinstall": "Neu installieren"
  },
  "plurals": {
   "custom_count": {

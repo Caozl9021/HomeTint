@@ -523,7 +523,8 @@
   "community_sign_out_body": "ستحتاج إلى تسجيل الدخول عبر GitHub مجددًا لرفع المكتبات والإعجاب بها وحفظها.",
   "community_report_note": "التفاصيل",
   "community_report_note_needed": "اذكر ما الخطأ",
-  "mine_newer_here": "الأحدث هنا"
+  "mine_newer_here": "الأحدث هنا",
+  "reinstall": "إعادة التثبيت"
  },
  "plurals": {
   "custom_count": {

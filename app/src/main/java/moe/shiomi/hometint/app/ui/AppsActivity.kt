@@ -41,6 +41,7 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberContainedSearchBarState
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -219,16 +220,28 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
             }
         },
     ) { padding ->
-        if (grid) {
+        // List and grid swap with a fade through (Material motion: the old view fades out, the new one fades in from
+        // 92 % scale), on the theme's expressive springs.
+        val motion = androidx.compose.material3.MaterialTheme.motionScheme
+        androidx.compose.animation.AnimatedContent(
+            targetState = grid,
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(motion.defaultEffectsSpec()) +
+                    androidx.compose.animation.scaleIn(motion.defaultSpatialSpec(), initialScale = 0.92f)) togetherWith
+                    androidx.compose.animation.fadeOut(motion.fastEffectsSpec())
+            },
+            label = "appsView",
+        ) { showGrid ->
+        if (showGrid) {
             IconGrid(padding, snackbar) { e -> nav.open(Dest.AppDetail(e.component.flattenToString())) }
-            return@Scaffold
+            return@AnimatedContent
         }
         val d = data
         if (d == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 LoadingIndicator(Modifier.semantics { contentDescription = loading })
             }
-            return@Scaffold
+            return@AnimatedContent
         }
         val shown = d.items.filter { matches(it, filter) }
         // Filters that would show nothing are left out.
@@ -249,6 +262,7 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
             if (shown.isEmpty()) item(contentType = "empty") { NoResults(stringResource(R.string.no_matching_apps)) }
             else appGroup(shown, d, pick, open, selection)
         }
+    }
     }
     StatusBarProtection()
     }

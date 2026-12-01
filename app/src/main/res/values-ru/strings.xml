@@ -477,6 +477,7 @@
     <string name="community_report_note">Подробности</string>
     <string name="community_report_note_needed">Опишите, что не так</string>
     <string name="mine_newer_here">Здесь новее</string>
+    <string name="reinstall">Переустановить</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

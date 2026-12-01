@@ -523,7 +523,8 @@
   "community_sign_out_body": "You'll need to sign in with GitHub again to upload, like and save libraries.",
   "community_report_note": "Details",
   "community_report_note_needed": "Say what is wrong",
-  "mine_newer_here": "Newer here"
+  "mine_newer_here": "Newer here",
+  "reinstall": "Reinstall"
  },
  "plurals": {
   "custom_count": {

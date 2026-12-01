@@ -523,7 +523,8 @@
   "community_sign_out_body": "退出后，上传、点赞和收藏需要重新用 GitHub 登录。",
   "community_report_note": "补充说明",
   "community_report_note_needed": "请写明原因",
-  "mine_newer_here": "本机版本较新"
+  "mine_newer_here": "本机版本较新",
+  "reinstall": "重新安装"
  },
  "plurals": {
   "custom_count": {

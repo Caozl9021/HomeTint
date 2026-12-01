@@ -477,6 +477,7 @@
     <string name="community_report_note">Detalhes</string>
     <string name="community_report_note_needed">Diga o que está errado</string>
     <string name="mine_newer_here">Mais nova aqui</string>
+    <string name="reinstall">Reinstalar</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>

@@ -477,6 +477,7 @@
     <string name="community_report_note">Chi tiết</string>
     <string name="community_report_note_needed">Hãy cho biết vấn đề</string>
     <string name="mine_newer_here">Bản trên máy mới hơn</string>
+    <string name="reinstall">Cài lại</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

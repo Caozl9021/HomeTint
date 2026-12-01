@@ -280,10 +280,11 @@ object Libraries {
      * The installed library [meta] (a zip being imported) is a version of: the same id, else the one from the same
      * community entry; null when none. [sure] is false for a guess (same name and author, no id), offered but not chosen.
      */
-    fun existing(meta: Meta, name: String, community: String?): Pair<LibraryRef, Boolean>? {
+    fun existing(meta: Meta, name: String, community: String?, uploadedFrom: String? = null): Pair<LibraryRef, Boolean>? {
         val libs = Store.config.libraries.filter { !it.saved }
-        // The same community entry: the server lets only its uploader replace it.
-        community?.let { c -> libs.firstOrNull { it.community == c }?.let { return it to true } }
+        // The same community entry: the server lets only its uploader replace it. ([uploadedFrom]: the library here this
+        // phone uploaded as that entry: the very same.)
+        community?.let { c -> libs.firstOrNull { it.community == c || it.id == uploadedFrom }?.let { return it to true } }
         meta.id?.let { id ->
             libs.firstOrNull { it.libId == id }?.let { lib ->
                 // Anyone can write an id: another author, or another community entry, makes it a guess.
