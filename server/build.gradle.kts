@@ -32,7 +32,7 @@ dependencies {
 // The privacy policy (docs/PRIVACY*.md), served at /privacy: bundled as resources, so the page always matches the docs.
 tasks.named<ProcessResources>("processResources") {
     from(rootProject.file("docs")) {
-        include("PRIVACY.md", "PRIVACY.en.md")
+        include("PRIVACY.md", "PRIVACY.en.md", "PRIVACY.ja.md")
         into("privacy")
     }
 }

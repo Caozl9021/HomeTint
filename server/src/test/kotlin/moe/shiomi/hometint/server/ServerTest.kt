@@ -652,11 +652,14 @@ class ServerTest {
         assertEquals("Accept-Language", r.headers().firstValue("Vary").orElse(""))
         assertTrue(String(send("GET", "login/nope", language = "zh-CN").body()).contains(m.text("zh-CN", "srv_expired")))
         assertTrue(String(send("GET", "", language = "zh-TW").body()).contains(m.text("zh-TW", "community_privacy")))
-        // The privacy policy puts the browser's language first.
+        // The privacy policy in the browser's language (Chinese, Japanese, else English), the others a link away.
         val zh = String(send("GET", "privacy", language = "zh-CN").body())
+        val ja = String(send("GET", "privacy", language = "ja").body())
         val en = String(send("GET", "privacy", language = "de").body())
-        assertTrue(zh.indexOf("HomeTint 个人信息保护政策") in 0 until zh.indexOf("HomeTint Privacy Policy"))
-        assertTrue(en.indexOf("HomeTint Privacy Policy") in 0 until en.indexOf("HomeTint 个人信息保护政策"))
+        assertTrue(zh.contains("HomeTint 个人信息保护政策") && !zh.contains("HomeTint Privacy Policy") && zh.contains("privacy?lang=ja"))
+        assertTrue(ja.contains("HomeTint プライバシーポリシー") && !ja.contains("{contact}") && ja.contains("privacy?lang=en"))
+        assertTrue(en.contains("HomeTint Privacy Policy") && !en.contains("HomeTint 个人信息保护政策"))
+        assertTrue(String(send("GET", "privacy?lang=ja", language = "en").body()).contains("HomeTint プライバシーポリシー"))
     }
 
     /** The status a request line gets, sent as it is. */

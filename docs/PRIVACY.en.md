@@ -1,12 +1,12 @@
 # HomeTint Privacy Policy
 
 Published: 29 November 2026
-Last updated: 1 December 2026
-Effective: 1 December 2026
+Last updated: 2 December 2026
+Effective: 2 December 2026
 
 ## Introduction
 
-This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. It has been prepared in accordance with the EU and UK General Data Protection Regulation (GDPR), the Personal Information Protection Law of the People's Republic of China (PIPL) and the national standard GB/T 35273-2020, the California Consumer Privacy Act as amended by the California Privacy Rights Act (CCPA/CPRA), the Brazilian General Data Protection Law (LGPD), the Japanese Act on the Protection of Personal Information (APPI), the Canadian Personal Information Protection and Electronic Documents Act (PIPEDA), the Korean Personal Information Protection Act (PIPA) and the Australian Privacy Act 1988. Where these laws differ, the strictest requirement is applied, and the same protections apply to all users.
+This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. It has been prepared in accordance with the EU and UK General Data Protection Regulation (GDPR), the Personal Information Protection Law of the People's Republic of China (PIPL) and the national standard GB/T 35273-2020, the California Consumer Privacy Act as amended by the California Privacy Rights Act (CCPA/CPRA), the Brazilian General Data Protection Law (LGPD), the Japanese Act on the Protection of Personal Information (APPI), the Canadian Personal Information Protection and Electronic Documents Act (PIPEDA), the Korean Personal Information Protection Act (PIPA) and the Australian Privacy Act 1988. Where these laws differ, the strictest requirement is applied, and the same protections apply to all users. This Policy is also published in Chinese and Japanese, with the same content.
 
 Please read this Policy carefully before using the App or the Community Service. Provisions of particular importance to your rights are marked in **bold**.
 
@@ -18,7 +18,7 @@ This Policy applies to the community server you are currently visiting. Its cont
 - Controller: {operator}
 - Contact: {contact}
 
-The controller of the official community server (https://icons.shiomi.moe/) is 汐見未央 (ShiomiMio), contact mio@shiomi.moe. Community servers operated by third parties are the responsibility of their respective operators; the developer of the App is not responsible for their processing.
+The controller of the official community server (https://icons.shiomi.moe/) is 汐見未央 (ShiomiMio), contact mio@shiomi.moe. The server is run by an individual, so there is no corporate representative; **the controller's address is provided without delay on request through the contact details above.** Community servers operated by third parties are the responsibility of their respective operators; the developer of the App is not responsible for their processing.
 
 ## 1. Definitions
 
@@ -86,9 +86,10 @@ The Community Service uses two strictly necessary cookies: ht_login, only while 
 
 **The official community server stores data in Osaka, Japan. If you use the Community Service from mainland China or any other country or region, your personal information is transferred to Japan for processing.**
 
-1. Users in mainland China: under PIPL Art. 39, before your first sign-in we inform you, in a separate notice, of the overseas recipient's name and contact details, the purposes and means of processing, the categories of personal information and how to exercise your rights, and obtain your separate consent. The overseas recipient is the controller named at the beginning of this Policy.
-2. Users in the European Economic Area and the United Kingdom: the European Commission has adopted an adequacy decision for Japan.
-3. Users elsewhere: we ensure that your personal information receives in Japan a level of protection no lower than that described in this Policy.
+1. Users in Japan: personal information is stored in Japan.
+2. Users in mainland China: under PIPL Art. 39, before your first sign-in we inform you, in a separate notice, of the overseas recipient's name and contact details, the purposes and means of processing, the categories of personal information and how to exercise your rights, and obtain your separate consent. The overseas recipient is the controller named at the beginning of this Policy.
+3. Users in the European Economic Area and the United Kingdom: the European Commission has adopted an adequacy decision for Japan.
+4. Users elsewhere: we ensure that your personal information receives in Japan a level of protection no lower than that described in this Policy.
 
 ## 8. Retention
 
@@ -111,6 +112,7 @@ When a retention period ends or you exercise your right to erasure, the informat
 3. The server keeps only hashes of session credentials; the App stores its session encrypted with a key held in the Android Keystore.
 4. Uploaded files are served only under their content hash; the App checks the size and SHA-256 of every download and checks and redraws every image before import; payment code images are redrawn pixel by pixel by the server and nothing else from the original file is kept.
 5. The server exposes only necessary ports and uses key-only administrative access, automatic security updates and rate limiting.
+6. External environment: the server is in Osaka, Japan, where the Japanese Act on the Protection of Personal Information applies; the server provider is based in Hong Kong, where the Personal Data (Privacy) Ordinance applies.
 
 **In the event of a personal information security incident, we will, as required by law, promptly inform you of what happened, its possible effects, the measures taken or to be taken and what you can do to reduce the risk, and report it to the competent authorities.**
 
@@ -124,9 +126,9 @@ Wherever you are, you have the following rights:
 4. **Withdrawal of consent, restriction and objection**: exercised by deleting your account or contacting the controller.
 5. **Explanation**: you may ask us to explain the processing rules described in this Policy.
 6. **Non-discrimination** (CCPA): you will not be denied service for exercising your rights.
-7. **Complaint**: you may lodge a complaint with your data protection authority, such as the Cyberspace Administration in China, a supervisory authority in the EU, the UK Information Commissioner's Office or Brazil's ANPD.
+7. **Complaint**: you may lodge a complaint with your data protection authority, such as the Cyberspace Administration in China, the Personal Information Protection Commission in Japan, a supervisory authority in the EU, the UK Information Commissioner's Office or Brazil's ANPD.
 
-Requests that cannot be completed in the App may be made through the contact details in this Policy. We will reply within fifteen working days of receiving a request and verifying your identity, and in any case within thirty days. To verify your identity, we may ask you to act while signed in or to demonstrate control of the GitHub account concerned.
+Requests that cannot be completed in the App may be made through the contact details in this Policy. We will reply within fifteen working days of receiving a request and verifying your identity, and in any case within thirty days. To verify your identity, we may ask you to act while signed in or to demonstrate control of the GitHub account concerned. **Exercising these rights is free of charge.**
 
 **California residents**: in the past twelve months we have not sold or "shared" (for cross-context behavioural advertising) any personal information and will not do so; we do not process sensitive personal information.
 

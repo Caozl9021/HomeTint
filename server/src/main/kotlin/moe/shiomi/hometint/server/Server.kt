@@ -823,21 +823,27 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     // ---- the privacy page ------------------------------------------------------------------------------------------
 
-    /** docs/PRIVACY.md and PRIVACY.en.md, bundled with the server, as a page; this server's operator and contact filled in. */
+    /**
+     * docs/PRIVACY.md, PRIVACY.en.md and PRIVACY.ja.md, bundled with the server, as a page: one version (the reader's
+     * language, or "?lang="), links to the others above it; this server's operator and contact filled in.
+     */
     private fun privacy(c: Call) {
-        // The policy is written in English and Chinese: the browser's one first, then the other.
-        val language = messages.pick(c.header("Accept-Language"))
-        val order = if (language.startsWith("zh")) listOf("privacy/PRIVACY.md", "privacy/PRIVACY.en.md") else listOf("privacy/PRIVACY.en.md", "privacy/PRIVACY.md")
-        val parts = order.mapNotNull { r ->
-            Server::class.java.classLoader.getResourceAsStream(r)?.use { String(it.readBytes(), Charsets.UTF_8) }
+        c.ex.responseHeaders.add("Vary", "Accept-Language, Cookie")
+        val language = chosenLang(c) ?: messages.pick(c.header("Accept-Language"))
+        val pick = c.query["lang"]?.takeIf { it in POLICIES } ?: when {
+            language.startsWith("zh") -> "zh"
+            language.startsWith("ja") -> "ja"
+            else -> "en"
         }
-        if (parts.isEmpty()) return c.error(404, "not_found")
-        val filled = parts.joinToString("\n\n---\n\n") {
-            it.replace("{operator}", config.operator.ifEmpty { "—" }).replace("{contact}", config.contact.ifEmpty { "—" })
-                .replace("{server}", config.publicUrl).replace("{deleteDays}", config.deleteAfterDays.toString())
-                .replace("{privateDays}", config.privateDays.toString())
+        val text = Server::class.java.classLoader.getResourceAsStream(POLICIES.getValue(pick).first)
+            ?.use { String(it.readBytes(), Charsets.UTF_8) } ?: return c.error(404, "not_found")
+        val filled = text.replace("{operator}", config.operator.ifEmpty { "—" }).replace("{contact}", config.contact.ifEmpty { "—" })
+            .replace("{server}", config.publicUrl).replace("{deleteDays}", config.deleteAfterDays.toString())
+            .replace("{privateDays}", config.privateDays.toString())
+        val others = POLICIES.filterKeys { it != pick }.entries.joinToString(" · ") { (tag, v) ->
+            """<a href="${esc(config.publicUrl)}privacy?lang=$tag" lang="$tag" hreflang="$tag">${v.second}</a>"""
         }
-        c.page(200, messages.text(language, "community_privacy")) { Markdown.toHtml(filled) }
+        c.page(200, messages.text(language, "community_privacy")) { "<p>$others</p><div lang=\"$pick\">" + Markdown.toHtml(filled) + "</div>" }
     }
 
     private fun upload(c: Call, s: Session = user(c)) {
@@ -1130,6 +1136,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val REDEEM_TRIES = 5
         private const val LOGIN_COOKIE = "ht_login"
         private const val LANG_COOKIE = "ht_lang"
+        /** The privacy policy's versions: its resource and its name in its own language. */
+        private val POLICIES = linkedMapOf(
+            "zh" to ("privacy/PRIVACY.md" to "中文"),
+            "en" to ("privacy/PRIVACY.en.md" to "English"),
+            "ja" to ("privacy/PRIVACY.ja.md" to "日本語"),
+        )
         /** A web sign-in's session (HttpOnly, SameSite=Lax, Secure on https). */
         private const val SESSION_COOKIE = "ht_session"
         /** Where a web sign-in may come back to: this site's own pages only. */
