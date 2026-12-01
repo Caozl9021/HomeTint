@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "このログインはこのデバイスで開始されていないため、無視しました",
   "community_support": "支援方法",
   "community_support_where": "アップロードした各ライブラリの「作者を支援」に表示されます。",
-  "community_signed_out": "ログアウトしました",
   "community_delete_account_title": "コミュニティのアカウントを削除しますか？",
   "version_value": "バージョン %s",
   "upload_info": "ライブラリの情報",
@@ -511,7 +510,17 @@
   "license_apache": "作者と変更点を表示。特許の許諾を含む",
   "license_mit": "著作権表示を残せば自由に使えます",
   "save_image": "ギャラリーに保存",
-  "image_saved": "「Pictures」に保存しました"
+  "image_saved": "「Pictures」に保存しました",
+  "srv_import_hint": "ダウンロードしてから、HomeTint の「アイコンライブラリ」でインポートします。",
+  "srv_updated": "更新日",
+  "srv_size": "サイズ",
+  "srv_icons": "アイコン",
+  "srv_uploader": "アップロードしたユーザー",
+  "community_author_page": "作者のページ",
+  "community_name": "表示名",
+  "community_uploader": "アップロードしたユーザー",
+  "community_sign_out_title": "ログアウトしますか？",
+  "community_sign_out_body": "アップロード、いいね、保存には GitHub でもう一度ログインする必要があります。"
  },
  "plurals": {
   "custom_count": {

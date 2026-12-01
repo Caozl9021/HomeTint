@@ -697,7 +697,7 @@ object Libraries {
      * images become a generated mask. Null if not an image. (Never the original bytes: whatever else the file carried
      * stays out.)
      */
-    private fun normalize(bytes: ByteArray): ByteArray? {
+    internal fun normalize(bytes: ByteArray): ByteArray? {
         val b = decodeSampled(bytes, Keys.MASK_MAX) ?: return null
         if (b.width < 16 || b.height < 16) return null
         if (b.width == b.height && b.width <= Keys.MASK_MAX && MonoGenerator.hasTransparency(b)) return Store.png(b)

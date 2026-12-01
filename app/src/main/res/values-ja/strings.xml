@@ -439,7 +439,6 @@
     <string name="community_sign_in_elsewhere">このログインはこのデバイスで開始されていないため、無視しました</string>
     <string name="community_support">支援方法</string>
     <string name="community_support_where">アップロードした各ライブラリの「作者を支援」に表示されます。</string>
-    <string name="community_signed_out">ログアウトしました</string>
     <string name="community_delete_account_title">コミュニティのアカウントを削除しますか？</string>
     <string name="version_value">バージョン %s</string>
     <string name="upload_info">ライブラリの情報</string>
@@ -470,6 +469,11 @@
     <string name="license_mit">著作権表示を残せば自由に使えます</string>
     <string name="save_image">ギャラリーに保存</string>
     <string name="image_saved">「Pictures」に保存しました</string>
+    <string name="community_author_page">作者のページ</string>
+    <string name="community_name">表示名</string>
+    <string name="community_uploader">アップロードしたユーザー</string>
+    <string name="community_sign_out_title">ログアウトしますか？</string>
+    <string name="community_sign_out_body">アップロード、いいね、保存には GitHub でもう一度ログインする必要があります。</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

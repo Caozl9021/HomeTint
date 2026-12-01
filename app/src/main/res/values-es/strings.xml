@@ -439,7 +439,6 @@
     <string name="community_sign_in_elsewhere">Este inicio de sesión no se inició en este dispositivo, así que se ignoró</string>
     <string name="community_support">Formas de apoyarte</string>
     <string name="community_support_where">Se muestran con cada biblioteca que subas, en “Apoyar al autor”.</string>
-    <string name="community_signed_out">Sesión cerrada</string>
     <string name="community_delete_account_title">¿Eliminar tu cuenta de la comunidad?</string>
     <string name="version_value">Versión %s</string>
     <string name="upload_info">Detalles de la biblioteca</string>
@@ -470,6 +469,11 @@
     <string name="license_mit">Uso libre conservando el aviso de copyright</string>
     <string name="save_image">Guardar en la galería</string>
     <string name="image_saved">Guardado en Pictures</string>
+    <string name="community_author_page">Página del autor</string>
+    <string name="community_name">Nombre visible</string>
+    <string name="community_uploader">Subida por</string>
+    <string name="community_sign_out_title">¿Cerrar sesión?</string>
+    <string name="community_sign_out_body">Para subir, dar Me gusta y guardar bibliotecas tendrás que volver a iniciar sesión con GitHub.</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

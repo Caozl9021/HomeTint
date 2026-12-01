@@ -8,8 +8,12 @@ import kotlin.system.exitProcess
 /**
  * java -jar hometint-community.jar [--config community.properties] [command]
  *
- * Commands: serve (default); list; reports; hide <id>; show <id>; delete <id>. The others work on the data folder
- * directly; stop the server first so the two don't write the state at the same time.
+ * Commands: serve (default); list; reports; hide <id>; show <id>; delete <id>;
+ * add <zip> <user name> <user number> [--private]: publishes a library as that account (checked as an upload is; a
+ * negative number makes a local account no GitHub user has, e.g. for test libraries);
+ * profile <user number> <user name> [--name <name>] [--page <label>=<https url>] [--address <label>=<address>]
+ * [--code <label>=<png file>]: sets that account's shown name and ways to be supported (checked as the API checks them).
+ * The others work on the data folder directly; stop the server first so the two don't write the state at the same time.
  */
 fun main(args: Array<String>) {
     var configFile: File? = null
@@ -42,9 +46,68 @@ fun main(args: Array<String>) {
             }
             println("${rest[0]}: $id")
         }
+        "add" -> {
+            val zip = File(rest.getOrNull(1) ?: fail("missing zip"))
+            val login = rest.getOrNull(2)?.takeIf { LOGIN.matches(it) } ?: fail("missing or bad user name")
+            val userId = rest.getOrNull(3)?.toLongOrNull()?.takeIf { it != 0L } ?: fail("missing user number")
+            val bytes = zip.readBytes()
+            val sha = Server.sha256(bytes)
+            store.bySha(sha)?.let { fail("already there: ${it.id}") }
+            val tmp = File.createTempFile("add", ".zip", store.files)
+            try {
+                tmp.writeBytes(bytes)
+                val l = try {
+                    publish(store, config, tmp, sha, bytes.size.toLong(), login, userId, null, "--private" in rest)
+                } catch (e: Rejected) {
+                    fail("refused: ${e.code}")
+                }
+                println("added: ${l.id}  @${l.owner}  ${l.name}")
+            } finally {
+                tmp.delete()
+            }
+        }
+        "profile" -> {
+            val userId = rest.getOrNull(1)?.toLongOrNull()?.takeIf { it != 0L } ?: fail("missing user number")
+            val login = rest.getOrNull(2)?.takeIf { LOGIN.matches(it) } ?: fail("missing or bad user name")
+            var name = store.profile(userId)?.name.orEmpty()
+            val support = ArrayList<SupportEntry>()
+            var j = 3
+            while (j < rest.size) {
+                val opt = rest[j]
+                val value = rest.getOrNull(j + 1) ?: fail("missing value for $opt")
+                j += 2
+                if (opt == "--name") {
+                    name = moe.shiomi.hometint.format.Safe.text(value, Server.NAME_MAX)
+                    continue
+                }
+                val label = moe.shiomi.hometint.format.Support.label(value.substringBefore('=')).ifEmpty { fail("missing label in $value") }
+                val v = value.substringAfter('=', "")
+                support += when (opt) {
+                    "--page" -> SupportEntry("page", label, moe.shiomi.hometint.format.Safe.https(v) ?: fail("not an https page: $v"))
+                    "--address" -> SupportEntry("address", label, moe.shiomi.hometint.format.Support.address(v) ?: fail("bad address: $v"))
+                    "--code" -> {
+                        val png = Pictures.redraw(File(v).readBytes(), Pictures.CODE_SIDE) ?: fail("not a PNG of 64..${Pictures.CODE_SIDE} px: $v")
+                        val id = Server.sha256(png)
+                        val f = File(store.files, "code-$id.png")
+                        if (!f.isFile) {
+                            val t = File.createTempFile("code", ".tmp", store.files)
+                            t.writeBytes(png)
+                            store.keep(t, f.name)
+                        }
+                        SupportEntry("code", label, id)
+                    }
+                    else -> fail("unknown option $opt")
+                }
+            }
+            val p = store.profile(userId) ?: Profile(userId, login)
+            store.putProfile(p.copy(login = login, name = name, support = support))
+            println("profile: $userId @$login ${name.ifEmpty { "(no name)" }}, ${support.size} ways to support")
+        }
         else -> fail("unknown command ${rest[0]}")
     }
 }
+
+private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
 
 private fun fail(message: String): Nothing {
     System.err.println(message)

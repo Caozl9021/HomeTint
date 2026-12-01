@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "Este inicio de sesión no se inició en este dispositivo, así que se ignoró",
   "community_support": "Formas de apoyarte",
   "community_support_where": "Se muestran con cada biblioteca que subas, en “Apoyar al autor”.",
-  "community_signed_out": "Sesión cerrada",
   "community_delete_account_title": "¿Eliminar tu cuenta de la comunidad?",
   "version_value": "Versión %s",
   "upload_info": "Detalles de la biblioteca",
@@ -511,7 +510,17 @@
   "license_apache": "Citando al autor e indicando los cambios; incluye licencia de patentes",
   "license_mit": "Uso libre conservando el aviso de copyright",
   "save_image": "Guardar en la galería",
-  "image_saved": "Guardado en Pictures"
+  "image_saved": "Guardado en Pictures",
+  "srv_import_hint": "Descárgala y luego impórtala en “Bibliotecas de iconos” de HomeTint.",
+  "srv_updated": "Actualizada",
+  "srv_size": "Tamaño",
+  "srv_icons": "Iconos",
+  "srv_uploader": "Subida por",
+  "community_author_page": "Página del autor",
+  "community_name": "Nombre visible",
+  "community_uploader": "Subida por",
+  "community_sign_out_title": "¿Cerrar sesión?",
+  "community_sign_out_body": "Para subir, dar Me gusta y guardar bibliotecas tendrás que volver a iniciar sesión con GitHub."
  },
  "plurals": {
   "custom_count": {

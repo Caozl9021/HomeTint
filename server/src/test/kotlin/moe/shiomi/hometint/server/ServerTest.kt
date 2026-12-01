@@ -365,6 +365,61 @@ class ServerTest {
         assertTrue(entryOf(pub) != null)
     }
 
+    @Test
+    fun webPagesShowTheCatalogAndEachLibrary() {
+        val alice = signIn("alice")
+        val shown = json(send("POST", "api/v1/libraries", library("Sea <Salt>"), alice, "application/zip")).obj("library")!!
+        json(send("POST", "api/v1/libraries?private=1", library("Hidden one"), alice, "application/zip"))
+        val code = json(send("POST", "api/v1/me/codes", png(128), alice, "image/png")).str("id")
+        send("PUT", "api/v1/me/profile", body("support" to listOf(
+            mapOf("kind" to "page", "label" to "Ko-fi", "value" to "https://ko-fi.com/alice"),
+            mapOf("kind" to "code", "label" to "WeChat Pay", "value" to code),
+        )), alice)
+
+        // The catalog: public libraries only, names escaped, in the browser's language; no script anywhere.
+        val page = send("GET", "", language = "zh-CN,zh;q=0.9")
+        assertEquals(200, page.statusCode())
+        val html = String(page.body())
+        assertTrue(html.contains("Sea &lt;Salt&gt;"))
+        assertFalse(html.contains("Sea <Salt>") || html.contains("Hidden one") || html.contains("<script"))
+        assertTrue(html.contains("lang=\"zh-CN\"") && html.contains("社区图标库"))
+        val csp = page.headers().firstValue("Content-Security-Policy").orElse("")
+        assertTrue(csp.contains("default-src 'none'") && !csp.contains("unsafe"))
+        // Searching, as the app does; nothing found says so.
+        assertTrue(String(send("GET", "?q=salt").body()).contains("library/${shown.str("id")}"))
+        assertFalse(String(send("GET", "?q=nothing-like-it").body()).contains("library/${shown.str("id")}"))
+        assertEquals(200, send("GET", "?sort=likes&q=%3Cscript%3E").statusCode())
+        assertFalse(String(send("GET", "?q=%3Cscript%3E").body()).contains("<script>"))
+
+        // A library's page: download, details, the uploader's ways to be supported (the code as its picture).
+        val lib = String(send("GET", "library/${shown.str("id")}", language = "en").body())
+        assertTrue(lib.contains("files/${shown.str("sha256")}.zip"))
+        assertTrue(lib.contains("https://ko-fi.com/alice") && lib.contains("files/code-$code.png") && lib.contains("WeChat Pay"))
+        assertTrue(lib.contains("CC BY 4.0"))
+        // Private, unknown or odd ids: not found.
+        val hidden = json(send("GET", "api/v1/me", session = alice)).list("libraries").map { it as Map<*, *> }.first { it["private"] == true }["id"]
+        assertEquals(404, send("GET", "library/$hidden").statusCode())
+        assertEquals(404, send("GET", "library/nope").statusCode())
+        assertEquals(404, send("GET", "library/a/b").statusCode())
+        // Its stylesheet.
+        val css = send("GET", "web.css")
+        assertEquals(200, css.statusCode())
+        assertTrue(css.headers().firstValue("Content-Type").orElse("").startsWith("text/css"))
+    }
+
+    @Test
+    fun behindTheLocalProxyLimitsCountPerClient() {
+        // (The tests connect from this machine, as Caddy does: the address it adds is the client.)
+        val verifier = rnd(48)
+        fun start(client: String) = http.send(HttpRequest.newBuilder(URI(base + "api/v1/login"))
+            .POST(HttpRequest.BodyPublishers.ofByteArray(body("challenge" to Server.challengeOf(verifier), "app" to APP)))
+            .header("Content-Type", "application/json").header("X-Forwarded-For", client).build(), HttpResponse.BodyHandlers.ofByteArray()).statusCode()
+        repeat(30) { assertEquals(200, start("203.0.113.7")) }
+        assertEquals(429, start("203.0.113.7"))
+        // Another client is not held up by the first one's limit.
+        assertEquals(200, start("198.51.100.2"))
+    }
+
     /** A PNG tEXt chunk (CRC included). */
     private fun textChunk(key: String, text: String): ByteArray {
         val data = "tEXt".toByteArray() + key.toByteArray() + byteArrayOf(0) + text.toByteArray()

@@ -439,7 +439,6 @@
     <string name="community_sign_in_elsewhere">이 기기에서 시작한 로그인이 아니어서 무시했습니다</string>
     <string name="community_support">후원 방법</string>
     <string name="community_support_where">업로드한 모든 라이브러리의 ‘제작자 후원’에 표시됩니다.</string>
-    <string name="community_signed_out">로그아웃했습니다</string>
     <string name="community_delete_account_title">커뮤니티 계정을 삭제하시겠습니까?</string>
     <string name="version_value">버전 %s</string>
     <string name="upload_info">라이브러리 정보</string>
@@ -470,6 +469,11 @@
     <string name="license_mit">저작권 고지를 남기면 자유롭게 사용</string>
     <string name="save_image">갤러리에 저장</string>
     <string name="image_saved">Pictures에 저장했습니다</string>
+    <string name="community_author_page">제작자 페이지</string>
+    <string name="community_name">표시 이름</string>
+    <string name="community_uploader">업로더</string>
+    <string name="community_sign_out_title">로그아웃하시겠습니까?</string>
+    <string name="community_sign_out_body">업로드, 좋아요, 저장을 하려면 GitHub로 다시 로그인해야 합니다.</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

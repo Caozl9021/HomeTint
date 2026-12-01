@@ -439,7 +439,6 @@
     <string name="community_sign_in_elsewhere">这次登录不是在本机发起的，已忽略</string>
     <string name="community_support">打赏方式</string>
     <string name="community_support_where">显示在你上传的每个图标库的“打赏作者”中。</string>
-    <string name="community_signed_out">已退出登录</string>
     <string name="community_delete_account_title">删除社区账号？</string>
     <string name="version_value">版本 %s</string>
     <string name="upload_info">图标库信息</string>
@@ -470,6 +469,11 @@
     <string name="license_mit">保留版权声明即可任意使用</string>
     <string name="save_image">保存到相册</string>
     <string name="image_saved">已保存到“图片”</string>
+    <string name="community_author_page">作者主页</string>
+    <string name="community_name">昵称</string>
+    <string name="community_uploader">上传者</string>
+    <string name="community_sign_out_title">退出登录？</string>
+    <string name="community_sign_out_body">退出后，上传、点赞和收藏需要重新用 GitHub 登录。</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

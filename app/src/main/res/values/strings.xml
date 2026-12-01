@@ -443,7 +443,6 @@
     <string name="community_sign_in_elsewhere">This sign-in wasn\'t started on this device, so it was ignored</string>
     <string name="community_support">Ways to support you</string>
     <string name="community_support_where">Shown with every library you upload, under “Support the author”.</string>
-    <string name="community_signed_out">Signed out</string>
     <string name="community_delete_account_title">Delete your community account?</string>
     <string name="version_value">Version %s</string>
     <string name="upload_info">Library details</string>
@@ -474,6 +473,11 @@
     <string name="license_mit">Use it for anything, keeping the copyright notice</string>
     <string name="save_image">Save to gallery</string>
     <string name="image_saved">Saved to Pictures</string>
+    <string name="community_author_page">Author\'s page</string>
+    <string name="community_name">Name shown</string>
+    <string name="community_uploader">Uploaded by</string>
+    <string name="community_sign_out_title">Sign out?</string>
+    <string name="community_sign_out_body">You\'ll need to sign in with GitHub again to upload, like and save libraries.</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

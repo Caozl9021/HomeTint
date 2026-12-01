@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "Cette connexion n'a pas été lancée sur cet appareil ; elle a été ignorée",
   "community_support": "Moyens de vous soutenir",
   "community_support_where": "Affichés avec chaque bibliothèque que vous publiez, sous « Soutenir l'auteur ».",
-  "community_signed_out": "Déconnecté",
   "community_delete_account_title": "Supprimer votre compte communautaire ?",
   "version_value": "Version %s",
   "upload_info": "Détails de la bibliothèque",
@@ -511,7 +510,17 @@
   "license_apache": "En citant l'auteur et les modifications ; inclut une licence de brevets",
   "license_mit": "Libre d'usage en conservant la mention de copyright",
   "save_image": "Enregistrer dans la galerie",
-  "image_saved": "Enregistré dans Pictures"
+  "image_saved": "Enregistré dans Pictures",
+  "srv_import_hint": "Téléchargez-la, puis importez-la dans « Bibliothèques d'icônes » de HomeTint.",
+  "srv_updated": "Mise à jour",
+  "srv_size": "Taille",
+  "srv_icons": "Icônes",
+  "srv_uploader": "Publiée par",
+  "community_author_page": "Page de l'auteur",
+  "community_name": "Nom affiché",
+  "community_uploader": "Publiée par",
+  "community_sign_out_title": "Se déconnecter ?",
+  "community_sign_out_body": "Pour publier, aimer et garder des bibliothèques, il faudra vous reconnecter avec GitHub."
  },
  "plurals": {
   "custom_count": {

@@ -61,7 +61,7 @@
 | `POST /api/v1/login/<request>/redeem` | 否 | 浏览器带回的 `code` 和开始时的 `verifier`：都对才返回 `session`、`login`、`expires`（只返回一次，错 5 次作废） |
 | `POST /api/v1/logout` | 是 | 注销当前会话 |
 | `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏和仅自己可见的，带 `private`、`expires`）、已用空间、限额、`liked`、`favorites`、`support`、`deleteAt`、`deleteDays`、`privateDays` |
-| `PUT /api/v1/me/profile` | 是 | `{"support": [{"kind": "code\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号。旧版应用发送的 `{"tip": "https://…"}` 只替换其中的网页 |
+| `PUT /api/v1/me/profile` | 是 | 每个键只在发送时修改：`{"name": "…"}` 设置显示的昵称（最多 40 个字符，空：显示 GitHub 用户名）；`{"support": [{"kind": "code\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号。旧版应用发送的 `{"tip": "https://…"}` 只替换其中的网页 |
 | `POST /api/v1/me/codes` | 是 | 上传一张收款码（请求体为 PNG）；返回 `id`（重新绘制后的 SHA-256）和 `url` |
 | `GET /api/v1/me/export` | 是 | 导出服务器保存的本人全部数据（JSON，不含任何凭证） |
 | `DELETE /api/v1/me` | 是 | 删除账户：立即隐藏、其他会话失效，`deleteAfterDays` 天后彻底删除；返回 `deleteAt` |
@@ -77,6 +77,18 @@
 | `POST /api/v1/admin/libraries/<id>` | 管理员 | `{"action": "hide\|show\|delete"}` |
 
 登录凭证放在请求头 `Authorization: Bearer <session>` 中。
+
+目录条目还带有：`previewKinds`（与 `previews` 一一对应：`cover`、`color` 或 `mono`，莫奈图标是透明底上的白色图形，应按主题着色）、`ownerName`（上传者设置的昵称）、`github`（为 `false` 时是运营者添加的本地账户，没有对应的 GitHub 用户）。
+
+### 4.1 网页
+
+同一个服务器也给浏览器提供只读的网页，不使用脚本，只加载本服务器的样式表和图片，按浏览器的语言显示：
+
+- `/`：目录，`?q=` 搜索（与应用相同的规则），`?sort=new|likes|name` 排序；
+- `/library/<id>`：图标库的图片、信息、下载按钮和上传者的打赏方式；
+- `/user/<GitHub 用户名>`：上传者的昵称、GitHub 账户、打赏方式和公开的图标库。
+
+上传、点赞和举报只能在应用中进行：上传前由应用检查和压缩图标库。
 
 错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`。
 
@@ -139,7 +151,19 @@ java -jar server/build/libs/hometint-community.jar --config community.properties
 
 服务器只请求公开信息（不申请任何权限范围），只读取用户名，然后立即撤销令牌。
 
-### 6.3 HTTPS
+### 6.3 运营者命令
+
+在服务器停止时直接修改数据目录：
+
+```
+java -jar hometint-community.jar --config community.properties add <zip> <用户名> <用户编号> [--private]
+java -jar hometint-community.jar --config community.properties profile <用户编号> <用户名> [--name 昵称] [--page 名称=https://…] [--address 名称=地址] [--code 名称=图片.png]
+```
+
+`add` 以指定账户发布一个图标库（与上传相同的检查）；`profile` 设置该账户的昵称和打赏方式。用户编号为负数时是本地账户，
+不对应任何 GitHub 用户（例如测试用的图标库）；用户名最好含有 `--`，GitHub 不允许这样的用户名，不会与真实用户重名。
+
+### 6.4 HTTPS
 
 服务器本身只监听 HTTP（默认 127.0.0.1:8787），由反向代理提供 HTTPS。以 Caddy 为例：
 
@@ -149,13 +173,13 @@ icons.example.org {
 }
 ```
 
-### 6.4 管理
+### 6.5 管理
 
 - 管理员：在配置文件的 `admins` 中填写 GitHub 用户名（逗号分隔）。管理员可以在应用中删除任何图标库，也可以通过管理接口处理举报。
 - 命令行（先停止服务器）：`list`、`reports`、`hide <id>`、`show <id>`、`delete <id>`。
 - 备份：所有数据都在 `dataDir` 中（`state.json` 和 `files/`），直接复制即可。
 
-### 6.5 隐私合规清单
+### 6.6 隐私合规清单
 
 上线前逐项确认（[PRIVACY.md](PRIVACY.md) 是对用户的承诺）：
 
@@ -165,7 +189,7 @@ icons.example.org {
 - `dataDir` 的备份最多保留 30 天。
 - 收到导出、删除或更正请求时，在 15 天内处理。账户删除可以直接用 `DELETE /api/v1/me` 的流程（需要用户登录），也可以在服务器停止时手动编辑 `state.json`。
 
-### 6.6 本地测试
+### 6.7 本地测试
 
 把 `mockGithub=true` 写入配置，服务器会在 `/mock/github` 提供一个模拟的 GitHub 登录页（只允许在本机使用）。构建测试版时加上 `-Phometint.communityServer=http://127.0.0.1:8787/`，再用 `adb reverse tcp:8787 tcp:8787` 把端口转发到手机或模拟器。
 

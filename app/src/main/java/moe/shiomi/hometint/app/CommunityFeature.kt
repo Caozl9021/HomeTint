@@ -34,6 +34,10 @@ object CommunityFeature {
 
     fun browse(ctx: Context) = ctx.startActivity(Intent(ctx, CommunityActivity::class.java))
 
+    /** One uploader's page ([owner]: their GitHub user name): their libraries, how to support them. */
+    fun author(ctx: Context, owner: String) =
+        ctx.startActivity(Intent(ctx, CommunityActivity::class.java).putExtra(CommunityActivity.EXTRA_OWNER, owner))
+
     /** The start page's line for it: the source, and who is signed in there. */
     fun summary(ctx: Context): String? = if (!enabled) null else runCatching {
         val s = Community.current(ctx) ?: return null

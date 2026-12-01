@@ -439,7 +439,6 @@
     <string name="community_sign_in_elsewhere">Bu oturum açma bu cihazda başlatılmadığı için yok sayıldı</string>
     <string name="community_support">Destek yolların</string>
     <string name="community_support_where">Yüklediğin her kitaplıkta “Yazarı destekle” altında görünür.</string>
-    <string name="community_signed_out">Oturum kapatıldı</string>
     <string name="community_delete_account_title">Topluluk hesabın silinsin mi?</string>
     <string name="version_value">Sürüm %s</string>
     <string name="upload_info">Kitaplık bilgileri</string>
@@ -470,6 +469,11 @@
     <string name="license_mit">Telif hakkı bildirimi korunarak her amaçla kullanılabilir</string>
     <string name="save_image">Galeriye kaydet</string>
     <string name="image_saved">Pictures klasörüne kaydedildi</string>
+    <string name="community_author_page">Yazarın sayfası</string>
+    <string name="community_name">Görünen ad</string>
+    <string name="community_uploader">Yükleyen</string>
+    <string name="community_sign_out_title">Oturum kapatılsın mı?</string>
+    <string name="community_sign_out_body">Yüklemek, beğenmek ve kitaplık kaydetmek için GitHub ile yeniden oturum açmanız gerekir.</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

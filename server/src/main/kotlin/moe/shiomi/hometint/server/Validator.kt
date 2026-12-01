@@ -12,8 +12,11 @@ import java.io.IOException
 /** An upload that is refused; [code] is what the API returns (docs/COMMUNITY.md §4). */
 class Rejected(val code: String, val status: Int = 400) : Exception(code)
 
-/** What an accepted upload holds. [previews]: (file extension, bytes), cover first. */
-class Checked(val info: LibraryInfo, val mono: Int, val color: Int, val previews: List<Pair<String, ByteArray>>)
+/**
+ * What an accepted upload holds. [previews]: (file extension, bytes), cover first; [kinds] says what each one is:
+ * "cover", "color" (a colour icon) or "mono" (a Monet icon: a white glyph on transparency, to be drawn in colours).
+ */
+class Checked(val info: LibraryInfo, val mono: Int, val color: Int, val previews: List<Pair<String, ByteArray>>, val kinds: List<String> = emptyList())
 
 /**
  * Checks an uploaded zip with the same code the app imports with (":format"): entries outside the archive, names,
@@ -54,13 +57,19 @@ object Validator {
             val order = scan.items.filter { it.kind == LibraryZip.Kind.COVER } +
                 scan.items.filter { it.kind == LibraryZip.Kind.COLOR } + scan.items.filter { it.kind == LibraryZip.Kind.MONO }
             val previews = ArrayList<Pair<String, ByteArray>>()
+            val kinds = ArrayList<String>()
             for (item in order) {
                 if (previews.size >= (if (item.kind == LibraryZip.Kind.COVER) 1 else MAX_PREVIEWS)) break
                 val bytes = z.getInputStream(z.getEntry(item.raw)).use { LibraryZip.readLimited(it, MAX_PREVIEW_BYTES) } ?: continue
                 previews += item.path.substringAfterLast('.').lowercase() to bytes
+                kinds += when (item.kind) {
+                    LibraryZip.Kind.COVER -> "cover"
+                    LibraryZip.Kind.MONO -> "mono"
+                    else -> "color"
+                }
                 if (item.kind == LibraryZip.Kind.COVER) break
             }
-            return Checked(info, mono, color, previews)
+            return Checked(info, mono, color, previews, kinds)
         }
     }
 }

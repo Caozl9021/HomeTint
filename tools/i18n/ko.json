@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "이 기기에서 시작한 로그인이 아니어서 무시했습니다",
   "community_support": "후원 방법",
   "community_support_where": "업로드한 모든 라이브러리의 ‘제작자 후원’에 표시됩니다.",
-  "community_signed_out": "로그아웃했습니다",
   "community_delete_account_title": "커뮤니티 계정을 삭제하시겠습니까?",
   "version_value": "버전 %s",
   "upload_info": "라이브러리 정보",
@@ -511,7 +510,17 @@
   "license_apache": "출처 및 변경 사항 표시, 특허 허락 포함",
   "license_mit": "저작권 고지를 남기면 자유롭게 사용",
   "save_image": "갤러리에 저장",
-  "image_saved": "Pictures에 저장했습니다"
+  "image_saved": "Pictures에 저장했습니다",
+  "srv_import_hint": "다운로드한 다음 HomeTint의 ‘아이콘 라이브러리’에서 가져오세요.",
+  "srv_updated": "업데이트",
+  "srv_size": "크기",
+  "srv_icons": "아이콘",
+  "srv_uploader": "업로더",
+  "community_author_page": "제작자 페이지",
+  "community_name": "표시 이름",
+  "community_uploader": "업로더",
+  "community_sign_out_title": "로그아웃하시겠습니까?",
+  "community_sign_out_body": "업로드, 좋아요, 저장을 하려면 GitHub로 다시 로그인해야 합니다."
  },
  "plurals": {
   "custom_count": {

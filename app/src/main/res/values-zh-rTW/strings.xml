@@ -439,7 +439,6 @@
     <string name="community_sign_in_elsewhere">這次登入不是在本機發起的，已忽略</string>
     <string name="community_support">贊助方式</string>
     <string name="community_support_where">會顯示在你上傳的每個圖示庫的「贊助作者」中。</string>
-    <string name="community_signed_out">已登出</string>
     <string name="community_delete_account_title">要刪除社群帳號嗎？</string>
     <string name="version_value">版本 %s</string>
     <string name="upload_info">圖示庫資訊</string>
@@ -470,6 +469,11 @@
     <string name="license_mit">保留著作權聲明即可任意使用</string>
     <string name="save_image">儲存到相簿</string>
     <string name="image_saved">已儲存到「圖片」</string>
+    <string name="community_author_page">作者主頁</string>
+    <string name="community_name">暱稱</string>
+    <string name="community_uploader">上傳者</string>
+    <string name="community_sign_out_title">要登出嗎？</string>
+    <string name="community_sign_out_body">登出後，上傳、按讚和收藏需要重新用 GitHub 登入。</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

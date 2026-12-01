@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "Diese Anmeldung wurde nicht auf diesem Gerät gestartet und wurde ignoriert",
   "community_support": "Unterstützungswege",
   "community_support_where": "Erscheint bei jeder hochgeladenen Bibliothek unter „Autor unterstützen“.",
-  "community_signed_out": "Abgemeldet",
   "community_delete_account_title": "Community-Konto löschen?",
   "version_value": "Version %s",
   "upload_info": "Bibliotheksdetails",
@@ -511,7 +510,17 @@
   "license_apache": "Mit Namensnennung und Hinweis auf Änderungen; mit Patentlizenz",
   "license_mit": "Frei nutzbar, solange der Copyright-Hinweis bleibt",
   "save_image": "In Galerie speichern",
-  "image_saved": "In „Pictures“ gespeichert"
+  "image_saved": "In „Pictures“ gespeichert",
+  "srv_import_hint": "Herunterladen und dann in HomeTint unter „Symbolbibliotheken“ importieren.",
+  "srv_updated": "Aktualisiert",
+  "srv_size": "Größe",
+  "srv_icons": "Symbole",
+  "srv_uploader": "Hochgeladen von",
+  "community_author_page": "Seite des Autors",
+  "community_name": "Angezeigter Name",
+  "community_uploader": "Hochgeladen von",
+  "community_sign_out_title": "Abmelden?",
+  "community_sign_out_body": "Zum Hochladen, Liken und Merken musst du dich wieder mit GitHub anmelden."
  },
  "plurals": {
   "custom_count": {

@@ -65,6 +65,8 @@ object Community {
     private const val KEY_ALIAS = "hometint-community"
 
     private val SHA256 = Regex("[0-9a-f]{64}")
+    /** Longest name shown for a user. */
+    const val NAME_MAX = 40
     /** Longest support page taken from a server. */
     private const val LINK_MAX = 300
     /** A payment code's picture: at most this many bytes downloaded, this many px a side sent. */
@@ -110,7 +112,16 @@ object Community {
         /** Only its uploader sees it (in their own list), until [expires] (ms). */
         val private: Boolean = false,
         val expires: Long = 0,
+        /** What each of [previews] is: "cover", "color" or "mono" (a Monet icon: a white glyph). */
+        val previewKinds: List<String> = emptyList(),
+        /** The name its uploader chose to be shown by, if any. */
+        val ownerName: String? = null,
+        /** Its uploader is a GitHub user (false: a local account the server's operator added). */
+        val github: Boolean = true,
     ) {
+        /** Who uploaded it, as shown: the name they chose, else "@" and their GitHub user name. */
+        val who: String? get() = ownerName ?: owner?.let { "@$it" }
+
         fun title(locale: Locale): String = local(locale)?.name ?: name
 
         fun about(locale: Locale): String = local(locale)?.description ?: description
@@ -130,6 +141,8 @@ object Community {
         val login: String, val admin: Boolean, val used: Long, val quota: Long, val maxSize: Long, val libraries: List<Entry>,
         val liked: Set<String> = emptySet(), val favorites: Set<String> = emptySet(), val support: List<PackSupport.Entry> = emptyList(),
         val deleteAt: Long = 0, val deleteDays: Int = 14, val privateDays: Int = 7,
+        /** The name they chose to be shown by ("" when none: their GitHub user name is shown). */
+        val name: String = "",
     )
 
     /** Where an upload is: making the zip ([progress] over its pictures), sending it, then waiting for the server's checks. */
@@ -291,6 +304,9 @@ object Community {
             hidden = e.bool("hidden"),
             private = e.bool("private"),
             expires = e.long("expires").coerceAtLeast(0),
+            previewKinds = e.list("previewKinds").take(4).map { k -> (k as? String)?.takeIf { it in setOf("cover", "color", "mono") } ?: "color" },
+            ownerName = Safe.text(e.str("ownerName"), NAME_MAX).ifEmpty { null },
+            github = e["github"] != false,
         )
     }
 
@@ -314,6 +330,40 @@ object Community {
         val tip = Safe.https(o.str("tip"))?.takeIf { it.length <= LINK_MAX } ?: return emptyList()
         val host = runCatching { URL(tip).host }.getOrNull()?.removePrefix("www.").orEmpty()
         return listOf(PackSupport.Entry(PackSupport.Kind.PAGE, Support.label(host).ifEmpty { "Link" }, tip))
+    }
+
+    /**
+     * The picture [e] is shown with, [px] square: its cover; else up to four of its previews in a 2 × 2 grid, Monet ones
+     * drawn in the app's colours (as installed libraries' pictures are made). Null when none can be had.
+     */
+    @WorkerThread
+    fun picture(ctx: Context, source: String, e: Entry, px: Int): Bitmap? {
+        if (e.previews.isEmpty()) return null
+        if (e.previewKinds.firstOrNull() == "cover") return preview(ctx, source, e.previews[0], px)
+        val pictures = e.previews.take(4).mapIndexedNotNull { i, url ->
+            val mono = e.previewKinds.getOrNull(i) == "mono"
+            previewPicture(ctx, source, url, mono)?.let { it to mono }
+        }
+        return Covers.forPictures(ctx, pictures, px)
+    }
+
+    /** One preview as a PNG of our own (kept a week): a colour picture, or a Monet icon's mask. */
+    @WorkerThread
+    private fun previewPicture(ctx: Context, source: String, url: String, mono: Boolean): Bitmap? {
+        val f = File(dir(ctx), "preview-" + (if (mono) "m-" else "") + hex(MessageDigest.getInstance("SHA-256").digest(url.toByteArray())).take(32) + ".png")
+        if (!f.isFile) {
+            val bytes = runCatching {
+                val c = open(source, url)
+                try {
+                    if (c.responseCode == HttpURLConnection.HTTP_OK) c.inputStream.use { LibraryZip.readLimited(it, MAX_PREVIEW_BYTES) } else null
+                } finally {
+                    c.disconnect()
+                }
+            }.getOrNull() ?: return null
+            val png = (if (mono) Libraries.normalize(bytes) else Libraries.normalizeColor(bytes)) ?: return null
+            f.writeBytes(png)
+        }
+        return BitmapFactory.decodeFile(f.path)
     }
 
     /** Where payment code [id]'s picture is at [source] (named by its SHA-256, docs/COMMUNITY.md §4). */
@@ -546,6 +596,7 @@ object Community {
             support = support(o), deleteAt = o.long("deleteAt").coerceAtLeast(0),
             deleteDays = o.int("deleteDays").takeIf { it in 1..365 } ?: 14,
             privateDays = o.int("privateDays").takeIf { it in 1..365 } ?: 7,
+            name = Safe.text(o.str("name"), NAME_MAX),
         )
     }
 
@@ -577,6 +628,13 @@ object Community {
         }
         val body = Json.write(mapOf("support" to sent.map { mapOf("kind" to it.kind.id, "label" to it.label, "value" to it.value) }))
         return support(authed(ctx, source, "PUT", "api/v1/me/profile", body.toByteArray()))
+    }
+
+    /** Sets the name shown for the user (empty: their GitHub user name); the name the server keeps. */
+    @WorkerThread
+    fun setName(ctx: Context, source: String, name: String): String {
+        val o = authed(ctx, source, "PUT", "api/v1/me/profile", Json.write(mapOf("name" to Safe.text(name, NAME_MAX))).toByteArray())
+        return Safe.text(o.str("name"), NAME_MAX)
     }
 
     /** Sends a payment code picture (at most [CODE_SIDE] px a side, as a PNG); its id at the server. */

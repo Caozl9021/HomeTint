@@ -439,7 +439,6 @@
     <string name="community_sign_in_elsewhere">Proses masuk ini tidak dimulai di perangkat ini, jadi diabaikan</string>
     <string name="community_support">Cara mendukung Anda</string>
     <string name="community_support_where">Ditampilkan di setiap pustaka yang Anda unggah, di “Dukung pembuat”.</string>
-    <string name="community_signed_out">Sudah keluar</string>
     <string name="community_delete_account_title">Hapus akun komunitas?</string>
     <string name="version_value">Versi %s</string>
     <string name="upload_info">Detail pustaka</string>
@@ -470,6 +469,11 @@
     <string name="license_mit">Bebas dipakai asalkan pemberitahuan hak cipta tetap ada</string>
     <string name="save_image">Simpan ke galeri</string>
     <string name="image_saved">Disimpan di Pictures</string>
+    <string name="community_author_page">Halaman pembuat</string>
+    <string name="community_name">Nama tampilan</string>
+    <string name="community_uploader">Diunggah oleh</string>
+    <string name="community_sign_out_title">Keluar?</string>
+    <string name="community_sign_out_body">Anda perlu masuk lagi dengan GitHub untuk mengunggah, menyukai, dan menyimpan pustaka.</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

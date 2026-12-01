@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "Bu oturum açma bu cihazda başlatılmadığı için yok sayıldı",
   "community_support": "Destek yolların",
   "community_support_where": "Yüklediğin her kitaplıkta “Yazarı destekle” altında görünür.",
-  "community_signed_out": "Oturum kapatıldı",
   "community_delete_account_title": "Topluluk hesabın silinsin mi?",
   "version_value": "Sürüm %s",
   "upload_info": "Kitaplık bilgileri",
@@ -511,7 +510,17 @@
   "license_apache": "Atıf ve değişiklik notuyla; patent izni içerir",
   "license_mit": "Telif hakkı bildirimi korunarak her amaçla kullanılabilir",
   "save_image": "Galeriye kaydet",
-  "image_saved": "Pictures klasörüne kaydedildi"
+  "image_saved": "Pictures klasörüne kaydedildi",
+  "srv_import_hint": "İndirin, ardından HomeTint'in “Simge kitaplıkları” sayfasından içe aktarın.",
+  "srv_updated": "Güncellendi",
+  "srv_size": "Boyut",
+  "srv_icons": "Simgeler",
+  "srv_uploader": "Yükleyen",
+  "community_author_page": "Yazarın sayfası",
+  "community_name": "Görünen ad",
+  "community_uploader": "Yükleyen",
+  "community_sign_out_title": "Oturum kapatılsın mı?",
+  "community_sign_out_body": "Yüklemek, beğenmek ve kitaplık kaydetmek için GitHub ile yeniden oturum açmanız gerekir."
  },
  "plurals": {
   "custom_count": {

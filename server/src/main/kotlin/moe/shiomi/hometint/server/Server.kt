@@ -38,6 +38,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val limiter = RateLimiter()
     /** The pages' text, in the browser's language (Messages, from tools/i18n). */
     private val messages = Messages.load()
+    /** The catalog and library pages for browsers. */
+    private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" })
+    private val webCss: ByteArray by lazy { Server::class.java.classLoader.getResourceAsStream("web/web.css")?.use { it.readBytes() } ?: ByteArray(0) }
     private lateinit var server: HttpServer
 
     /**
@@ -140,11 +143,53 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/api/v1/admin/reports" -> adminReports(c)
             m == "POST" && p.startsWith("/api/v1/admin/libraries/") -> adminAction(c, p.removePrefix("/api/v1/admin/libraries/"))
             config.mockGithub && p.startsWith("/mock/github/") -> mockGithub(c, p.removePrefix("/mock/github"))
-            m == "GET" && p == "/" -> c.page(200, "HomeTint") { t ->
-                "<p>${esc(config.name)}</p><p><a href=\"${esc(config.publicUrl)}privacy\">${esc(t("community_privacy"))}</a></p>"
+            m == "GET" && p == "/" -> webCatalog(c)
+            m == "GET" && p.startsWith("/library/") && p.count { it == '/' } == 2 -> webLibrary(c, p.removePrefix("/library/"))
+            m == "GET" && p.startsWith("/user/") && p.count { it == '/' } == 2 -> webUser(c, p.removePrefix("/user/"))
+            m == "GET" && p == "/web.css" -> {
+                c.ex.responseHeaders.add("Cache-Control", "public, max-age=3600")
+                c.send(200, "text/css; charset=utf-8", webCss)
             }
             else -> c.error(404, "not_found")
         }
+    }
+
+    // ---- the pages for browsers (Web) -----------------------------------------------------------------------------
+
+    private fun webItem(l: Library) = Web.Item(l, store.likeCount(l.id), store.supportFor(l), store.nameFor(l))
+
+    private fun webItems(): List<Web.Item> = store.all().filter(::listed).map(::webItem)
+
+    private fun webLang(c: Call): Web.Lang {
+        c.ex.responseHeaders.add("Vary", "Accept-Language")
+        return web.Lang(messages.pick(c.header("Accept-Language")))
+    }
+
+    private fun webCatalog(c: Call) {
+        limiter.check("web:" + c.ip, 600, 60_000)
+        val lang = webLang(c)
+        val sort = c.query["sort"]?.takeIf { it in setOf("new", "likes", "name") } ?: "new"
+        val body = web.catalog(lang, webItems(), c.query["q"].orEmpty(), sort)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community") + " · " + config.name, body), lang.tag)
+    }
+
+    private fun webLibrary(c: Call, id: String) {
+        limiter.check("web:" + c.ip, 600, 60_000)
+        val lang = webLang(c)
+        val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, config.name,
+            "<main class=\"page narrow\"><h1 class=\"title\">404</h1><p class=\"empty\">${esc(messages.text(lang.tag, "no_matching_libraries"))}</p></main>"), lang.tag)
+        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, webItem(l))), lang.tag)
+    }
+
+    /** An uploader's page: found while they have public libraries. */
+    private fun webUser(c: Call, login: String) {
+        limiter.check("web:" + c.ip, 600, 60_000)
+        val lang = webLang(c)
+        val items = webItems().filter { it.lib.owner.equals(login, ignoreCase = true) }
+        if (items.isEmpty()) return c.webHtml(404, web.page(lang, config.name,
+            "<main class=\"page narrow\"><h1 class=\"title\">404</h1><p class=\"empty\">${esc(messages.text(lang.tag, "no_matching_libraries"))}</p></main>"), lang.tag)
+        val name = items.first().ownerName.ifEmpty { "@" + items.first().lib.owner }
+        c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items)), lang.tag)
     }
 
     // ---- catalog and files -----------------------------------------------------------------------------------------
@@ -154,7 +199,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         "translations" to l.translations.mapValues { (_, t) -> linkedMapOf<String, Any?>().apply { t.name?.let { put("name", it) }; t.description?.let { put("description", it) } } },
         "license" to l.license, "homepage" to l.homepage, "version" to l.version, "mono" to l.mono, "color" to l.color,
         "size" to l.size, "sha256" to l.sha256, "url" to config.publicUrl + "files/${l.sha256}.zip",
-        "previews" to l.previews.map { config.publicUrl + "files/$it" }, "owner" to l.owner, "updated" to l.updated,
+        "previews" to l.previews.map { config.publicUrl + "files/$it" }, "previewKinds" to l.previews.indices.map { l.previewKinds.getOrNull(it) ?: "color" },
+        "owner" to l.owner, "ownerName" to store.nameFor(l).ifEmpty { null }, "updated" to l.updated,
+        // (A local account, added by the server's operator: no GitHub user behind it.)
+        "github" to (l.ownerId > 0),
         "likes" to store.likeCount(l.id),
     ).apply {
         putSupport(this, store.supportFor(l))
@@ -399,6 +447,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "libraries" to mine.sortedByDescending { it.updated }.map { entry(it, withState = true) },
             "liked" to store.likedBy(s.userId), "favorites" to store.favoritesOf(s.userId),
             "deleteAt" to (store.profile(s.userId)?.deleteAt ?: 0L), "deleteDays" to config.deleteAfterDays,
+            "name" to store.profile(s.userId)?.name.orEmpty(),
         ).apply {
             // (Always there, an empty list too: the app can tell "none" from a server without support entries.)
             put("support", emptyList<Any>())
@@ -429,27 +478,32 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     /**
-     * `{"support": [{"kind", "label", "value"}, …]}` sets how people can support the user, shown with their libraries in
-     * that order (an empty list: none). A code's value is the id [supportCode] gave its picture. Apps before support
-     * entries send `{"tip": "https://…"}`: their one page (empty: none), the user's other entries kept.
+     * Changes what the user set about themselves; each key only when sent. `{"name": "…"}`: the name shown for them
+     * (one line, at most [NAME_MAX]; empty: their GitHub user name). `{"support": [{"kind", "label", "value"}, …]}`: how
+     * people can support them, shown with their libraries in that order (an empty list: none); a code's value is the id
+     * [supportCode] gave its picture. Apps before support entries send `{"tip": "https://…"}`: their one page (empty:
+     * none), the user's other entries kept.
      */
     private fun profile(c: Call) {
         val s = user(c)
         limiter.check("profile:" + s.userId, 200, 86_400_000)
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
         val p = store.profile(s.userId) ?: Profile(s.userId, s.login)
+        val name = if (o.containsKey("name")) Safe.text(o.str("name"), NAME_MAX) else p.name
         val support = if (o.containsKey("support")) {
             val list = o.list("support")
             if (list.size > Support.MAX_ENTRIES) throw Rejected("too_many")
             list.map { supportEntry(it.asObject() ?: throw Rejected("bad_request")) }
+        } else if (!o.containsKey("tip")) {
+            p.support
         } else {
             val raw = o.str("tip").trim()
             val page = if (raw.isEmpty()) null else Safe.https(raw)?.takeIf { it.length <= LINK_MAX } ?: throw Rejected("bad_link")
             p.support.filter { it.kind != "page" } + listOfNotNull(page?.let { SupportEntry("page", Store.pageLabel(it), it) })
         }
         if (support.count { it.kind == "code" } > Support.MAX_CODES) throw Rejected("too_many")
-        store.putProfile(p.copy(login = s.login, support = support))
-        c.json(200, linkedMapOf<String, Any?>("support" to emptyList<Any>()).apply { putSupport(this, support) })
+        store.putProfile(p.copy(login = s.login, support = support, name = name))
+        c.json(200, linkedMapOf<String, Any?>("name" to name, "support" to emptyList<Any>()).apply { putSupport(this, support) })
     }
 
     private fun supportEntry(m: Map<String, Any?>): SupportEntry {
@@ -516,7 +570,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "server" to config.publicUrl,
             "exported" to System.currentTimeMillis(),
             "account" to linkedMapOf("login" to s.login, "githubUserId" to s.userId),
-            "profile" to linkedMapOf("support" to p?.support.orEmpty().map(::supportJson), "deleteAt" to (p?.deleteAt ?: 0L)),
+            "profile" to linkedMapOf("name" to p?.name.orEmpty(), "support" to p?.support.orEmpty().map(::supportJson), "deleteAt" to (p?.deleteAt ?: 0L)),
             "libraries" to store.byOwner(s.login).map { l -> entry(l, withState = true) + mapOf("created" to l.created) },
             "liked" to store.likedBy(s.userId),
             "favorites" to store.favoritesOf(s.userId),
@@ -587,27 +641,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
             val used = store.byOwner(s.login).filter { it.id != replace?.id }.sumOf { it.size }
             if (used + total > config.quotaBytes) throw Rejected("quota", 413)
-            val checked = Validator.check(tmp)
-            val previews = checked.previews.mapIndexed { i, (ext, bytes) ->
-                val name = "$sha-$i.$ext"
-                val f = File.createTempFile("preview", ".tmp", store.files)
-                f.writeBytes(bytes)
-                store.keep(f, name)
-                name
-            }
-            store.keep(tmp, "$sha.zip")
-            val now = System.currentTimeMillis()
-            val info = checked.info
-            val lib = Library(
-                id = replace?.id ?: store.newId(), owner = s.login, ownerId = s.userId, name = info.name!!,
-                author = info.author, description = info.description, translations = info.translations,
-                license = info.license, homepage = info.homepage, version = info.version, mono = checked.mono,
-                color = checked.color, size = total, sha256 = sha, previews = previews,
-                created = replace?.created ?: now, updated = now,
-                private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0,
-            )
-            // (A new version keeps its likes and places in favourites.)
-            if (replace != null) store.replace(replace, lib) else store.put(lib)
+            val lib = publish(store, config, tmp, sha, total, s.login, s.userId, replace, private)
+            val now = lib.updated
             synchronized(recent) { recent += now }
             c.json(201, mapOf("library" to entry(lib, withState = true)))
         } finally {
@@ -744,8 +779,19 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val path: String = ex.requestURI.rawPath
         val query: Map<String, String> by lazy { parseForm(ex.requestURI.rawQuery.orEmpty()) }
 
-        /** The client's address; behind a reverse proxy every request comes from it, so limits count per proxy. */
-        val ip: String get() = ex.remoteAddress.address.hostAddress
+        /**
+         * Who is asking, for the rate limits (kept in memory only). Behind the reverse proxy on this machine (Caddy)
+         * every request comes from the loopback address: the client's is the last one the proxy added; a request
+         * from anywhere else can't name an address for itself.
+         */
+        val ip: String get() {
+            val remote = ex.remoteAddress.address
+            if (remote.isLoopbackAddress) {
+                header("X-Forwarded-For")?.substringAfterLast(',')?.trim()?.takeIf { it.length in 2..45 && it.all { ch -> ch.isLetterOrDigit() || ch == '.' || ch == ':' } }
+                    ?.let { return it }
+            }
+            return remote.hostAddress
+        }
 
         fun header(name: String): String? = ex.requestHeaders.getFirst(name)
 
@@ -775,6 +821,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
             ex.responseHeaders.add("Vary", "Accept-Language")
             ex.responseHeaders.add("Content-Language", language)
             html(status, title, body { key -> messages.text(language, key) }, language)
+        }
+
+        /** A page of [Web]: its own stylesheet only, pictures from this server, no script. */
+        fun webHtml(status: Int, page: String, language: String) {
+            ex.responseHeaders.add("Content-Security-Policy",
+                "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+            ex.responseHeaders.add("Cache-Control", "no-cache")
+            ex.responseHeaders.add("Referrer-Policy", "no-referrer")
+            ex.responseHeaders.add("Content-Language", language)
+            send(status, "text/html; charset=utf-8", page.toByteArray())
         }
 
         fun html(status: Int, title: String, body: String, language: String = Messages.DEFAULT) {
@@ -807,6 +863,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val USER_AGENT = "HomeTint-Community-Server"
         private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
         private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
+        /** Longest name shown for a user. */
+        const val NAME_MAX = 40
         /** Longest support page link kept. */
         private const val LINK_MAX = 300
         private val SHA = Regex("[0-9a-f]{64}")
@@ -839,6 +897,36 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
         fun sha256(b: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
     }
+}
+
+/**
+ * Publishes zip [tmp] (SHA-256 [sha], [size] bytes) for [owner] ([ownerId]): checked ([Validator]), its previews and
+ * itself moved into the files, its library put in the catalog, replacing [replace] (which keeps its likes and its
+ * places in favourites). For uploads, and for an operator adding one by hand (Main's "add").
+ */
+internal fun publish(store: Store, config: ServerConfig, tmp: File, sha: String, size: Long, owner: String, ownerId: Long,
+                     replace: Library?, private: Boolean): Library {
+    val checked = Validator.check(tmp)
+    val previews = checked.previews.mapIndexed { i, (ext, bytes) ->
+        val name = "$sha-$i.$ext"
+        val f = File.createTempFile("preview", ".tmp", store.files)
+        f.writeBytes(bytes)
+        store.keep(f, name)
+        name
+    }
+    store.keep(tmp, "$sha.zip")
+    val now = System.currentTimeMillis()
+    val info = checked.info
+    val lib = Library(
+        id = replace?.id ?: store.newId(), owner = owner, ownerId = ownerId, name = info.name!!,
+        author = info.author, description = info.description, translations = info.translations,
+        license = info.license, homepage = info.homepage, version = info.version, mono = checked.mono,
+        color = checked.color, size = size, sha256 = sha, previews = previews, previewKinds = checked.kinds,
+        created = replace?.created ?: now, updated = now,
+        private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0,
+    )
+    if (replace != null) store.replace(replace, lib) else store.put(lib)
+    return lib
 }
 
 /** Counts requests per key in a time window; over [max], [Rejected] "rate_limited". In memory only. */

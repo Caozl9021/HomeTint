@@ -43,6 +43,7 @@ import androidx.core.graphics.drawable.toDrawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.data.Libraries
 import moe.shiomi.hometint.app.data.Previews
 import moe.shiomi.hometint.format.Safe
@@ -62,7 +63,8 @@ class ImportPreviewActivity : ComposeActivity() {
             finish()
             return
         }
-        ImportPreviewScreen(ActivityNav(this), uri, intent.getStringExtra(EXTRA_NAME).orEmpty(), intent.getStringExtra(EXTRA_COMMUNITY)) {
+        ImportPreviewScreen(ActivityNav(this), uri, intent.getStringExtra(EXTRA_NAME).orEmpty(), intent.getStringExtra(EXTRA_COMMUNITY),
+            intent.getStringExtra(EXTRA_OWNER), intent.getStringExtra(EXTRA_OWNER_NAME)) {
             installing = true
             finish()
         }
@@ -77,14 +79,19 @@ class ImportPreviewActivity : ComposeActivity() {
     companion object {
         const val EXTRA_NAME = "name"
         const val EXTRA_COMMUNITY = "community"
+        const val EXTRA_OWNER = "owner"
+        const val EXTRA_OWNER_NAME = "owner_name"
 
-        /** [community]: the community catalog entry the zip was downloaded for. */
-        fun open(ctx: Context, uri: Uri, fallbackName: String, community: String? = null) =
-            ctx.startActivity(intent(ctx, uri, fallbackName, community))
+        /**
+         * [community]: the community catalog entry the zip was downloaded for; [owner] who uploaded it (a GitHub user
+         * name), shown as [ownerName].
+         */
+        fun open(ctx: Context, uri: Uri, fallbackName: String, community: String? = null, owner: String? = null, ownerName: String? = null) =
+            ctx.startActivity(intent(ctx, uri, fallbackName, community, owner, ownerName))
 
-        fun intent(ctx: Context, uri: Uri, fallbackName: String, community: String? = null): Intent =
+        fun intent(ctx: Context, uri: Uri, fallbackName: String, community: String? = null, owner: String? = null, ownerName: String? = null): Intent =
             Intent(ctx, ImportPreviewActivity::class.java).setData(uri).putExtra(EXTRA_NAME, fallbackName)
-                .putExtra(EXTRA_COMMUNITY, community)
+                .putExtra(EXTRA_COMMUNITY, community).putExtra(EXTRA_OWNER, owner).putExtra(EXTRA_OWNER_NAME, ownerName)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }
@@ -116,7 +123,8 @@ private object Inspections {
 }
 
 @Composable
-fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: String?, installed: () -> Unit) {
+fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: String?, owner: String? = null, ownerName: String? = null,
+                        installed: () -> Unit) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val result by produceState<Result<Libraries.Inspection>?>(null, uri) {
@@ -137,9 +145,11 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
         Libraries.Task.install(ctx, i, community, replace)
         installed()
     }
-    // Cells per row from the pane's width: 64 dp images with 8 dp between them inside the margins.
+    // Cells per row from the pane's width: at least 64 dp each with 8 dp between them inside the margins, widened so
+    // the row fills the width (no strip left over on the end side).
     val width = (windowWidthDp() - windowMargin() * 2).value.toInt()
     val columns = maxOf(4, (width + 8) / 72)
+    val cell = ((width - 8 * (columns - 1)) / columns).coerceAtLeast(48).dp
 
     Page(
         title = s?.title(locale) ?: stringResource(R.string.import_title),
@@ -231,6 +241,13 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
             if (s.meta.license.isNotEmpty()) add(R.string.library_license to s.meta.license)
         }
         val homepage = s.meta.homepage
+        // From the community: who uploaded it, a way to their page (their other libraries, how to support them).
+        val uploader = owner?.takeIf { community != null }
+        if (uploader != null) group(null, 1, id = "uploader") { _, shapes ->
+            NavItem(R.drawable.ic_account_circle, stringResource(R.string.community_uploader), ownerName ?: "@$uploader", shapes) {
+                CommunityFeature.author(ctx, uploader)
+            }
+        }
         val count = rows.size + (if (homepage != null) 1 else 0) + 1
         group(null, count, id = "info") { i, shapes ->
             if (i < rows.size) {
@@ -267,7 +284,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
             // (Keyed by row number: an alias shows the same file twice.)
             items(list.chunked(columns).withIndex().toList(), contentType = { "row" }, key = { "r$header:${it.index}" }) { (_, row) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.Space50), horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
-                    row.forEach { e -> Cell(s, e, color) }
+                    row.forEach { e -> Cell(s, e, color, cell) }
                 }
             }
         }
@@ -277,13 +294,13 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
 }
 
 @Composable
-private fun Cell(s: Libraries.Inspection, e: Libraries.Entry, color: Boolean) {
+private fun Cell(s: Libraries.Inspection, e: Libraries.Entry, color: Boolean, size: androidx.compose.ui.unit.Dp) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
-    val px = with(LocalDensity.current) { 64.dp.roundToPx() }
+    val px = with(LocalDensity.current) { size.roundToPx() }
     // (Named for screen readers: the app or file it is for.)
-    Box(Modifier.size(64.dp)) {
-        PreviewImage("zip:${s.file.name}:${e.path}", 64.dp, description = e.name) {
+    Box(Modifier.size(size)) {
+        PreviewImage("zip:${s.file.name}:${e.path}:$px", size, description = e.name) {
             val b = Libraries.thumbnail(s.file, e.path, if (color) px else 432) ?: return@PreviewImage null
             if (color) b else Previews.themed(ctx, b.toDrawable(resources), px)
         }

@@ -58,7 +58,13 @@ TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", 
                  "pack_on_device", "pack_not_on_device", "pack_app_count", "pack_device_covered", "pack_device_missing", "pack_device_all"}
 # The community server's pages: written to its messages.json only (srv_*), or there as well (community_privacy).
 SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "srv_cancelled", "srv_signed_in", "srv_open_app", "srv_other_browser",
-          "srv_not_confirmed", "community_privacy"}
+          "srv_not_confirmed", "community_privacy",
+          # The catalog and library pages in a browser.
+          "srv_import_hint", "srv_updated", "srv_size", "srv_icons", "srv_uploader",
+          "community", "community_search", "community_sort_new", "community_sort_likes", "community_sort_name", "libraries",
+          "library_author", "library_license", "library_description", "library_homepage", "library_version", "version_value", "download",
+          "community_notice", "no_matching_libraries", "community_empty", "community_tip", "back"}
+SERVER_PLURALS = {"community_likes", "mono_count", "color_count"}
 SERVER_ONLY = {k for k in SERVER if k.startswith("srv_")}
 SERVER_JSON = os.path.join(SRC, "..", "..", "server", "src", "main", "resources", "messages.json")
 
@@ -209,14 +215,17 @@ def main():
     if problems:
         sys.exit("\n".join(problems))
     messages = {}
+    plurals = {}
     for tag, folder, quantities, data in loaded:
         write_app(folder, data, quantities)
         write_template(folder, data, quantities)
         merged = dict(EN["strings"], **data["strings"]) if tag == "en-GB" else data["strings"]
         messages[tag] = {k: merged[k] for k in sorted(SERVER)}
+        merged_plurals = dict(EN["plurals"], **data["plurals"]) if tag == "en-GB" else data["plurals"]
+        plurals[tag] = {k: merged_plurals[k] for k in sorted(SERVER_PLURALS)}
     os.makedirs(os.path.dirname(SERVER_JSON), exist_ok=True)
     with open(SERVER_JSON, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"generated": "tools/strings_gen.py from tools/i18n/*.json", "languages": messages}, f, ensure_ascii=False, indent=1)
+        json.dump({"generated": "tools/strings_gen.py from tools/i18n/*.json", "languages": messages, "plurals": plurals}, f, ensure_ascii=False, indent=1)
         f.write("\n")
     # Per-app language (Android 13+): the languages above, US English first; Indonesian under the code its resource
     # folder uses ("in", which Android treats as "id"; lint wants the two to match).

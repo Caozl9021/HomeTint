@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "Этот вход начат не на этом устройстве и был проигнорирован",
   "community_support": "Способы поддержки",
   "community_support_where": "Показываются у каждой загруженной вами библиотеки в разделе «Поддержать автора».",
-  "community_signed_out": "Вы вышли",
   "community_delete_account_title": "Удалить аккаунт в сообществе?",
   "version_value": "Версия %s",
   "upload_info": "Сведения о библиотеке",
@@ -511,7 +510,17 @@
   "license_apache": "С указанием автора и изменений; включает патентную лицензию",
   "license_mit": "Можно использовать как угодно, сохранив уведомление об авторских правах",
   "save_image": "Сохранить в галерею",
-  "image_saved": "Сохранено в Pictures"
+  "image_saved": "Сохранено в Pictures",
+  "srv_import_hint": "Скачайте её и импортируйте в разделе «Библиотеки значков» в HomeTint.",
+  "srv_updated": "Обновлено",
+  "srv_size": "Размер",
+  "srv_icons": "Значки",
+  "srv_uploader": "Загрузил",
+  "community_author_page": "Страница автора",
+  "community_name": "Отображаемое имя",
+  "community_uploader": "Загрузил",
+  "community_sign_out_title": "Выйти?",
+  "community_sign_out_body": "Чтобы загружать, отмечать и сохранять библиотеки, нужно будет снова войти через GitHub."
  },
  "plurals": {
   "custom_count": {

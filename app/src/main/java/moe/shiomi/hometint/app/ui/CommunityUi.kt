@@ -89,34 +89,51 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
 )
 
 /**
- * Signing out at a source, with Undo: the page shows the user signed out at once ([pending]) and the session ends when
- * the snackbar goes without Undo, or at once if the page closes first. [done] runs after either.
+ * Signing out at a source, asked first: [start] opens a dialog saying what signing out means; once confirmed the
+ * page shows the user signed out ([pending]) while the session ends, then [done] runs.
  */
 class SignOut(val pending: Boolean, val start: () -> Unit)
 
 @Composable
-fun rememberSignOut(source: String?, snackbar: SnackbarHostState, done: () -> Unit): SignOut {
+fun rememberSignOut(source: String?, @Suppress("UNUSED_PARAMETER") snackbar: SnackbarHostState, done: () -> Unit): SignOut {
     val app = LocalContext.current.applicationContext
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<String?>(null) }
-    val leaving by rememberUpdatedState(pending)
+    var asking by rememberSaveable { mutableStateOf(false) }
     val onDone by rememberUpdatedState(done)
-    DisposableEffect(Unit) {
-        onDispose { leaving?.let { s -> Thread({ Community.logout(app, s) }, "HomeTintSignOut").start() } }
+    if (asking && source != null) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.community_sign_out_title)) },
+            text = { Text(stringResource(R.string.community_sign_out_body)) },
+            confirmButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    asking = false
+                    val s = source
+                    pending = s
+                    scope.launch {
+                        // (Not cut short when the page closes meanwhile.)
+                        withContext(NonCancellable + Dispatchers.IO) { Community.logout(app, s) }
+                        pending = null
+                        onDone()
+                    }
+                }) { Text(stringResource(R.string.community_sign_out)) }
+            },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { asking = false }) { Text(stringResource(android.R.string.cancel)) } },
+        )
     }
-    return SignOut(pending != null) {
-        val s = source
-        if (s == null || pending != null) return@SignOut
-        pending = s
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val r = snackbar.showSnackbar(resources.getString(R.string.community_signed_out),
-                actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
-            if (r != SnackbarResult.ActionPerformed) withContext(NonCancellable + Dispatchers.IO) { Community.logout(app, s) }
-            pending = null
-            onDone()
-        }
+    return SignOut(pending != null) { if (source != null && pending == null) asking = true }
+}
+
+/**
+ * A short state under a list item ("Installed", "Only you until …"): label medium text on a tonal container, small
+ * shape. Material 3 has no static label component; this is the owner's choice for states that must stand out.
+ */
+@Composable
+fun StatusLabel(text: String, container: androidx.compose.ui.graphics.Color, content: androidx.compose.ui.graphics.Color) {
+    androidx.compose.material3.Surface(shape = MaterialTheme.shapes.small, color = container, contentColor = content) {
+        Text(text, style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = Spacing.Space100, vertical = Spacing.Space25))
     }
 }
 

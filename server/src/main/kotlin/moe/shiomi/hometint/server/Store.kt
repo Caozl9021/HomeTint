@@ -37,6 +37,8 @@ data class Library(
     val sha256: String,
     /** Preview image files (up to four, cover first), served from /files/. */
     val previews: List<String>,
+    /** What each preview is: "cover", "color" or "mono" (empty for libraries from before it was kept: colour). */
+    val previewKinds: List<String> = emptyList(),
     val created: Long,
     val updated: Long,
     val hidden: Boolean = false,
@@ -57,10 +59,11 @@ data class Session(val hash: String, val login: String, val userId: Long, val ex
 data class SupportEntry(val kind: String, val label: String, val value: String)
 
 /**
- * What a user set about themselves (by GitHub user id): [support], ways people can support them, shown with their
- * libraries; [deleteAt], when the account is to be deleted (0: not asked).
+ * What a user set about themselves (by GitHub user id): [name], the name shown for them (their GitHub user name
+ * when empty); [support], ways people can support them, shown with their libraries; [deleteAt], when the account is
+ * to be deleted (0: not asked).
  */
-data class Profile(val userId: Long, val login: String, val support: List<SupportEntry> = emptyList(), val deleteAt: Long = 0)
+data class Profile(val userId: Long, val login: String, val support: List<SupportEntry> = emptyList(), val deleteAt: Long = 0, val name: String = "")
 
 /**
  * Everything the server keeps, in [dir]: state.json (libraries, reports, sessions) written whole and atomically on
@@ -180,13 +183,17 @@ class Store(private val dir: File) {
 
     @Synchronized
     fun putProfile(p: Profile) {
-        if (p.support.isEmpty() && p.deleteAt == 0L) profiles.remove(p.userId) else profiles[p.userId] = p
+        if (p.support.isEmpty() && p.deleteAt == 0L && p.name.isEmpty()) profiles.remove(p.userId) else profiles[p.userId] = p
         save()
     }
 
     /** How to support the user who uploaded [l], if they said (and aren't leaving). */
     @Synchronized
     fun supportFor(l: Library): List<SupportEntry> = profiles[l.ownerId]?.takeIf { it.deleteAt == 0L }?.support.orEmpty()
+
+    /** The name the user who uploaded [l] chose to be shown by ("" when none: their GitHub user name is shown). */
+    @Synchronized
+    fun nameFor(l: Library): String = profiles[l.ownerId]?.name.orEmpty()
 
     /** The payment code pictures some profile shows (the others can go). */
     @Synchronized
@@ -288,6 +295,7 @@ class Store(private val dir: File) {
                 linkedMapOf<String, Any?>("user" to p.userId, "login" to p.login).apply {
                     if (p.support.isNotEmpty()) put("support", p.support.map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) })
                     if (p.deleteAt > 0) put("deleteAt", p.deleteAt)
+                    if (p.name.isNotEmpty()) put("name", p.name)
                 }
             },
         )
@@ -305,7 +313,8 @@ class Store(private val dir: File) {
                 translations = LibraryInfo.translations(m.obj("translations")), license = m.str("license"),
                 homepage = m.str("homepage").ifEmpty { null }, version = m.str("version"), mono = m.int("mono"),
                 color = m.int("color"), size = m.long("size"), sha256 = m.str("sha256"),
-                previews = m.list("previews").filterIsInstance<String>(), created = m.long("created"),
+                previews = m.list("previews").filterIsInstance<String>(), previewKinds = m.list("previewKinds").filterIsInstance<String>(),
+                created = m.long("created"),
                 updated = m.long("updated"), hidden = m.bool("hidden"), private = m.bool("private"), expires = m.long("expires"),
             )
             if (l.id.isNotEmpty()) libraries[l.id] = l
@@ -334,7 +343,7 @@ class Store(private val dir: File) {
             // (A single "tip" link is what 0.6.0's first servers kept: a page named after its host.)
             val support = m.list("support").mapNotNull { e -> e.asObject()?.let { SupportEntry(it.str("kind"), it.str("label"), it.str("value")) } }
                 .ifEmpty { listOfNotNull(m.str("tip").ifEmpty { null }?.let { SupportEntry("page", pageLabel(it), it) }) }
-            val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"))
+            val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"))
             if (p.userId != 0L) profiles[p.userId] = p
         }
     }
@@ -350,7 +359,8 @@ class Store(private val dir: File) {
             "description" to l.description,
             "translations" to l.translations.mapValues { (_, t) -> linkedMapOf<String, Any?>().apply { t.name?.let { put("name", it) }; t.description?.let { put("description", it) } } },
             "license" to l.license, "homepage" to l.homepage, "version" to l.version, "mono" to l.mono, "color" to l.color,
-            "size" to l.size, "sha256" to l.sha256, "previews" to l.previews, "created" to l.created, "updated" to l.updated,
+            "size" to l.size, "sha256" to l.sha256, "previews" to l.previews, "previewKinds" to l.previewKinds,
+            "created" to l.created, "updated" to l.updated,
             "hidden" to l.hidden, "private" to l.private, "expires" to l.expires,
         )
     }

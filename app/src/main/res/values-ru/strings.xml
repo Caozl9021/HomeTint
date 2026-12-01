@@ -439,7 +439,6 @@
     <string name="community_sign_in_elsewhere">Этот вход начат не на этом устройстве и был проигнорирован</string>
     <string name="community_support">Способы поддержки</string>
     <string name="community_support_where">Показываются у каждой загруженной вами библиотеки в разделе «Поддержать автора».</string>
-    <string name="community_signed_out">Вы вышли</string>
     <string name="community_delete_account_title">Удалить аккаунт в сообществе?</string>
     <string name="version_value">Версия %s</string>
     <string name="upload_info">Сведения о библиотеке</string>
@@ -470,6 +469,11 @@
     <string name="license_mit">Можно использовать как угодно, сохранив уведомление об авторских правах</string>
     <string name="save_image">Сохранить в галерею</string>
     <string name="image_saved">Сохранено в Pictures</string>
+    <string name="community_author_page">Страница автора</string>
+    <string name="community_name">Отображаемое имя</string>
+    <string name="community_uploader">Загрузил</string>
+    <string name="community_sign_out_title">Выйти?</string>
+    <string name="community_sign_out_body">Чтобы загружать, отмечать и сохранять библиотеки, нужно будет снова войти через GitHub.</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

@@ -40,6 +40,16 @@ object Covers {
         }, px)
     }
 
+    /**
+     * For a community library: [pictures] (up to four: the picture, and whether it is a Monet icon, which is drawn in
+     * the app's colours as installed ones are).
+     */
+    fun forPictures(ctx: Context, pictures: List<Pair<Bitmap, Boolean>>, px: Int): Bitmap? {
+        val picked = pictures.take(CELLS)
+        val cell = cellSize(px, picked.size)
+        return grid(picked.mapNotNull { (b, mono) -> if (mono) Previews.themed(ctx, b.toDrawable(ctx.resources), cell) else b }, px)
+    }
+
     private fun cellSize(px: Int, n: Int) = if (n <= 1) px else (px - gap(px)) / 2
 
     private fun gap(px: Int) = maxOf(1, px / 16)

@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "這次登入不是在本機發起的，已忽略",
   "community_support": "贊助方式",
   "community_support_where": "會顯示在你上載的每個圖示庫的「贊助作者」中。",
-  "community_signed_out": "已登出",
   "community_delete_account_title": "要刪除社群帳戶嗎？",
   "version_value": "版本 %s",
   "upload_info": "圖示庫資料",
@@ -511,7 +510,17 @@
   "license_apache": "註明作者並說明修改；含專利授權",
   "license_mit": "保留版權聲明即可任意使用",
   "save_image": "儲存到相簿",
-  "image_saved": "已儲存到「圖片」"
+  "image_saved": "已儲存到「圖片」",
+  "srv_import_hint": "下載後，在 HomeTint 的「圖示庫」頁面匯入。",
+  "srv_updated": "更新時間",
+  "srv_size": "大小",
+  "srv_icons": "圖示",
+  "srv_uploader": "上載者",
+  "community_author_page": "作者主頁",
+  "community_name": "暱稱",
+  "community_uploader": "上載者",
+  "community_sign_out_title": "要登出嗎？",
+  "community_sign_out_body": "登出後，上載、讚好和收藏需要重新用 GitHub 登入。"
  },
  "plurals": {
   "custom_count": {

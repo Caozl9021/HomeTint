@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "لم يبدأ تسجيل الدخول هذا على هذا الجهاز، لذا تم تجاهله",
   "community_support": "طرق دعمك",
   "community_support_where": "تظهر مع كل مكتبة ترفعها، ضمن «دعم المؤلف».",
-  "community_signed_out": "تم تسجيل الخروج",
   "community_delete_account_title": "هل تريد حذف حسابك في المجتمع؟",
   "version_value": "الإصدار %s",
   "upload_info": "تفاصيل المكتبة",
@@ -511,7 +510,17 @@
   "license_apache": "مع ذكر المؤلف والتغييرات؛ يتضمن ترخيص براءات",
   "license_mit": "استخدام حر مع إبقاء إشعار حقوق النشر",
   "save_image": "حفظ في المعرض",
-  "image_saved": "تم الحفظ في Pictures"
+  "image_saved": "تم الحفظ في Pictures",
+  "srv_import_hint": "نزّلها، ثم استوردها من صفحة «مكتبات الأيقونات» في HomeTint.",
+  "srv_updated": "تاريخ التحديث",
+  "srv_size": "الحجم",
+  "srv_icons": "الأيقونات",
+  "srv_uploader": "رفعها",
+  "community_author_page": "صفحة المؤلف",
+  "community_name": "الاسم المعروض",
+  "community_uploader": "رفعها",
+  "community_sign_out_title": "تسجيل الخروج؟",
+  "community_sign_out_body": "ستحتاج إلى تسجيل الدخول عبر GitHub مجددًا لرفع المكتبات والإعجاب بها وحفظها."
  },
  "plurals": {
   "custom_count": {

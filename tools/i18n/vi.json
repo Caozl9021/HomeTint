@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "Phiên đăng nhập này không bắt đầu trên thiết bị này nên đã bị bỏ qua",
   "community_support": "Cách ủng hộ bạn",
   "community_support_where": "Hiện ở mỗi thư viện bạn tải lên, trong “Ủng hộ tác giả”.",
-  "community_signed_out": "Đã đăng xuất",
   "community_delete_account_title": "Xóa tài khoản cộng đồng?",
   "version_value": "Phiên bản %s",
   "upload_info": "Thông tin thư viện",
@@ -511,7 +510,17 @@
   "license_apache": "Ghi công và nêu thay đổi; kèm quyền dùng bằng sáng chế",
   "license_mit": "Dùng tự do, giữ lại thông báo bản quyền",
   "save_image": "Lưu vào thư viện",
-  "image_saved": "Đã lưu vào Pictures"
+  "image_saved": "Đã lưu vào Pictures",
+  "srv_import_hint": "Tải xuống, rồi nhập trong trang “Thư viện biểu tượng” của HomeTint.",
+  "srv_updated": "Cập nhật",
+  "srv_size": "Kích thước",
+  "srv_icons": "Biểu tượng",
+  "srv_uploader": "Người tải lên",
+  "community_author_page": "Trang tác giả",
+  "community_name": "Tên hiển thị",
+  "community_uploader": "Người tải lên",
+  "community_sign_out_title": "Đăng xuất?",
+  "community_sign_out_body": "Bạn sẽ cần đăng nhập lại bằng GitHub để tải lên, thích và lưu thư viện."
  },
  "plurals": {
   "custom_count": {

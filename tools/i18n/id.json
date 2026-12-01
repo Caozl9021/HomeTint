@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "Proses masuk ini tidak dimulai di perangkat ini, jadi diabaikan",
   "community_support": "Cara mendukung Anda",
   "community_support_where": "Ditampilkan di setiap pustaka yang Anda unggah, di “Dukung pembuat”.",
-  "community_signed_out": "Sudah keluar",
   "community_delete_account_title": "Hapus akun komunitas?",
   "version_value": "Versi %s",
   "upload_info": "Detail pustaka",
@@ -511,7 +510,17 @@
   "license_apache": "Cantumkan pembuat dan perubahan; termasuk izin paten",
   "license_mit": "Bebas dipakai asalkan pemberitahuan hak cipta tetap ada",
   "save_image": "Simpan ke galeri",
-  "image_saved": "Disimpan di Pictures"
+  "image_saved": "Disimpan di Pictures",
+  "srv_import_hint": "Unduh, lalu impor di halaman “Pustaka ikon” HomeTint.",
+  "srv_updated": "Diperbarui",
+  "srv_size": "Ukuran",
+  "srv_icons": "Ikon",
+  "srv_uploader": "Diunggah oleh",
+  "community_author_page": "Halaman pembuat",
+  "community_name": "Nama tampilan",
+  "community_uploader": "Diunggah oleh",
+  "community_sign_out_title": "Keluar?",
+  "community_sign_out_body": "Anda perlu masuk lagi dengan GitHub untuk mengunggah, menyukai, dan menyimpan pustaka."
  },
  "plurals": {
   "custom_count": {

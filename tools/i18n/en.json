@@ -481,7 +481,6 @@
   "community_sign_in_elsewhere": "This sign-in wasn't started on this device, so it was ignored",
   "community_support": "Ways to support you",
   "community_support_where": "Shown with every library you upload, under “Support the author”.",
-  "community_signed_out": "Signed out",
   "community_delete_account_title": "Delete your community account?",
   "version_value": "Version %s",
   "upload_info": "Library details",
@@ -511,7 +510,17 @@
   "license_apache": "With credit and a note of changes; includes a patent grant",
   "license_mit": "Use it for anything, keeping the copyright notice",
   "save_image": "Save to gallery",
-  "image_saved": "Saved to Pictures"
+  "image_saved": "Saved to Pictures",
+  "srv_import_hint": "Download it, then import it on HomeTint's Icon libraries page.",
+  "srv_updated": "Updated",
+  "srv_size": "Size",
+  "srv_icons": "Icons",
+  "srv_uploader": "Uploaded by",
+  "community_author_page": "Author's page",
+  "community_name": "Name shown",
+  "community_uploader": "Uploaded by",
+  "community_sign_out_title": "Sign out?",
+  "community_sign_out_body": "You'll need to sign in with GitHub again to upload, like and save libraries."
  },
  "plurals": {
   "custom_count": {

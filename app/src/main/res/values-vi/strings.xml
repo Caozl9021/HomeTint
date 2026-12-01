@@ -439,7 +439,6 @@
     <string name="community_sign_in_elsewhere">Phiên đăng nhập này không bắt đầu trên thiết bị này nên đã bị bỏ qua</string>
     <string name="community_support">Cách ủng hộ bạn</string>
     <string name="community_support_where">Hiện ở mỗi thư viện bạn tải lên, trong “Ủng hộ tác giả”.</string>
-    <string name="community_signed_out">Đã đăng xuất</string>
     <string name="community_delete_account_title">Xóa tài khoản cộng đồng?</string>
     <string name="version_value">Phiên bản %s</string>
     <string name="upload_info">Thông tin thư viện</string>
@@ -470,6 +469,11 @@
     <string name="license_mit">Dùng tự do, giữ lại thông báo bản quyền</string>
     <string name="save_image">Lưu vào thư viện</string>
     <string name="image_saved">Đã lưu vào Pictures</string>
+    <string name="community_author_page">Trang tác giả</string>
+    <string name="community_name">Tên hiển thị</string>
+    <string name="community_uploader">Người tải lên</string>
+    <string name="community_sign_out_title">Đăng xuất?</string>
+    <string name="community_sign_out_body">Bạn sẽ cần đăng nhập lại bằng GitHub để tải lên, thích và lưu thư viện.</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>
