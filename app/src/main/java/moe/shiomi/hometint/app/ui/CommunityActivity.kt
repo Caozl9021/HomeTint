@@ -513,7 +513,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null) {
             }
             return@SearchPage
         }
-        // Signed in: what the user can do with their account (docs/PRIVACY.md §8); signing out and deleting it apart, last.
+        // Signed in: what the user can do with their account (docs/PRIVACY.md 第十条); signing out and deleting it apart, last.
         val account = me
         if (login != null) {
             val rows = buildList {

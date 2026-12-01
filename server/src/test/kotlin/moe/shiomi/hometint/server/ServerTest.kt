@@ -549,8 +549,8 @@ class ServerTest {
         // The privacy policy puts the browser's language first.
         val zh = String(send("GET", "privacy", language = "zh-CN").body())
         val en = String(send("GET", "privacy", language = "de").body())
-        assertTrue(zh.indexOf("HomeTint 隐私政策") in 0 until zh.indexOf("HomeTint Privacy Policy"))
-        assertTrue(en.indexOf("HomeTint Privacy Policy") in 0 until en.indexOf("HomeTint 隐私政策"))
+        assertTrue(zh.indexOf("HomeTint 个人信息保护政策") in 0 until zh.indexOf("HomeTint Privacy Policy"))
+        assertTrue(en.indexOf("HomeTint Privacy Policy") in 0 until en.indexOf("HomeTint 个人信息保护政策"))
     }
 
     /** The status a request line gets, sent as it is. */
