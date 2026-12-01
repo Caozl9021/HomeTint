@@ -436,6 +436,8 @@
     <string name="moved_other_installed">Hâlâ yüklü: %1$s</string>
     <string name="moved_other_summary">Ayarlarınız buraya taşındı.</string>
     <string name="keep">Koru</string>
+    <string name="guide_home">%1$s uygulamasını ana ekran uygulaması yapın</string>
+    <string name="guide_home_summary">Simge paketi yalnızca varsayılan ana ekran uygulamasında görünür</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

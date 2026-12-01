@@ -102,20 +102,27 @@ private enum class StatusAction(val label: Int) {
 }
 /**
  * The no-root edition's next step to icons on the home screen, until it is taken: a launcher that applies icon packs,
- * then a pack, then choosing the pack in that launcher.
+ * then a pack, then choosing the pack in that launcher, then (when it isn't already) making that launcher the home app.
  */
 private sealed interface Guide {
     data object Launcher : Guide
     data object Make : Guide
     class Apply(val launcher: moe.shiomi.hometint.app.Launchers.PackLauncher, val pack: String) : Guide
+    class Home(val launcher: moe.shiomi.hometint.app.Launchers.PackLauncher, val open: Intent) : Guide
 
     companion object {
         fun of(ctx: android.content.Context): Guide? {
-            if (Edition.MODULE || UiPrefs.guideDone(ctx)) return null
-            val launcher = moe.shiomi.hometint.app.Launchers.forPacks(ctx).firstOrNull() ?: return Launcher
-            val pack = moe.shiomi.hometint.app.data.IconPackExport.records(ctx)
-                .firstOrNull { moe.shiomi.hometint.app.data.IconPackExport.installed(ctx, it.pkg) != null } ?: return Make
-            return Apply(launcher, pack.name)
+            if (Edition.MODULE) return null
+            val launcher = moe.shiomi.hometint.app.Launchers.forPacks(ctx).firstOrNull()
+            if (!UiPrefs.guideDone(ctx)) {
+                launcher ?: return Launcher
+                val pack = moe.shiomi.hometint.app.data.IconPackExport.records(ctx)
+                    .firstOrNull { moe.shiomi.hometint.app.data.IconPackExport.installed(ctx, it.pkg) != null } ?: return Make
+                return Apply(launcher, pack.name)
+            }
+            // (The pack shows only on the home screen of the launcher that applies it: the default one is listed first.)
+            if (launcher == null || UiPrefs.guideHomeDone(ctx) || launcher.pkg == moe.shiomi.hometint.app.Launchers.home(ctx)) return null
+            return moe.shiomi.hometint.app.Launchers.homeSettings(ctx)?.let { Home(launcher, it) }
         }
     }
 }
@@ -357,13 +364,22 @@ fun MainScreen(nav: Nav) {
                 GuideItem(g, shapes) {
                     when (g) {
                         Guide.Launcher -> Unit
-                        Guide.Make -> PackEditActivity.open(ctx)
+                        // (On top of the packs page: back there it shows the pack being made, and starts the system's
+                        // install confirmation, which an app's page may only start while in front.)
+                        Guide.Make -> {
+                            nav.open(Dest.IconPacks)
+                            PackEditActivity.open(ctx)
+                        }
                         is Guide.Apply -> {
                             // (Done once the launcher's screen opens: choosing the pack there is the user's.)
                             if (runCatching { ctx.startActivity(g.launcher.open) }.isSuccess) {
                                 UiPrefs.setGuideDone(ctx)
                                 guideTick++
                             }
+                        }
+                        is Guide.Home -> if (runCatching { ctx.startActivity(g.open) }.isSuccess) {
+                            UiPrefs.setGuideHomeDone(ctx)
+                            guideTick++
                         }
                     }
                 }
@@ -428,16 +444,19 @@ private fun GuideItem(g: Guide, shapes: ListItemShapes, onAction: () -> Unit) {
         Guide.Make -> Triple(stringResource(R.string.guide_make), stringResource(R.string.guide_make_summary), stringResource(R.string.create))
         is Guide.Apply -> Triple(stringResource(R.string.guide_apply, g.launcher.label), stringResource(R.string.guide_apply_summary, g.pack),
             stringResource(R.string.open))
+        is Guide.Home -> Triple(stringResource(R.string.guide_home, g.launcher.label), stringResource(R.string.guide_home_summary),
+            stringResource(R.string.open))
     }
+    val launcher = (g as? Guide.Apply)?.launcher ?: (g as? Guide.Home)?.launcher
     SegmentedListItem(
         verticalAlignment = listItemAlignment(),
         shapes = shapes,
         colors = segmentedColors(),
         leadingContent = {
-            if (g is Guide.Apply) {
+            if (launcher != null) {
                 val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
-                PreviewImage("guide:${g.launcher.pkg}", Spacing.Space700) {
-                    runCatching { ctx.packageManager.getApplicationIcon(g.launcher.pkg).toBitmap(px, px) }.getOrNull()
+                PreviewImage("guide:${launcher.pkg}", Spacing.Space700) {
+                    runCatching { ctx.packageManager.getApplicationIcon(launcher.pkg).toBitmap(px, px) }.getOrNull()
                 }
             } else IconRes(if (g == Guide.Make) R.drawable.ic_grid_view else R.drawable.ic_info)
         },

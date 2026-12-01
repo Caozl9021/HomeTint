@@ -46,6 +46,7 @@
     <string name="hometint_licenses">오픈소스 라이선스</string>
     <string name="hometint_sources">아이콘 출처</string>
     <string name="hometint_on_device">이 기기의 앱</string>
+    <string name="hometint_not_on_device">이 기기에 없는 앱</string>
     <plurals name="hometint_summary">
         <item quantity="other">아이콘 %d개 · HomeTint로 제작</item>
     </plurals>

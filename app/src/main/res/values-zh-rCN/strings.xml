@@ -436,6 +436,8 @@
     <string name="moved_other_installed">%1$s仍在本机</string>
     <string name="moved_other_summary">设置已迁移到这里。</string>
     <string name="keep">保留</string>
+    <string name="guide_home">将 %1$s 设为默认桌面</string>
+    <string name="guide_home_summary">图标包只在默认桌面上显示</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

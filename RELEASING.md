@@ -66,8 +66,8 @@ used before 0.6.0.)
 - App bundle: `./gradlew :app:bundleNorootRelease` (signed with the release key) →
   `app/build/outputs/bundle/norootRelease/app-noroot-release.aab`.
 - Privacy policy URL: docs/PRIVACY.en.md (docs/PRIVACY.md) on the public repository.
-- Google Play: the no-root edition installs the icon packs it makes, with `REQUEST_INSTALL_PACKAGES`. Play allows
-  that permission only for apps whose core purpose is one of its listed uses (browsers, communication with
-  attachments, file management, enterprise management, backup and restore, phone transfer, wearable companions);
-  making and installing one's own icon packs is not among them, so a listing there would likely be refused as the
-  edition is. Channels that take the APK as it is: GitHub Releases, F-Droid / IzzyOnDroid, other app stores.
+- Not on Google Play (decided 2026-12-01): the no-root edition installs the icon packs it makes, with
+  `REQUEST_INSTALL_PACKAGES`, which Play allows only for apps whose core purpose is one of its listed uses (browsers,
+  communication with attachments, file management, enterprise management, backup and restore, phone transfer,
+  wearable companions). Channels: GitHub Releases, F-Droid / IzzyOnDroid, other app stores, all taking the APK as it
+  is.

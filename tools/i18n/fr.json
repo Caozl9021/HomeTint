@@ -474,7 +474,10 @@
   "move_summary": "Réglages et bibliothèques d'icônes ; les packs d'icônes restent à l'édition qui les a créés",
   "moved_other_installed": "Toujours installée : %1$s",
   "moved_other_summary": "Vos réglages ont été transférés ici.",
-  "keep": "Conserver"
+  "keep": "Conserver",
+  "guide_home": "Définissez %1$s comme application d'accueil",
+  "guide_home_summary": "Le pack d'icônes ne s'affiche que dans l'application d'accueil par défaut",
+  "pack_not_on_device": "Applications absentes de cet appareil"
  },
  "plurals": {
   "custom_count": {

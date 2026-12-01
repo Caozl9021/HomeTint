@@ -436,6 +436,8 @@
     <string name="moved_other_installed">Toujours installée : %1$s</string>
     <string name="moved_other_summary">Vos réglages ont été transférés ici.</string>
     <string name="keep">Conserver</string>
+    <string name="guide_home">Définissez %1$s comme application d\'accueil</string>
+    <string name="guide_home_summary">Le pack d\'icônes ne s\'affiche que dans l\'application d\'accueil par défaut</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

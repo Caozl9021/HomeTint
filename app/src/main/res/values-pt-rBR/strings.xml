@@ -436,6 +436,8 @@
     <string name="moved_other_installed">Ainda instalada: %1$s</string>
     <string name="moved_other_summary">Suas configurações foram movidas para cá.</string>
     <string name="keep">Manter</string>
+    <string name="guide_home">Defina o %1$s como app de início</string>
+    <string name="guide_home_summary">O pacote de ícones só aparece no app de início padrão</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>

@@ -156,6 +156,11 @@ object UiPrefs {
 
     fun setGuideDone(ctx: Context) = p(ctx).edit { putBoolean("guide_done", true) }
 
+    /** Its last step, making the launcher that applies the pack the home app, was opened. */
+    fun guideHomeDone(ctx: Context): Boolean = p(ctx).getBoolean("guide_home_done", false)
+
+    fun setGuideHomeDone(ctx: Context) = p(ctx).edit { putBoolean("guide_home_done", true) }
+
     fun setMoveHint(ctx: Context, on: Boolean) = p(ctx).edit { putBoolean("move_hint", on) }
 
     fun setLastActive(ctx: Context, line: String?) {

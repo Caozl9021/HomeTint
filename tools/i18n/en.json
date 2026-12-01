@@ -474,7 +474,10 @@
   "move_summary": "Settings and icon libraries; icon packs stay with the edition that made them",
   "moved_other_installed": "HomeTint's %1$s is still installed",
   "moved_other_summary": "Your settings moved here.",
-  "keep": "Keep"
+  "keep": "Keep",
+  "guide_home": "Make %1$s your home app",
+  "guide_home_summary": "The icon pack shows on its home screen only once it is your default",
+  "pack_not_on_device": "Apps not on this device"
  },
  "plurals": {
   "custom_count": {

@@ -46,6 +46,7 @@
     <string name="hometint_licenses">Lisensi sumber terbuka</string>
     <string name="hometint_sources">Sumber ikon</string>
     <string name="hometint_on_device">Aplikasi di perangkat ini</string>
+    <string name="hometint_not_on_device">Aplikasi yang tidak ada di perangkat ini</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d ikon · Dibuat dengan HomeTint</item>
     </plurals>

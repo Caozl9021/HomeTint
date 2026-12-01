@@ -436,6 +436,8 @@
     <string name="moved_other_installed">لا يزال مثبّتًا: %1$s</string>
     <string name="moved_other_summary">نُقلت إعداداتك إلى هنا.</string>
     <string name="keep">الاحتفاظ</string>
+    <string name="guide_home">اجعل %1$s تطبيق الشاشة الرئيسية</string>
+    <string name="guide_home_summary">تظهر حزمة الأيقونات في تطبيق الشاشة الرئيسية الافتراضي فقط</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

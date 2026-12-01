@@ -46,6 +46,7 @@
     <string name="hometint_licenses">Open-Source-Lizenzen</string>
     <string name="hometint_sources">Herkunft der Symbole</string>
     <string name="hometint_on_device">Apps auf diesem Gerät</string>
+    <string name="hometint_not_on_device">Apps, die nicht auf diesem Gerät sind</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d Symbol · Erstellt mit HomeTint</item>
         <item quantity="other">%d Symbole · Erstellt mit HomeTint</item>

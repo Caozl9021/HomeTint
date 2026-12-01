@@ -31,6 +31,17 @@ object Launchers {
         return home?.takeIf { it in Keys.LAUNCHERS } ?: Keys.LAUNCHER
     }
 
+    /** The home app the system starts (none while it asks which one). */
+    fun home(ctx: Context): String? = runCatching {
+        ctx.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName
+    }.getOrNull()?.takeIf { it != "android" }
+
+    /** The system's screen for choosing the home app (Default apps where it has no screen of its own). */
+    fun homeSettings(ctx: Context): Intent? = listOf(android.provider.Settings.ACTION_HOME_SETTINGS, android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+        .map { Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        .firstOrNull { runCatching { ctx.packageManager.resolveActivity(it, 0) }.getOrNull() != null }
+
     /** A launcher here that applies icon packs, and the screen where it does: its settings (ColorOS: the theme editor). */
     class PackLauncher(val pkg: String, val label: String, val open: Intent)
 

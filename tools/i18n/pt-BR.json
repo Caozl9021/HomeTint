@@ -474,7 +474,10 @@
   "move_summary": "Configurações e bibliotecas de ícones; os pacotes de ícones ficam com a edição que os criou",
   "moved_other_installed": "Ainda instalada: %1$s",
   "moved_other_summary": "Suas configurações foram movidas para cá.",
-  "keep": "Manter"
+  "keep": "Manter",
+  "guide_home": "Defina o %1$s como app de início",
+  "guide_home_summary": "O pacote de ícones só aparece no app de início padrão",
+  "pack_not_on_device": "Apps que não estão neste dispositivo"
  },
  "plurals": {
   "custom_count": {

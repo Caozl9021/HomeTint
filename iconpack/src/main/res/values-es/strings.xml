@@ -46,6 +46,7 @@
     <string name="hometint_licenses">Licencias de código abierto</string>
     <string name="hometint_sources">Origen de los iconos</string>
     <string name="hometint_on_device">Aplicaciones en este dispositivo</string>
+    <string name="hometint_not_on_device">Aplicaciones que no están en este dispositivo</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d icono · Creado con HomeTint</item>
         <item quantity="many">%d de iconos · Creado con HomeTint</item>

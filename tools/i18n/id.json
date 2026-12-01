@@ -474,7 +474,10 @@
   "move_summary": "Setelan dan pustaka ikon; paket ikon tetap dikelola edisi yang membuatnya",
   "moved_other_installed": "Masih terpasang: %1$s",
   "moved_other_summary": "Setelan Anda sudah dipindahkan ke sini.",
-  "keep": "Simpan"
+  "keep": "Simpan",
+  "guide_home": "Jadikan %1$s aplikasi layar utama",
+  "guide_home_summary": "Paket ikon hanya tampil di aplikasi layar utama default",
+  "pack_not_on_device": "Aplikasi yang tidak ada di perangkat ini"
  },
  "plurals": {
   "custom_count": {

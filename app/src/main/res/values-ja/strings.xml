@@ -436,6 +436,8 @@
     <string name="moved_other_installed">%1$sがまだインストールされています</string>
     <string name="moved_other_summary">設定はこちらに移行されました。</string>
     <string name="keep">残す</string>
+    <string name="guide_home">%1$s をデフォルトのランチャーに設定</string>
+    <string name="guide_home_summary">アイコンパックはデフォルトのランチャーでのみ表示されます</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

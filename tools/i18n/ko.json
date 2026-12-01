@@ -474,7 +474,10 @@
   "move_summary": "설정과 아이콘 라이브러리. 아이콘 팩은 만든 버전에서 계속 관리됩니다",
   "moved_other_installed": "%1$s이(가) 아직 설치되어 있습니다",
   "moved_other_summary": "설정이 이곳으로 이전되었습니다.",
-  "keep": "유지"
+  "keep": "유지",
+  "guide_home": "%1$s을(를) 기본 홈 앱으로 설정",
+  "guide_home_summary": "아이콘 팩은 기본 홈 앱에서만 표시됩니다",
+  "pack_not_on_device": "이 기기에 없는 앱"
  },
  "plurals": {
   "custom_count": {

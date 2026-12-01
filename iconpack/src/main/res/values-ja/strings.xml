@@ -46,6 +46,7 @@
     <string name="hometint_licenses">オープンソース ライセンス</string>
     <string name="hometint_sources">アイコンの出典</string>
     <string name="hometint_on_device">この端末のアプリ</string>
+    <string name="hometint_not_on_device">この端末にないアプリ</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個のアイコン · HomeTint で作成</item>
     </plurals>

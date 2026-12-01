@@ -436,6 +436,8 @@
     <string name="moved_other_installed">Masih terpasang: %1$s</string>
     <string name="moved_other_summary">Setelan Anda sudah dipindahkan ke sini.</string>
     <string name="keep">Simpan</string>
+    <string name="guide_home">Jadikan %1$s aplikasi layar utama</string>
+    <string name="guide_home_summary">Paket ikon hanya tampil di aplikasi layar utama default</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

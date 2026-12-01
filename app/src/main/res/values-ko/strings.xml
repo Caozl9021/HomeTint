@@ -436,6 +436,8 @@
     <string name="moved_other_installed">%1$s이(가) 아직 설치되어 있습니다</string>
     <string name="moved_other_summary">설정이 이곳으로 이전되었습니다.</string>
     <string name="keep">유지</string>
+    <string name="guide_home">%1$s을(를) 기본 홈 앱으로 설정</string>
+    <string name="guide_home_summary">아이콘 팩은 기본 홈 앱에서만 표시됩니다</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

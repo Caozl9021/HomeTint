@@ -41,6 +41,13 @@
         <intent>
             <action android:name="android.intent.action.SET_WALLPAPER" />
         </intent>
+        <!-- The system's choice of home app (the no-root edition's guide opens it) -->
+        <intent>
+            <action android:name="android.settings.HOME_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.MANAGE_DEFAULT_APPS_SETTINGS" />
+        </intent>
         <!-- ColorOS' theme editor, where its launcher's icon pack is chosen -->
         <intent>
             <action android:name="com.oplus.wallpapers.action.THEME_EDIT" />

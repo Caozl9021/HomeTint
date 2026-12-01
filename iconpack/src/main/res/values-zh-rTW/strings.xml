@@ -46,6 +46,7 @@
     <string name="hometint_licenses">開放原始碼授權</string>
     <string name="hometint_sources">圖示來源</string>
     <string name="hometint_on_device">本機應用程式</string>
+    <string name="hometint_not_on_device">本機未安裝的應用程式</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個圖示 · 由 HomeTint 產生</item>
     </plurals>

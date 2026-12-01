@@ -46,6 +46,7 @@
     <string name="hometint_licenses">开源许可</string>
     <string name="hometint_sources">图标来源</string>
     <string name="hometint_on_device">本机应用</string>
+    <string name="hometint_not_on_device">本机未安装的应用</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 个图标 · 由 HomeTint 生成</item>
     </plurals>

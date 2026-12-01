@@ -46,6 +46,7 @@
     <string name="hometint_licenses">تراخيص المصادر المفتوحة</string>
     <string name="hometint_sources">مصادر الأيقونات</string>
     <string name="hometint_on_device">التطبيقات على هذا الجهاز</string>
+    <string name="hometint_not_on_device">تطبيقات غير موجودة على هذا الجهاز</string>
     <plurals name="hometint_summary">
         <item quantity="zero">بلا أيقونات · مُنشأة باستخدام HomeTint</item>
         <item quantity="one">أيقونة واحدة · مُنشأة باستخدام HomeTint</item>

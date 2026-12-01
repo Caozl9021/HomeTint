@@ -412,10 +412,12 @@ public final class PackActivity extends AppCompatActivity {
         int here = 0;
         int without = 0;
         String own = getPackageName();
+        Set<ComponentName> onDevice = new HashSet<>();
         Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         for (ResolveInfo r : getPackageManager().queryIntentActivities(launcher, 0)) {
             ComponentName c = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
             if (c.getPackageName().equals(own)) continue;
+            onDevice.add(c);
             if (covered.contains(c)) here++;
             else without++;
         }
@@ -522,13 +524,25 @@ public final class PackActivity extends AppCompatActivity {
                     choice.count = 1;
                     icons.add(choice);
                 }
-                for (Pack.Icon i : all) {
-                    Item cell = new Item(ICON);
-                    cell.drawable = i.drawable;
-                    cell.component = i.component;
-                    cell.name = i.name;
-                    icons.add(cell);
-                    packCells.add(cell);
+                // The icons of the apps on this phone first, then (under their own header, when there are both) those of apps
+                // it doesn't have: a pack someone shared shows one's own apps at once. Each part keeps the pack's order.
+                List<Pack.Icon> mine = new ArrayList<>();
+                List<Pack.Icon> others = new ArrayList<>();
+                for (Pack.Icon i : all) (onDevice.contains(i.component) ? mine : others).add(i);
+                for (List<Pack.Icon> part : List.of(mine, others)) {
+                    if (part == others && !mine.isEmpty() && !others.isEmpty()) {
+                        Item h = new Item(SECTION);
+                        h.label = getString(R.string.hometint_not_on_device);
+                        icons.add(h);
+                    }
+                    for (Pack.Icon i : part) {
+                        Item cell = new Item(ICON);
+                        cell.drawable = i.drawable;
+                        cell.component = i.component;
+                        cell.name = i.name;
+                        icons.add(cell);
+                        packCells.add(cell);
+                    }
                 }
                 missing(covered);
             }

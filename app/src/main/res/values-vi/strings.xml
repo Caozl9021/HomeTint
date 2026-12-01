@@ -436,6 +436,8 @@
     <string name="moved_other_installed">Vẫn còn cài đặt: %1$s</string>
     <string name="moved_other_summary">Cài đặt đã được chuyển sang đây.</string>
     <string name="keep">Giữ lại</string>
+    <string name="guide_home">Đặt %1$s làm ứng dụng màn hình chính</string>
+    <string name="guide_home_summary">Gói biểu tượng chỉ hiển thị trong ứng dụng màn hình chính mặc định</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

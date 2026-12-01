@@ -46,6 +46,7 @@
     <string name="hometint_licenses">Giấy phép nguồn mở</string>
     <string name="hometint_sources">Nguồn biểu tượng</string>
     <string name="hometint_on_device">Ứng dụng trên thiết bị này</string>
+    <string name="hometint_not_on_device">Ứng dụng không có trên thiết bị này</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d biểu tượng · Tạo bằng HomeTint</item>
     </plurals>

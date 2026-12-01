@@ -51,6 +51,7 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - A pack's page says how many apps it has icons for, and how it covers the apps on the phone it is on ("Apps on this
   device: 25 have an icon · 5 don't"); a tap there opens the list of apps without an icon and goes to it. HomeTint's
   pack list says how many apps on this phone a pack had no icon for when it was made.
+- A pack's page lists the icons of the apps on the phone first, then, under "Apps not on this device", the rest.
 - Packs the other edition of HomeTint made on this phone say so in the pack list ("Managed by HomeTint's LSPosed
   edition"), and packs made with HomeTint are no longer offered as icon sources to move over.
 - Settings move both ways: Settings › Backup › Move settings to the LSPosed / no-root edition, whenever the other
@@ -62,7 +63,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   backups from anywhere else are still decoded in full.
 - No-root edition: "Get started" on the start page shows the next step to icons on the home screen, one at a time:
   install a launcher that uses icon packs (when there is none), make an icon pack, then open that launcher's settings
-  (ColorOS: the theme editor) to choose it; it goes away once that screen is opened.
+  (ColorOS: the theme editor) to choose it; then, when that launcher isn't the default one, a last step opens the
+  system's choice of home app (the pack shows only there). "Create" opens the editor over the icon packs page, which
+  starts the system's install confirmation when the pack is made.
 - Store listing texts for the no-root edition (fastlane/metadata/android: English, Simplified and Traditional
   Chinese) and tools/store_shots.sh for its screenshots; RELEASING.md notes Google Play's install-permission policy.
 

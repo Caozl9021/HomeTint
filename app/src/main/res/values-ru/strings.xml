@@ -436,6 +436,8 @@
     <string name="moved_other_installed">Ещё установлена: %1$s</string>
     <string name="moved_other_summary">Настройки перенесены сюда.</string>
     <string name="keep">Оставить</string>
+    <string name="guide_home">Сделайте %1$s главным экраном по умолчанию</string>
+    <string name="guide_home_summary">Набор значков виден только на главном экране по умолчанию</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>
