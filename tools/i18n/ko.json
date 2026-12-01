@@ -530,7 +530,15 @@
   "admin_hidden": "‘%s’을(를) 숨겼습니다",
   "admin_delete_title": "관리자로서 ‘%s’을(를) 삭제하시겠습니까?",
   "admin_delete_body": "%1$s 님이 업로드한 라이브러리입니다. 삭제하면 되돌릴 수 없습니다. 잠시 내리려면 ‘숨기기’를 사용하세요.",
-  "community_sign_in_to_download": "라이브러리를 다운로드하려면 커뮤니티에 로그인하세요"
+  "community_sign_in_to_download": "라이브러리를 다운로드하려면 커뮤니티에 로그인하세요",
+  "srv_sign_in": "GitHub로 로그인",
+  "srv_sign_in_to_download": "로그인 후 다운로드",
+  "srv_sign_in_needed": "GitHub로 로그인하면 라이브러리를 다운로드할 수 있습니다.",
+  "srv_upload_new_version": "새 버전 업로드",
+  "srv_cancel": "취소",
+  "srv_version_not_higher": "새 버전의 버전 번호는 커뮤니티의 버전보다 높아야 합니다.",
+  "srv_account_deleting": "계정이 삭제되는 중입니다. HomeTint에서 복구해야 업로드할 수 있습니다.",
+  "srv_try_again": "완료되지 않았습니다. 페이지를 새로고침하고 다시 시도하세요."
  },
  "plurals": {
   "custom_count": {

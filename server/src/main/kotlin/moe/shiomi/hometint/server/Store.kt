@@ -37,7 +37,7 @@ data class Library(
     val sha256: String,
     /** Preview image files (up to four, cover first), served from /files/. */
     val previews: List<String>,
-    /** What each preview is: "cover", "color" or "mono" (empty for libraries from before it was kept: colour). */
+    /** What each preview is: "cover", "color" or "mono" (empty for libraries from before it was kept: see [kind]). */
     val previewKinds: List<String> = emptyList(),
     val created: Long,
     val updated: Long,
@@ -45,7 +45,10 @@ data class Library(
     /** Only its uploader sees it, until [expires] (ms); then it is deleted. */
     val private: Boolean = false,
     val expires: Long = 0,
-)
+) {
+    /** What preview [i] is; for libraries from before that was kept, what the library holds (a guess the server fills in at start). */
+    fun kind(i: Int): String = previewKinds.getOrNull(i) ?: if (color == 0) "mono" else "color"
+}
 
 data class Report(val library: String, val by: String, val reason: String, val note: String, val at: Long)
 

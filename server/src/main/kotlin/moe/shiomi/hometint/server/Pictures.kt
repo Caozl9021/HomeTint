@@ -47,4 +47,29 @@ object Pictures {
             reader.dispose()
         }
     }
+
+    /**
+     * Whether a library's preview is a Monet icon (a mask: every pixel that shows is white or grey, none coloured), for
+     * libraries from before the server kept what each preview is. Null when it can't be read (WebP: no reader here).
+     */
+    fun looksMono(bytes: ByteArray): Boolean? = try {
+        val img = ImageIO.read(ByteArrayInputStream(bytes)) ?: null
+        img?.let {
+            var shown = 0
+            var coloured = 0
+            val step = maxOf(1, minOf(it.width, it.height) / 64)
+            for (y in 0 until it.height step step) for (x in 0 until it.width step step) {
+                val p = it.getRGB(x, y)
+                if ((p ushr 24) < 32) continue
+                shown++
+                val r = (p shr 16) and 0xff
+                val g = (p shr 8) and 0xff
+                val b = p and 0xff
+                if (maxOf(r, g, b) - minOf(r, g, b) > 24) coloured++
+            }
+            shown > 0 && coloured * 50 < shown
+        }
+    } catch (e: Exception) {
+        null
+    }
 }

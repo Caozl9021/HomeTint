@@ -50,7 +50,9 @@ data class ServerConfig(
         require(mockGithub || (githubClientId.isNotEmpty() && githubClientSecret.isNotEmpty())) {
             "GitHub sign-in needs githubClientId and HOMETINT_GITHUB_SECRET (or mockGithub=true for development)"
         }
-        require(!mockGithub || publicUrl.startsWith("http://127.0.0.1") || publicUrl.startsWith("http://localhost")) {
+        // (The host exactly, and only listening on this machine: "localhost.example.org" is not this machine.)
+        val host = runCatching { java.net.URI(publicUrl).host }.getOrNull()
+        require(!mockGithub || ((host == "127.0.0.1" || host == "localhost") && (bind == "127.0.0.1" || bind == "localhost"))) {
             "mockGithub is for development on this machine only"
         }
     }

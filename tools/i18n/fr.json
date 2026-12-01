@@ -530,7 +530,15 @@
   "admin_hidden": "« %s » masquée",
   "admin_delete_title": "Supprimer « %s » en tant qu'admin ?",
   "admin_delete_body": "%1$s a publié cette bibliothèque. La suppression est définitive ; pour la retirer temporairement, masquez-la.",
-  "community_sign_in_to_download": "Connectez-vous à la communauté pour télécharger des bibliothèques"
+  "community_sign_in_to_download": "Connectez-vous à la communauté pour télécharger des bibliothèques",
+  "srv_sign_in": "Se connecter avec GitHub",
+  "srv_sign_in_to_download": "Se connecter pour télécharger",
+  "srv_sign_in_needed": "Les bibliothèques se téléchargent une fois connecté avec GitHub.",
+  "srv_upload_new_version": "Publier une nouvelle version",
+  "srv_cancel": "Annuler",
+  "srv_version_not_higher": "Une nouvelle version doit avoir un numéro supérieur à celui de la communauté.",
+  "srv_account_deleting": "Votre compte est en cours de suppression ; rétablissez-le dans HomeTint pour publier.",
+  "srv_try_again": "Cela n'a pas abouti. Rechargez la page et réessayez."
  },
  "plurals": {
   "custom_count": {

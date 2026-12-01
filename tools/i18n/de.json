@@ -530,7 +530,15 @@
   "admin_hidden": "„%s“ ausgeblendet",
   "admin_delete_title": "„%s“ als Admin löschen?",
   "admin_delete_body": "%1$s hat diese Bibliothek hochgeladen. Löschen lässt sich nicht rückgängig machen; um sie vorerst zu entfernen, blende sie aus.",
-  "community_sign_in_to_download": "Melde dich bei der Community an, um Bibliotheken herunterzuladen"
+  "community_sign_in_to_download": "Melde dich bei der Community an, um Bibliotheken herunterzuladen",
+  "srv_sign_in": "Mit GitHub anmelden",
+  "srv_sign_in_to_download": "Zum Herunterladen anmelden",
+  "srv_sign_in_needed": "Bibliotheken lassen sich nach der Anmeldung mit GitHub herunterladen.",
+  "srv_upload_new_version": "Neue Version hochladen",
+  "srv_cancel": "Abbrechen",
+  "srv_version_not_higher": "Eine neue Version braucht eine höhere Versionsnummer als die in der Community.",
+  "srv_account_deleting": "Dein Konto wird gelöscht; stelle es in HomeTint wieder her, um hochzuladen.",
+  "srv_try_again": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
  },
  "plurals": {
   "custom_count": {

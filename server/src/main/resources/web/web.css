@@ -225,3 +225,26 @@ a.item:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .button, .chip, .item, .back { transition: background-color .15s, border-radius .15s; }
 }
+
+/* The bar on every page: the site, and signing in or one's own libraries. */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1280px; margin: 0 auto; padding: 12px 16px 0; }
+@media (min-width: 600px) { .bar { padding: 12px 24px 0; } }
+.brand { font-size: 22px; line-height: 28px; color: var(--on-surface); text-decoration: none; padding: 8px; }
+
+/* Tonal and text buttons (40 high, as the filled one); forms that are only a button sit in a row. */
+.button.tonal { background: var(--secondary-container); color: var(--on-secondary-container); padding: 0 24px; }
+.button.tonal:hover { background: color-mix(in oklab, var(--on-secondary-container) 8%, var(--secondary-container)); }
+.button.text { background: none; color: var(--primary); padding: 0 12px; }
+.button.text:hover { background: color-mix(in oklab, var(--primary) 8%, transparent); }
+button.button { border: 0; font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; cursor: pointer; }
+.actions form, .row-actions form { display: inline; margin: 0; }
+.actions { align-items: center; }
+.actions.end { margin-top: 24px; }
+.file { cursor: pointer; }
+.choice { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }
+.upload { margin: 0 0 24px; }
+.upload progress { display: block; width: calc(100% - 32px); margin: 8px 16px; accent-color: var(--primary); }
+.row.mine { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; }
+.row .name { color: var(--on-surface); text-decoration: none; }
+a.name:hover { text-decoration: underline; }

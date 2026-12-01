@@ -530,7 +530,15 @@
   "admin_hidden": "Đã ẩn “%s”",
   "admin_delete_title": "Xóa “%s” với tư cách quản trị?",
   "admin_delete_body": "%1$s đã tải lên thư viện này. Không thể hoàn tác khi xóa; để tạm gỡ xuống, hãy ẩn nó.",
-  "community_sign_in_to_download": "Đăng nhập cộng đồng để tải thư viện xuống"
+  "community_sign_in_to_download": "Đăng nhập cộng đồng để tải thư viện xuống",
+  "srv_sign_in": "Đăng nhập bằng GitHub",
+  "srv_sign_in_to_download": "Đăng nhập để tải xuống",
+  "srv_sign_in_needed": "Có thể tải thư viện sau khi đăng nhập bằng GitHub.",
+  "srv_upload_new_version": "Tải lên phiên bản mới",
+  "srv_cancel": "Hủy",
+  "srv_version_not_higher": "Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng.",
+  "srv_account_deleting": "Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.",
+  "srv_try_again": "Chưa thực hiện được. Hãy tải lại trang và thử lại."
  },
  "plurals": {
   "custom_count": {

@@ -530,7 +530,15 @@
   "admin_hidden": "تم إخفاء «%s»",
   "admin_delete_title": "هل تريد حذف «%s» بصفتك مشرفًا؟",
   "admin_delete_body": "رفع %1$s هذه المكتبة. لا يمكن التراجع عن الحذف؛ لإزالتها مؤقتًا، أخفها بدلًا من ذلك.",
-  "community_sign_in_to_download": "سجّل الدخول إلى المجتمع لتنزيل المكتبات"
+  "community_sign_in_to_download": "سجّل الدخول إلى المجتمع لتنزيل المكتبات",
+  "srv_sign_in": "تسجيل الدخول عبر GitHub",
+  "srv_sign_in_to_download": "سجّل الدخول للتنزيل",
+  "srv_sign_in_needed": "يمكن تنزيل المكتبات بعد تسجيل الدخول عبر GitHub.",
+  "srv_upload_new_version": "رفع إصدار جديد",
+  "srv_cancel": "إلغاء",
+  "srv_version_not_higher": "يجب أن يكون رقم الإصدار الجديد أعلى من الموجود في المجتمع.",
+  "srv_account_deleting": "يجري حذف حسابك؛ استعده في HomeTint لتتمكن من الرفع.",
+  "srv_try_again": "لم يكتمل ذلك. أعد تحميل الصفحة وحاول مجددًا."
  },
  "plurals": {
   "custom_count": {

@@ -40,6 +40,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val messages = Messages.load()
     /** The catalog and library pages for browsers. */
     private val webCss: ByteArray = Server::class.java.classLoader.getResourceAsStream("web/web.css")?.use { it.readBytes() } ?: ByteArray(0)
+    private val webJs: ByteArray = Server::class.java.classLoader.getResourceAsStream("web/web.js")?.use { it.readBytes() } ?: ByteArray(0)
     // (The stylesheet's address names its content: a new one is fetched as soon as it changes, though cached an hour.)
     private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" }, sha256(webCss).take(12))
     private lateinit var server: HttpServer
@@ -61,8 +62,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     fun start(): HttpServer {
+        fillPreviewKinds()
+        // (A request still arriving after five minutes is dropped: clients sending slowly can't hold the server; a large
+        // library from a slow phone still gets in.)
+        System.setProperty("sun.net.httpserver.maxReqTime", "300")
         server = HttpServer.create(InetSocketAddress(config.bind, config.port), 64)
-        server.executor = Executors.newFixedThreadPool(16)
+        // A thread per request that costs next to nothing (Java 21+): slow clients can't use up a fixed pool.
+        server.executor = runCatching { Executors::class.java.getMethod("newVirtualThreadPerTaskExecutor").invoke(null) as java.util.concurrent.ExecutorService }
+            .getOrElse { Executors.newFixedThreadPool(64) }
         server.createContext("/") { ex ->
             try {
                 ex.responseHeaders.add("X-Content-Type-Options", "nosniff")
@@ -147,6 +154,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/" -> webCatalog(c)
             m == "GET" && p == "/sign-in" -> webSignIn(c)
             m == "POST" && p == "/sign-out" -> webSignOut(c)
+            m == "GET" && p == "/me" -> webMe(c)
+            m == "GET" && p.startsWith("/me/delete/") -> webDeleteAsk(c, p.removePrefix("/me/delete/"))
+            m == "POST" && p == "/web/upload" -> webUpload(c)
+            m == "POST" && p.startsWith("/web/") -> webAction(c, p.removePrefix("/web/"))
+            m == "GET" && p == "/web.js" -> {
+                c.ex.responseHeaders.add("Cache-Control", "public, max-age=3600")
+                c.send(200, "text/javascript; charset=utf-8", webJs)
+            }
             m == "GET" && p.startsWith("/library/") && p.count { it == '/' } == 2 -> webLibrary(c, p.removePrefix("/library/"))
             m == "GET" && p.startsWith("/user/") && p.count { it == '/' } == 2 -> webUser(c, p.removePrefix("/user/"))
             m == "GET" && p == "/web.css" -> {
@@ -157,11 +172,84 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
     }
 
+    /**
+     * Libraries from before the server kept what each preview is: looked at once (a white mask is a Monet icon), so the
+     * app and the pages draw them as they are.
+     */
+    private fun fillPreviewKinds() {
+        for (l in store.all()) {
+            if (l.previews.isEmpty() || l.previewKinds.size == l.previews.size) continue
+            val kinds = l.previews.mapIndexed { i, name ->
+                l.previewKinds.getOrNull(i) ?: File(store.files, name).takeIf { it.isFile }?.readBytes()?.let(Pictures::looksMono)
+                    ?.let { if (it) "mono" else "color" } ?: l.kind(i)
+            }
+            store.put(l.copy(previewKinds = kinds))
+        }
+    }
+
     // ---- the pages for browsers (Web) -----------------------------------------------------------------------------
 
     private fun webItem(l: Library) = Web.Item(l, store.likeCount(l.id), store.supportFor(l), store.nameFor(l))
 
     private fun webItems(): List<Web.Item> = store.all().filter(::listed).map(::webItem)
+
+    /** Who is looking at a page (signed in on the web), with what the page needs for them. */
+    private fun webViewer(c: Call): Web.Viewer? = webSession(c)?.let { s ->
+        Web.Viewer(s.login, s.userId, store.profile(s.userId)?.name.orEmpty(), csrf(s), store.likedBy(s.userId).toSet(), store.favoritesOf(s.userId).toSet())
+    }
+
+    /** "My libraries" on the web: uploading, new versions, who sees them, deleting; signing out. */
+    private fun webMe(c: Call) {
+        val lang = webLang(c)
+        val s = webSession(c) ?: return redirect(c, "sign-in?next=/me")
+        val mine = store.byOwnerId(s.userId, s.login).sortedByDescending { it.updated }.map(::webItem)
+        val title = messages.text(lang.tag, "community_mine")
+        c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, webViewer(c)!!, mine, config.privateDays), webViewer(c)), lang.tag)
+    }
+
+    /** Deleting one's library on the web: asked on a page of its own first. */
+    private fun webDeleteAsk(c: Call, id: String) {
+        val lang = webLang(c)
+        val s = webSession(c) ?: return redirect(c, "sign-in?next=/me")
+        val l = store.get(id)?.takeIf { owns(s, it) } ?: return redirect(c, "me")
+        c.webHtml(200, web.page(lang, config.name, web.deleteAsk(lang, webViewer(c)!!, l), webViewer(c)), lang.tag)
+    }
+
+    /** A library uploaded from the web page (its script sends the zip as the body, with the form token). */
+    private fun webUpload(c: Call) {
+        val lang = webLang(c)
+        try {
+            upload(c, webChange(c, c.query["token"]))
+        } catch (e: Rejected) {
+            c.json(e.status, mapOf("error" to e.code, "message" to messages.text(lang.tag, Web.errorKey(e.code))))
+        }
+    }
+
+    /** A form on the web pages: like, keep, who sees a library, deleting it. Then back to the page it came from. */
+    private fun webAction(c: Call, action: String) {
+        val lang = webLang(c)
+        val f = parseForm(String(c.body(2048)))
+        try {
+            val s = webChange(c, f["token"])
+            val id = action.substringAfter('/')
+            when (action.substringBefore('/')) {
+                "like" -> setLike(s, id, f["on"] == "1")
+                "keep" -> setFavorite(s, id, f["on"] == "1")
+                "visibility" -> setVisibility(s, id, f["private"] == "1")
+                "delete" -> deleteLibrary(s, id)
+                else -> throw Rejected("not_found", 404)
+            }
+            val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/me"
+            redirect(c, back.removePrefix("/"))
+        } catch (e: Rejected) {
+            c.webHtml(e.status, web.page(lang, config.name, web.problem(lang, messages.text(lang.tag, Web.errorKey(e.code))), webViewer(c)), lang.tag)
+        }
+    }
+
+    private fun redirect(c: Call, path: String) {
+        c.ex.responseHeaders.add("Location", config.publicUrl + path)
+        c.send(303, null, ByteArray(0))
+    }
 
     private fun webLang(c: Call): Web.Lang {
         c.ex.responseHeaders.add("Vary", "Accept-Language")
@@ -173,7 +261,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val lang = webLang(c)
         val sort = c.query["sort"]?.takeIf { it in setOf("new", "likes", "name") } ?: "new"
         val body = web.catalog(lang, webItems(), c.query["q"].orEmpty(), sort)
-        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community") + " · " + config.name, body), lang.tag)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community") + " · " + config.name, body, webViewer(c)), lang.tag)
     }
 
     private fun webLibrary(c: Call, id: String) {
@@ -181,7 +269,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val lang = webLang(c)
         val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, config.name,
             "<main class=\"page narrow\"><h1 class=\"title\">404</h1><p class=\"empty\">${esc(messages.text(lang.tag, "no_matching_libraries"))}</p></main>"), lang.tag)
-        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, webItem(l))), lang.tag)
+        val viewer = webViewer(c)
+        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, webItem(l), viewer), viewer), lang.tag)
     }
 
     /** An uploader's page: found while they have public libraries. */
@@ -192,7 +281,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (items.isEmpty()) return c.webHtml(404, web.page(lang, config.name,
             "<main class=\"page narrow\"><h1 class=\"title\">404</h1><p class=\"empty\">${esc(messages.text(lang.tag, "no_matching_libraries"))}</p></main>"), lang.tag)
         val name = items.first().ownerName.ifEmpty { "@" + items.first().lib.owner }
-        c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items)), lang.tag)
+        c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items), webViewer(c)), lang.tag)
     }
 
     // ---- catalog and files -----------------------------------------------------------------------------------------
@@ -202,7 +291,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         "translations" to l.translations.mapValues { (_, t) -> linkedMapOf<String, Any?>().apply { t.name?.let { put("name", it) }; t.description?.let { put("description", it) } } },
         "license" to l.license, "homepage" to l.homepage, "version" to l.version, "mono" to l.mono, "color" to l.color,
         "size" to l.size, "sha256" to l.sha256, "url" to config.publicUrl + "files/${l.sha256}.zip",
-        "previews" to l.previews.map { config.publicUrl + "files/$it" }, "previewKinds" to l.previews.indices.map { l.previewKinds.getOrNull(it) ?: "color" },
+        "previews" to l.previews.map { config.publicUrl + "files/$it" }, "previewKinds" to l.previews.indices.map(l::kind),
         "owner" to l.owner, "ownerName" to store.nameFor(l).ifEmpty { null }, "updated" to l.updated,
         // (A local account, added by the server's operator: no GitHub user behind it.)
         "github" to (l.ownerId > 0),
@@ -250,25 +339,35 @@ class Server(private val config: ServerConfig, private val store: Store) {
      */
     private fun file(c: Call, name: String) {
         if (!fileName.matches(name)) return c.error(404, "not_found")
-        val f = File(store.files, name)
-        if (!f.isFile) return c.error(404, "not_found")
         val zip = name.endsWith(".zip")
-        // (The app's session, or a browser's from its cookie: a download changes nothing, so a cookie is enough.)
+        // (The app's session, or a browser's from its cookie: a download changes nothing, so a cookie is enough. Signed
+        // in first: nothing is said about whether a zip exists to someone who isn't.)
         val viewer = c.bearer()?.let(store::session) ?: webSession(c)
         if (zip && viewer == null) throw Rejected("signed_out", 401)
+        val f = File(store.files, name)
+        if (!f.isFile) return c.error(404, "not_found")
         if (zip) limiter.check("download:" + viewer!!.userId, 500, 86_400_000)
+        // Private, hidden, or its uploader leaving: its files for the uploader and admins only (the same 404 otherwise).
+        var restricted = false
         if (!name.startsWith("code-")) {
             // (The same content may be uploaded once only, so a file belongs to one library.)
             val owner = store.bySha(name.take(64))
-            if (owner != null && owner.private && (viewer == null || (owner.ownerId != viewer.userId && !isAdmin(viewer)))) return c.error(404, "not_found")
+            restricted = owner != null && (owner.private || owner.hidden || (store.profile(owner.ownerId)?.deleteAt ?: 0L) > 0)
+            if (restricted && (viewer == null || (owner!!.ownerId != viewer.userId && !isAdmin(viewer)))) return c.error(404, "not_found")
         }
         val type = when {
             name.endsWith(".zip") -> "application/zip"
             name.endsWith(".png") -> "image/png"
             else -> "image/webp"
         }
-        // Named by content: never changes.
-        c.ex.responseHeaders.add("Cache-Control", "public, max-age=31536000, immutable")
+        // Named by content: never changes. (Libraries are for signed-in users and restricted ones for some: no shared
+        // cache may keep those.)
+        c.ex.responseHeaders.add("Cache-Control", when {
+            restricted -> "private, no-store"
+            zip -> "private, max-age=31536000, immutable"
+            else -> "public, max-age=31536000, immutable"
+        })
+        if (zip) c.ex.responseHeaders.add("Vary", "Authorization, Cookie")
         c.ex.responseHeaders.add("Content-Type", type)
         if (name.endsWith(".zip")) c.ex.responseHeaders.add("Content-Disposition", "attachment")
         if (c.method == "HEAD") {
@@ -309,6 +408,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // The first browser to open the page holds the sign-in; another one (a link passed on) is refused.
         val held = r.browser
         if (held == null) {
+            // (A web sign-in is held by its browser from the start.)
+            if (r.web) return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
             val nonce = store.token(24)
             synchronized(r) {
                 if (r.browser == null) r.browser = sha256(nonce.toByteArray())
@@ -452,7 +553,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun webSession(c: Call): Session? = webSecret(c)?.let(store::session)
 
     /** The form token that goes with web session [s]: other sites can't know it (defence besides SameSite and Origin). */
-    internal fun csrf(s: Session): String = sha256(("csrf\n" + s.hash).toByteArray()).take(32)
+    internal fun csrf(s: Session): String {
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(formKey, "HmacSHA256"))
+        return mac.doFinal(("form\n" + s.hash).toByteArray()).joinToString("") { "%02x".format(it) }.take(32)
+    }
+
+    /** The key form tokens are made with: random, kept in the data folder (not in state.json or its backups' JSON). */
+    private val formKey: ByteArray by lazy {
+        val f = File(config.dataDir, "form.key")
+        if (!f.isFile || f.length() != 32L) f.writeBytes(ByteArray(32).also { java.security.SecureRandom().nextBytes(it) })
+        f.readBytes()
+    }
 
     /**
      * A change asked for on the web: signed in by cookie, sent from this site's own pages (Origin) with the session's
@@ -473,6 +585,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val now = System.currentTimeMillis()
         logins.values.removeIf { now - it.created > LOGIN_MS }
         val r = LoginRequest(store.token(24), now, "", "", web = true, next = next)
+        // (Held by this browser at once: a sign-in started elsewhere can't be finished in someone else's browser.)
+        val nonce = store.token(24)
+        r.browser = sha256(nonce.toByteArray())
+        c.ex.responseHeaders.add("Set-Cookie", "$LOGIN_COOKIE=$nonce; Path=/login; Max-Age=${LOGIN_MS / 1000}; HttpOnly; SameSite=Lax$secureCookie")
         logins[r.id] = r
         c.ex.responseHeaders.add("Location", config.publicUrl + "login/" + r.id)
         c.send(303, null, ByteArray(0))
@@ -512,7 +628,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun user(c: Call): Session = c.bearer()?.let(store::session) ?: throw Rejected("signed_out", 401)
 
-    private fun isAdmin(s: Session) = config.admins.any { it.equals(s.login, ignoreCase = true) }
+    private fun isAdmin(s: Session) = config.admins.any { a ->
+        a.toLongOrNull()?.let { it == s.userId } ?: (config.mockGithub && a.equals(s.login, ignoreCase = true))
+    }
 
     /**
      * Whether [s]'s user uploaded [l]: by GitHub user number (a user name can be given up and taken by someone else);
@@ -543,20 +661,26 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun visible(id: String): Library = store.get(id)?.takeIf(::listed) ?: throw Rejected("not_found", 404)
 
     private fun like(c: Call, id: String, on: Boolean) {
-        val s = user(c)
+        c.json(200, mapOf("likes" to setLike(user(c), id, on), "liked" to on))
+    }
+
+    private fun setLike(s: Session, id: String, on: Boolean): Int {
         limiter.check("like:" + s.userId, 600, 86_400_000)
         val l = visible(id)
         // (Liking one's own library would only inflate its count.)
         if (on && l.ownerId == s.userId) throw Rejected("own_library", 403)
-        c.json(200, mapOf("likes" to store.setLike(id, s.userId, on), "liked" to on))
+        return store.setLike(id, s.userId, on)
     }
 
     private fun favorite(c: Call, id: String, on: Boolean) {
-        val s = user(c)
+        setFavorite(user(c), id, on)
+        c.json(200, mapOf("favorite" to on))
+    }
+
+    private fun setFavorite(s: Session, id: String, on: Boolean) {
         limiter.check("favorite:" + s.userId, 600, 86_400_000)
         if (on) visible(id)
         store.setFavorite(id, s.userId, on)
-        c.json(200, mapOf("favorite" to on))
     }
 
     /**
@@ -680,8 +804,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.page(200, messages.text(language, "community_privacy")) { Markdown.toHtml(filled) }
     }
 
-    private fun upload(c: Call) {
-        val s = user(c)
+    private fun upload(c: Call, s: Session = user(c)) {
         limiter.check("upload:" + c.ip, 60, 3_600_000)
         val replace = c.query["replace"]?.let { id -> store.get(id) ?: throw Rejected("not_found", 404) }
         // ("private=1": only the uploader sees it, for [ServerConfig.privateDays] from this upload; then it is deleted.)
@@ -690,11 +813,38 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (An account being deleted uploads nothing: it would only stay out of sight.)
         if ((store.profile(s.userId)?.deleteAt ?: 0L) > 0) throw Rejected("account_deleting", 409)
         val day = System.currentTimeMillis() - 86_400_000L
-        val recent = uploads.computeIfAbsent(s.login.lowercase()) { mutableListOf() }
+        val recent = uploads.computeIfAbsent(s.userId.toString()) { mutableListOf() }
+        // (The day's slot is taken before the body is read: uploads sent side by side can't pass the limit.)
+        val stamp = System.currentTimeMillis()
         synchronized(recent) {
             recent.removeAll { it < day }
             if (recent.size >= config.uploadsPerDay) throw Rejected("rate_limited", 429)
+            recent += stamp
         }
+        if (store.files.usableSpace < MIN_FREE_BYTES) throw Rejected("server_full", 507)
+        if (!uploading.add(s.userId)) throw Rejected("rate_limited", 429)
+        if (!uploadGate.tryAcquire()) {
+            uploading.remove(s.userId)
+            throw Rejected("busy", 503)
+        }
+        try {
+            receive(c, s, replace, private)
+        } catch (e: Throwable) {
+            // (Refused or broken off: it doesn't count for the day. One upload at a time per user, so nothing else
+            // took the slot meanwhile; the hourly limit per address still holds.)
+            synchronized(recent) { recent.remove(stamp) }
+            throw e
+        } finally {
+            uploadGate.release()
+            uploading.remove(s.userId)
+        }
+    }
+
+    /** One upload at a time per user, [UPLOADS_AT_ONCE] in all (each may hold a zip's directory in memory). */
+    private val uploading: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    private val uploadGate = java.util.concurrent.Semaphore(UPLOADS_AT_ONCE)
+
+    private fun receive(c: Call, s: Session, replace: Library?, private: Boolean) {
         val declared = c.header("Content-Length")?.toLongOrNull()
         if (declared != null && declared > config.maxZipBytes) throw Rejected("too_large", 413)
         val tmp = File.createTempFile("upload", ".zip", store.files)
@@ -726,8 +876,6 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val used = store.byOwnerId(s.userId, s.login).filter { it.id != replace?.id }.sumOf { it.size }
             if (used + total > config.quotaBytes) throw Rejected("quota", 413)
             val lib = publish(store, config, tmp, sha, total, s.login, s.userId, replace, private)
-            val now = lib.updated
-            synchronized(recent) { recent += now }
             c.json(201, mapOf("library" to entry(lib, withState = true)))
         } finally {
             tmp.delete()
@@ -740,23 +888,30 @@ class Server(private val config: ServerConfig, private val store: Store) {
      */
     private fun visibility(c: Call, id: String) {
         val s = user(c)
+        val o = Json.obj(c.body(256)) ?: throw Rejected("bad_request")
+        val private = o["private"] as? Boolean ?: throw Rejected("bad_request")
+        c.json(200, mapOf("library" to entry(setVisibility(s, id, private), withState = true)))
+    }
+
+    private fun setVisibility(s: Session, id: String, private: Boolean): Library {
         limiter.check("visibility:" + s.userId, 100, 86_400_000)
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         if (!owns(s, l)) throw Rejected("not_owner", 403)
-        val o = Json.obj(c.body(256)) ?: throw Rejected("bad_request")
-        val private = o["private"] as? Boolean ?: throw Rejected("bad_request")
         val now = System.currentTimeMillis()
         val changed = if (private == l.private) l else l.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
         if (changed !== l) store.put(changed)
-        c.json(200, mapOf("library" to entry(changed, withState = true)))
+        return changed
     }
 
     private fun delete(c: Call, id: String) {
-        val s = user(c)
+        deleteLibrary(user(c), id)
+        c.send(204, null, ByteArray(0))
+    }
+
+    private fun deleteLibrary(s: Session, id: String) {
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         if (!owns(s, l) && !isAdmin(s)) throw Rejected("not_owner", 403)
         store.remove(id)
-        c.send(204, null, ByteArray(0))
     }
 
     private fun report(c: Call, id: String) {
@@ -910,7 +1065,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         /** A page of [Web]: its own stylesheet only, pictures from this server, no script. */
         fun webHtml(status: Int, page: String, language: String) {
             ex.responseHeaders.add("Content-Security-Policy",
-                "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+                "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
             ex.responseHeaders.add("Cache-Control", "no-cache")
             ex.responseHeaders.add("Referrer-Policy", "no-referrer")
             ex.responseHeaders.add("Content-Language", language)
@@ -951,6 +1106,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val USER_AGENT = "HomeTint-Community-Server"
         private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
         private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
+        /** Uploads received side by side, in all. */
+        private const val UPLOADS_AT_ONCE = 4
+        /** Free space an upload leaves at least (beyond it the server takes no more). */
+        private const val MIN_FREE_BYTES = 2L shl 30
         /** Longest name shown for a user. */
         const val NAME_MAX = 40
         /** Longest support page link kept. */

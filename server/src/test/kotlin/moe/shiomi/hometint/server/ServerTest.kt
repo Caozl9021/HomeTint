@@ -239,7 +239,83 @@ class ServerTest {
     fun filesAreOnlyContentNames() {
         assertEquals(404, send("GET", "files/state.json").statusCode())
         assertEquals(404, send("GET", "files/..%2Fstate.json").statusCode())
-        assertEquals(404, send("GET", "files/" + "0".repeat(64) + ".zip").statusCode())
+        // (Signed out: nothing said about whether a library exists.)
+        assertEquals(401, send("GET", "files/" + "0".repeat(64) + ".zip").statusCode())
+        assertEquals(404, send("GET", "files/" + "0".repeat(64) + ".zip", session = signIn("alice")).statusCode())
+    }
+
+    /** Signs in on the web pages as [user], as a browser does: the session cookie ("ht_session=..."). */
+    private fun webSignIn(user: String, next: String = "/me"): String {
+        val start = send("GET", "sign-in?next=$next")
+        assertEquals(303, start.statusCode())
+        val page = start.headers().firstValue("Location").get()
+        val login = start.headers().firstValue("Set-Cookie").get().substringBefore(';')
+        // The link in another browser (without this one's cookie) is refused.
+        assertEquals(409, send("GET", page).statusCode())
+        assertEquals(200, send("GET", page, cookie = login).statusCode())
+        val request = page.substringAfterLast('/')
+        val approve = send("GET", "mock/github/approve?" + Server.form("user" to user, "redirect_uri" to base + "login/callback", "state" to request))
+        assertEquals(409, send("GET", approve.headers().firstValue("Location").get()).statusCode())
+        val callback = send("GET", approve.headers().firstValue("Location").get(), cookie = login)
+        assertEquals(303, callback.statusCode())
+        assertEquals(base + next.removePrefix("/"), callback.headers().firstValue("Location").get())
+        return callback.headers().allValues("Set-Cookie").first { it.startsWith("ht_session=") }.substringBefore(';')
+    }
+
+    private fun post(path: String, form: Map<String, String>, cookie: String?, origin: String? = null): HttpResponse<ByteArray> {
+        val b = HttpRequest.newBuilder(URI(base + path)).POST(HttpRequest.BodyPublishers.ofString(Server.form(*form.toList().toTypedArray())))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+        if (cookie != null) b.header("Cookie", cookie)
+        if (origin != null) b.header("Origin", origin)
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofByteArray())
+    }
+
+    @Test
+    fun onTheWebSignedOutVisitorsOnlyBrowseAndChangesNeedTheFormToken() {
+        val alice = webSignIn("alice")
+        val bob = webSignIn("bob", "/")
+        // Signed out: "mine" asks to sign in; nothing changes without a session.
+        assertEquals(303, send("GET", "me").statusCode())
+        val token = Regex("data-token=\"([0-9a-f]+)\"").find(String(send("GET", "me", cookie = alice).body()))!!.groupValues[1]
+        fun lib(version: String) = zip(mapOf(
+            "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to "Web one", "license" to "CC0 1.0", "version" to version)).toByteArray(),
+            "com.a/monochrome.png" to png(64)))
+        // Uploading from the page: the session's own token, from this site (or no Origin, as some browsers send).
+        assertEquals(401, send("POST", "web/upload?token=$token", lib("1.0"), type = "application/zip").statusCode())
+        assertEquals(403, send("POST", "web/upload?token=" + "0".repeat(32), lib("1.0"), type = "application/zip", cookie = alice).statusCode())
+        assertEquals(403, send("POST", "web/upload?token=$token", lib("1.0"), type = "application/zip", cookie = bob).statusCode())
+        val evil = http.send(HttpRequest.newBuilder(URI(base + "web/upload?token=$token")).POST(HttpRequest.BodyPublishers.ofByteArray(lib("1.0")))
+            .header("Content-Type", "application/zip").header("Cookie", alice).header("Origin", "https://evil.example").build(), HttpResponse.BodyHandlers.ofByteArray())
+        assertEquals(403, evil.statusCode())
+        val up = send("POST", "web/upload?token=$token", lib("1.0"), type = "application/zip", cookie = alice)
+        assertEquals(201, up.statusCode())
+        val lib = json(up).obj("library")!!
+        val id = lib.str("id")
+        // Signed out: the page has no download, only signing in; the zip is refused.
+        val outside = String(send("GET", "library/$id").body())
+        assertTrue(outside.contains("sign-in?next=/library/$id") && !outside.contains("${lib.str("sha256")}.zip"))
+        assertEquals(401, send("GET", "files/${lib.str("sha256")}.zip").statusCode())
+        assertEquals(401, post("web/like/$id", mapOf("on" to "1"), null).statusCode())
+        // Signed in: download, like (with the form token only).
+        assertTrue(String(send("GET", "library/$id", cookie = bob).body()).contains("${lib.str("sha256")}.zip"))
+        assertEquals(200, send("GET", "files/${lib.str("sha256")}.zip", cookie = bob).statusCode())
+        val bobToken = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(String(send("GET", "library/$id", cookie = bob).body()))!!.groupValues[1]
+        assertEquals(403, post("web/like/$id", mapOf("on" to "1"), bob).statusCode())
+        assertEquals(403, post("web/like/$id", mapOf("on" to "1", "token" to bobToken), bob, "https://evil.example").statusCode())
+        assertEquals(303, post("web/like/$id", mapOf("on" to "1", "token" to bobToken, "back" to "/library/$id"), bob).statusCode())
+        assertEquals(1, (json(send("GET", "api/v1/catalog")).list("libraries").map { it as Map<*, *> }.first { it["id"] == id }["likes"] as Number).toInt())
+        // Only its uploader changes who sees it or deletes it.
+        assertEquals(403, post("web/visibility/$id", mapOf("private" to "1", "token" to bobToken), bob).statusCode())
+        assertEquals(303, post("web/visibility/$id", mapOf("private" to "1", "token" to token), alice).statusCode())
+        assertEquals(0, json(send("GET", "api/v1/catalog")).list("libraries").size)
+        assertEquals(404, send("GET", "files/${lib.str("sha256")}.zip", cookie = bob).statusCode())
+        assertEquals(200, send("GET", "files/${lib.str("sha256")}.zip", cookie = alice).statusCode())
+        assertEquals(403, post("web/delete/$id", mapOf("token" to bobToken), bob).statusCode())
+        assertEquals(303, post("web/delete/$id", mapOf("token" to token), alice).statusCode())
+        assertEquals(null, json(send("GET", "api/v1/me", session = signIn("alice"))).list("libraries").firstOrNull())
+        // Signing out ends this browser's session.
+        assertEquals(303, post("sign-out", mapOf("token" to token), alice).statusCode())
+        assertEquals(303, send("GET", "me", cookie = alice).statusCode())
     }
 
     private fun body(vararg pairs: Pair<String, Any?>) = Json.write(mapOf(*pairs)).toByteArray()
@@ -400,7 +476,7 @@ class ServerTest {
         assertFalse(String(send("GET", "?q=%3Cscript%3E").body()).contains("<script>"))
 
         // A library's page: download, details, the uploader's ways to be supported (the code as its picture).
-        val lib = String(send("GET", "library/${shown.str("id")}", language = "en").body())
+        val lib = String(send("GET", "library/${shown.str("id")}", language = "en", cookie = webSignIn("bob", "/")).body())
         assertTrue(lib.contains("files/${shown.str("sha256")}.zip"))
         assertTrue(lib.contains("https://ko-fi.com/alice") && lib.contains("files/code-$code.png") && lib.contains("WeChat Pay"))
         assertTrue(lib.contains("CC BY 4.0"))

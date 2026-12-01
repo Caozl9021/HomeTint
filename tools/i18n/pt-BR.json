@@ -530,7 +530,15 @@
   "admin_hidden": "“%s” oculta",
   "admin_delete_title": "Excluir “%s” como admin?",
   "admin_delete_body": "%1$s enviou esta biblioteca. Excluir não pode ser desfeito; para tirá-la do ar por enquanto, oculte-a.",
-  "community_sign_in_to_download": "Entre na comunidade para baixar bibliotecas"
+  "community_sign_in_to_download": "Entre na comunidade para baixar bibliotecas",
+  "srv_sign_in": "Entrar com o GitHub",
+  "srv_sign_in_to_download": "Entre para baixar",
+  "srv_sign_in_needed": "As bibliotecas podem ser baixadas depois que você entrar com o GitHub.",
+  "srv_upload_new_version": "Enviar nova versão",
+  "srv_cancel": "Cancelar",
+  "srv_version_not_higher": "Uma nova versão precisa de um número maior que o da comunidade.",
+  "srv_account_deleting": "Sua conta está sendo excluída; restaure-a no HomeTint para enviar.",
+  "srv_try_again": "Não deu certo. Recarregue a página e tente de novo."
  },
  "plurals": {
   "custom_count": {

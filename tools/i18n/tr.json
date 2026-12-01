@@ -530,7 +530,15 @@
   "admin_hidden": "“%s” gizlendi",
   "admin_delete_title": "“%s” yönetici olarak silinsin mi?",
   "admin_delete_body": "Bu kitaplığı %1$s yükledi. Silme geri alınamaz; geçici olarak kaldırmak için gizleyin.",
-  "community_sign_in_to_download": "Kitaplık indirmek için topluluğa giriş yapın"
+  "community_sign_in_to_download": "Kitaplık indirmek için topluluğa giriş yapın",
+  "srv_sign_in": "GitHub ile giriş yap",
+  "srv_sign_in_to_download": "İndirmek için giriş yap",
+  "srv_sign_in_needed": "Kitaplıklar GitHub ile giriş yaptıktan sonra indirilebilir.",
+  "srv_upload_new_version": "Yeni sürüm yükle",
+  "srv_cancel": "İptal",
+  "srv_version_not_higher": "Yeni sürümün numarası topluluktakinden yüksek olmalı.",
+  "srv_account_deleting": "Hesabınız siliniyor; yüklemek için HomeTint'te geri alın.",
+  "srv_try_again": "Olmadı. Sayfayı yenileyip tekrar deneyin."
  },
  "plurals": {
   "custom_count": {

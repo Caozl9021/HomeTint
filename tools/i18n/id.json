@@ -530,7 +530,15 @@
   "admin_hidden": "“%s” disembunyikan",
   "admin_delete_title": "Hapus “%s” sebagai admin?",
   "admin_delete_body": "%1$s mengunggah pustaka ini. Penghapusan tidak dapat dibatalkan; untuk menurunkannya sementara, sembunyikan saja.",
-  "community_sign_in_to_download": "Masuk ke komunitas untuk mengunduh pustaka"
+  "community_sign_in_to_download": "Masuk ke komunitas untuk mengunduh pustaka",
+  "srv_sign_in": "Masuk dengan GitHub",
+  "srv_sign_in_to_download": "Masuk untuk mengunduh",
+  "srv_sign_in_needed": "Pustaka dapat diunduh setelah Anda masuk dengan GitHub.",
+  "srv_upload_new_version": "Unggah versi baru",
+  "srv_cancel": "Batal",
+  "srv_version_not_higher": "Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.",
+  "srv_account_deleting": "Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.",
+  "srv_try_again": "Tidak berhasil. Muat ulang halaman dan coba lagi."
  },
  "plurals": {
   "custom_count": {

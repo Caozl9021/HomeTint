@@ -530,7 +530,15 @@
   "admin_hidden": "Hid “%s”",
   "admin_delete_title": "Delete “%s” as admin?",
   "admin_delete_body": "%1$s uploaded this library. Deleting it can't be undone; to take it down for now, hide it instead.",
-  "community_sign_in_to_download": "Sign in to the community to download libraries"
+  "community_sign_in_to_download": "Sign in to the community to download libraries",
+  "srv_sign_in": "Sign in with GitHub",
+  "srv_sign_in_to_download": "Sign in to download",
+  "srv_sign_in_needed": "Libraries can be downloaded once you sign in with GitHub.",
+  "srv_upload_new_version": "Upload a new version",
+  "srv_cancel": "Cancel",
+  "srv_version_not_higher": "A new version needs a higher version number than the one in the community.",
+  "srv_account_deleting": "Your account is being deleted; restore it in HomeTint to upload.",
+  "srv_try_again": "That didn't work. Reload the page and try again."
  },
  "plurals": {
   "custom_count": {

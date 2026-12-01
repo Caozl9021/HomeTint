@@ -530,7 +530,15 @@
   "admin_hidden": "「%s」を非表示にしました",
   "admin_delete_title": "管理者として「%s」を削除しますか？",
   "admin_delete_body": "%1$s がアップロードしたライブラリです。削除は元に戻せません。一時的に取り下げるだけなら「非表示」にしてください。",
-  "community_sign_in_to_download": "ライブラリをダウンロードするにはコミュニティにログインしてください"
+  "community_sign_in_to_download": "ライブラリをダウンロードするにはコミュニティにログインしてください",
+  "srv_sign_in": "GitHub でログイン",
+  "srv_sign_in_to_download": "ログインしてダウンロード",
+  "srv_sign_in_needed": "GitHub でログインするとライブラリをダウンロードできます。",
+  "srv_upload_new_version": "新しいバージョンをアップロード",
+  "srv_cancel": "キャンセル",
+  "srv_version_not_higher": "新しいバージョンはコミュニティのバージョンより大きい番号にしてください。",
+  "srv_account_deleting": "アカウントを削除中です。HomeTint で元に戻すとアップロードできます。",
+  "srv_try_again": "うまくいきませんでした。ページを再読み込みしてもう一度お試しください。"
  },
  "plurals": {
   "custom_count": {

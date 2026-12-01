@@ -29,7 +29,36 @@ object Validator {
     /** Sum of the sizes the entries declare (a zip bomb declares, or turns out, much larger than its file). */
     private const val MAX_UNPACKED = 512L shl 20
 
+    /** Entries a zip may list (a library holds a few thousand; millions of empty ones only fill memory). */
+    private const val MAX_ENTRIES = 60_000
+    private const val MAX_DIRECTORY = 8 shl 20
+
+    /**
+     * The zip's own count of entries and its directory's size, from its end record, before the directory is read into
+     * memory: a zip listing too many (or needing ZIP64 for them) is refused unread.
+     */
+    private fun checkDirectory(file: File) {
+        java.io.RandomAccessFile(file, "r").use { f ->
+            val len = f.length()
+            val tail = minOf(len, 65_557L).toInt()
+            val buf = ByteArray(tail)
+            f.seek(len - tail)
+            f.readFully(buf)
+            for (i in tail - 22 downTo 0) {
+                if (buf[i] == 0x50.toByte() && buf[i + 1] == 0x4b.toByte() && buf[i + 2] == 0x05.toByte() && buf[i + 3] == 0x06.toByte()) {
+                    val entries = (buf[i + 10].toInt() and 0xff) or ((buf[i + 11].toInt() and 0xff) shl 8)
+                    val size = (buf[i + 12].toLong() and 0xff) or ((buf[i + 13].toLong() and 0xff) shl 8) or
+                        ((buf[i + 14].toLong() and 0xff) shl 16) or ((buf[i + 15].toLong() and 0xff) shl 24)
+                    if (entries == 0xffff || entries > MAX_ENTRIES || size > MAX_DIRECTORY) throw Rejected("too_large", 413)
+                    return
+                }
+            }
+            throw Rejected("not_a_zip")
+        }
+    }
+
     fun check(file: File): Checked {
+        checkDirectory(file)
         val zip = try {
             LibraryZip.open(file)
         } catch (e: Safe.UnsafeZipException) {

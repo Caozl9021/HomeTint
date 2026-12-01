@@ -530,7 +530,15 @@
   "admin_hidden": "已隐藏“%s”",
   "admin_delete_title": "以管理员身份删除“%s”？",
   "admin_delete_body": "这是 %1$s 上传的图标库，删除后无法撤销。只需暂时下架时，请改用“隐藏”。",
-  "community_sign_in_to_download": "登录社区后才能下载图标库"
+  "community_sign_in_to_download": "登录社区后才能下载图标库",
+  "srv_sign_in": "用 GitHub 登录",
+  "srv_sign_in_to_download": "登录后下载",
+  "srv_sign_in_needed": "用 GitHub 登录后即可下载图标库。",
+  "srv_upload_new_version": "上传新版本",
+  "srv_cancel": "取消",
+  "srv_version_not_higher": "新版本的版本号须高于社区中的版本。",
+  "srv_account_deleting": "你的账号正在删除中，在 HomeTint 中撤销删除后才能上传。",
+  "srv_try_again": "操作未完成，请刷新页面后重试。"
  },
  "plurals": {
   "custom_count": {

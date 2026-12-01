@@ -63,8 +63,15 @@ SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "s
           "srv_import_hint", "srv_updated", "srv_size", "srv_icons", "srv_uploader",
           "community", "community_search", "community_sort_new", "community_sort_likes", "community_sort_name", "libraries",
           "library_author", "library_license", "library_description", "library_homepage", "library_version", "version_value", "download",
-          "community_notice", "no_matching_libraries", "community_empty", "community_tip", "back"}
-SERVER_PLURALS = {"community_likes", "mono_count", "color_count"}
+          "community_notice", "no_matching_libraries", "community_empty", "community_tip", "back",
+          # Signed in on the web: one's libraries, likes, keeping, errors.
+          "srv_sign_in", "srv_sign_in_to_download", "srv_sign_in_needed", "srv_upload_new_version", "srv_cancel", "srv_version_not_higher",
+          "srv_account_deleting", "srv_try_again", "community_like", "community_unlike", "community_favorite", "community_unfavorite",
+          "community_mine", "community_sign_out", "upload", "uploading", "upload_checking", "upload_private", "mine_make_public",
+          "mine_make_private", "mine_private_until", "community_hidden", "community_delete_title", "community_delete_body", "delete",
+          "err_signed_out", "err_no_license", "err_incomplete", "import_no_icons", "unsafe_zip", "import_failed", "err_too_large",
+          "err_quota", "err_rate_limited", "err_duplicate", "err_not_owner", "err_not_found", "err_server"}
+SERVER_PLURALS = {"community_likes", "mono_count", "color_count", "upload_private_summary"}
 SERVER_ONLY = {k for k in SERVER if k.startswith("srv_")}
 SERVER_JSON = os.path.join(SRC, "..", "..", "server", "src", "main", "resources", "messages.json")
 

@@ -32,6 +32,17 @@ internal class Web(private val messages: Messages, private val base: String, pri
             esc(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC)))
     }
 
+    /** Who is signed in on the web: their name, the form token for their changes, what they like and keep. */
+    class Viewer(val login: String, val userId: Long, val name: String, val token: String, val liked: Set<String>, val kept: Set<String>) {
+        val shown get() = name.ifEmpty { "@$login" }
+    }
+
+    /** A hidden field and a form posting a change to [action], then back to [back]. */
+    private fun form(v: Viewer, action: String, back: String, fields: Map<String, String>, button: String, cls: String = "button tonal"): String =
+        """<form method="post" action="${esc(base)}web/${esc(action)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(back)}">""" +
+            fields.entries.joinToString("") { (k, value) -> """<input type="hidden" name="${esc(k)}" value="${esc(value)}">""" } +
+            """<button class="$cls" type="submit">$button</button></form>"""
+
     /**
      * A library as the pages show it: with its likes, its uploader's ways to be supported and the name they chose
      * ([ownerName], empty: their GitHub user name is shown).
@@ -99,7 +110,7 @@ ${footer(lang)}
      */
     private fun cover(l: Library, cls: String): String {
         if (l.previews.isEmpty()) return "<span class=\"$cls\"></span>"
-        val kinds = l.previews.indices.map { l.previewKinds.getOrNull(it) ?: "color" }
+        val kinds = l.previews.indices.map(l::kind)
         fun picture(file: String, kind: String, own: String): String {
             val img = """<img src="${esc(base)}files/${esc(file)}" alt="" loading="lazy" decoding="async">"""
             return if (kind == "mono") "<span class=\"$own mono\">$img</span>" else "<span class=\"$own\">$img</span>"
@@ -109,7 +120,7 @@ ${footer(lang)}
     }
 
     /** One library's page. */
-    fun library(lang: Lang, i: Item): String {
+    fun library(lang: Lang, i: Item, viewer: Viewer? = null): String {
         val l = i.lib
         val name = esc(title(l, lang.locale))
         val description = esc(about(l, lang.locale)).replace("\n", "<br>")
@@ -130,8 +141,8 @@ ${footer(lang)}
 <h1 class="title">$name</h1>
 <div class="columns"><div class="primary">
 <section class="hero">${cover(l, "cover large")}<div><p class="byline">${lang.p("community_likes", i.likes)}</p><p class="about">$description</p></div></section>
-<div class="actions"><a class="button" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")} · ${size(l.size)}</a></div>
-<p class="hint">${lang.t("srv_import_hint")}</p>
+<div class="actions">${actions(lang, i, viewer)}</div>
+<p class="hint">${lang.t(if (viewer == null) "srv_sign_in_needed" else "srv_import_hint")}</p>
 ${support(lang, i.support)}
 </div><aside class="secondary">
 $details
@@ -139,6 +150,65 @@ $details
 ${footer(lang)}
 </main>"""
     }
+
+    /** What a visitor can do with library [i]: download, like and keep once signed in; sign in otherwise. */
+    private fun actions(lang: Lang, i: Item, v: Viewer?): String {
+        val l = i.lib
+        val back = "/library/${l.id}"
+        if (v == null) return """<a class="button" href="${esc(base)}sign-in?next=${esc(back)}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("srv_sign_in_to_download")}</a>"""
+        val liked = l.id in v.liked
+        val kept = l.id in v.kept
+        return """<a class="button" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")} · ${size(l.size)}</a>""" +
+            (if (l.ownerId == v.userId) "" else form(v, "like/${l.id}", back, mapOf("on" to if (liked) "0" else "1"), lang.t(if (liked) "community_unlike" else "community_like"))) +
+            form(v, "keep/${l.id}", back, mapOf("on" to if (kept) "0" else "1"), lang.t(if (kept) "community_unfavorite" else "community_favorite"))
+    }
+
+    /**
+     * "My uploads": uploading (the page's script sends the zip, with progress), and for each library its state, a new
+     * version, who sees it and deleting it (asked on a page of its own).
+     */
+    fun me(lang: Lang, v: Viewer, mine: List<Item>, privateDays: Int): String {
+        val rows = mine.joinToString("") { i ->
+            val l = i.lib
+            val state = buildList {
+                if (l.version.isNotEmpty()) add(lang.t("version_value", l.version))
+                add(lang.p("community_likes", i.likes))
+                if (l.private) add(lang.t("mine_private_until").replace("%s", lang.date(l.expires)))
+                if (l.hidden) add(lang.t("community_hidden"))
+            }.joinToString(" · ")
+            val name = if (!l.private && !l.hidden) """<a class="name" href="${esc(base)}library/${esc(l.id)}">${esc(l.name)}</a>""" else """<span class="name">${esc(l.name)}</span>"""
+            """<li class="row mine">${cover(l, "cover")}<div class="pair">$name<span class="meta">$state</span>
+<div class="row-actions"><label class="button tonal file">${lang.t("srv_upload_new_version")}<input type="file" accept=".zip,application/zip" data-replace="${esc(l.id)}" hidden></label>""" +
+                form(v, "visibility/${l.id}", "/me", mapOf("private" to if (l.private) "0" else "1"), lang.t(if (l.private) "mine_make_public" else "mine_make_private"), "button text") +
+                """<a class="button text" href="${esc(base)}me/delete/${esc(l.id)}">${lang.t("delete")}</a></div></div></li>"""
+        }
+        val list = if (mine.isEmpty()) "<p class=\"empty\">${lang.t("community_empty")}</p>" else "<ul class=\"list\">$rows</ul>"
+        return """<main class="page narrow">
+<a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
+<h1 class="title">${lang.t("community_mine")}</h1>
+<section class="upload" id="upload" data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-checking="${lang.t("upload_checking")}" data-sending="${lang.t("uploading")}">
+<div class="actions"><label class="button file">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("upload")}<input type="file" accept=".zip,application/zip" hidden></label>
+<label class="choice"><input type="checkbox" name="private"> ${lang.t("upload_private")} · ${lang.p("upload_private_summary", privateDays)}</label></div>
+<progress hidden max="1" value="0"></progress><p class="hint status" role="status"></p>
+</section>
+$list
+<div class="actions end">${form(v, "../sign-out", "/", emptyMap(), lang.t("community_sign_out"), "button text")}</div>
+${footer(lang)}
+</main><script src="${esc(base)}web.js?v=2" defer></script>"""
+    }
+
+    /** Asked before a library is deleted. */
+    fun deleteAsk(lang: Lang, v: Viewer, l: Library): String = """<main class="page narrow">
+<h1 class="title">${lang.t("community_delete_title").replace("%s", esc(l.name))}</h1>
+<p class="about">${lang.t("community_delete_body")}</p>
+<div class="actions">${form(v, "delete/${l.id}", "/me", emptyMap(), lang.t("delete"), "button")}<a class="button text" href="${esc(base)}me">${lang.t("srv_cancel")}</a></div>
+</main>"""
+
+    /** Something refused, said plainly, with the way back. */
+    fun problem(lang: Lang, message: String): String = """<main class="page narrow">
+<h1 class="title">${esc(message)}</h1>
+<div class="actions"><a class="button tonal" href="${esc(base)}me">${lang.t("back")}</a></div>
+</main>"""
 
     /** An uploader's page: the name they chose, their GitHub account, how to support them, their public libraries. */
     fun user(lang: Lang, items: List<Item>): String {
@@ -179,8 +249,12 @@ ${footer(lang)}
         """<footer class="foot"><p>${lang.t("community_notice")}</p><p><a href="${esc(base)}privacy">${lang.t("community_privacy")}</a></p></footer>"""
 
     /** The page around [body]: [title], the stylesheet, the language and its direction. */
-    fun page(lang: Lang, title: String, body: String): String =
-        """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$body</body></html>"""
+    fun page(lang: Lang, title: String, body: String, viewer: Viewer? = null): String {
+        val account = if (viewer == null) """<a class="button tonal" href="${esc(base)}sign-in">${lang.t("srv_sign_in")}</a>"""
+            else """<a class="button tonal" href="${esc(base)}me">${lang.t("community_mine")} · ${esc(viewer.shown)}</a>"""
+        val bar = """<nav class="bar"><a class="brand" href="${esc(base)}">HomeTint</a>$account</nav>"""
+        return """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$bar$body</body></html>"""
+    }
 
     companion object {
         /** A download's file name: the library's name, kept to letters, digits and a few marks. */
@@ -196,5 +270,25 @@ ${footer(lang)}
         private fun host(url: String) = runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.").orEmpty()
 
         private fun enc(s: String) = URLEncoder.encode(s, Charsets.UTF_8)
+
+        /** The text for an error code of the API, as the app words it. */
+        fun errorKey(code: String): String = when (code) {
+            "signed_out" -> "err_signed_out"
+            "no_license" -> "err_no_license"
+            "no_info", "no_name" -> "err_incomplete"
+            "no_icons" -> "import_no_icons"
+            "unsafe_paths" -> "unsafe_zip"
+            "not_a_zip" -> "import_failed"
+            "too_large" -> "err_too_large"
+            "quota" -> "err_quota"
+            "rate_limited" -> "err_rate_limited"
+            "duplicate" -> "err_duplicate"
+            "not_owner" -> "err_not_owner"
+            "not_found" -> "err_not_found"
+            "version_not_higher" -> "srv_version_not_higher"
+            "account_deleting" -> "srv_account_deleting"
+            "bad_token", "bad_origin" -> "srv_try_again"
+            else -> "err_server"
+        }
     }
 }
