@@ -489,44 +489,70 @@ object Libraries {
      * Writes [lib] as a zip in format 2 (docs/LIBRARY_FORMAT.md): its info, cover, "<package>/monochrome.png" and
      * "<package>/icon.png" (or "<package>/<Activity>_…" for one entry point), Monet icons without an app under
      * "icons/". On another phone it matches the apps by itself. Returns the icons written.
+     *
+     * As small as it can be, since it is shared and uploaded: every picture through Store.smallest (lossless, on
+     * several threads, cached), stored as it is (deflating a PNG again gains nothing), the info at zlib's best level.
      */
     @WorkerThread
     fun writeZip(lib: LibraryRef, out: OutputStream): Int {
         val used = HashSet<String>()
+        val files = ArrayList<Pair<String, File>>()
+        lib.cover?.let { File(Store.colorsDir, "$it.png") }?.takeIf { it.isFile }?.let { files += "cover.png" to it }
         var n = 0
-        ZipOutputStream(BufferedOutputStream(out)).use { z ->
-            fun put(path: String, f: File) {
-                z.putNextEntry(ZipEntry(path))
-                f.inputStream().use { it.copyTo(z) }
-                z.closeEntry()
+        for (icon in Store.libraryIcons(lib.id)) {
+            val f = File(if (icon.color) Store.colorsDir else Store.iconsDir, "${icon.file}.png")
+            if (!f.isFile) continue
+            val path = zipPath(icon, used) ?: continue
+            used += path
+            files += path to f
+            n++
+        }
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 8))
+        try {
+            val pictures = files.map { (path, f) -> path to pool.submit(java.util.concurrent.Callable { Store.smallest(f) }) }
+            ZipOutputStream(BufferedOutputStream(out)).use { z ->
+                z.setLevel(java.util.zip.Deflater.BEST_COMPRESSION)
+                writeInfo(z, lib)
+                for ((path, picture) in pictures) {
+                    val bytes = try {
+                        picture.get()
+                    } catch (e: java.util.concurrent.ExecutionException) {
+                        throw e.cause ?: e
+                    }
+                    z.putNextEntry(ZipEntry(path).apply {
+                        method = ZipEntry.STORED
+                        size = bytes.size.toLong()
+                        compressedSize = bytes.size.toLong()
+                        crc = java.util.zip.CRC32().apply { update(bytes) }.value
+                    })
+                    z.write(bytes)
+                    z.closeEntry()
+                }
             }
-            z.putNextEntry(ZipEntry(INFO))
-            z.write(JSONObject().apply {
-                put("format", FORMAT)
-                put("name", lib.name)
-                lib.libId?.let { put("id", it) }
-                if (lib.author.isNotEmpty()) put("author", lib.author)
-                if (lib.description.isNotEmpty()) put("description", lib.description)
-                if (lib.version.isNotEmpty()) put("version", lib.version)
-                if (lib.license.isNotEmpty()) put("license", lib.license)
-                lib.homepage?.let { put("homepage", it) }
-                if (lib.shape != ColorShape.KEEP) put("shape", lib.shape.id)
-                if (lib.translations.isNotEmpty()) put("translations", LibraryRef.translationsJson(lib.translations))
-                put("app", "HomeTint")
-                put("app_version", BuildConfig.VERSION_NAME)
-            }.toString(2).toByteArray())
-            z.closeEntry()
-            lib.cover?.let { File(Store.colorsDir, "$it.png") }?.takeIf { it.isFile }?.let { put("cover.png", it) }
-            for (icon in Store.libraryIcons(lib.id)) {
-                val f = File(if (icon.color) Store.colorsDir else Store.iconsDir, "${icon.file}.png")
-                if (!f.isFile) continue
-                val path = zipPath(icon, used) ?: continue
-                used += path
-                put(path, f)
-                n++
-            }
+        } finally {
+            pool.shutdownNow()
         }
         return n
+    }
+
+    /** The info file (compact JSON: it goes out with every copy). */
+    private fun writeInfo(z: ZipOutputStream, lib: LibraryRef) {
+        z.putNextEntry(ZipEntry(INFO))
+        z.write(JSONObject().apply {
+            put("format", FORMAT)
+            put("name", lib.name)
+            lib.libId?.let { put("id", it) }
+            if (lib.author.isNotEmpty()) put("author", lib.author)
+            if (lib.description.isNotEmpty()) put("description", lib.description)
+            if (lib.version.isNotEmpty()) put("version", lib.version)
+            if (lib.license.isNotEmpty()) put("license", lib.license)
+            lib.homepage?.let { put("homepage", it) }
+            if (lib.shape != ColorShape.KEEP) put("shape", lib.shape.id)
+            if (lib.translations.isNotEmpty()) put("translations", LibraryRef.translationsJson(lib.translations))
+            put("app", "HomeTint")
+            put("app_version", BuildConfig.VERSION_NAME)
+        }.toString().toByteArray())
+        z.closeEntry()
     }
 
     private fun zipPath(icon: LibIcon, used: Set<String>): String? {

@@ -22,3 +22,9 @@ kotlin {
 dependencies {
     testImplementation("junit:junit:4.13.2")
 }
+
+// A folder of real PNGs for PngCompressTest.samples (size and time), when given: -Ppng.samples=<dir>.
+tasks.test {
+    providers.gradleProperty("png.samples").orNull?.let { systemProperty("png.samples", it) }
+    providers.gradleProperty("png.thorough").orNull?.let { systemProperty("png.thorough", it) }
+}

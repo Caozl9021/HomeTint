@@ -170,6 +170,31 @@ object Store {
         return prefix + d.joinToString("") { "%02x".format(it) }
     }
 
+    /**
+     * HomeTint's PNG [f] as small as PngCompress makes it, without changing how a pixel looks: for what leaves the phone
+     * (libraries shared, exported or uploaded). Kept in the cache under its own name (a content hash: never stale); the
+     * file as it is when that is smaller or it can't be read.
+     */
+    @WorkerThread
+    fun smallest(f: File): ByteArray {
+        val cache = File(File(app.cacheDir, "png-min").apply { mkdirs() }, f.name)
+        if (cache.isFile && cache.length() > 0) return cache.readBytes()
+        val original = f.readBytes()
+        // (Not premultiplied: the pixels exactly as the file has them.)
+        val o = BitmapFactory.Options().apply {
+            inPremultiplied = false
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val b = BitmapFactory.decodeByteArray(original, 0, original.size, o) ?: return original
+        val px = IntArray(b.width * b.height)
+        b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        val small = runCatching { moe.shiomi.hometint.format.PngCompress.encode(b.width, b.height, px) }.getOrNull()
+        b.recycle()
+        val best = if (small != null && small.size < original.size) small else original
+        runCatching { writeAtomic(cache, best) }
+        return best
+    }
+
     /** The id [bytes] are stored under as a mask ('i'), a colour icon ('c') or a source image ('s'): their hash. */
     fun idOf(kind: Char, bytes: ByteArray): String = hash(kind, bytes)
 
