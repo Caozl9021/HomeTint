@@ -158,6 +158,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             config.mockGithub && p.startsWith("/mock/github/") -> mockGithub(c, p.removePrefix("/mock/github"))
             m == "GET" && p == "/" -> webCatalog(c)
             m == "GET" && p == "/sign-in" -> webSignIn(c)
+            m == "GET" && p == "/language" -> webLanguage(c)
             m == "POST" && p == "/sign-out" -> webSignOut(c)
             m == "GET" && p == "/me" -> webMe(c)
             m == "GET" && p.startsWith("/me/delete/") -> webDeleteAsk(c, p.removePrefix("/me/delete/"))
@@ -256,9 +257,26 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.send(303, null, ByteArray(0))
     }
 
+    /** The pages' language: the one chosen on the language page (its cookie), else the browser's. */
     private fun webLang(c: Call): Web.Lang {
-        c.ex.responseHeaders.add("Vary", "Accept-Language")
-        return web.Lang(messages.pick(c.header("Accept-Language")))
+        c.ex.responseHeaders.add("Vary", "Accept-Language, Cookie")
+        return web.Lang(chosenLang(c) ?: messages.pick(c.header("Accept-Language")))
+    }
+
+    private fun chosenLang(c: Call): String? = c.header("Cookie").orEmpty().split(';').map { it.trim() }
+        .firstOrNull { it.startsWith("$LANG_COOKIE=") }?.substringAfter('=')?.takeIf { it in messages.tags }
+
+    /** Choosing the pages' language: kept in a cookie for a year; "auto" follows the browser again (the cookie goes). */
+    private fun webLanguage(c: Call) {
+        val set = c.query["set"]
+        if (set != null) {
+            c.ex.responseHeaders.add("Set-Cookie", if (set in messages.tags) "$LANG_COOKIE=$set; Path=/; Max-Age=31536000; SameSite=Lax$secureCookie"
+                else "$LANG_COOKIE=; Path=/; Max-Age=0; SameSite=Lax$secureCookie")
+            return redirect(c, "")
+        }
+        val lang = webLang(c)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "language") + " · " + config.name,
+            web.languages(lang, messages.tags.sorted(), chosenLang(c) != null), webViewer(c)), lang.tag)
     }
 
     private fun webCatalog(c: Call) {
@@ -1111,6 +1129,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val CODE_MS = 3 * 60 * 1000L
         private const val REDEEM_TRIES = 5
         private const val LOGIN_COOKIE = "ht_login"
+        private const val LANG_COOKIE = "ht_lang"
         /** A web sign-in's session (HttpOnly, SameSite=Lax, Secure on https). */
         private const val SESSION_COOKIE = "ht_session"
         /** Where a web sign-in may come back to: this site's own pages only. */

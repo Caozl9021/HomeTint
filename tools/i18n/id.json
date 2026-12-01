@@ -540,7 +540,8 @@
   "srv_account_deleting": "Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.",
   "srv_try_again": "Tidak berhasil. Muat ulang halaman dan coba lagi.",
   "community_sign_in_short": "Masuk",
-  "srv_upload_library": "Unggah pustaka"
+  "srv_upload_library": "Unggah pustaka",
+  "srv_language_auto": "Bahasa browser"
  },
  "plurals": {
   "custom_count": {

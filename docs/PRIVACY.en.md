@@ -72,7 +72,7 @@ To prevent abuse, the Community Service counts requests per source in memory for
 
 ## 5. Cookies and similar technologies
 
-The Community Service uses two strictly necessary cookies: ht_login, only while you sign in in a browser, cleared when sign-in completes; and ht_session, set only after you sign in on the community web pages, which keeps that browser signed in and stops working when you sign out or the session expires. Both are set with the HttpOnly, SameSite and Secure attributes and serve only the purposes described in section 3. They are not used for tracking, analytics or advertising. The Community Service's web pages use no third-party cookies, scripts or tracking technologies.
+The Community Service uses two strictly necessary cookies: ht_login, only while you sign in in a browser, cleared when sign-in completes; and ht_session, set only after you sign in on the community web pages, which keeps that browser signed in and stops working when you sign out or the session expires. Both are set with the HttpOnly, SameSite and Secure attributes and serve only the purposes described in section 3. If you choose a language on the community web pages, a preference cookie named ht_lang keeps only that choice, for a year; choosing "Browser language" removes it. None of these cookies are used for tracking, analytics or advertising. The Community Service's web pages use no third-party cookies, scripts or tracking technologies.
 
 ## 6. Processors, sharing, transfer and disclosure
 

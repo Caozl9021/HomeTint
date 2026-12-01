@@ -540,7 +540,8 @@
   "srv_account_deleting": "Dein Konto wird gelöscht; stelle es in HomeTint wieder her, um hochzuladen.",
   "srv_try_again": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.",
   "community_sign_in_short": "Anmelden",
-  "srv_upload_library": "Bibliothek hochladen"
+  "srv_upload_library": "Bibliothek hochladen",
+  "srv_language_auto": "Sprache des Browsers"
  },
  "plurals": {
   "custom_count": {

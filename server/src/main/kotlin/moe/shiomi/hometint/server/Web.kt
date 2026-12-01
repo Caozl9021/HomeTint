@@ -199,6 +199,25 @@ ${footer(lang)}
 </main><script src="${esc(base)}web.js?v=2" defer></script>"""
     }
 
+    /** The pages' language: following the browser, or one chosen (each named in its own language). */
+    fun languages(lang: Lang, tags: List<String>, chosen: Boolean): String {
+        val rows = (listOf("auto") + tags).joinToString("") { t ->
+            val name = if (t == "auto") lang.t("srv_language_auto")
+                else esc(OWN_NAMES[t] ?: Locale.forLanguageTag(t).let { l -> l.getDisplayName(l).replaceFirstChar { it.titlecase(l) } })
+            val current = if (t == "auto") !chosen else chosen && t == lang.tag
+            val mark = if (current) WebIcons.svg(WebIcons.CHECK) else "<span class=\"icon\"></span>"
+            """<li><a class="row" href="${esc(base)}language?set=${esc(t)}"${if (current) " aria-current=\"true\"" else ""}>$mark<span class="label" lang="${if (t == "auto") esc(lang.tag) else esc(t)}">$name</span></a></li>"""
+        }
+        return """<main class="page narrow">
+<a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
+<h1 class="title">${lang.t("language")}</h1>
+<ul class="list">$rows</ul>
+</main>"""
+    }
+
+    /** Languages as their speakers name them where the system's names say it otherwise. */
+    private val OWN_NAMES = mapOf("zh-CN" to "简体中文", "zh-TW" to "繁體中文（台灣）", "zh-HK" to "繁體中文（香港）", "id" to "Bahasa Indonesia")
+
     /** Asked before a library is deleted. */
     fun deleteAsk(lang: Lang, v: Viewer, l: Library): String = """<main class="page narrow">
 <h1 class="title">${lang.t("community_delete_title").replace("%s", esc(l.name))}</h1>
@@ -255,7 +274,8 @@ ${footer(lang)}
         // (Uploading shows signed out too: it signs in, then goes to one's libraries.)
         val account = if (viewer == null) """<span class="bar-actions"><a class="button text" href="${esc(base)}sign-in?next=/me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("srv_upload_library")}</a><a class="button tonal" href="${esc(base)}sign-in">${lang.t("srv_sign_in")}</a></span>"""
             else """<span class="bar-actions"><a class="button tonal" href="${esc(base)}me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("community_mine")} · ${esc(viewer.shown)}</a></span>"""
-        val bar = """<nav class="bar"><a class="brand" href="${esc(base)}">HomeTint</a>$account</nav>"""
+        val language = """<a class="icon-button" href="${esc(base)}language" aria-label="${lang.t("language")}" title="${lang.t("language")}">${WebIcons.svg(WebIcons.LINK)}</a>"""
+        val bar = """<nav class="bar"><a class="brand" href="${esc(base)}">HomeTint</a>${account.replaceFirst(">", ">$language")}</nav>"""
         return """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$bar$body</body></html>"""
     }
 

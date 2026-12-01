@@ -540,7 +540,8 @@
   "srv_account_deleting": "アカウントを削除中です。HomeTint で元に戻すとアップロードできます。",
   "srv_try_again": "うまくいきませんでした。ページを再読み込みしてもう一度お試しください。",
   "community_sign_in_short": "ログイン",
-  "srv_upload_library": "ライブラリをアップロード"
+  "srv_upload_library": "ライブラリをアップロード",
+  "srv_language_auto": "ブラウザの言語"
  },
  "plurals": {
   "custom_count": {

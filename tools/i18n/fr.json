@@ -540,7 +540,8 @@
   "srv_account_deleting": "Votre compte est en cours de suppression ; rétablissez-le dans HomeTint pour publier.",
   "srv_try_again": "Cela n'a pas abouti. Rechargez la page et réessayez.",
   "community_sign_in_short": "Se connecter",
-  "srv_upload_library": "Publier une bibliothèque"
+  "srv_upload_library": "Publier une bibliothèque",
+  "srv_language_auto": "Langue du navigateur"
  },
  "plurals": {
   "custom_count": {

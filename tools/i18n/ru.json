@@ -540,7 +540,8 @@
   "srv_account_deleting": "Ваш аккаунт удаляется; восстановите его в HomeTint, чтобы загружать.",
   "srv_try_again": "Не получилось. Обновите страницу и попробуйте ещё раз.",
   "community_sign_in_short": "Войти",
-  "srv_upload_library": "Загрузить библиотеку"
+  "srv_upload_library": "Загрузить библиотеку",
+  "srv_language_auto": "Язык браузера"
  },
  "plurals": {
   "custom_count": {

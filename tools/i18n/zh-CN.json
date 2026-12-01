@@ -540,7 +540,8 @@
   "srv_account_deleting": "你的账号正在删除中，在 HomeTint 中撤销删除后才能上传。",
   "srv_try_again": "操作未完成，请刷新页面后重试。",
   "community_sign_in_short": "登录",
-  "srv_upload_library": "上传图标库"
+  "srv_upload_library": "上传图标库",
+  "srv_language_auto": "跟随浏览器"
  },
  "plurals": {
   "custom_count": {

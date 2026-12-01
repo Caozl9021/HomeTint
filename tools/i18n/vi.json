@@ -540,7 +540,8 @@
   "srv_account_deleting": "Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.",
   "srv_try_again": "Chưa thực hiện được. Hãy tải lại trang và thử lại.",
   "community_sign_in_short": "Đăng nhập",
-  "srv_upload_library": "Tải lên thư viện"
+  "srv_upload_library": "Tải lên thư viện",
+  "srv_language_auto": "Ngôn ngữ trình duyệt"
  },
  "plurals": {
   "custom_count": {

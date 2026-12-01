@@ -540,7 +540,8 @@
   "srv_account_deleting": "Your account is being deleted; restore it in HomeTint to upload.",
   "srv_try_again": "That didn't work. Reload the page and try again.",
   "community_sign_in_short": "Sign in",
-  "srv_upload_library": "Upload a library"
+  "srv_upload_library": "Upload a library",
+  "srv_language_auto": "Browser language"
  },
  "plurals": {
   "custom_count": {

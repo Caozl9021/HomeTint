@@ -65,7 +65,7 @@ SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "s
           "library_author", "library_license", "library_description", "library_homepage", "library_version", "version_value", "download",
           "community_notice", "no_matching_libraries", "community_empty", "community_tip", "back",
           # Signed in on the web: one's libraries, likes, keeping, errors.
-          "srv_sign_in", "srv_upload_library", "srv_sign_in_to_download", "srv_sign_in_needed", "srv_upload_new_version", "srv_cancel", "srv_version_not_higher",
+          "srv_sign_in", "srv_upload_library", "language", "srv_language_auto", "srv_sign_in_to_download", "srv_sign_in_needed", "srv_upload_new_version", "srv_cancel", "srv_version_not_higher",
           "srv_account_deleting", "srv_try_again", "community_like", "community_unlike", "community_favorite", "community_unfavorite",
           "community_mine", "community_sign_out", "upload", "uploading", "upload_checking", "upload_private", "mine_make_public",
           "mine_make_private", "mine_private_until", "community_hidden", "community_delete_title", "community_delete_body", "delete",

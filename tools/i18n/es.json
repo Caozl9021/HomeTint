@@ -540,7 +540,8 @@
   "srv_account_deleting": "Tu cuenta se está eliminando; restáurala en HomeTint para subir.",
   "srv_try_again": "No se pudo completar. Recarga la página y vuelve a intentarlo.",
   "community_sign_in_short": "Iniciar sesión",
-  "srv_upload_library": "Subir una biblioteca"
+  "srv_upload_library": "Subir una biblioteca",
+  "srv_language_auto": "Idioma del navegador"
  },
  "plurals": {
   "custom_count": {

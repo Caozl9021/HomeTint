@@ -540,7 +540,8 @@
   "srv_account_deleting": "Sua conta está sendo excluída; restaure-a no HomeTint para enviar.",
   "srv_try_again": "Não deu certo. Recarregue a página e tente de novo.",
   "community_sign_in_short": "Entrar",
-  "srv_upload_library": "Enviar biblioteca"
+  "srv_upload_library": "Enviar biblioteca",
+  "srv_language_auto": "Idioma do navegador"
  },
  "plurals": {
   "custom_count": {

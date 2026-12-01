@@ -255,3 +255,10 @@ a.name:hover { text-decoration: underline; }
 
 /* The bar's actions: uploading (signed out too) and the account. */
 .bar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+
+/* Icon button (40 container) in the bar: the pages' language. */
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 20px; color: var(--on-surface-variant); }
+.icon-button:hover { background: color-mix(in oklab, var(--on-surface-variant) 8%, transparent); }
+a.row { color: inherit; text-decoration: none; }
+a.row:hover { background: color-mix(in oklab, var(--on-surface) 8%, var(--surface-bright)); }
+a.row[aria-current] .label { color: var(--primary); }
