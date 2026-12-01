@@ -238,8 +238,6 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
 
     fun get(s: String, e: Community.Entry) {
         if (downloading != null) return
-        // (Libraries are for signed-in users: looking through the catalog is not.)
-        if (login == null) return signInAsked()
         downloading = e.id
         progress = 0f
         scope.launch {
@@ -256,7 +254,10 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 }
             }
             downloading = null
-            r.onSuccess { f -> ImportPreviewActivity.open(ctx, Community.uriOf(ctx, f), e.title(locale), e.id, e.owner, e.ownerName) }.onFailure(::failed)
+            r.onSuccess { f -> ImportPreviewActivity.open(ctx, Community.uriOf(ctx, f), e.title(locale), e.id, e.owner, e.ownerName) }.onFailure {
+                // (Signed out beyond what the server gives without an account: signing in goes on.)
+                if (login == null && (it as? Community.ApiException)?.code == "signed_out") signInAsked() else failed(it)
+            }
         }
     }
 

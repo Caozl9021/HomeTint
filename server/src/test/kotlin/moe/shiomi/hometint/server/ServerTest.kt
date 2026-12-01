@@ -188,9 +188,9 @@ class ServerTest {
         val catalog = json(send("GET", "api/v1/catalog"))
         val entry = catalog.list("libraries").single() as Map<*, *>
         assertEquals("Sea Salt", entry["name"])
-        // Libraries only for signed-in users; the catalog and previews for everyone.
-        assertEquals(401, send("GET", entry["url"] as String).statusCode())
-        assertEquals(401, send("HEAD", entry["url"] as String).statusCode())
+        // Public libraries, the catalog and previews for everyone (signed out: counted per address).
+        assertEquals(200, send("GET", entry["url"] as String).statusCode())
+        assertEquals(200, send("HEAD", entry["url"] as String).statusCode())
         assertEquals(200, send("GET", (entry["previews"] as List<*>).first() as String).statusCode())
         val file = send("GET", entry["url"] as String, session = alice).body()
         assertEquals(sha(zip), sha(file))
@@ -212,6 +212,9 @@ class ServerTest {
         assertEquals(403, send("POST", "api/v1/libraries/${lib.str("id")}/report", reason, alice).statusCode())
         assertEquals(204, send("POST", "api/v1/libraries/${lib.str("id")}/report", reason, bob).statusCode())
         assertEquals(204, send("POST", "api/v1/libraries/${lib.str("id")}/report", reason, bob).statusCode())
+        assertEquals(1, json(send("GET", "api/v1/catalog")).list("libraries").size)
+        // Accounts made this month report to the admin but don't hide anything by themselves.
+        assertEquals(204, send("POST", "api/v1/libraries/${lib.str("id")}/report", reason, signIn("newcomer")).statusCode())
         assertEquals(1, json(send("GET", "api/v1/catalog")).list("libraries").size)
         val carol = signIn("carol")
         assertEquals(204, send("POST", "api/v1/libraries/${lib.str("id")}/report", reason, carol).statusCode())
@@ -239,8 +242,7 @@ class ServerTest {
     fun filesAreOnlyContentNames() {
         assertEquals(404, send("GET", "files/state.json").statusCode())
         assertEquals(404, send("GET", "files/..%2Fstate.json").statusCode())
-        // (Signed out: nothing said about whether a library exists.)
-        assertEquals(401, send("GET", "files/" + "0".repeat(64) + ".zip").statusCode())
+        assertEquals(404, send("GET", "files/" + "0".repeat(64) + ".zip").statusCode())
         assertEquals(404, send("GET", "files/" + "0".repeat(64) + ".zip", session = signIn("alice")).statusCode())
     }
 
@@ -291,10 +293,10 @@ class ServerTest {
         assertEquals(201, up.statusCode())
         val lib = json(up).obj("library")!!
         val id = lib.str("id")
-        // Signed out: the page has no download, only signing in; the zip is refused.
+        // Signed out: downloading, and uploading in the bar (signing in first); no liking.
         val outside = String(send("GET", "library/$id").body())
-        assertTrue(outside.contains("sign-in?next=/library/$id") && !outside.contains("${lib.str("sha256")}.zip"))
-        assertEquals(401, send("GET", "files/${lib.str("sha256")}.zip").statusCode())
+        assertTrue(outside.contains("${lib.str("sha256")}.zip") && outside.contains("sign-in?next=/me") && !outside.contains("web/like/"))
+        assertEquals(200, send("GET", "files/${lib.str("sha256")}.zip").statusCode())
         assertEquals(401, post("web/like/$id", mapOf("on" to "1"), null).statusCode())
         // Signed in: download, like (with the form token only).
         assertTrue(String(send("GET", "library/$id", cookie = bob).body()).contains("${lib.str("sha256")}.zip"))

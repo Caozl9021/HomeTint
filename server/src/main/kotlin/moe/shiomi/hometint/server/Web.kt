@@ -142,7 +142,7 @@ ${footer(lang)}
 <div class="columns"><div class="primary">
 <section class="hero">${cover(l, "cover large")}<div><p class="byline">${lang.p("community_likes", i.likes)}</p><p class="about">$description</p></div></section>
 <div class="actions">${actions(lang, i, viewer)}</div>
-<p class="hint">${lang.t(if (viewer == null) "srv_sign_in_needed" else "srv_import_hint")}</p>
+<p class="hint">${lang.t("srv_import_hint")}</p>
 ${support(lang, i.support)}
 </div><aside class="secondary">
 $details
@@ -155,10 +155,12 @@ ${footer(lang)}
     private fun actions(lang: Lang, i: Item, v: Viewer?): String {
         val l = i.lib
         val back = "/library/${l.id}"
-        if (v == null) return """<a class="button" href="${esc(base)}sign-in?next=${esc(back)}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("srv_sign_in_to_download")}</a>"""
+        val download = """<a class="button" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")} · ${size(l.size)}</a>"""
+        // (Liking and keeping are for signed-in users.)
+        if (v == null) return download
         val liked = l.id in v.liked
         val kept = l.id in v.kept
-        return """<a class="button" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")} · ${size(l.size)}</a>""" +
+        return download +
             (if (l.ownerId == v.userId) "" else form(v, "like/${l.id}", back, mapOf("on" to if (liked) "0" else "1"), lang.t(if (liked) "community_unlike" else "community_like"))) +
             form(v, "keep/${l.id}", back, mapOf("on" to if (kept) "0" else "1"), lang.t(if (kept) "community_unfavorite" else "community_favorite"))
     }
@@ -250,8 +252,9 @@ ${footer(lang)}
 
     /** The page around [body]: [title], the stylesheet, the language and its direction. */
     fun page(lang: Lang, title: String, body: String, viewer: Viewer? = null): String {
-        val account = if (viewer == null) """<a class="button tonal" href="${esc(base)}sign-in">${lang.t("srv_sign_in")}</a>"""
-            else """<a class="button tonal" href="${esc(base)}me">${lang.t("community_mine")} · ${esc(viewer.shown)}</a>"""
+        // (Uploading shows signed out too: it signs in, then goes to one's libraries.)
+        val account = if (viewer == null) """<span class="bar-actions"><a class="button text" href="${esc(base)}sign-in?next=/me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("srv_upload_library")}</a><a class="button tonal" href="${esc(base)}sign-in">${lang.t("srv_sign_in")}</a></span>"""
+            else """<span class="bar-actions"><a class="button tonal" href="${esc(base)}me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("community_mine")} · ${esc(viewer.shown)}</a></span>"""
         val bar = """<nav class="bar"><a class="brand" href="${esc(base)}">HomeTint</a>$account</nav>"""
         return """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$bar$body</body></html>"""
     }

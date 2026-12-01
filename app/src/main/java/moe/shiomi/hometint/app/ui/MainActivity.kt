@@ -306,22 +306,17 @@ fun MainScreen(nav: Nav) {
     var downloading by remember { mutableStateOf<String?>(null) }
     fun download(lib: LibraryRef) {
         if (downloading != null) return
-        // (Libraries come only to signed-in users: the community page signs in.)
-        if (!CommunityFeature.signedIn(ctx)) {
-            scope.launch {
-                snackbar.currentSnackbarData?.dismiss()
-                val r = snackbar.showSnackbar(resources.getString(R.string.community_sign_in_to_download), actionLabel = resources.getString(R.string.community_sign_in_short),
-                    withDismissAction = true, duration = SnackbarDuration.Long)
-                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) CommunityFeature.signIn(ctx)
-            }
-            return
-        }
         downloading = lib.id
         scope.launch {
             val intent = withContext(Dispatchers.IO) { CommunityFeature.downloadUpdate(ctx, lib.id) }
             downloading = null
             if (intent != null) runCatching { ctx.startActivity(intent) }
-            else snackbar.showSnackbar(resources.getString(R.string.library_update_failed, lib.title(resources.configuration.locales[0])),
+            else if (!CommunityFeature.signedIn(ctx)) {
+                // (Signed out, the server may ask for an account beyond a day's downloads.)
+                val r = snackbar.showSnackbar(resources.getString(R.string.community_sign_in_to_download), actionLabel = resources.getString(R.string.community_sign_in_short),
+                    withDismissAction = true, duration = SnackbarDuration.Long)
+                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) CommunityFeature.signIn(ctx)
+            } else snackbar.showSnackbar(resources.getString(R.string.library_update_failed, lib.title(resources.configuration.locales[0])),
                 withDismissAction = true, duration = SnackbarDuration.Long)
         }
     }

@@ -25,6 +25,10 @@ data class ServerConfig(
     val mockGithub: Boolean = false,
     /** GitHub logins that may hide, restore and delete any library and read reports. */
     val admins: Set<String> = emptySet(),
+    /** The apps (link schemes) sign-ins may return to; empty: any. */
+    val apps: Set<String> = emptySet(),
+    /** Library bytes a day to signed-out visitors in all (beyond it, they are asked to sign in). */
+    val anonymousBytesPerDay: Long = 40L shl 30,
     val maxZipBytes: Long = 25L shl 20,
     val uploadsPerDay: Int = 10,
     val quotaBytes: Long = 200L shl 20,
@@ -73,6 +77,8 @@ data class ServerConfig(
                 githubClientSecret = System.getenv("HOMETINT_GITHUB_SECRET").orEmpty(),
                 mockGithub = s("mockGithub", "false").toBoolean(),
                 admins = s("admins", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+                apps = s("apps", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+                anonymousBytesPerDay = s("anonymousGbPerDay", "40").toLong() shl 30,
                 maxZipBytes = s("maxZipMB", "25").toLong() shl 20,
                 uploadsPerDay = s("uploadsPerDay", d.uploadsPerDay.toString()).toInt(),
                 quotaBytes = s("quotaMB", "200").toLong() shl 20,

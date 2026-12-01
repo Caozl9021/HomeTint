@@ -539,7 +539,8 @@
   "srv_version_not_higher": "新版本的版本號必須高於社群中的版本。",
   "srv_account_deleting": "你的帳號正在刪除中，在 HomeTint 中復原後才能上傳。",
   "srv_try_again": "操作未完成，請重新整理頁面後再試。",
-  "community_sign_in_short": "登入"
+  "community_sign_in_short": "登入",
+  "srv_upload_library": "上傳圖示庫"
  },
  "plurals": {
   "custom_count": {

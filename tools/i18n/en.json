@@ -539,7 +539,8 @@
   "srv_version_not_higher": "A new version needs a higher version number than the one in the community.",
   "srv_account_deleting": "Your account is being deleted; restore it in HomeTint to upload.",
   "srv_try_again": "That didn't work. Reload the page and try again.",
-  "community_sign_in_short": "Sign in"
+  "community_sign_in_short": "Sign in",
+  "srv_upload_library": "Upload a library"
  },
  "plurals": {
   "custom_count": {

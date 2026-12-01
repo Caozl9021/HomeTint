@@ -539,7 +539,8 @@
   "srv_version_not_higher": "Yeni sürümün numarası topluluktakinden yüksek olmalı.",
   "srv_account_deleting": "Hesabınız siliniyor; yüklemek için HomeTint'te geri alın.",
   "srv_try_again": "Olmadı. Sayfayı yenileyip tekrar deneyin.",
-  "community_sign_in_short": "Giriş yap"
+  "community_sign_in_short": "Giriş yap",
+  "srv_upload_library": "Kitaplık yükle"
  },
  "plurals": {
   "custom_count": {

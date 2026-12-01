@@ -50,10 +50,12 @@ data class Library(
     fun kind(i: Int): String = previewKinds.getOrNull(i) ?: if (color == 0) "mono" else "color"
 }
 
-data class Report(val library: String, val by: String, val reason: String, val note: String, val at: Long)
+/** [byId]: the reporter's GitHub user number (0 in reports from before it was kept); [counts]: towards hiding by itself. */
+data class Report(val library: String, val by: String, val reason: String, val note: String, val at: Long, val byId: Long = 0, val counts: Boolean = true)
 
 /** A signed-in user's session; only its hash is kept. */
-data class Session(val hash: String, val login: String, val userId: Long, val expires: Long)
+/** [seasoned]: the GitHub account was older than a month when signing in (its reports count towards hiding). */
+data class Session(val hash: String, val login: String, val userId: Long, val expires: Long, val seasoned: Boolean = false)
 
 /**
  * One way to support a user, shown with their libraries: [kind] "code" (a payment code: [value] is its picture's
@@ -163,12 +165,16 @@ class Store(private val dir: File) {
     /** Adds [r] unless that user already reported that library; returns the number of different reporters. */
     @Synchronized
     fun report(r: Report): Int {
-        if (reports.none { it.library == r.library && it.by.equals(r.by, ignoreCase = true) }) {
+        if (reports.none { it.library == r.library && sameReporter(it, r.byId, r.by) }) {
             reports += r
             save()
         }
-        return reports.filter { it.library == r.library }.map { it.by.lowercase() }.distinct().size
+        // (Distinct reporters whose reports count: a renamed user is still one.)
+        return reports.filter { it.library == r.library && it.counts }.map { if (it.byId > 0) "#${it.byId}" else it.by.lowercase() }.distinct().size
     }
+
+    private fun sameReporter(r: Report, userId: Long, login: String) =
+        (userId > 0 && r.byId == userId) || (r.byId == 0L && login.isNotEmpty() && r.by.equals(login, ignoreCase = true))
 
     @Synchronized
     fun clearReports(id: String) {
@@ -234,7 +240,7 @@ class Store(private val dir: File) {
     fun sessionsOf(userId: Long): List<Session> = sessions.values.filter { it.userId == userId }
 
     @Synchronized
-    fun reportsBy(login: String): List<Report> = reports.filter { it.by.equals(login, ignoreCase = true) }
+    fun reportsBy(userId: Long, login: String): List<Report> = reports.filter { sameReporter(it, userId, login) }
 
     /** Libraries only their uploaders see whose time is over. */
     @Synchronized
@@ -257,7 +263,7 @@ class Store(private val dir: File) {
         favorites.remove(userId)
         profiles.remove(userId)
         sessions.values.removeIf { it.userId == userId }
-        val anonymous = reports.map { if (it.by.equals(login, ignoreCase = true)) it.copy(by = "") else it }
+        val anonymous = reports.map { if (sameReporter(it, userId, login)) it.copy(by = "", byId = 0) else it }
         reports.clear()
         reports += anonymous
         save()
@@ -265,10 +271,10 @@ class Store(private val dir: File) {
 
     /** A new session for [login]; returns the secret (kept only as a hash). */
     @Synchronized
-    fun newSession(login: String, userId: Long, days: Int): Pair<String, Long> {
+    fun newSession(login: String, userId: Long, days: Int, seasoned: Boolean = false): Pair<String, Long> {
         val secret = token(32)
         val expires = System.currentTimeMillis() + days * 86_400_000L
-        sessions[hash(secret)] = Session(hash(secret), login, userId, expires)
+        sessions[hash(secret)] = Session(hash(secret), login, userId, expires, seasoned)
         save()
         return secret to expires
     }
@@ -306,14 +312,19 @@ class Store(private val dir: File) {
         if (f.exists()) tmp.delete() else Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.ATOMIC_MOVE)
     }
 
+    /** Goes up with every change saved (what was made from the state, such as the catalog, is made again). */
+    @Volatile var version = 0L
+        private set
+
     private fun save() {
+        version++
         val now = System.currentTimeMillis()
         val o = linkedMapOf<String, Any?>(
             "version" to 1,
             "libraries" to libraries.values.map(::libraryJson),
-            "reports" to reports.map { mapOf("library" to it.library, "by" to it.by, "reason" to it.reason, "note" to it.note, "at" to it.at) },
+            "reports" to reports.map { mapOf("library" to it.library, "by" to it.by, "byId" to it.byId, "counts" to it.counts, "reason" to it.reason, "note" to it.note, "at" to it.at) },
             "sessions" to sessions.values.filter { it.expires > now }
-                .map { mapOf("hash" to it.hash, "login" to it.login, "user" to it.userId, "expires" to it.expires) },
+                .map { mapOf("hash" to it.hash, "login" to it.login, "user" to it.userId, "expires" to it.expires, "seasoned" to it.seasoned) },
             "likes" to likes.map { (id, users) -> mapOf("library" to id, "users" to users.sorted()) },
             "favorites" to favorites.map { (user, ids) -> mapOf("user" to user, "libraries" to ids.toList()) },
             "profiles" to profiles.values.map { p ->
@@ -346,11 +357,11 @@ class Store(private val dir: File) {
         }
         for (v in o.list("reports")) {
             val m = v.asObject() ?: continue
-            reports += Report(m.str("library"), m.str("by"), m.str("reason"), m.str("note"), m.long("at"))
+            reports += Report(m.str("library"), m.str("by"), m.str("reason"), m.str("note"), m.long("at"), m.long("byId"), m["counts"] != false)
         }
         for (v in o.list("sessions")) {
             val m = v.asObject() ?: continue
-            val s = Session(m.str("hash"), m.str("login"), m.long("user"), m.long("expires"))
+            val s = Session(m.str("hash"), m.str("login"), m.long("user"), m.long("expires"), m["seasoned"] == true)
             if (s.hash.isNotEmpty()) sessions[s.hash] = s
         }
         for (v in o.list("likes")) {

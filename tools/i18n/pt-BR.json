@@ -539,7 +539,8 @@
   "srv_version_not_higher": "Uma nova versão precisa de um número maior que o da comunidade.",
   "srv_account_deleting": "Sua conta está sendo excluída; restaure-a no HomeTint para enviar.",
   "srv_try_again": "Não deu certo. Recarregue a página e tente de novo.",
-  "community_sign_in_short": "Entrar"
+  "community_sign_in_short": "Entrar",
+  "srv_upload_library": "Enviar biblioteca"
  },
  "plurals": {
   "custom_count": {

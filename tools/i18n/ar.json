@@ -539,7 +539,8 @@
   "srv_version_not_higher": "يجب أن يكون رقم الإصدار الجديد أعلى من الموجود في المجتمع.",
   "srv_account_deleting": "يجري حذف حسابك؛ استعده في HomeTint لتتمكن من الرفع.",
   "srv_try_again": "لم يكتمل ذلك. أعد تحميل الصفحة وحاول مجددًا.",
-  "community_sign_in_short": "تسجيل الدخول"
+  "community_sign_in_short": "تسجيل الدخول",
+  "srv_upload_library": "رفع مكتبة"
  },
  "plurals": {
   "custom_count": {

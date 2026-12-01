@@ -26,6 +26,10 @@ fun main(args: Array<String>) {
     }
     val config = ServerConfig.load(configFile)
     val store = Store(config.dataDir)
+    // (The operator's commands write the state the running server would overwrite: only while it is stopped.)
+    if ((rest.firstOrNull() ?: "serve") !in setOf("serve", "list", "reports") && runCatching {
+            java.net.ServerSocket(config.port, 1, java.net.InetAddress.getByName(config.bind)).close() }.isFailure)
+        fail("the server is running on port ${config.port}: stop it first (systemctl stop hometint-community)")
     when (rest.firstOrNull() ?: "serve") {
         "serve" -> {
             config.check()

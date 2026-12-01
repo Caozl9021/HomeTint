@@ -539,7 +539,8 @@
   "srv_version_not_higher": "Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.",
   "srv_account_deleting": "Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.",
   "srv_try_again": "Tidak berhasil. Muat ulang halaman dan coba lagi.",
-  "community_sign_in_short": "Masuk"
+  "community_sign_in_short": "Masuk",
+  "srv_upload_library": "Unggah pustaka"
  },
  "plurals": {
   "custom_count": {

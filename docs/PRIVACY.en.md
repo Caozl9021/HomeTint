@@ -41,11 +41,11 @@ You may switch off community libraries under Settings › General. The App then 
 
 ## 3. Personal information processed by the Community Service
 
-Browsing the lists of icon libraries requires no sign-in, and the Community Service does not identify visitors; downloading, liking, keeping, uploading and reporting icon libraries require signing in with a GitHub account. Only after you sign in does the Community Service process the personal information listed below. Processing is lawful, fair, necessary and limited to the minimum required for the stated purposes.
+Browsing and downloading public icon libraries requires no sign-in, and the Community Service does not identify visitors; liking, keeping, uploading and reporting require signing in with a GitHub account. To prevent abuse, while you are signed out the server counts the day's downloads and bytes per network address in memory only, never on disk, and forgets them the next day; beyond the limit you are asked to sign in. Only after you sign in does the Community Service process the personal information listed below. Processing is lawful, fair, necessary and limited to the minimum required for the stated purposes.
 
 | Function | Personal information | Purpose | Public |
 |---|---|---|---|
-| Sign-in | GitHub user name and user number | Identifying your account; showing who uploaded a library | User name: yes |
+| Sign-in | GitHub user name and user number; whether the GitHub account is at least 30 days old (its creation date is not kept) | Identifying your account; showing who uploaded a library; reports from accounts younger than 30 days go to an administrator and do not hide a library by themselves | User name: yes |
 | Staying signed in | Session credential (the server keeps only its hash; when you sign in on the web pages, kept in a cookie named ht_session) | Keeping you signed in | No |
 | Sign-in in the browser | Sign-in request number, in a cookie named ht_login used only during sign-in | Confirming that the browser that completed GitHub's authorisation is the one that started the sign-in, so a sign-in link cannot be misused by someone else | No |
 | Name shown | The display name you set | Shown with your libraries and on your author page | Yes |

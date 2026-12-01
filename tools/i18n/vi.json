@@ -539,7 +539,8 @@
   "srv_version_not_higher": "Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng.",
   "srv_account_deleting": "Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.",
   "srv_try_again": "Chưa thực hiện được. Hãy tải lại trang và thử lại.",
-  "community_sign_in_short": "Đăng nhập"
+  "community_sign_in_short": "Đăng nhập",
+  "srv_upload_library": "Tải lên thư viện"
  },
  "plurals": {
   "custom_count": {

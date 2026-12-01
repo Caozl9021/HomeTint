@@ -539,7 +539,8 @@
   "srv_version_not_higher": "Eine neue Version braucht eine höhere Versionsnummer als die in der Community.",
   "srv_account_deleting": "Dein Konto wird gelöscht; stelle es in HomeTint wieder her, um hochzuladen.",
   "srv_try_again": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.",
-  "community_sign_in_short": "Anmelden"
+  "community_sign_in_short": "Anmelden",
+  "srv_upload_library": "Bibliothek hochladen"
  },
  "plurals": {
   "custom_count": {
