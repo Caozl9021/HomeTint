@@ -44,6 +44,8 @@ fun main(args: Array<String>) {
             when (rest[0]) {
                 "hide" -> store.put(l.copy(hidden = true))
                 "show" -> {
+                    // (Shown again for good: a decision that took it down is reversed with it.)
+                    store.libraryBan(id)?.let { ban -> store.changeDecision(ban.id) { it.copy(status = "overturned", answeredAt = System.currentTimeMillis()) } }
                     store.put(l.copy(hidden = false))
                     store.clearReports(id)
                 }

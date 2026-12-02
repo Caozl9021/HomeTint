@@ -657,7 +657,9 @@ class ServerTest {
         val page = String(r.body())
         assertTrue(page.contains(m.text("ja", "srv_expired")))
         assertTrue(page.contains("lang=\"ja\""))
-        assertEquals("Accept-Language", r.headers().firstValue("Vary").orElse(""))
+        assertEquals("Accept-Language, Cookie", r.headers().firstValue("Vary").orElse(""))
+        // (The language chosen on the site wins over the browser's.)
+        assertTrue(String(send("GET", "login/nope", language = "ja", cookie = "ht_lang=de").body()).contains(m.text("de", "srv_expired")))
         assertTrue(String(send("GET", "login/nope", language = "zh-CN").body()).contains(m.text("zh-CN", "srv_expired")))
         assertTrue(String(send("GET", "", language = "zh-TW").body()).contains(m.text("zh-TW", "community_privacy")))
         // The privacy policy in the browser's language (Chinese, Japanese, else English), the others a link away.
@@ -858,5 +860,71 @@ class ServerTest {
         val n = Networks(f)
         assertTrue(n.hosting("10.200.3.4") && n.hosting("192.0.2.7") && n.hosting("198.51.101.255"))
         assertFalse(n.hosting("192.0.2.8") || n.hosting("11.0.0.0") || n.hosting("2001:db8::1") || n.hosting("not an address"))
+    }
+
+    @Test
+    fun takeDownsHoldAgainstSlowReplacesDeletionsAndLeaving() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        val admin = signIn("admin")
+        fun lib(name: String, version: String, extra: String = "") = zip(mapOf(
+            "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to name, "license" to "CC0 1.0", "version" to version)).toByteArray(),
+            "com.a$extra/monochrome.png" to png(64)))
+        fun listed() = json(send("GET", "api/v1/catalog")).list("libraries").map { (it as Map<*, *>)["id"] }
+        fun admin(path: String, vararg pairs: Pair<String, Any?>) = send("POST", "api/v1/admin/$path", body(*pairs), admin).statusCode()
+
+        // A note is needed where the rule alone says nothing; an appeal refused is answered.
+        val first = json(send("POST", "api/v1/libraries", lib("One", "1.0"), alice, "application/zip")).obj("library")!!.str("id")
+        assertEquals(400, admin("libraries/$first", "action" to "ban", "rule" to "other"))
+        assertEquals(204, admin("libraries/$first", "action" to "ban", "rule" to "other", "note" to "Advertising"))
+        val d = (json(send("GET", "api/v1/me", session = alice)).list("decisions").single() as Map<*, *>)["id"]
+        assertEquals(204, send("POST", "api/v1/decisions/$d/appeal", body("text" to "why"), alice).statusCode())
+        assertEquals(400, admin("decisions/$d", "action" to "uphold"))
+        assertEquals(204, admin("decisions/$d", "action" to "uphold", "answer" to "It is an advert"))
+        // A new version of a library taken down stays down (also when it arrives after the decision).
+        assertEquals(201, send("POST", "api/v1/libraries?replace=$first", lib("One", "1.1", "x"), alice, "application/zip").statusCode())
+        assertFalse(first in listed())
+
+        // Hidden by reports, deleted by its uploader and sent again: hidden again, for the admin it never reached.
+        val bytes = lib("Two", "1.0", "two")
+        val second = json(send("POST", "api/v1/libraries", bytes, alice, "application/zip")).obj("library")!!.str("id")
+        val reason = body("reason" to "inappropriate")
+        send("POST", "api/v1/libraries/$second/report", reason, bob)
+        send("POST", "api/v1/libraries/$second/report", reason, carol)
+        assertFalse(second in listed())
+        assertEquals(204, send("DELETE", "api/v1/libraries/$second", session = alice).statusCode())
+        val again = json(send("POST", "api/v1/libraries", bytes, alice, "application/zip")).obj("library")!!
+        assertEquals(true, again["hidden"])
+        assertFalse(again.str("id") in listed())
+
+        // Leaving and coming back clears nothing: what was taken down still counts, without its texts.
+        assertEquals(200, send("DELETE", "api/v1/me", session = alice).statusCode())
+        server.purgeDue(System.currentTimeMillis() + 30 * 86_400_000L)
+        val back = signIn("alice")
+        assertTrue(json(send("GET", "api/v1/me", session = back)).list("decisions").isEmpty())
+        assertEquals(true, json(send("GET", "api/v1/me", session = back))["warned"])
+        assertEquals("taken_down", json(send("POST", "api/v1/libraries", lib("One", "1.1", "x"), back, "application/zip")).str("error"))
+    }
+
+    @Test
+    fun theStateSurvivesABrokenFileAndTranslationsStayWithinTheCatalogsReach() {
+        val alice = signIn("alice")
+        val tags = "en fr de es it pt ru ja ko zh ar tr vi id th pl nl sv da fi nb cs hu el he hi bn uk ro bg hr sr sk sl lt lv et fa ms ta".split(' ')
+        val many = tags.associateWith { mapOf("name" to "n".repeat(60), "description" to "d".repeat(400)) }
+        val bytes = zip(mapOf(
+            "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to "Wordy", "license" to "CC0 1.0", "translations" to many)).toByteArray(),
+            "com.a/monochrome.png" to png(64)))
+        assertEquals(201, send("POST", "api/v1/libraries", bytes, alice, "application/zip").statusCode())
+        // (Forty languages of 460 characters would be 18 KB in every app's catalog: the first that fit are kept.)
+        val entry = json(send("GET", "api/v1/catalog")).list("libraries").single() as Map<*, *>
+        val kept = (entry["translations"] as Map<*, *>).size
+        assertTrue(kept in 1..13)
+        // The state before the last change is kept as a spare and read when state.json is broken (never an empty start).
+        assertTrue(File(dir, "state.json.bak").isFile)
+        File(dir, "state.json").writeText("{ broken")
+        assertTrue(Store(dir).all().size <= 1)
+        File(dir, "state.json.bak").writeText("also broken")
+        assertTrue(runCatching { Store(dir) }.isFailure)
     }
 }

@@ -308,7 +308,7 @@ ${if (v.banned) "" else """<section class="upload" id="upload" data-token="${esc
 $list
 <div class="actions end">${form(v, "../sign-out", "/", emptyMap(), lang.t("community_sign_out"), "button text")}</div>
 ${footer(lang)}
-</main><script src="${esc(base)}web.js?v=2" defer></script>"""
+</main><script src="${esc(base)}web.js?v=3" defer></script>"""
     }
 
     /** The pages' language: following the browser, or one chosen (each named in its own language). */
@@ -390,7 +390,7 @@ ${footer(lang)}
             else """<span class="bar-actions"><a class="button tonal" href="${esc(base)}me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("community_mine")}<span class="wide"> · ${esc(viewer.shown)}</span></a></span>"""
         val language = """<a class="icon-button" href="${esc(base)}language" aria-label="${lang.t("language")}" title="${lang.t("language")}">${WebIcons.svg(WebIcons.LINK)}</a>"""
         val bar = """<nav class="bar"><a class="brand" href="${esc(base)}">HomeTint</a>${account.replaceFirst(">", ">$language")}</nav>"""
-        return """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$bar$body</body></html>"""
+        return """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="same-origin"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$bar$body</body></html>"""
     }
 
     companion object {

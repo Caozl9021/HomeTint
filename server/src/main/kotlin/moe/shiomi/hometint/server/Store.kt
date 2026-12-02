@@ -109,6 +109,7 @@ data class Profile(
 class Store(private val dir: File) {
     val files = File(dir, "files").apply { mkdirs() }
     private val stateFile = File(dir, "state.json")
+    private val spareFile = File(dir, "state.json.bak")
     private val libraries = LinkedHashMap<String, Library>()
     private val reports = ArrayList<Report>()
     private val sessions = HashMap<String, Session>()
@@ -119,11 +120,17 @@ class Store(private val dir: File) {
     private val profiles = HashMap<Long, Profile>()
     private val decisions = ArrayList<Decision>()
     private val incidents = ArrayList<Incident>()
+    /** Content deleted by its uploader while hidden (SHA-256 -> when). */
+    private val withdrawn = HashMap<String, Long>()
     private val random = SecureRandom()
 
     init {
         dir.mkdirs()
-        if (stateFile.isFile) load(Json.obj(stateFile.readBytes()) ?: error("state.json is not readable"))
+        val state = stateFile.takeIf { it.isFile }?.let { runCatching { Json.obj(it.readBytes()) }.getOrNull() }
+        // (Missing or broken, with a spare from the change before: that one; neither readable but there: stop, not start empty.)
+        val spare = if (state == null) spareFile.takeIf { it.isFile }?.let { runCatching { Json.obj(it.readBytes()) }.getOrNull() } else null
+        if (state == null && spare == null && (stateFile.isFile || spareFile.isFile)) error("state.json is not readable")
+        (state ?: spare)?.let(::load)
     }
 
     @Synchronized
@@ -165,6 +172,46 @@ class Store(private val dir: File) {
         save()
     }
 
+    /** Changes library [id] as [change] says, on what it is at this moment; the result, or null if it is gone. */
+    @Synchronized
+    fun update(id: String, change: (Library) -> Library): Library? {
+        val l = libraries[id] ?: return null
+        val n = change(l)
+        if (n != l) {
+            libraries[id] = n
+            save()
+        }
+        return n
+    }
+
+    /**
+     * User [userId] ([login]) signed in: libraries and decisions from before user numbers were kept become theirs by
+     * number, and a ban they left behind by deleting the account is theirs again in full (it no longer runs out).
+     */
+    @Synchronized
+    fun returned(userId: Long, login: String) {
+        var changed = false
+        for (l in libraries.values.toList()) {
+            if (l.ownerId == 0L && l.owner.equals(login, ignoreCase = true)) {
+                libraries[l.id] = l.copy(ownerId = userId)
+                changed = true
+            }
+        }
+        for (i in decisions.indices) {
+            val x = decisions[i]
+            val n = when {
+                x.userId == 0L && x.login.isNotEmpty() && x.login.equals(login, ignoreCase = true) -> x.copy(userId = userId)
+                x.userId == userId && x.kind == "account" && x.gone > 0 -> x.copy(gone = 0, login = login)
+                else -> x
+            }
+            if (n !== x) {
+                decisions[i] = n
+                changed = true
+            }
+        }
+        if (changed) save()
+    }
+
     /** Removes [id] and the files no other library uses (its likes and its place in favourites too). */
     @Synchronized
     fun remove(id: String): Library? {
@@ -183,13 +230,46 @@ class Store(private val dir: File) {
      * the old content), and the old files no other library uses are deleted.
      */
     @Synchronized
-    fun replace(old: Library, new: Library) {
-        libraries[new.id] = new
+    fun replace(old: Library, new: Library): Library? {
+        // (The library as it is at this moment, not as it was when the new version began to arrive: hidden or taken
+        // down meanwhile, it stays so; deleted meanwhile, the new version is not kept.)
+        val current = libraries[new.id]
+        if (current == null) {
+            val used = libraries.values.flatMap { listOf("${it.sha256}.zip") + it.previews }.toSet()
+            (listOf("${new.sha256}.zip") + new.previews).filter { it !in used }.forEach { File(files, it).delete() }
+            return null
+        }
+        val kept = new.copy(hidden = new.hidden || current.hidden)
+        libraries[kept.id] = kept
+        // (A library taken down: the decision follows its content, so the new version can't come back elsewhere
+        // either; the version before, sent again, is hidden for the admin.)
+        val ban = decisions.indexOfLast { it.kind == "library" && it.library == kept.id && it.standing }
+        if (ban >= 0 && decisions[ban].sha != kept.sha256) {
+            if (decisions[ban].sha.isNotEmpty()) withdrawn[decisions[ban].sha] = System.currentTimeMillis()
+            decisions[ban] = decisions[ban].copy(sha = kept.sha256)
+        }
         // (A hidden library's reports stay for the admin who decides on it.)
-        if (!new.hidden) reports.removeAll { it.library == new.id }
+        if (!kept.hidden) reports.removeAll { it.library == kept.id }
         save()
         val used = libraries.values.flatMap { listOf("${it.sha256}.zip") + it.previews }.toSet()
-        (listOf("${old.sha256}.zip") + old.previews).filter { it !in used }.forEach { File(files, it).delete() }
+        (listOf("${old.sha256}.zip", "${current.sha256}.zip") + old.previews + current.previews).distinct().filter { it !in used }.forEach { File(files, it).delete() }
+        return kept
+    }
+
+    /** Content [sha] was hidden (reports, an admin) and its uploader deleted it before anyone decided. */
+    @Synchronized
+    fun withdraw(sha: String, now: Long = System.currentTimeMillis()) {
+        withdrawn[sha] = now
+        save()
+    }
+
+    /** Whether [sha] was deleted by its uploader while hidden: sent again, it is hidden again for the admin. */
+    @Synchronized
+    fun wasWithdrawn(sha: String): Boolean = sha in withdrawn
+
+    @Synchronized
+    fun pruneWithdrawn(before: Long) {
+        if (withdrawn.values.removeIf { it < before }) save()
     }
 
     @Synchronized
@@ -345,20 +425,26 @@ class Store(private val dir: File) {
     fun strikes(userId: Long, since: Long): Int =
         if (userId == 0L) 0 else decisions.count { it.kind == "library" && it.userId == userId && it.standing && it.at >= since }
 
-    /**
-     * Forgets decisions about libraries that are gone, made before [before] and not awaiting an answer, and account bans
-     * of accounts deleted before [goneBefore].
-     */
     /** Forgets reports made before [before] that nobody dealt with (the privacy policy keeps them a year at most). */
     @Synchronized
     fun pruneReports(before: Long) {
         if (reports.removeAll { it.at < before }) save()
     }
 
+    /**
+     * Forgets decisions no longer needed (none awaiting an answer): a ban of an account deleted before [goneBefore];
+     * those reversed and answered before [before]; of the others made before [before] (they no longer count), all
+     * but a library's while that library is still there, kept down by it.
+     */
     @Synchronized
     fun pruneDecisions(before: Long, goneBefore: Long) {
-        val changed = decisions.removeAll {
-            (it.kind == "library" && it.at < before && it.status != "pending" && it.library !in libraries) || it.gone in 1 until goneBefore
+        val changed = decisions.removeAll { x ->
+            when {
+                x.status == "pending" -> false
+                !x.standing -> x.answeredAt < before
+                x.kind == "account" -> x.gone in 1 until goneBefore
+                else -> x.at < before && (x.kind != "library" || x.gone > 0 || x.library !in libraries)
+            }
         }
         if (changed) save()
     }
@@ -373,8 +459,9 @@ class Store(private val dir: File) {
 
     /**
      * Deletes everything about user [userId] ([login]): their libraries (and files no one else uses), likes, favourites,
-     * profile and sessions; their reports stay for the libraries' sake but no longer say who made them. Decisions about
-     * their libraries go; an account ban stays (its rule and dates only) for a year, so it holds if they come back.
+     * profile and sessions; their reports stay for the libraries' sake but no longer say who made them. Decisions keep
+     * only what they were for and when (and a taken-down content's hash), so that leaving and coming back clears
+     * nothing: no names, notes or appeals; an appeal not yet answered is withdrawn.
      */
     @Synchronized
     fun deleteAccount(userId: Long, login: String) {
@@ -388,12 +475,12 @@ class Store(private val dir: File) {
         val anonymous = reports.map { if (sameReporter(it, userId, login)) it.copy(by = "", byId = 0) else it }
         reports.clear()
         reports += anonymous
-        decisions.removeAll { it.userId == userId && it.kind != "account" }
         incidents.removeAll { it.userId == userId }
         reports.removeAll { it.library == "user:$userId" }
         val now = System.currentTimeMillis()
         decisions.replaceAll {
-            if (it.userId == userId && it.kind == "account") it.copy(login = "", note = "", appeal = "", answer = "", gone = now) else it
+            if (it.userId != userId) it
+            else it.copy(login = "", name = "", note = "", appeal = "", answer = "", status = if (it.status == "pending") "" else it.status, gone = now)
         }
         save()
     }
@@ -453,6 +540,7 @@ class Store(private val dir: File) {
             "libraries" to libraries.values.map(::libraryJson),
             "reports" to reports.map { mapOf("library" to it.library, "by" to it.by, "byId" to it.byId, "counts" to it.counts, "reason" to it.reason, "note" to it.note, "at" to it.at, "subject" to it.subject) },
             "incidents" to incidents.map { mapOf("user" to it.userId, "kind" to it.kind, "at" to it.at) },
+            "withdrawn" to withdrawn.map { (sha, at) -> mapOf("sha" to sha, "at" to at) },
             "sessions" to sessions.values.filter { it.expires > now }
                 .map { mapOf("hash" to it.hash, "login" to it.login, "user" to it.userId, "expires" to it.expires, "seasoned" to it.seasoned, "hosting" to it.hosting) },
             "likes" to likes.map { (id, users) -> mapOf("library" to id, "users" to users.sorted()) },
@@ -479,7 +567,13 @@ class Store(private val dir: File) {
             },
         )
         val tmp = File(dir, "state.json.tmp")
-        tmp.writeText(Json.write(o))
+        java.io.FileOutputStream(tmp).use { out ->
+            out.write(Json.write(o).toByteArray())
+            // (On the disk before it takes the old one's place: a power cut leaves the old state or the new, never half.)
+            out.fd.sync()
+        }
+        // (The state before this change stays as a spare, read when state.json is missing or broken.)
+        if (stateFile.isFile) runCatching { Files.copy(stateFile.toPath(), spareFile.toPath(), StandardCopyOption.REPLACE_EXISTING) }
         Files.move(tmp.toPath(), stateFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }
 
@@ -501,6 +595,10 @@ class Store(private val dir: File) {
         for (v in o.list("reports")) {
             val m = v.asObject() ?: continue
             reports += Report(m.str("library"), m.str("by"), m.str("reason"), m.str("note"), m.long("at"), m.long("byId"), m["counts"] != false, m.str("subject"))
+        }
+        for (v in o.list("withdrawn")) {
+            val m = v.asObject() ?: continue
+            if (m.str("sha").isNotEmpty()) withdrawn[m.str("sha")] = m.long("at")
         }
         for (v in o.list("incidents")) {
             val m = v.asObject() ?: continue

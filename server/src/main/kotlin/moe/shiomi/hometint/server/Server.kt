@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import moe.shiomi.hometint.format.Json
 import moe.shiomi.hometint.format.Limits
+import moe.shiomi.hometint.format.LocalText
 import moe.shiomi.hometint.format.Safe
 import moe.shiomi.hometint.format.Support
 import moe.shiomi.hometint.format.asObject
@@ -116,6 +117,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         store.pruneDecisions(now - STRIKE_MS, now - BAN_RECORD_MS)
         store.pruneReports(now - REPORT_MS)
         store.pruneIncidents(now - STRIKE_MS)
+        store.pruneWithdrawn(now - STRIKE_MS)
         // (Counts older than a day count for nothing: the maps keep only the recent.)
         limiter.prune(now, 86_400_000)
         uploads.values.removeIf { list -> synchronized(list) { list.removeAll { now - it > 86_400_000 }; list.isEmpty() } }
@@ -260,7 +262,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun webUpload(c: Call) {
         val lang = webLang(c)
         try {
-            upload(c, webChange(c, c.query["token"]))
+            // (A new version from the page stays as public or private as the library was.)
+            upload(c, webChange(c, c.header("X-Form-Token") ?: c.query["token"]), keepVisibility = true)
         } catch (e: Rejected) {
             c.json(e.status, mapOf("error" to e.code, "message" to messages.text(lang.tag, Web.errorKey(e.code))))
         }
@@ -387,7 +390,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     /** Shown in the catalog: public, not hidden (reports, an admin), its uploader not leaving. */
-    private fun listed(l: Library): Boolean = !l.private && !l.hidden && (store.profile(l.ownerId)?.deleteAt ?: 0L) == 0L && !store.banned(l.ownerId)
+    private fun listed(l: Library): Boolean = !l.private && !l.hidden && (store.profile(l.ownerId)?.deleteAt ?: 0L) == 0L &&
+        !store.banned(l.ownerId) && store.libraryBan(l.id) == null
 
     /** The catalog as last written, with the store's version it was made from (made again only after a change). */
     @Volatile private var catalogCache: Triple<String, ByteArray, String>? = null
@@ -429,7 +433,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (!name.startsWith("code-")) {
             // (The same content may be uploaded once only, so a file belongs to one library.)
             val owner = store.bySha(name.take(64))
-            restricted = owner != null && (owner.private || owner.hidden || (store.profile(owner.ownerId)?.deleteAt ?: 0L) > 0 || store.banned(owner.ownerId))
+            restricted = owner != null && (owner.private || owner.hidden || (store.profile(owner.ownerId)?.deleteAt ?: 0L) > 0 ||
+                store.banned(owner.ownerId) || store.libraryBan(owner.id) != null)
             if (restricted && (viewer == null || (owner!!.ownerId != viewer.userId && !isAdmin(viewer)))) return c.error(404, "not_found")
         }
         // Public libraries for anyone. Counted per user when signed in; signed out, per address and in all, in bytes too
@@ -439,7 +444,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // (A data centre's address, where scrapers run and people rarely sit: a fifth of what others get.)
             val share = if (networks.hosting(c.ip)) 5 else 1
             if (!limiter.allows("download-ip:" + c.ip, 100 / share, 86_400_000) || !traffic.take("ip:" + c.ip, f.length(), ANONYMOUS_BYTES_PER_ADDRESS / share) ||
-                !traffic.take("all", f.length(), config.anonymousBytesPerDay)) throw Rejected("signed_out", 401)
+                !traffic.take("all", f.length(), config.anonymousBytesPerDay)) {
+                if (c.header("Accept").orEmpty().contains("text/html")) return redirect(c, "sign-in")
+                throw Rejected("signed_out", 401)
+            }
         }
         val type = when {
             name.endsWith(".zip") -> "application/zip"
@@ -456,7 +464,24 @@ class Server(private val config: ServerConfig, private val store: Store) {
             return
         }
         c.ex.sendResponseHeaders(200, f.length())
-        f.inputStream().use { it.copyTo(c.ex.responseBody) }
+        var sent = 0L
+        try {
+            f.inputStream().use { input ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    c.ex.responseBody.write(buf, 0, n)
+                    sent += n
+                }
+            }
+        } finally {
+            // (Counted for the day when the download began: what wasn't sent doesn't count.)
+            if (zip && viewer == null && sent < f.length()) {
+                traffic.give("ip:" + c.ip, f.length() - sent)
+                traffic.give("all", f.length() - sent)
+            }
+        }
     }
 
     // ---- signing in with GitHub ------------------------------------------------------------------------------------
@@ -504,12 +529,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
         // A web sign-in asks first, on this page, as the app does in its dialog (PIPL Art. 39: a separate consent).
         if (r.web && !r.agreed) return consentPage(c, r)
-        val authorize = config.githubBase + "/login/oauth/authorize?" + form(
-            "client_id" to config.githubClientId.ifEmpty { "mock" },
-            "redirect_uri" to config.publicUrl + "login/callback",
-            "state" to r.id,
-            "allow_signup" to "true",
-        )
+        val authorize = authorizeUrl(r)
         val time = java.time.Instant.ofEpochMilli(r.created).toString().substring(11, 16)
         c.page(200, "HomeTint") { t ->
             """
@@ -520,6 +540,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
             """.trimIndent()
         }
     }
+
+    private fun authorizeUrl(r: LoginRequest) = config.githubBase + "/login/oauth/authorize?" + form(
+        "client_id" to config.githubClientId.ifEmpty { "mock" },
+        "redirect_uri" to config.publicUrl + "login/callback",
+        "state" to r.id,
+        "allow_signup" to "true",
+    )
 
     /** The country code [config.location] in [language] ("" when not set). */
     private fun country(language: String): String =
@@ -548,7 +575,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
         if (parseForm(String(c.body(1024)))["age"] != "1") return consentPage(c, r, 400)
         r.agreed = true
-        c.ex.responseHeaders.add("Location", config.publicUrl + "login/" + r.id)
+        c.ex.responseHeaders.add("Location", authorizeUrl(r))
         c.send(303, null, ByteArray(0))
     }
 
@@ -577,7 +604,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** The announcement in [language] (its own, then its language without the region, then English, then any). */
     private fun noticeText(language: String): String? {
         @Suppress("UNCHECKED_CAST") val text = notice()?.get("text") as? Map<String, String> ?: return null
-        return text[language] ?: text[language.substringBefore('-')] ?: text["en"] ?: text.values.firstOrNull()
+        // (Chinese by script, as the app does: "zh-Hant" for zh-TW, zh-HK and zh-MO, "zh-CN" otherwise.)
+        val script = if (language.startsWith("zh")) (if (language.contains("Hant") || language.substringAfter('-').uppercase() in setOf("TW", "HK", "MO")) "zh-Hant" else "zh-CN") else null
+        return text[language] ?: script?.let { text[it] } ?: text[language.substringBefore('-')] ?: text["en"] ?: text.values.firstOrNull()
     }
 
     private fun loginCallback(c: Call) {
@@ -627,6 +656,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 logins.remove(r.id)
                 store.profile(userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
                 store.renameOwner(userId, login)
+                store.returned(userId, login)
                 val (secret, _) = store.newSession(login, userId, config.sessionDays, r.seasoned, r.hosting)
                 c.ex.responseHeaders.add("Set-Cookie", "$SESSION_COOKIE=$secret; Path=/; Max-Age=${config.sessionDays * 86_400L}; HttpOnly; SameSite=Lax$secureCookie")
                 c.ex.responseHeaders.add("Location", config.publicUrl + r.next.removePrefix("/"))
@@ -686,6 +716,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (Signing in again within the deletion window keeps the account, as the privacy policy says.)
         store.profile(r.userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
         store.renameOwner(r.userId, login)
+        store.returned(r.userId, login)
         val (secret, expires) = store.newSession(login, r.userId, config.sessionDays, r.seasoned, r.hosting || networks.hosting(c.ip))
         c.json(200, mapOf("session" to secret, "login" to login, "expires" to expires))
     }
@@ -852,14 +883,21 @@ class Server(private val config: ServerConfig, private val store: Store) {
         } ?: throw Rejected("not_found", 404)
     }
 
+    /** What an admin tells the user with a decision for [rule]: needed when the rule alone ("other") says nothing. */
+    private fun said(rule: String, note: String): String {
+        val text = Safe.text(note, NOTE_MAX, multiline = true).trim()
+        if (rule == "other" && text.isEmpty()) throw Rejected("note_required", 400)
+        return text
+    }
+
     /** An admin takes library [id] down for [rule]: a decision its uploader sees (and may appeal); its reports are done. */
     private fun banLibrary(id: String, rule: String, note: String) {
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         if (rule !in REASONS) throw Rejected("bad_request")
         if (store.libraryBan(id) != null) throw Rejected("already_banned", 409)
         store.addDecision(Decision(store.newId(), "library", l.ownerId, l.owner, id, l.name, rule,
-            Safe.text(note, NOTE_MAX, multiline = true).trim(), System.currentTimeMillis(), sha = l.sha256))
-        store.put(l.copy(hidden = true))
+            said(rule, note), System.currentTimeMillis(), sha = l.sha256))
+        store.update(id) { it.copy(hidden = true) }
         store.clearReports(id)
     }
 
@@ -869,8 +907,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (store.banned(userId)) throw Rejected("already_banned", 409)
         val login = store.profile(userId)?.login ?: store.all().firstOrNull { it.ownerId == userId }?.owner
             ?: store.decisionsOf(userId).lastOrNull { it.login.isNotEmpty() }?.login.orEmpty()
-        store.addDecision(Decision(store.newId(), "account", userId, login, "", "", rule,
-            Safe.text(note, NOTE_MAX, multiline = true).trim(), System.currentTimeMillis()))
+        store.addDecision(Decision(store.newId(), "account", userId, login, "", "", rule, said(rule, note), System.currentTimeMillis()))
     }
 
     /**
@@ -882,15 +919,17 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val now = System.currentTimeMillis()
         val d = store.changeDecision(id) { d ->
             when (action) {
-                "uphold" -> if (d.status != "pending") throw Rejected("not_pending", 409) else d.copy(status = "upheld", answer = text, answeredAt = now)
+                // (An appeal refused is answered: the rules promise the appellant one.)
+                "uphold" -> when {
+                    d.status != "pending" -> throw Rejected("not_pending", 409)
+                    text.isEmpty() -> throw Rejected("note_required", 400)
+                    else -> d.copy(status = "upheld", answer = text, answeredAt = now)
+                }
                 "overturn" -> if (!d.standing) throw Rejected("not_pending", 409) else d.copy(status = "overturned", answer = text, answeredAt = now)
                 else -> throw Rejected("bad_request")
             }
         } ?: throw Rejected("not_found", 404)
-        if (!d.standing && d.kind == "library") store.get(d.library)?.let {
-            store.put(it.copy(hidden = false))
-            store.clearReports(it.id)
-        }
+        if (!d.standing && d.kind == "library" && store.update(d.library) { it.copy(hidden = false) } != null) store.clearReports(d.library)
         // (A name given back, unless they chose another meanwhile.)
         // (A profile with nothing in it is not kept, so there may be none to give the name back to: made again.)
         if (!d.standing && d.kind == "name") {
@@ -1125,12 +1164,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.page(200, messages.text(language, titleKey)) { "<p>$others</p><div lang=\"$pick\">" + Markdown.toHtml(filled) + "</div>" }
     }
 
-    private fun upload(c: Call, s: Session = user(c)) {
+    private fun upload(c: Call, s: Session = user(c), keepVisibility: Boolean = false) {
         active(s)
         limiter.check("upload:" + c.ip, 60, 3_600_000)
         val replace = c.query["replace"]?.let { id -> store.get(id) ?: throw Rejected("not_found", 404) }
         // ("private=1": only the uploader sees it, for [ServerConfig.privateDays] from this upload; then it is deleted.)
-        val private = c.query["private"] == "1"
+        val private = if (keepVisibility && replace != null) replace.private else c.query["private"] == "1"
         if (replace != null && !owns(s, replace)) throw Rejected("not_owner", 403)
         // (An account being deleted uploads nothing: it would only stay out of sight.)
         if ((store.profile(s.userId)?.deleteAt ?: 0L) > 0) throw Rejected("account_deleting", 409)
@@ -1146,23 +1185,20 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
             recent += stamp
         }
-        if (store.files.usableSpace < MIN_FREE_BYTES) throw Rejected("server_full", 507)
-        if (!uploading.add(s.userId)) throw Rejected("rate_limited", 429)
-        if (!uploadGate.tryAcquire()) {
-            uploading.remove(s.userId)
-            throw Rejected("busy", 503)
-        }
+        var mine = false
         try {
+            if (store.files.usableSpace < MIN_FREE_BYTES) throw Rejected("server_full", 507)
+            mine = uploading.add(s.userId)
+            if (!mine) throw Rejected("rate_limited", 429)
             receive(c, s, replace, private)
         } catch (e: Throwable) {
-            // (Refused or broken off: it doesn't count for the day. One upload at a time per user, so nothing else
-            // took the slot meanwhile; the hourly limit per address still holds.)
+            // (Refused or broken off, for whatever reason: it doesn't count for the day. One upload at a time per
+            // user, so nothing else took the slot meanwhile; the hourly limit per address still holds.)
             synchronized(recent) { recent.remove(stamp) }
             if (e is Rejected && e.code == "unsafe_paths") store.addIncident(s.userId, "unsafe")
             throw e
         } finally {
-            uploadGate.release()
-            uploading.remove(s.userId)
+            if (mine) uploading.remove(s.userId)
         }
     }
 
@@ -1206,7 +1242,19 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
             val used = store.byOwnerId(s.userId, s.login).filter { it.id != replace?.id }.sumOf { it.size }
             if (used + total > config.quotaBytes) throw Rejected("quota", 413)
-            val lib = publish(store, config, tmp, sha, total, s.login, s.userId, replace, private)
+            // (Checking holds a zip's directory in memory: a few at once. Taken only now, with the whole body here:
+            // uploads arriving slowly can't keep others out.)
+            if (!uploadGate.tryAcquire(20, java.util.concurrent.TimeUnit.SECONDS)) throw Rejected("busy", 503)
+            var lib = try {
+                publish(store, config, tmp, sha, total, s.login, s.userId, replace, private)
+            } finally {
+                uploadGate.release()
+            }
+            // (Deleted by its uploader while hidden and sent again: hidden again, for the admin it never reached.)
+            if (!lib.hidden && store.wasWithdrawn(sha)) {
+                store.addIncident(s.userId, "reupload")
+                lib = store.update(lib.id) { it.copy(hidden = true) } ?: lib
+            }
             c.json(201, mapOf("library" to entry(lib, withState = true)))
         } finally {
             tmp.delete()
@@ -1243,6 +1291,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun deleteLibrary(s: Session, id: String) {
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         if (!owns(s, l) && !isAdmin(s)) throw Rejected("not_owner", 403)
+        // (Hidden and not decided yet, deleted by its uploader: remembered, so sending it again doesn't clear the case.)
+        if (owns(s, l) && l.hidden && store.libraryBan(id) == null) store.withdraw(l.sha256)
         store.remove(id)
     }
 
@@ -1256,7 +1306,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val reason = o.str("reason").takeIf { it in REASONS } ?: throw Rejected("bad_request")
         val note = Safe.text(o.str("note"), Limits.DESCRIPTION_MAX, multiline = true)
         val count = store.report(Report(id, s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s)))
-        if (count >= config.hideAfterReports && !l.hidden) store.put(l.copy(hidden = true))
+        if (count >= config.hideAfterReports) store.update(id) { it.copy(hidden = true) }
         c.send(204, null, ByteArray(0))
     }
 
@@ -1287,8 +1337,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val p = store.profile(userId)
         val name = p?.name.orEmpty().ifEmpty { store.reports().lastOrNull { it.library == "user:$userId" }?.subject.orEmpty() }
         if (name.isEmpty()) throw Rejected("not_found", 404)
-        store.addDecision(Decision(store.newId(), "name", userId, p?.login.orEmpty(), "", name, rule,
-            Safe.text(note, NOTE_MAX, multiline = true).trim(), System.currentTimeMillis()))
+        store.addDecision(Decision(store.newId(), "name", userId, p?.login.orEmpty(), "", name, rule, said(rule, note), System.currentTimeMillis()))
         if (p != null) store.putProfile(p.copy(name = "", nameHidden = false))
         store.clearReports("user:$userId")
     }
@@ -1339,7 +1388,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
         when (o.str("action")) {
-            "hide" -> store.put(l.copy(hidden = true))
+            "hide" -> store.update(id) { it.copy(hidden = true) }
             "show" -> showLibrary(l)
             "ban" -> banLibrary(id, o.str("rule"), o.str("note"))
             "delete" -> store.remove(id)
@@ -1352,7 +1401,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun showLibrary(l: Library) {
         val ban = store.libraryBan(l.id)
         if (ban != null) return decide(ban.id, "overturn", "")
-        store.put(l.copy(hidden = false))
+        store.update(l.id) { it.copy(hidden = false) }
         store.clearReports(l.id)
     }
 
@@ -1462,8 +1511,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * HTML. The same address can answer in another language, so caches are told it varies with Accept-Language.
          */
         fun page(status: Int, title: String, body: ((String) -> String) -> String) {
-            val language = messages.pick(header("Accept-Language"))
-            ex.responseHeaders.add("Vary", "Accept-Language")
+            val language = chosenLang(this) ?: messages.pick(header("Accept-Language"))
+            ex.responseHeaders.add("Vary", "Accept-Language, Cookie")
             ex.responseHeaders.add("Content-Language", language)
             html(status, title, body { key -> messages.text(language, key) }, language)
         }
@@ -1473,7 +1522,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
             ex.responseHeaders.add("Content-Security-Policy",
                 "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
             ex.responseHeaders.add("Cache-Control", "no-cache")
-            ex.responseHeaders.add("Referrer-Policy", "no-referrer")
+            // ("same-origin": nothing about the page goes to other sites, and forms posted to this one say where they
+            // come from. With "no-referrer" browsers send "Origin: null", which webChange refuses.)
+            ex.responseHeaders.add("Referrer-Policy", "same-origin")
             ex.responseHeaders.add("Content-Language", language)
             send(status, "text/html; charset=utf-8", page.toByteArray())
         }
@@ -1482,7 +1533,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val github = runCatching { java.net.URI(config.githubBase).let { "${it.scheme}://${it.authority}" } }.getOrDefault("")
             ex.responseHeaders.add("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' $github; frame-ancestors 'none'")
             ex.responseHeaders.add("Cache-Control", "no-store")
-            ex.responseHeaders.add("Referrer-Policy", "no-referrer")
+            ex.responseHeaders.add("Referrer-Policy", "same-origin")
             val dir = if (language in Messages.RTL) "rtl" else "ltr"
             val page = """<!doctype html><html lang="${esc(language)}" dir="$dir"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
                 <title>${esc(title)}</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
@@ -1613,7 +1664,7 @@ internal fun publish(store: Store, config: ServerConfig, tmp: File, sha: String,
     val info = checked.info
     val lib = Library(
         id = replace?.id ?: store.newId(), owner = owner, ownerId = ownerId, name = info.name!!,
-        author = info.author, description = info.description, translations = info.translations,
+        author = info.author, description = info.description, translations = withinBudget(info.translations),
         license = info.license, homepage = info.homepage, version = info.version, mono = checked.mono,
         color = checked.color, size = size, sha256 = sha, previews = previews, previewKinds = checked.kinds,
         created = replace?.created ?: now, updated = now,
@@ -1621,9 +1672,30 @@ internal fun publish(store: Store, config: ServerConfig, tmp: File, sha: String,
         // (Hidden by reports or an admin stays hidden: only an admin shows it again.)
         hidden = replace?.hidden ?: false,
     )
-    if (replace != null) store.replace(replace, lib) else store.put(lib)
-    return lib
+    if (replace == null) {
+        store.put(lib)
+        return lib
+    }
+    return store.replace(replace, lib) ?: throw Rejected("not_found", 404)
 }
+
+/**
+ * [translations] up to [TRANSLATIONS_BUDGET] characters in all (in their order; the rest left out): every library's are
+ * sent to every app with the catalog, which apps refuse beyond a few megabytes.
+ */
+internal fun withinBudget(translations: Map<String, LocalText>): Map<String, LocalText> {
+    var left = TRANSLATIONS_BUDGET
+    val out = LinkedHashMap<String, LocalText>()
+    for ((tag, t) in translations) {
+        val size = tag.length + (t.name?.length ?: 0) + (t.description?.length ?: 0)
+        if (size > left) break
+        left -= size
+        out[tag] = t
+    }
+    return out
+}
+
+internal const val TRANSLATIONS_BUDGET = 6000
 
 /** Counts requests per key in a time window; over [max], [Rejected] "rate_limited". In memory only. */
 class RateLimiter {
@@ -1663,5 +1735,10 @@ class DailyBytes {
         var ok = true
         sent.compute(key) { _, v -> val n = (v ?: 0L) + bytes; if (n > max) { ok = false; v } else n }
         return ok
+    }
+
+    /** Takes [bytes] off [key]'s count again (counted but not sent). */
+    fun give(key: String, bytes: Long) {
+        sent.computeIfPresent(key) { _, v -> maxOf(0L, v - bytes) }
     }
 }

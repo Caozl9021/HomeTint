@@ -12,12 +12,15 @@
 
   function send(file, replace) {
     if (!file) return;
-    const query = new URLSearchParams({ token });
+    // (The form token in a header, not the address: addresses end up in logs. A new version keeps who sees the
+    // library, so only a new upload says "private".)
+    const query = new URLSearchParams();
     if (replace) query.set('replace', replace);
-    if (privateBox && privateBox.checked) query.set('private', '1');
+    else if (privateBox && privateBox.checked) query.set('private', '1');
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', 'web/upload?' + query.toString());
+    xhr.open('POST', 'web/upload' + (query.toString() ? '?' + query.toString() : ''));
     xhr.setRequestHeader('Content-Type', 'application/zip');
+    xhr.setRequestHeader('X-Form-Token', token);
     bar.hidden = false;
     bar.value = 0;
     status.textContent = section.dataset.sending;
