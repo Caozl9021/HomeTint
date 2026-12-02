@@ -7,6 +7,7 @@ import moe.shiomi.hometint.format.Search
 import moe.shiomi.hometint.server.Server.Companion.esc
 import java.net.URLEncoder
 import java.text.Collator
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -16,18 +17,25 @@ import java.util.Locale
 /**
  * The community in a browser (docs/COMMUNITY.md §4.1): the catalog, searched and sorted as in the app; a page for each
  * library with its picture, details and download; a page for each uploader with their libraries and ways to be
- * supported. Read only: uploading,
- * likes and reports stay in the app, which checks an upload before it is sent. Plain HTML and one stylesheet
- * (web.css): no script, nothing from other sites; the text in the browser's language. [base] is the server's own
- * path ("/" usually), so it works below a path too.
+ * supported; one's own libraries. Plain HTML and one stylesheet (web.css), nothing from other sites; a script only on
+ * "My uploads" (web.js, for sending a zip with progress, its menus and dialogs). The text in the browser's language.
+ * [base] is the server's own path ("/" usually), so it works below a path too.
+ *
+ * The layout follows Google's own Material 3 pages (the Google Account's pages and the Chrome Web Store): a top app
+ * bar; the destinations as an expanded navigation rail at the start of wide windows (840 px and up), as primary tabs
+ * below the bar on narrower ones; libraries as cards in a grid; a library's or author's page as a header with its
+ * figures and actions, then sections. Sizes are Material 3's tokens (web.css names them).
  */
-internal class Web(private val messages: Messages, private val base: String, private val cssVersion: String = "") {
-    /** A page's language: its text (escaped), plurals, dates and the order names sort in. */
+internal class Web(private val messages: Messages, private val base: String, private val cssVersion: String = "", private val jsVersion: String = "") {
+    /** A page's language: its text (escaped), plurals, numbers, dates and the order names sort in. */
     inner class Lang(val tag: String) {
         val locale: Locale = Locale.forLanguageTag(tag)
         val rtl = tag in Messages.RTL
+        private val compact by lazy { NumberFormat.getCompactNumberInstance(locale, NumberFormat.Style.SHORT).apply { maximumFractionDigits = 1 } }
         fun t(key: String, vararg args: String) = esc(messages.text(tag, key, *args))
         fun p(key: String, n: Number) = esc(messages.plural(tag, key, n.toLong()))
+        /** A count as short as the language writes it (1.2万, 12K). */
+        fun n(x: Number): String = esc(compact.format(x.toLong()))
         fun date(ms: Long): String =
             esc(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC)))
     }
@@ -53,11 +61,14 @@ internal class Web(private val messages: Messages, private val base: String, pri
         val shown get() = name.ifEmpty { "@$login" }
     }
 
-    /** A hidden field and a form posting a change to [action], then back to [back]. */
-    private fun form(v: Viewer, action: String, back: String, fields: Map<String, String>, button: String, cls: String = "button tonal"): String =
+    /**
+     * A form posting a change to [action], then back to [back]: hidden fields and one button; [pressed] says the
+     * button's toggle state (a like, keeping, following).
+     */
+    private fun form(v: Viewer, action: String, back: String, fields: Map<String, String>, button: String, cls: String = "button tonal", pressed: Boolean? = null): String =
         """<form method="post" action="${esc(base)}web/${esc(action)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(back)}">""" +
             fields.entries.joinToString("") { (k, value) -> """<input type="hidden" name="${esc(k)}" value="${esc(value)}">""" } +
-            """<button class="$cls" type="submit"${if (cls == "mi") " role=\"menuitem\"" else ""}>$button</button></form>"""
+            """<button class="$cls" type="submit"${if (cls == "mi") " role=\"menuitem\"" else ""}${if (pressed != null) " aria-pressed=\"$pressed\"" else ""}>$button</button></form>"""
 
     /**
      * A library as the pages show it: with its likes, its uploader's ways to be supported and the name they chose
@@ -70,6 +81,43 @@ internal class Web(private val messages: Messages, private val base: String, pri
 
     /** Who uploaded it, as they are shown: the name they chose, else "@" and their GitHub user name. */
     private fun who(i: Item) = i.ownerName.ifEmpty { "@" + i.lib.owner }
+
+    // ---- shared pieces ------------------------------------------------------------------------------------------------
+
+    /** A search bar (56 high, full corner, surface container high) sending [q] to [action]; [keep]: other fields kept. */
+    private fun searchBar(action: String, q: String, placeholder: String, keep: Map<String, String>) =
+        """<form class="search" role="search" action="${esc(action)}" method="get"><label class="search-bar">${WebIcons.svg(WebIcons.SEARCH)}""" +
+            """<input type="search" name="q" value="${esc(q)}" placeholder="$placeholder" aria-label="$placeholder" maxlength="${Search.MAX_QUERY}" enterkeyhint="search"></label>""" +
+            keep.entries.joinToString("") { (k, v) -> """<input type="hidden" name="${esc(k)}" value="${esc(v)}">""" } + "</form>"
+
+    /**
+     * The order of a list, as an exposed dropdown menu: an outlined field naming the order chosen, opening a menu of the
+     * others (links: no script needed). [options]: address, name, chosen.
+     */
+    private fun sortMenu(lang: Lang, options: List<Triple<String, String, Boolean>>): String {
+        val current = options.firstOrNull { it.third }?.second ?: options.first().second
+        return """<details class="menu-anchor dropdown"><summary class="field-select" aria-haspopup="menu"><span class="field-label">${lang.t("srv_sort")}</span>""" +
+            """<span class="field-value">$current</span>${WebIcons.svg(WebIcons.EXPAND)}</summary><div class="menu" role="menu">""" +
+            options.joinToString("") { (href, label, on) ->
+                """<a class="mi" role="menuitemradio" aria-checked="$on" href="${esc(href)}">${if (on) WebIcons.svg(WebIcons.CHECK) else "<span class=\"icon\"></span>"}<span>$label</span></a>"""
+            } + "</div></details>"
+    }
+
+    /** Figures in a row, each a value over its name, with dividers between (as the Chrome Web Store's item header). */
+    private fun stats(items: List<Pair<String, String>>) =
+        "<ul class=\"stats\">" + items.joinToString("") { (v, label) -> "<li><span class=\"stat-value\">$v</span><span class=\"stat-label\">$label</span></li>" } + "</ul>"
+
+    /** The round neutral back button, to [to]. */
+    private fun back(lang: Lang, to: String) =
+        """<a class="back" href="${esc(base)}${esc(to.removePrefix("/"))}" aria-label="${lang.t("back")}" title="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>"""
+
+    /** A person's picture: the first letter of how they are shown, on a tinted circle (no pictures of people are kept). */
+    private fun avatar(shown: String, cls: String = "avatar"): String {
+        val first = shown.removePrefix("@").codePoints().findFirst().let { if (it.isPresent) String(Character.toChars(it.asInt)).uppercase() else "?" }
+        return """<span class="$cls" aria-hidden="true">${esc(first)}</span>"""
+    }
+
+    // ---- the catalog and the authors ----------------------------------------------------------------------------------
 
     /** The catalog: [query] searched for (as the app searches), sorted by [sort] ("new", "likes", "downloads" or "name"). */
     fun catalog(lang: Lang, all: List<Item>, query: String, sort: String, notice: String? = null): String {
@@ -90,19 +138,14 @@ internal class Web(private val messages: Messages, private val base: String, pri
             val params = listOfNotNull("sort=$s".takeIf { s != "new" }, q.takeIf { it.isNotEmpty() }?.let { "q=" + enc(it) })
             return if (params.isEmpty()) base else base + "?" + params.joinToString("&")
         }
-        val chips = listOf("new" to "community_sort_new", "likes" to "community_sort_likes", "downloads" to "community_sort_downloads", "name" to "community_sort_name").joinToString("") { (key, label) ->
-            val on = key == sort
-            """<a class="chip" href="${esc(link(key))}"${if (on) " aria-current=\"true\"" else ""}>${if (on) WebIcons.svg(WebIcons.CHECK) else ""}${lang.t(label)}</a>"""
-        }
-        val list = if (sorted.isEmpty()) {
-            """<p class="empty">${lang.t(if (all.isEmpty()) "community_empty" else "no_matching_libraries")}</p>"""
-        } else cards(lang, sorted, showOwner = true)
-        return """<main class="page">
-<header class="head"><h1 class="title">${lang.t("community")}</h1>
-<form class="search" role="search" action="${esc(base)}" method="get"><label>${WebIcons.svg(WebIcons.SEARCH)}<input type="search" name="q" value="${esc(q)}" placeholder="${lang.t("community_search")}" aria-label="${lang.t("community_search")}" maxlength="${Search.MAX_QUERY}" enterkeyhint="search"></label>${if (sort != "new") "<input type=\"hidden\" name=\"sort\" value=\"${esc(sort)}\">" else ""}</form></header>
+        val order = sortMenu(lang, listOf("new" to "community_sort_new", "likes" to "community_sort_likes", "downloads" to "community_sort_downloads",
+            "name" to "community_sort_name").map { (key, label) -> Triple(link(key), lang.t(label), key == sort) })
+        val list = if (sorted.isEmpty()) """<p class="empty">${lang.t(if (all.isEmpty()) "community_empty" else "no_matching_libraries")}</p>"""
+            else cards(lang, sorted, showOwner = true)
+        return """<main class="page wide">
+<h1 class="title">${lang.t("community")}</h1>
 ${if (notice != null) """<p class="banner" role="note">${esc(notice).replace("\n", "<br>")}</p>""" else ""}
-<nav class="chips" aria-label="${lang.t("libraries")}">$chips</nav>
-<div class="actions"><a class="button tonal" href="${esc(base)}authors">${WebIcons.svg(WebIcons.PERSON)}${lang.t("community_authors")}</a></div>
+<div class="toolbar">${searchBar(base, q, lang.t("community_search"), if (sort != "new") mapOf("sort" to sort) else emptyMap())}$order</div>
 $list
 ${footer(lang)}
 </main>"""
@@ -115,47 +158,43 @@ ${footer(lang)}
             val params = listOfNotNull("sort=$s".takeIf { s != "popular" }, q.takeIf { it.isNotEmpty() }?.let { "q=" + enc(it) })
             return base + "authors" + if (params.isEmpty()) "" else "?" + params.joinToString("&")
         }
-        val chips = listOf("popular" to "community_sort_popular", "likes" to "community_sort_likes", "downloads" to "community_sort_downloads",
-            "followers" to "community_sort_followers", "libraries" to "community_sort_libraries", "new" to "community_sort_new").joinToString("") { (key, label) ->
-            val on = key == sort
-            """<a class="chip" href="${esc(link(key))}"${if (on) " aria-current=\"true\"" else ""}>${if (on) WebIcons.svg(WebIcons.CHECK) else ""}${lang.t(label)}</a>"""
-        }
+        val order = sortMenu(lang, listOf("popular" to "community_sort_popular", "likes" to "community_sort_likes", "downloads" to "community_sort_downloads",
+            "followers" to "community_sort_followers", "libraries" to "community_sort_libraries", "new" to "community_sort_new")
+            .map { (key, label) -> Triple(link(key), lang.t(label), key == sort) })
         val list = if (found.isEmpty()) """<p class="empty">${lang.t("no_matching_authors")}</p>""" else
-            "<ul class=\"libraries\">" + found.joinToString("") { a ->
-                val meta = listOf("@" + esc(a.login), lang.p("library_count", a.libraries), lang.p("community_likes", a.likes), lang.p("community_downloads", a.downloads)).joinToString(" · ")
-                """<li><a class="item" href="${esc(base)}user/${esc(a.login)}">${avatar(a.shown)}<span class="text"><span class="name">${esc(a.shown)}</span><span class="meta">$meta</span></span></a></li>"""
+            "<ul class=\"grid people\">" + found.joinToString("") { a ->
+                val said = listOf(lang.p("library_count", a.libraries), lang.p("community_likes", a.likes), lang.p("community_downloads", a.downloads)).joinToString(", ")
+                """<li><a class="card person" href="${esc(base)}user/${esc(a.login)}">${avatar(a.shown)}<span class="card-text">""" +
+                    """<span class="card-title">${esc(a.shown)}</span>${if (a.name.isEmpty()) "" else "<span class=\"card-sub\">@${esc(a.login)}</span>"}""" +
+                    """<span class="card-stats"><span class="vh">$said</span><span aria-hidden="true">${WebIcons.svg(WebIcons.GRID)}${lang.n(a.libraries)}</span>""" +
+                    """<span aria-hidden="true">${WebIcons.svg(WebIcons.FAVORITE)}${lang.n(a.likes)}</span><span aria-hidden="true">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.n(a.downloads)}</span></span>""" +
+                    "</span></a></li>"
             } + "</ul>"
-        return """<main class="page">
-<a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
-<header class="head"><h1 class="title">${lang.t("community_authors")}</h1>
-<form class="search" role="search" action="${esc(base)}authors" method="get"><label>${WebIcons.svg(WebIcons.SEARCH)}<input type="search" name="q" value="${esc(q)}" placeholder="${lang.t("community_authors_search")}" aria-label="${lang.t("community_authors_search")}" maxlength="${Search.MAX_QUERY}" enterkeyhint="search"></label>${if (sort != "popular") "<input type=\"hidden\" name=\"sort\" value=\"${esc(sort)}\">" else ""}</form></header>
-<nav class="chips" aria-label="${lang.t("community_authors")}">$chips</nav>
+        return """<main class="page wide">
+<h1 class="title">${lang.t("community_authors")}</h1>
+<div class="toolbar">${searchBar(base + "authors", q, lang.t("community_authors_search"), if (sort != "popular") mapOf("sort" to sort) else emptyMap())}$order</div>
 $list
 ${footer(lang)}
 </main>"""
     }
 
-    /** A person's picture: the first letter of how they are shown, on a tinted circle (no pictures of people are kept). */
-    private fun avatar(shown: String, cls: String = "avatar"): String {
-        val first = shown.removePrefix("@").codePoints().findFirst().let { if (it.isPresent) String(Character.toChars(it.asInt)).uppercase() else "?" }
-        return """<span class="$cls" aria-hidden="true">${esc(first)}</span>"""
-    }
-
     /** Where the service is not offered: said plainly; the policies stay readable. */
-    fun unavailable(lang: Lang): String = """<main class="page narrow">
-<h1 class="title">${lang.t("err_region_unsupported")}</h1>
-<p class="hint"><a href="https://db-ip.com" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
-${footer(lang)}
-</main>"""
+    fun unavailable(lang: Lang): String = """<main class="page narrow"><section class="sheet">
+<h1>${lang.t("err_region_unsupported")}</h1>
+<p class="facts"><a href="https://db-ip.com" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
+</section></main>"""
 
     private fun cards(lang: Lang, items: List<Item>, showOwner: Boolean) =
-        "<ul class=\"libraries\">" + items.joinToString("") { i -> "<li>" + card(lang, i, showOwner) + "</li>" } + "</ul>"
+        "<ul class=\"grid\">" + items.joinToString("") { i -> "<li>" + card(lang, i, showOwner) + "</li>" } + "</ul>"
 
-    /** One library in a list: its cover, name, who uploaded it and its likes (the rest is on its page). */
+    /** One library in the grid: its picture on a tile, its name, who uploaded it, its likes and downloads. */
     private fun card(lang: Lang, i: Item, showOwner: Boolean): String {
         val l = i.lib
-        val meta = listOfNotNull(esc(who(i)).takeIf { showOwner }, lang.p("community_likes", i.likes)).joinToString(" · ")
-        return """<a class="item" href="${esc(base)}library/${esc(l.id)}">${cover(l, "cover")}<span class="text"><span class="name">${esc(title(l, lang.locale))}</span><span class="meta">$meta</span></span></a>"""
+        val said = listOf(lang.p("community_likes", i.likes), lang.p("community_downloads", i.downloads)).joinToString(", ")
+        return """<a class="card" href="${esc(base)}library/${esc(l.id)}"><span class="art">${cover(l, "cover")}</span><span class="card-text">""" +
+            """<span class="card-title">${esc(title(l, lang.locale))}</span>${if (showOwner) "<span class=\"card-sub\">${esc(who(i))}</span>" else ""}""" +
+            """<span class="card-stats"><span class="vh">$said</span><span aria-hidden="true">${WebIcons.svg(WebIcons.FAVORITE)}${lang.n(i.likes)}</span>""" +
+            """<span aria-hidden="true">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.n(i.downloads)}</span></span></span></a>"""
     }
 
     private fun counts(lang: Lang, l: Library): List<String> = buildList {
@@ -175,62 +214,64 @@ ${footer(lang)}
             return if (kind == "mono") "<span class=\"$own mono\">$img</span>" else "<span class=\"$own\">$img</span>"
         }
         if (kinds[0] == "cover" || l.previews.size == 1) return picture(l.previews[0], kinds[0], cls)
-        return "<span class=\"$cls grid\">" + l.previews.take(4).zip(kinds).joinToString("") { (f, k) -> picture(f, k, "cell") } + "</span>"
+        return "<span class=\"$cls grid4\">" + l.previews.take(4).zip(kinds).joinToString("") { (f, k) -> picture(f, k, "cell") } + "</span>"
     }
 
-    /** One library's page. */
+    // ---- a library's page ---------------------------------------------------------------------------------------------
+
+    /** One library's page: its header (picture, name, uploader, actions), its figures, then about, details and support. */
     fun library(lang: Lang, i: Item, viewer: Viewer? = null): String {
         val l = i.lib
         val name = esc(title(l, lang.locale))
         val description = esc(about(l, lang.locale)).replace("\n", "<br>")
-        val rows = buildList {
+        val facts = buildList {
             add(lang.t("srv_uploader") to """<a href="${esc(base)}user/${esc(l.owner)}">${esc(who(i))}</a>""")
             if (l.author.isNotEmpty()) add(lang.t("library_author") to esc(l.author))
             if (l.version.isNotEmpty()) add(lang.t("library_version") to esc(l.version))
             if (l.license.isNotEmpty()) add(lang.t("library_license") to esc(l.license))
-            add(lang.t("srv_icons") to counts(lang, l).joinToString(" · "))
+            add(lang.t("srv_icons") to counts(lang, l).joinToString("<br>"))
             add(lang.t("srv_size") to size(l.size))
-            add(lang.t("srv_downloads") to lang.p("community_downloads", i.downloads))
             add(lang.t("srv_updated") to lang.date(l.updated))
             l.homepage?.let { add(lang.t("library_homepage") to """<a href="${esc(it)}" rel="noopener noreferrer nofollow ugc">${esc(it.removePrefix("https://").removeSuffix("/"))}</a>""") }
         }
-        val details = rows.joinToString("", "<dl class=\"list\">", "</dl>") { (k, v) -> "<div class=\"row\"><div class=\"pair\"><dt>$k</dt><dd>$v</dd></div></div>" }
-        // (Wide windows: the library on the start side, its details beside it.)
-        return """<main class="page detail">
-<a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
-<h1 class="title">$name</h1>
-<div class="columns"><div class="primary">
-<section class="hero">${cover(l, "cover large")}<div><p class="byline">${lang.p("community_likes", i.likes)}</p><p class="about">$description</p></div></section>
-<div class="actions">${actions(lang, i, viewer)}</div>
+        val details = facts.joinToString("", "<dl class=\"facts-grid\">", "</dl>") { (k, v) -> "<div><dt>$k</dt><dd>$v</dd></div>" }
+        val figures = stats(listOf(lang.n(i.likes) to lang.t("srv_stat_likes"), lang.n(i.downloads) to lang.t("srv_downloads"),
+            lang.n(l.mono + l.color) to lang.t("srv_icons"), size(l.size) to lang.t("srv_size")))
+        val report = if (viewer != null && !viewer.banned && viewer.userId != l.ownerId)
+            reportForm(lang, viewer, "report/${l.id}", "/library/${l.id}", lang.t("community_report"), listOf("copyright", "inappropriate", "broken", "other")) else ""
+        return """<main class="page">
+${back(lang, "/")}
+<header class="hero">${cover(l, "cover large")}<div class="hero-text"><h1 class="title">$name</h1>
+<p class="byline"><a href="${esc(base)}user/${esc(l.owner)}">${esc(who(i))}</a></p></div>
+<div class="hero-actions">${actions(lang, i, viewer)}</div></header>
+$figures
 <p class="hint">${lang.t("srv_import_hint")}</p>
-${if (viewer != null && !viewer.banned && viewer.userId != l.ownerId) reportForm(lang, viewer, "report/${l.id}", "/library/${l.id}", lang.t("community_report"), listOf("copyright", "inappropriate", "broken", "other")) else ""}
+${if (description.isNotEmpty()) """<section class="block"><h2 class="section-title">${lang.t("library_description")}</h2><p class="about">$description</p></section>""" else ""}
+<section class="block"><h2 class="section-title">${lang.t("srv_details")}</h2>$details</section>
 ${support(lang, i.support)}
-</div><aside class="secondary">
-$details
-</aside></div>
+$report
 ${footer(lang)}
 </main>"""
     }
 
-    /** What a visitor can do with library [i]: download, like and keep once signed in; sign in otherwise. */
+    /** What a visitor can do with library [i]: download, like and keep once signed in. */
     private fun actions(lang: Lang, i: Item, v: Viewer?): String {
         val l = i.lib
         val back = "/library/${l.id}"
-        val download = """<a class="button" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")} · ${size(l.size)}</a>"""
-        // (Liking and keeping are for signed-in users.)
-        // (Banned: reading and downloading only.)
+        val download = """<a class="button" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")}</a>"""
+        // (Liking and keeping are for signed-in users; banned: reading and downloading only.)
         if (v == null || v.banned) return download
         val liked = l.id in v.liked
         val kept = l.id in v.kept
         return download +
-            (if (l.ownerId == v.userId) "" else form(v, "like/${l.id}", back, mapOf("on" to if (liked) "0" else "1"), lang.t(if (liked) "community_unlike" else "community_like"))) +
-            form(v, "keep/${l.id}", back, mapOf("on" to if (kept) "0" else "1"), lang.t(if (kept) "community_unfavorite" else "community_favorite"))
+            (if (l.ownerId == v.userId) "" else form(v, "like/${l.id}", back, mapOf("on" to if (liked) "0" else "1"),
+                WebIcons.svg(if (liked) WebIcons.FAVORITE_FILL else WebIcons.FAVORITE) + lang.t(if (liked) "community_unlike" else "community_like"), "button tonal", liked)) +
+            form(v, "keep/${l.id}", back, mapOf("on" to if (kept) "0" else "1"),
+                WebIcons.svg(if (kept) WebIcons.BOOKMARK_FILL else WebIcons.BOOKMARK) + lang.t(if (kept) "community_unfavorite" else "community_favorite"), "button tonal", kept)
     }
 
-    /**
-     * "My uploads": uploading (the page's script sends the zip, with progress), and for each library its state, a new
-     * version, who sees it and deleting it (asked on a page of its own).
-     */
+    // ---- moderation notices and the admins' page ----------------------------------------------------------------------
+
     /** A decision as its user reads it: whether it may still be appealed and until when; [warned]: see Server.me. */
     class Notice(val d: Decision, val canAppeal: Boolean, val until: Long, val warned: Boolean)
 
@@ -244,6 +285,15 @@ ${footer(lang)}
         else -> lang.t("mod_library_banned").replace("%s", esc(d.name))
     }
 
+    /** An outlined multi-line field ([name]) labelled [label]. */
+    private fun textArea(name: String, label: String, rows: Int, max: Int, required: Boolean = false) =
+        """<label class="outlined area"><textarea name="$name" rows="$rows" maxlength="$max" placeholder=" "${if (required) " required" else ""}></textarea><span>$label</span></label>"""
+
+    /** An outlined menu field ([name]) choosing one of [options] (value to name). */
+    private fun select(name: String, label: String, options: List<Pair<String, String>>) =
+        """<label class="outlined select"><select name="$name" required><option value="" disabled selected></option>""" +
+            options.joinToString("") { (v, t) -> """<option value="${esc(v)}">$t</option>""" } + """</select><span>$label</span>${WebIcons.svg(WebIcons.EXPAND)}</label>"""
+
     /** What a decision says to its user: what and why, the admin's note, the appeal (or the way to make it) and its answer. */
     private fun notice(lang: Lang, v: Viewer, n: Notice): String {
         val d = n.d
@@ -254,7 +304,7 @@ ${footer(lang)}
             "overturned" -> lang.t("mod_appeal_overturned")
             else -> if (n.canAppeal) lang.t("mod_appeal_until").replace("%s", lang.date(n.until)) else lang.t("mod_appeal_closed")
         }
-        val sb = StringBuilder("""<section class="notice${if (d.standing) "" else " reversed"}"><h2 class="notice-title">$title</h2>""")
+        val sb = StringBuilder("""<section class="notice${if (d.standing) "" else " reversed"}"><div class="notice-head">${WebIcons.svg(if (d.standing) WebIcons.ERROR else WebIcons.INFO)}<h2 class="notice-title">$title</h2></div>""")
         // (What happened and against what; which part of the policy is not said, nor how it was found.)
         sb.append("""<p>${lang.t("mod_policy_violation")}</p><p class="meta">${lang.date(d.at)}</p>""")
         if (d.note.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_note")}</p><p>${lines(d.note)}</p>""")
@@ -263,10 +313,9 @@ ${footer(lang)}
         sb.append("""<p class="status">$status</p>""")
         if (n.warned && d.kind == "library" && d.standing) sb.append("""<p class="hint">${lang.t("mod_warning")}</p>""")
         if (n.canAppeal) sb.append("""<form class="stack" method="post" action="${esc(base)}web/appeal/${esc(d.id)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/me">""" +
-            """<p class="hint">${lang.t("mod_appeal_hint")}</p>""" +
-            """<label class="field"><span class="label">${lang.t("mod_appeal")}</span><textarea name="text" rows="4" maxlength="2000" required></textarea></label>""" +
-            """<div><button class="button tonal" type="submit">${lang.t("mod_appeal")}</button></div></form>""")
-        sb.append("""<p><a href="${esc(base)}rules">${lang.t("community_rules")}</a></p></section>""")
+            """<p class="hint">${lang.t("mod_appeal_hint")}</p>""" + textArea("text", lang.t("mod_appeal"), 4, 2000, required = true) +
+            """<div class="row-actions"><button class="button tonal" type="submit">${lang.t("mod_appeal")}</button></div></form>""")
+        sb.append("""<div class="row-actions"><a class="button text" href="${esc(base)}rules">${lang.t("community_rules")}</a></div></section>""")
         return sb.toString()
     }
 
@@ -280,38 +329,37 @@ ${footer(lang)}
         val appeals = q.appeals
         val accounts = q.accounts
         val names = q.names
-        fun select(options: Collection<String>) = """<select name="rule" required><option value="" disabled selected>${lang.t("srv_admin_choose")}</option>""" +
-            options.joinToString("") { """<option value="${esc(it)}">${lang.t("reason_$it")}</option>""" } + "</select>"
-        fun field(name: String, label: String) = """<label class="field"><span class="label">$label</span><textarea name="$name" rows="2" maxlength="1000"></textarea></label>"""
+        fun choose(options: Collection<String>) = select("rule", lang.t("srv_admin_choose"), options.map { it to lang.t("reason_$it") })
+        fun field(name: String, label: String) = textArea(name, label, 2, 1000)
         fun post(action: String, inner: String, buttons: String) =
             """<form class="stack" method="post" action="${esc(base)}web/$action"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/admin">$inner<div class="row-actions">$buttons</div></form>"""
-        val sb = StringBuilder("""<main class="page narrow">
-<a class="back" href="${esc(base)}me" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
+        val sb = StringBuilder("""<main class="page">
+${back(lang, "/me")}
 <h1 class="title">${lang.t("srv_admin")}</h1>""")
         if (review.isEmpty() && appeals.isEmpty() && accounts.isEmpty() && names.isEmpty() && q.reported.isEmpty() && q.done.isEmpty()) sb.append("""<p class="empty">${lang.t("srv_admin_empty")}</p>""")
         // A library to decide on: what it is, who sent it and what speaks against them, its reports; take down or leave.
         fun case(k: Server.Case, hidden: Boolean) {
             val l = k.lib
-            sb.append("""<section class="notice plain"><div class="case">${cover(l, "cover")}<div><h2 class="notice-title">${esc(l.name)}</h2>""")
-            sb.append("""<p class="meta">@${esc(l.owner)} · ${esc(l.license)} · ${lang.date(l.updated)} · <a href="${esc(base)}files/${esc(l.sha256)}.zip">${lang.t("download")}</a></p></div></div>""")
+            sb.append("""<section class="notice plain"><div class="case">${cover(l, "cover")}<div><h3 class="notice-title">${esc(l.name)}</h3>""")
+            sb.append("""<p class="meta">@${esc(l.owner)} · ${esc(l.license)} · ${lang.date(l.updated)}</p></div><a class="button text" href="${esc(base)}files/${esc(l.sha256)}.zip">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")}</a></div>""")
             if (l.description.isNotEmpty()) sb.append("<p>${lines(l.description)}</p>")
             if (k.risk.reasons.isNotEmpty()) sb.append("<ul class=\"reports\">" + k.risk.reasons.joinToString("") { (key, n) -> "<li>${lang.t(key).replace("%s", n.toString())}</li>" } + "</ul>")
             if (k.reports.isNotEmpty()) sb.append("<ul class=\"reports\">" + k.reports.joinToString("") { r ->
                 "<li>${lang.t("reason_" + r.reason)}${if (r.note.isNotEmpty()) " · " + lines(r.note) else ""}</li>" } + "</ul>")
-            sb.append(post("admin-ban/${l.id}", select(rules) + field("note", lang.t("srv_admin_note")),
+            sb.append(post("admin-ban/${l.id}", choose(rules) + field("note", lang.t("srv_admin_note")),
                 """<button class="button" type="submit">${lang.t("srv_admin_ban")}</button>"""))
             if (hidden) sb.append(post("admin-show/${l.id}", "", """<button class="button text" type="submit">${lang.t("srv_admin_restore")}</button>"""))
             sb.append("</section>")
         }
         if (review.isNotEmpty()) {
-            sb.append("""<h2 class="group">${lang.t("srv_admin_review")}</h2>""")
+            sb.append("""<h2 class="section-title">${lang.t("srv_admin_review")}</h2>""")
             review.forEach { case(it, hidden = true) }
         }
         if (appeals.isNotEmpty()) {
-            sb.append("""<h2 class="group">${lang.t("srv_admin_appeals")}</h2>""")
+            sb.append("""<h2 class="section-title">${lang.t("srv_admin_appeals")}</h2>""")
             for (d in appeals) {
                 val title = decisionTitle(lang, d)
-                sb.append("""<section class="notice"><h2 class="notice-title">$title</h2><p class="meta">@${esc(d.login)} · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}</p>""")
+                sb.append("""<section class="notice plain"><h3 class="notice-title">$title</h3><p class="meta">@${esc(d.login)} · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}</p>""")
                 if (d.note.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_note")}</p><p>${lines(d.note)}</p>""")
                 sb.append("""<p class="label">${lang.t("mod_appeal")}</p><p>${lines(d.appeal)}</p>""")
                 sb.append(post("admin-decide/${d.id}", field("answer", lang.t("mod_answer")),
@@ -321,29 +369,29 @@ ${footer(lang)}
             }
         }
         if (accounts.isNotEmpty()) {
-            sb.append("""<h2 class="group">${lang.t("srv_admin_accounts")}</h2>""")
+            sb.append("""<h2 class="section-title">${lang.t("srv_admin_accounts")}</h2>""")
             for ((uid, login, risk) in accounts) {
-                sb.append("""<section class="notice"><h2 class="notice-title">@${esc(login)}</h2>""")
+                sb.append("""<section class="notice plain"><h3 class="notice-title">@${esc(login)}</h3>""")
                 sb.append("<ul class=\"reports\">" + risk.reasons.joinToString("") { (key, n) -> "<li>${lang.t(key).replace("%s", n.toString())}</li>" } + "</ul>")
-                sb.append(post("admin-ban-user/$uid", select(accountRules) + field("note", lang.t("srv_admin_note")),
+                sb.append(post("admin-ban-user/$uid", choose(accountRules) + field("note", lang.t("srv_admin_note")),
                     """<button class="button" type="submit">${lang.t("srv_admin_ban_account")}</button>"""))
                 sb.append("</section>")
             }
         }
         if (q.reported.isNotEmpty()) {
-            sb.append("""<h2 class="group">${lang.t("srv_admin_reported")}</h2>""")
+            sb.append("""<h2 class="section-title">${lang.t("srv_admin_reported")}</h2>""")
             q.reported.forEach { case(it, hidden = false) }
         }
         // What was decided in the last month: to look up, and to reverse when it was wrong.
         if (q.done.isNotEmpty()) {
-            sb.append("""<h2 class="group">${lang.t("srv_admin_done")}</h2>""")
+            sb.append("""<h2 class="section-title">${lang.t("srv_admin_done")}</h2>""")
             for (d in q.done) {
                 val status = when (d.status) {
                     "upheld" -> lang.t("mod_appeal_upheld")
                     "overturned" -> lang.t("mod_appeal_overturned")
                     else -> ""
                 }
-                sb.append("""<section class="notice${if (d.standing) " plain" else " reversed"}"><h2 class="notice-title">${decisionTitle(lang, d)}</h2><p class="meta">@${esc(d.login)} · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}${if (status.isEmpty()) "" else " · $status"}</p>""")
+                sb.append("""<section class="notice plain"><h3 class="notice-title">${decisionTitle(lang, d)}</h3><p class="meta">@${esc(d.login)} · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}${if (status.isEmpty()) "" else " · $status"}</p>""")
                 if (d.note.isNotEmpty()) sb.append("<p>${lines(d.note)}</p>")
                 if (d.standing) sb.append(post("admin-decide/${d.id}", """<input type="hidden" name="action" value="overturn">""",
                     """<button class="button text" type="submit">${lang.t("srv_admin_overturn")}</button>"""))
@@ -351,14 +399,14 @@ ${footer(lang)}
             }
         }
         if (names.isNotEmpty()) {
-            sb.append("""<h2 class="group">${lang.t("srv_admin_names")}</h2>""")
+            sb.append("""<h2 class="section-title">${lang.t("srv_admin_names")}</h2>""")
             for (n in names) {
                 val uid = n.userId
                 val rs = n.reports
-                sb.append("""<section class="notice"><h2 class="notice-title">@${esc(n.login)}</h2><p>${lines(n.text)}</p>""")
+                sb.append("""<section class="notice plain"><h3 class="notice-title">@${esc(n.login)}</h3><p>${lines(n.text)}</p>""")
                 sb.append("<ul class=\"reports\">" + rs.joinToString("") { r ->
                     "<li>${lang.t("reason_" + r.reason)}${if (r.note.isNotEmpty()) " · " + lines(r.note) else ""}</li>" } + "</ul>")
-                sb.append(post("admin-name-remove/$uid", select(nameRules) + field("note", lang.t("srv_admin_note")),
+                sb.append(post("admin-name-remove/$uid", choose(nameRules) + field("note", lang.t("srv_admin_note")),
                     """<button class="button" type="submit">${lang.t("srv_admin_remove_name")}</button>"""))
                 sb.append(post("admin-name-show/$uid", "", """<button class="button text" type="submit">${lang.t("srv_admin_restore")}</button>"""))
                 sb.append("</section>")
@@ -366,7 +414,7 @@ ${footer(lang)}
         }
         // What admins did, newest first (a year is kept).
         if (audit.isNotEmpty()) {
-            sb.append("""<details class="report"><summary>${lang.t("srv_admin_audit")}</summary><ul class="reports">""")
+            sb.append("""<details class="disclosure"><summary class="button text">${lang.t("srv_admin_audit")}</summary><ul class="reports">""")
             audit.forEach { a -> sb.append("<li>${esc(java.time.Instant.ofEpochMilli(a.at).toString().take(16).replace('T', ' '))} UTC · #${a.admin} · ${esc(a.action)} · ${esc(a.target)}</li>") }
             sb.append("</ul></details>")
         }
@@ -374,17 +422,21 @@ ${footer(lang)}
         return sb.toString()
     }
 
+    // ---- My uploads -----------------------------------------------------------------------------------------------------
+
+    /**
+     * "My uploads": uploading (the page's script sends the zip, with progress), and for each library its state, a new
+     * version, who sees it, its GitHub repository and deleting it (asked on a page of its own); the account.
+     */
     fun me(lang: Lang, v: Viewer, mine: List<Item>, privateDays: Int, notices: List<Notice> = emptyList(), down: Set<String> = emptySet(),
            repos: Map<String, RepoLink> = emptyMap()): String {
         // (Dialogs go at the end of the page, outside the lists: one to publish from a repository, one per library to link one.)
         val dialogs = StringBuilder()
         val rows = mine.joinToString("") { mineRow(lang, v, it, it.lib.id in down, repos[it.lib.id], dialogs) }
-        val admin = if (!v.admin) "" else
-            """<ul class="seg"><li><a class="li" href="${esc(base)}admin">${WebIcons.svg(WebIcons.GAVEL)}<span class="body"><span class="headline">${lang.t("srv_admin")}</span></span></a></li></ul>"""
         val upload = if (v.banned) "" else {
             dialogs.append(repoDialog(lang, v, "repo-publish", "repo-publish/new", lang.t("repo_publish"), private = true))
-            """<section class="upload" id="upload" data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-checking="${lang.t("upload_checking")}" data-sending="${lang.t("uploading")}">
-<h2 class="group">${lang.t("upload")}</h2>
+            """<section class="block upload" id="upload" data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-checking="${lang.t("upload_checking")}" data-sending="${lang.t("uploading")}">
+<h2 class="section-title">${lang.t("upload")}</h2>
 <ul class="seg">
 <li><label class="li">${WebIcons.svg(WebIcons.UPLOAD)}<span class="body"><span class="headline">${lang.t("srv_upload_library")}</span></span><input type="file" accept=".zip,application/zip" hidden></label></li>
 <li><label class="li">${WebIcons.svg(WebIcons.HIDE)}<span class="body"><span class="headline">${lang.t("upload_private")}</span><span class="supporting">${lang.p("upload_private_summary", privateDays)}</span></span><input class="switch" type="checkbox" name="private"></label></li>
@@ -397,20 +449,24 @@ ${footer(lang)}
         }
         val list = if (mine.isEmpty()) """<p class="hint">${lang.t("community_empty")}</p>""" else """<ul class="seg">$rows</ul>"""
         val signOut = form(v, "../sign-out", "/", emptyMap(),
-            WebIcons.svg(WebIcons.LOGOUT) + """<span class="body"><span class="headline">${lang.t("community_sign_out")}</span><span class="supporting">${lang.t("community_signed_in_as", v.login)}</span></span>""", "li")
-        return """<main class="page narrow">
-<a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
-<h1 class="title">${lang.t("community_mine")}</h1>
-$admin
+            WebIcons.svg(WebIcons.LOGOUT) + """<span class="body"><span class="headline">${lang.t("community_sign_out")}</span></span>""", "li")
+        val admin = if (!v.admin) "" else
+            """<li><a class="li" href="${esc(base)}admin">${WebIcons.svg(WebIcons.GAVEL)}<span class="body"><span class="headline">${lang.t("srv_admin")}</span></span></a></li>"""
+        // (Their author page exists while others can see one of their libraries.)
+        val profile = if (v.banned || mine.none { !it.lib.private && !it.lib.hidden && it.lib.id !in down }) "" else
+            """<li><a class="li" href="${esc(base)}user/${esc(v.login)}">${WebIcons.svg(WebIcons.ACCOUNT)}<span class="body"><span class="headline">${esc(v.shown)}</span>${if (v.name.isEmpty()) "" else "<span class=\"supporting\">@${esc(v.login)}</span>"}</span></a></li>"""
+        return """<main class="page">
+<header class="hero person-hero">${avatar(v.shown, "avatar large")}<div class="hero-text"><h1 class="title">${lang.t("community_mine")}</h1>
+<p class="byline">${lang.t("community_signed_in_as", v.login)}</p></div></header>
 ${if (notices.isEmpty()) "" else "<div class=\"notices\">" + notices.joinToString("") { notice(lang, v, it) } + "</div>"}
 $upload
-<h2 class="group">${lang.t("libraries")}</h2>
-$list
-<h2 class="group">${lang.t("community_account")}</h2>
-<ul class="seg"><li>$signOut</li></ul>
+<section class="block"><h2 class="section-title">${lang.t("libraries")}</h2>
+$list</section>
+<section class="block"><h2 class="section-title">${lang.t("community_account")}</h2>
+<ul class="seg">$profile$admin<li>$signOut</li></ul></section>
 ${footer(lang)}
 </main>
-$dialogs<script src="${esc(base)}web.js?v=4" defer></script>"""
+$dialogs<script src="${esc(base)}web.js?v=${esc(jsVersion)}" defer></script>"""
     }
 
     /**
@@ -433,20 +489,20 @@ $dialogs<script src="${esc(base)}web.js?v=4" defer></script>"""
         }.joinToString("") { (cls, text) -> """<span class="tag${if (cls.isEmpty()) "" else " $cls"}">$text</span>""" }
         val items = StringBuilder()
         if (!v.banned) {
-            items.append("""<label class="mi" role="menuitem">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("srv_upload_new_version")}<input type="file" accept=".zip,application/zip" data-replace="${esc(l.id)}" hidden></label>""")
+            items.append("""<label class="mi" role="menuitem">${WebIcons.svg(WebIcons.UPLOAD)}<span>${lang.t("srv_upload_new_version")}</span><input type="file" accept=".zip,application/zip" data-replace="${esc(l.id)}" hidden></label>""")
             if (!taken) {
                 items.append(form(v, "visibility/${l.id}", "/me", mapOf("private" to if (l.private) "0" else "1"),
-                    WebIcons.svg(if (l.private) WebIcons.PUBLIC else WebIcons.HIDE) + lang.t(if (l.private) "mine_make_public" else "mine_make_private"), "mi"))
+                    WebIcons.svg(if (l.private) WebIcons.PUBLIC else WebIcons.HIDE) + "<span>" + lang.t(if (l.private) "mine_make_public" else "mine_make_private") + "</span>", "mi"))
                 if (repo != null) {
-                    items.append(form(v, "repo-sync/${l.id}", "/me", emptyMap(), WebIcons.svg(WebIcons.SYNC) + lang.t("repo_check"), "mi"))
-                    items.append(form(v, "repo-unlink/${l.id}", "/me", emptyMap(), WebIcons.svg(WebIcons.CHAIN) + lang.t("repo_unlink"), "mi"))
+                    items.append(form(v, "repo-sync/${l.id}", "/me", emptyMap(), WebIcons.svg(WebIcons.SYNC) + "<span>" + lang.t("repo_check") + "</span>", "mi"))
+                    items.append(form(v, "repo-unlink/${l.id}", "/me", emptyMap(), WebIcons.svg(WebIcons.CHAIN) + "<span>" + lang.t("repo_unlink") + "</span>", "mi"))
                 } else {
-                    items.append("""<button class="mi" type="button" role="menuitem" data-dialog="repo-${esc(l.id)}">${WebIcons.svg(WebIcons.CHAIN)}${lang.t("repo_link")}</button>""")
+                    items.append("""<button class="mi" type="button" role="menuitem" data-dialog="repo-${esc(l.id)}">${WebIcons.svg(WebIcons.CHAIN)}<span>${lang.t("repo_link")}</span></button>""")
                     dialogs.append(repoDialog(lang, v, "repo-${l.id}", "repo-link/${l.id}", lang.t("repo_link"), private = false))
                 }
             }
         }
-        items.append("""<a class="mi danger" role="menuitem" href="${esc(base)}me/delete/${esc(l.id)}">${WebIcons.svg(WebIcons.DELETE)}${lang.t("delete")}</a>""")
+        items.append("""<a class="mi danger" role="menuitem" href="${esc(base)}me/delete/${esc(l.id)}">${WebIcons.svg(WebIcons.DELETE)}<span>${lang.t("delete")}</span></a>""")
         val more = lang.t("more_choices")
         return """<li><div class="li two">${cover(l, "cover")}<span class="body">$name<span class="supporting">$line</span>${if (tags.isEmpty()) "" else "<span class=\"labels\">$tags</span>"}</span>""" +
             """<details class="menu-anchor"><summary class="icon-button" aria-label="$more" title="$more">${WebIcons.svg(WebIcons.MORE)}</summary><div class="menu" role="menu">$items</div></details></div></li>"""
@@ -465,16 +521,6 @@ ${if (private) """<label class="check-row"><input class="checkbox" type="checkbo
 </form></dialog>
 """
 
-    /** (Unused since the dialogs: kept out of the pages.) */
-    @Suppress("unused")
-    private fun repoFormUnused(lang: Lang, v: Viewer, action: String, label: String, private: Boolean): String =
-        """<details class="report"><summary>$label</summary>
-<form class="stack" method="post" action="${esc(base)}web/${esc(action)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/me">
-<label class="field"><span class="label">${lang.t("repo_name")}</span><input class="text" name="repo" required maxlength="140" pattern="[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+" placeholder="owner/name" autocapitalize="off" spellcheck="false"></label>
-<p class="hint">${lang.t("repo_rules")}</p>
-${if (private) """<label class="choice"><input type="checkbox" name="private" value="1"> ${lang.t("upload_private")}</label>""" else ""}
-<div><button class="button tonal" type="submit">$label</button></div></form></details>"""
-
     /** The pages' language: following the browser, or one chosen (each named in its own language). */
     fun languages(lang: Lang, tags: List<String>, chosen: Boolean): String {
         val rows = (listOf("auto") + tags).joinToString("") { t ->
@@ -482,12 +528,12 @@ ${if (private) """<label class="choice"><input type="checkbox" name="private" va
                 else esc(OWN_NAMES[t] ?: Locale.forLanguageTag(t).let { l -> l.getDisplayName(l).replaceFirstChar { it.titlecase(l) } })
             val current = if (t == "auto") !chosen else chosen && t == lang.tag
             val mark = if (current) WebIcons.svg(WebIcons.CHECK) else "<span class=\"icon\"></span>"
-            """<li><a class="row" href="${esc(base)}language?set=${esc(t)}"${if (current) " aria-current=\"true\"" else ""}>$mark<span class="label" lang="${if (t == "auto") esc(lang.tag) else esc(t)}">$name</span></a></li>"""
+            """<li><a class="li" href="${esc(base)}language?set=${esc(t)}"${if (current) " aria-current=\"true\"" else ""}>$mark<span class="body"><span class="headline" lang="${if (t == "auto") esc(lang.tag) else esc(t)}">$name</span></span></a></li>"""
         }
         return """<main class="page narrow">
-<a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
+${back(lang, "/")}
 <h1 class="title">${lang.t("language")}</h1>
-<ul class="list">$rows</ul>
+<ul class="seg languages">$rows</ul>
 </main>"""
     }
 
@@ -495,90 +541,117 @@ ${if (private) """<label class="choice"><input type="checkbox" name="private" va
     private val OWN_NAMES = mapOf("zh-CN" to "简体中文", "zh-TW" to "繁體中文（台灣）", "zh-HK" to "繁體中文（香港）", "id" to "Bahasa Indonesia")
 
     /** Asked before a library is deleted. */
-    fun deleteAsk(lang: Lang, v: Viewer, l: Library): String = """<main class="page narrow">
-<h1 class="title">${lang.t("community_delete_title").replace("%s", esc(l.name))}</h1>
-<p class="about">${lang.t("community_delete_body")}</p>
-<div class="actions">${form(v, "delete/${l.id}", "/me", emptyMap(), lang.t("delete"), "button")}<a class="button text" href="${esc(base)}me">${lang.t("srv_cancel")}</a></div>
-</main>"""
+    fun deleteAsk(lang: Lang, v: Viewer, l: Library): String = """<main class="page narrow"><section class="sheet">
+<h1>${lang.t("community_delete_title").replace("%s", esc(l.name))}</h1>
+<p>${lang.t("community_delete_body")}</p>
+<div class="sheet-actions"><a class="button text" href="${esc(base)}me">${lang.t("srv_cancel")}</a>${form(v, "delete/${l.id}", "/me", emptyMap(), lang.t("delete"), "button")}</div>
+</section></main>"""
 
     /** Something refused, said plainly, with the way back. */
-    fun problem(lang: Lang, message: String, back: String = "/me"): String = """<main class="page narrow">
-<h1 class="title">${esc(message)}</h1>
-<div class="actions"><a class="button tonal" href="${esc(base)}${esc(back.removePrefix("/"))}">${lang.t("back")}</a></div>
-</main>"""
+    fun problem(lang: Lang, message: String, back: String = "/me"): String = """<main class="page narrow"><section class="sheet">
+<h1>${esc(message)}</h1>
+<div class="sheet-actions"><a class="button tonal" href="${esc(base)}${esc(back.removePrefix("/"))}">${lang.t("back")}</a></div>
+</section></main>"""
 
-    /** An uploader's page: the name they chose, their GitHub account, how to support them, their public libraries. */
     /** Reporting, folded away until asked for: why ([reasons]) and a note. */
     private fun reportForm(lang: Lang, v: Viewer, action: String, back: String, label: String, reasons: List<String>): String =
-        """<details class="report"><summary>$label</summary>
+        """<details class="disclosure report"><summary class="button text">${WebIcons.svg(WebIcons.ERROR)}$label</summary>
 <form class="stack" method="post" action="${esc(base)}web/${esc(action)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(back)}">
-<select name="reason" required aria-label="${lang.t("community_report_reason")}"><option value="" disabled selected>${lang.t("community_report_reason")}</option>${reasons.joinToString("") { """<option value="$it">${lang.t("reason_$it")}</option>""" }}</select>
-<label class="field"><span class="label">${lang.t("community_report_note")}</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
-<div><button class="button tonal" type="submit">${lang.t("community_report")}</button></div></form></details>"""
+${select("reason", lang.t("community_report_reason"), reasons.map { it to lang.t("reason_$it") })}
+${textArea("note", lang.t("community_report_note"), 2, 500)}
+<div class="row-actions"><button class="button tonal" type="submit">${lang.t("community_report")}</button></div></form></details>"""
 
+    // ---- an author's page ---------------------------------------------------------------------------------------------
+
+    /** An uploader's page: the name they chose, their figures, following them, about them, their libraries, contacts, support. */
     fun user(lang: Lang, items: List<Item>, viewer: Viewer? = null, author: Author): String {
         val first = items.first()
         val login = first.lib.owner
         val title = esc(who(first))
-        val stats = listOf(lang.p("library_count", author.libraries), lang.p("community_likes", author.likes),
-            lang.p("community_downloads", author.downloads), lang.p("community_followers", author.followers)).joinToString(" · ")
+        val figures = stats(listOf(lang.n(author.libraries) to lang.t("libraries"), lang.n(author.likes) to lang.t("srv_stat_likes"),
+            lang.n(author.downloads) to lang.t("srv_downloads"), lang.n(author.followers) to lang.t("srv_stat_followers")))
         // (Following: signed in, someone else, a GitHub account; their count either way.)
         val follow = if (viewer == null || viewer.banned || viewer.userId == author.userId || author.userId <= 0) "" else {
             val on = author.userId in viewer.following
-            form(viewer, "follow/$login", "/user/$login", mapOf("on" to if (on) "0" else "1"), lang.t(if (on) "community_unfollow" else "community_follow"), if (on) "button tonal" else "button")
+            form(viewer, "follow/$login", "/user/$login", mapOf("on" to if (on) "0" else "1"),
+                WebIcons.svg(if (on) WebIcons.CHECK else WebIcons.PERSON_ADD) + lang.t(if (on) "community_unfollow" else "community_follow"),
+                if (on) "button tonal" else "button", on)
         }
         val contacts = author.contacts.joinToString("") { c ->
             val href = if (c.kind == "email") "mailto:" + c.value else c.value
             val label = c.label.ifEmpty { if (c.kind == "email") lang.t("community_contact_email") else esc(host(c.value)) }
-            """<li class="row">${WebIcons.svg(if (c.kind == "email") WebIcons.MAIL else WebIcons.CHAIN)}<div class="pair"><a class="label" href="${esc(href)}" rel="noopener noreferrer nofollow ugc">${if (c.label.isEmpty()) label else esc(c.label)}</a><span class="meta">${esc(if (c.kind == "email") c.value else c.value.removePrefix("https://").removeSuffix("/"))}</span></div></li>"""
+            """<li><a class="li" href="${esc(href)}" rel="noopener noreferrer nofollow ugc">${WebIcons.svg(if (c.kind == "email") WebIcons.MAIL else WebIcons.CHAIN)}<span class="body"><span class="headline">${if (c.label.isEmpty()) label else esc(c.label)}</span><span class="supporting">${esc(if (c.kind == "email") c.value else c.value.removePrefix("https://").removeSuffix("/"))}</span></span></a></li>"""
         }
         // (A local account, added by the operator, has no GitHub user to link to.)
         val rows = (if (first.lib.ownerId <= 0) "" else
-            """<li class="row">${WebIcons.svg(WebIcons.LINK)}<div class="pair"><a class="label" href="https://github.com/${esc(login)}" rel="noopener noreferrer nofollow">GitHub</a><span class="meta">@${esc(login)}</span></div></li>""") + contacts
+            """<li><a class="li" href="https://github.com/${esc(login)}" rel="noopener noreferrer nofollow">${WebIcons.svg(WebIcons.LINK)}<span class="body"><span class="headline">GitHub</span><span class="supporting">@${esc(login)}</span></span></a></li>""") + contacts
         val sorted = items.sortedByDescending { it.lib.updated }
-        // (Wide windows: who they are and how to support them on the side, their libraries in the main column.)
-        return """<main class="page detail">
-<a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
-<section class="hero">${avatar(author.shown, "avatar large")}<div><h1 class="title inline">$title</h1><p class="byline">$stats</p>${if (author.bio.isNotEmpty()) "<p class=\"about\">${lines(author.bio)}</p>" else ""}</div></section>
-${if (follow.isNotEmpty()) "<div class=\"actions\">$follow</div>" else ""}
-<div class="columns reverse"><div class="primary">
-<h2 class="group">${lang.t("libraries")}</h2>
-${cards(lang, sorted, showOwner = false)}
-</div><aside class="secondary">
-${if (rows.isNotEmpty()) "<h2 class=\"group\">${lang.t("community_contacts")}</h2><ul class=\"list\">$rows</ul>" else ""}
+        val report = if (viewer != null && !viewer.banned && viewer.userId != first.lib.ownerId && author.reportable)
+            reportForm(lang, viewer, "report-name/$login", "/user/$login", lang.t("community_report_profile"), listOf("inappropriate", "other")) else ""
+        return """<main class="page">
+${back(lang, "/authors")}
+<header class="hero person-hero">${avatar(author.shown, "avatar large")}<div class="hero-text"><h1 class="title">$title</h1>
+${if (first.ownerName.isEmpty()) "" else "<p class=\"byline\">@${esc(login)}</p>"}</div>${if (follow.isNotEmpty()) "<div class=\"hero-actions\">$follow</div>" else ""}</header>
+$figures
+${if (author.bio.isNotEmpty()) "<p class=\"about lead\">${lines(author.bio)}</p>" else ""}
+<section class="block"><h2 class="section-title">${lang.t("libraries")}</h2>
+${cards(lang, sorted, showOwner = false)}</section>
+${if (rows.isNotEmpty()) "<section class=\"block\"><h2 class=\"section-title\">${lang.t("community_contacts")}</h2><ul class=\"seg\">$rows</ul></section>" else ""}
 ${support(lang, first.support)}
-${if (viewer != null && !viewer.banned && viewer.userId != first.lib.ownerId && author.reportable) reportForm(lang, viewer, "report-name/$login", "/user/$login", lang.t("community_report_profile"), listOf("inappropriate", "other")) else ""}
-</aside></div>
+$report
 ${footer(lang)}
 </main>"""
     }
 
     /** How to support an uploader: pages open, addresses can be selected and copied, codes are shown to scan. */
     private fun support(lang: Lang, entries: List<SupportEntry>): String = if (entries.isEmpty()) "" else {
-        "<h2 class=\"group\">${lang.t("community_tip")}</h2><ul class=\"list\">" + entries.joinToString("") { e ->
+        "<section class=\"block\"><h2 class=\"section-title\">${lang.t("community_tip")}</h2><ul class=\"seg\">" + entries.joinToString("") { e ->
             when (e.kind) {
-                "page" -> """<li class="row">${WebIcons.svg(WebIcons.SUPPORT)}<div class="pair"><a class="label" href="${esc(e.value)}" rel="noopener noreferrer nofollow ugc">${esc(e.label)}</a><span class="meta">${esc(host(e.value))}</span></div></li>"""
-                "address" -> """<li class="row">${WebIcons.svg(WebIcons.ADDRESS, mirrored = true)}<div class="pair"><span class="label">${esc(e.label)}</span><code>${esc(e.value)}</code></div></li>"""
-                else -> """<li class="row code"><span class="label">${esc(e.label)}</span><img src="${esc(base)}files/code-${esc(e.value)}.png" alt="${esc(e.label)}" width="240" height="240" loading="lazy" decoding="async"></li>"""
+                "page" -> """<li><a class="li" href="${esc(e.value)}" rel="noopener noreferrer nofollow ugc">${WebIcons.svg(WebIcons.SUPPORT)}<span class="body"><span class="headline">${esc(e.label)}</span><span class="supporting">${esc(host(e.value))}</span></span></a></li>"""
+                "address" -> """<li><div class="li">${WebIcons.svg(WebIcons.ADDRESS, mirrored = true)}<span class="body"><span class="headline">${esc(e.label)}</span><code>${esc(e.value)}</code></span></div></li>"""
+                else -> """<li><div class="li code">${WebIcons.svg(WebIcons.CODE)}<span class="body"><span class="headline">${esc(e.label)}</span><img src="${esc(base)}files/code-${esc(e.value)}.png" alt="${esc(e.label)}" width="240" height="240" loading="lazy" decoding="async"></span></div></li>"""
             }
-        } + "</ul>"
+        } + "</ul></section>"
     }
 
     private fun footer(lang: Lang) =
-        """<footer class="foot"><p>${lang.t("community_notice")}</p><p><a href="${esc(base)}rules">${lang.t("community_rules")}</a> · <a href="${esc(base)}privacy">${lang.t("community_privacy")}</a></p></footer>"""
+        """<footer class="foot"><p>${lang.t("community_notice")}</p><nav class="foot-links"><a href="${esc(base)}rules">${lang.t("community_rules")}</a><a href="${esc(base)}privacy">${lang.t("community_privacy")}</a></nav></footer>"""
 
-    /** The page around [body]: [title], the stylesheet, the language and its direction. */
-    fun page(lang: Lang, title: String, body: String, viewer: Viewer? = null, bare: Boolean = false): String {
-        // (Uploading shows signed out too: it signs in, then goes to one's libraries.)
-        // (On a phone the bar holds icons and short words: uploading is an icon button, the account a short label.)
-        val upload = lang.t("srv_upload_library")
-        val account = if (viewer == null) """<span class="bar-actions"><a class="button text squeeze" href="${esc(base)}sign-in?next=/me" aria-label="$upload" title="$upload">${WebIcons.svg(WebIcons.UPLOAD)}<span class="wide">$upload</span></a><a class="button tonal" href="${esc(base)}sign-in">${lang.t("community_sign_in_short")}</a></span>"""
-            else """<span class="bar-actions"><a class="button tonal" href="${esc(base)}me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("community_mine")}<span class="wide"> · ${esc(viewer.shown)}</span></a></span>"""
-        val language = """<a class="icon-button" href="${esc(base)}language" aria-label="${lang.t("language")}" title="${lang.t("language")}">${WebIcons.svg(WebIcons.LINK)}</a>"""
-        // (Signing in and the policies: the site and the language only.)
-        val actions = if (bare) """<span class="bar-actions">$language</span>""" else account.replaceFirst(">", ">$language")
-        val bar = """<nav class="bar"><a class="brand" href="${esc(base)}">HomeTint</a>$actions</nav>"""
-        return """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="same-origin"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$bar$body</body></html>"""
+    // ---- the page around them -------------------------------------------------------------------------------------------
+
+    /** HomeTint's mark: its themed icon layer (four rounded squares, the first hollow) on a primary container plate. */
+    private val logo = """<svg class="logo" viewBox="0 0 108 108" aria-hidden="true" focusable="false"><rect width="108" height="108" rx="30"/><path fill-rule="evenodd" d="M40,34 H45 A6,6 0 0 1 51,40 V45 A6,6 0 0 1 45,51 H40 A6,6 0 0 1 34,45 V40 A6,6 0 0 1 40,34 Z M40,36.5 H45 A3.5,3.5 0 0 1 48.5,40 V45 A3.5,3.5 0 0 1 45,48.5 H40 A3.5,3.5 0 0 1 36.5,45 V40 A3.5,3.5 0 0 1 40,36.5 Z M63,34 H68 A6,6 0 0 1 74,40 V45 A6,6 0 0 1 68,51 H63 A6,6 0 0 1 57,45 V40 A6,6 0 0 1 63,34 Z M40,57 H45 A6,6 0 0 1 51,63 V68 A6,6 0 0 1 45,74 H40 A6,6 0 0 1 34,68 V63 A6,6 0 0 1 40,57 Z M63,57 H68 A6,6 0 0 1 74,63 V68 A6,6 0 0 1 68,74 H63 A6,6 0 0 1 57,68 V63 A6,6 0 0 1 63,57 Z"/></svg>"""
+
+    /** The destinations: the catalog, the authors, one's own uploads (signing in first when signed out). */
+    private fun destinations(lang: Lang, viewer: Viewer?): List<Triple<String, String, Pair<String, String>>> = listOf(
+        Triple("catalog", base, WebIcons.GRID to lang.t("libraries")),
+        Triple("authors", base + "authors", WebIcons.GROUP to lang.t("community_authors")),
+        Triple("mine", if (viewer == null) base + "sign-in?next=/me" else base + "me", WebIcons.UPLOAD to lang.t("community_mine")),
+    )
+
+    /**
+     * The page around [body]: [title], the stylesheet, the language and its direction; the top app bar, and (unless
+     * [bare]: signing in, the policies) the destinations with [current] selected.
+     */
+    fun page(lang: Lang, title: String, body: String, viewer: Viewer? = null, bare: Boolean = false, current: String = ""): String {
+        val language = """<a class="icon-button" href="${esc(base)}language" aria-label="${lang.t("language")}" title="${lang.t("language")}">${WebIcons.svg(WebIcons.LANGUAGE)}</a>"""
+        val account = when {
+            bare -> ""
+            viewer == null -> """<a class="button" href="${esc(base)}sign-in">${lang.t("community_sign_in_short")}</a>"""
+            else -> """<a class="account" href="${esc(base)}me" title="${esc(viewer.shown)}" aria-label="${lang.t("community_mine")}">${avatar(viewer.shown, "avatar small")}</a>"""
+        }
+        val bar = """<header class="appbar"><a class="brand" href="${esc(base)}">$logo<span>HomeTint</span></a><span class="appbar-actions">$language$account</span></header>"""
+        val head = """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="same-origin"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head>"""
+        if (bare) return """$head<body class="single">$bar$body</body></html>"""
+        val dests = destinations(lang, viewer)
+        val label = lang.t("community")
+        val tabs = """<nav class="tabs" aria-label="$label">""" + dests.joinToString("") { (key, href, v) ->
+            """<a class="tab" href="${esc(href)}"${if (key == current) " aria-current=\"page\"" else ""}><span class="tab-text">${v.second}</span></a>"""
+        } + "</nav>"
+        val rail = """<nav class="rail" aria-label="$label">""" + dests.joinToString("") { (key, href, v) ->
+            """<a class="rail-item" href="${esc(href)}"${if (key == current) " aria-current=\"page\"" else ""}><span class="rail-ind">${WebIcons.svg(v.first)}<span>${v.second}</span></span></a>"""
+        } + "</nav>"
+        return """$head<body>$bar$tabs<div class="frame">$rail<div class="content">$body</div></div></body></html>"""
     }
 
     companion object {

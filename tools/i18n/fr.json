@@ -647,7 +647,11 @@
   "repo_authorize": "Autoriser et associer",
   "repo_authorize_body": "Le serveur de la communauté lira les versions publiques du dépôt choisi et publiera chaque nouvelle ici comme nouvelle version. Il ne demande rien d'autre à GitHub, et vous pouvez le dissocier à tout moment depuis le menu de la bibliothèque.",
   "repo_none": "Votre compte GitHub n'a aucun dépôt public",
-  "repo_already": "Déjà associé"
+  "repo_already": "Déjà associé",
+  "srv_stat_likes": "J'aime",
+  "srv_stat_followers": "Abonnés",
+  "srv_sort": "Trier par",
+  "srv_details": "Détails"
  },
  "plurals": {
   "custom_count": {

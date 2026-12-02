@@ -647,7 +647,11 @@
   "repo_authorize": "Erlauben und verknüpfen",
   "repo_authorize_body": "Der Community-Server liest die öffentlichen Releases des gewählten Repositorys und veröffentlicht jedes neue hier als neue Version. Er verlangt von GitHub nichts weiter; du kannst die Verknüpfung jederzeit im Menü der Bibliothek lösen.",
   "repo_none": "Dein GitHub-Konto hat keine öffentlichen Repositorys",
-  "repo_already": "Bereits verknüpft"
+  "repo_already": "Bereits verknüpft",
+  "srv_stat_likes": "Likes",
+  "srv_stat_followers": "Follower",
+  "srv_sort": "Sortieren nach",
+  "srv_details": "Details"
  },
  "plurals": {
   "custom_count": {

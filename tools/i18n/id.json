@@ -647,7 +647,11 @@
   "repo_authorize": "Izinkan dan tautkan",
   "repo_authorize_body": "Server komunitas akan membaca rilis publik repositori yang dipilih dan menerbitkan setiap rilis baru di sini sebagai versi baru. Server tidak meminta izin lain dari GitHub, dan Anda dapat melepas tautannya kapan saja dari menu pustaka.",
   "repo_none": "Akun GitHub Anda tidak punya repositori publik",
-  "repo_already": "Sudah ditautkan"
+  "repo_already": "Sudah ditautkan",
+  "srv_stat_likes": "Suka",
+  "srv_stat_followers": "Pengikut",
+  "srv_sort": "Urutkan menurut",
+  "srv_details": "Detail"
  },
  "plurals": {
   "custom_count": {

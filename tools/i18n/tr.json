@@ -647,7 +647,11 @@
   "repo_authorize": "İzin ver ve bağla",
   "repo_authorize_body": "Topluluk sunucusu seçilen deponun herkese açık sürümlerini okur ve her yenisini burada yeni bir sürüm olarak yayınlar. GitHub'dan başka bir şey istemez; bağlantıyı kitaplığın menüsünden istediğin zaman kaldırabilirsin.",
   "repo_none": "GitHub hesabında herkese açık depo yok",
-  "repo_already": "Zaten bağlı"
+  "repo_already": "Zaten bağlı",
+  "srv_stat_likes": "Beğeni",
+  "srv_stat_followers": "Takipçi",
+  "srv_sort": "Sırala",
+  "srv_details": "Ayrıntılar"
  },
  "plurals": {
   "custom_count": {

@@ -647,7 +647,11 @@
   "repo_authorize": "Cho phép và liên kết",
   "repo_authorize_body": "Máy chủ cộng đồng sẽ đọc các bản phát hành công khai của kho đã chọn và đăng mỗi bản mới ở đây thành một phiên bản mới. Máy chủ không xin GitHub quyền nào khác, và bạn có thể hủy liên kết bất cứ lúc nào trong menu của thư viện.",
   "repo_none": "Tài khoản GitHub của bạn không có kho công khai nào",
-  "repo_already": "Đã liên kết"
+  "repo_already": "Đã liên kết",
+  "srv_stat_likes": "Lượt thích",
+  "srv_stat_followers": "Người theo dõi",
+  "srv_sort": "Sắp xếp theo",
+  "srv_details": "Chi tiết"
  },
  "plurals": {
   "custom_count": {

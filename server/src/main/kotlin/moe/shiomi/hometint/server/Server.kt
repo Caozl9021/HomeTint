@@ -61,7 +61,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val webCss: ByteArray = Server::class.java.classLoader.getResourceAsStream("web/web.css")?.use { it.readBytes() } ?: ByteArray(0)
     private val webJs: ByteArray = Server::class.java.classLoader.getResourceAsStream("web/web.js")?.use { it.readBytes() } ?: ByteArray(0)
     // (The stylesheet's address names its content: a new one is fetched as soon as it changes, though cached an hour.)
-    private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" }, sha256(webCss).take(12))
+    private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" }, sha256(webCss).take(12), sha256(webJs).take(12))
     private lateinit var server: HttpServer
 
     /**
@@ -305,7 +305,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val viewer = webViewer(c)!!
         val down = mine.map { it.lib.id }.filter { store.libraryBan(it) != null }.toSet()
         val repos = mine.mapNotNull { i -> store.repoLink(i.lib.id)?.let { i.lib.id to it } }.toMap()
-        c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices, down, repos), viewer), lang.tag)
+        c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices, down, repos), viewer, current = "mine"), lang.tag)
     }
 
     /** Moderation on the web, for admins (others: not found). */
@@ -317,7 +317,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (!isAdmin(s)) return c.error(404, "not_found")
         val q = queue()
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "srv_admin") + " · " + config.name,
-            web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS, store.auditLog()), webViewer(c)), lang.tag)
+            web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS, store.auditLog()), webViewer(c), current = "mine"), lang.tag)
     }
 
     /** Deleting one's library on the web: asked on a page of its own first. */
@@ -325,7 +325,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val lang = webLang(c)
         val s = webSession(c) ?: return redirect(c, "sign-in?next=/me")
         val l = store.get(id)?.takeIf { owns(s, it) } ?: return redirect(c, "me")
-        c.webHtml(200, web.page(lang, config.name, web.deleteAsk(lang, webViewer(c)!!, l), webViewer(c)), lang.tag)
+        c.webHtml(200, web.page(lang, config.name, web.deleteAsk(lang, webViewer(c)!!, l), webViewer(c), current = "mine"), lang.tag)
     }
 
     /** A library uploaded from the web page (its script sends the zip as the body, with the form token). */
@@ -420,7 +420,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val lang = webLang(c)
         val sort = c.query["sort"]?.takeIf { it in setOf("new", "likes", "downloads", "name") } ?: "new"
         val body = web.catalog(lang, webItems(), c.query["q"].orEmpty(), sort, noticeText(lang.tag))
-        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community") + " · " + config.name, body, webViewer(c)), lang.tag)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community") + " · " + config.name, body, webViewer(c), current = "catalog"), lang.tag)
     }
 
     private fun webLibrary(c: Call, id: String) {
@@ -429,7 +429,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, config.name,
             "<main class=\"page narrow\"><h1 class=\"title\">404</h1><p class=\"empty\">${esc(messages.text(lang.tag, "no_matching_libraries"))}</p></main>"), lang.tag)
         val viewer = webViewer(c)
-        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, webItem(l), viewer), viewer), lang.tag)
+        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, webItem(l), viewer), viewer, current = "catalog"), lang.tag)
     }
 
     /** An uploader's page: found while they have public libraries. */
@@ -442,7 +442,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "<main class=\"page narrow\"><h1 class=\"title\">404</h1><p class=\"empty\">${esc(messages.text(lang.tag, "no_matching_libraries"))}</p></main>"), lang.tag)
         val name = items.first().ownerName.ifEmpty { "@" + items.first().lib.owner }
         val viewer = webViewer(c)
-        c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items, viewer, webAuthor(a)), viewer), lang.tag)
+        c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items, viewer, webAuthor(a)), viewer, current = "authors"), lang.tag)
     }
 
     /** The authors: searched, ranked ([AUTHOR_SORTS]). */
@@ -452,7 +452,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val sort = c.query["sort"]?.takeIf { it in AUTHOR_SORTS } ?: "popular"
         val q = c.query["q"].orEmpty().take(moe.shiomi.hometint.format.Search.MAX_QUERY)
         val found = sortAuthors(findAuthors(q), sort).take(AUTHORS_PAGE).map(::webAuthor)
-        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_authors") + " · " + config.name, web.authors(lang, found, q, sort), webViewer(c)), lang.tag)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_authors") + " · " + config.name, web.authors(lang, found, q, sort), webViewer(c), current = "authors"), lang.tag)
     }
 
     private fun webAuthor(a: AuthorStats): Web.Author {
@@ -1668,7 +1668,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val others = docs.filterKeys { it != pick }.entries.joinToString("") { (tag, v) ->
             """<a class="chip" href="${esc(config.publicUrl)}$path?lang=$tag" lang="$tag" hreflang="$tag">${v.second}</a>"""
         }
-        c.page(200, messages.text(language, titleKey)) { "<nav class=\"doc-langs\">$others</nav><div lang=\"$pick\">" + Markdown.toHtml(filled) + "</div>" }
+        c.page(200, messages.text(language, titleKey), doc = true) { "<nav class=\"doc-langs\">$others</nav><div lang=\"$pick\">" + Markdown.toHtml(filled) + "</div>" }
     }
 
     private fun upload(c: Call, s: Session = user(c), keepVisibility: Boolean = false) {
@@ -1946,7 +1946,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun regionBlocked(c: Call) {
         if (c.path.startsWith("/api/") || c.path.startsWith("/files/") || c.method != "GET") return c.error(451, "region_unsupported")
         val lang = webLang(c)
-        c.webHtml(451, web.page(lang, config.name, web.unavailable(lang)), lang.tag)
+        c.webHtml(451, web.page(lang, config.name, web.unavailable(lang), bare = true), lang.tag)
     }
 
     /** The stand-in's repositories by id (development only). */
@@ -2107,13 +2107,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * A page in the language the browser asks for: [body] gets the text lookup (plain text: escape it) and returns
          * HTML. The same address can answer in another language, so caches are told it varies with Accept-Language.
          */
-        fun page(status: Int, title: String, body: ((String) -> String) -> String) {
+        fun page(status: Int, title: String, doc: Boolean = false, body: ((String) -> String) -> String) {
             val language = chosenLang(this) ?: messages.pick(header("Accept-Language"))
             ex.responseHeaders.add("Vary", "Accept-Language, Cookie")
             val lang = web.Lang(language)
             val inner = body { key -> messages.text(language, key) }
             // (A sheet on the page, as the other pages are made; its form may go on to GitHub, the page is never cached.)
-            webHtml(status, web.page(lang, title, """<main class="page narrow"><section class="sheet">$inner</section></main>""", bare = true), language,
+            webHtml(status, web.page(lang, title, if (doc) """<main class="page doc"><article class="sheet doc">$inner</article></main>"""
+                else """<main class="page step"><section class="sheet step">$inner</section></main>""", bare = true), language,
                 formTo = githubOrigin, noStore = true)
         }
 

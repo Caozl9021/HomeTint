@@ -647,7 +647,11 @@
   "repo_authorize": "授权并连接",
   "repo_authorize_body": "社区服务器将读取所选仓库的公开发行版，每有新发行版就作为新版本发布到社区。它不会向 GitHub 索取其他权限；你可以随时在图标库的菜单中断开。",
   "repo_none": "你的 GitHub 帐户下没有公开仓库",
-  "repo_already": "已连接"
+  "repo_already": "已连接",
+  "srv_stat_likes": "赞",
+  "srv_stat_followers": "关注者",
+  "srv_sort": "排序方式",
+  "srv_details": "详情"
  },
  "plurals": {
   "custom_count": {

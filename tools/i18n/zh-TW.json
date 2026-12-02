@@ -647,7 +647,11 @@
   "repo_authorize": "授權並連結",
   "repo_authorize_body": "社群伺服器將讀取所選存放庫的公開發行版，每有新發行版就作為新版本發布到社群。它不會向 GitHub 要求其他權限；你可以隨時在圖示庫的選單中取消連結。",
   "repo_none": "你的 GitHub 帳號下沒有公開存放庫",
-  "repo_already": "已連結"
+  "repo_already": "已連結",
+  "srv_stat_likes": "讚",
+  "srv_stat_followers": "追蹤者",
+  "srv_sort": "排序方式",
+  "srv_details": "詳細資料"
  },
  "plurals": {
   "custom_count": {

@@ -647,7 +647,11 @@
   "repo_authorize": "Authorize and link",
   "repo_authorize_body": "The community server will read the chosen repository's public releases and publish each new one here as a new version. It asks GitHub for nothing else, and you can unlink it any time from the library's menu.",
   "repo_none": "Your GitHub account has no public repositories",
-  "repo_already": "Already linked"
+  "repo_already": "Already linked",
+  "srv_stat_likes": "Likes",
+  "srv_stat_followers": "Followers",
+  "srv_sort": "Sort by",
+  "srv_details": "Details"
  },
  "plurals": {
   "custom_count": {

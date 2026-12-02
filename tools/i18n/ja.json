@@ -647,7 +647,11 @@
   "repo_authorize": "許可して連携",
   "repo_authorize_body": "コミュニティサーバーは選んだリポジトリの公開リリースを読み取り、新しいリリースが出るたびに新しいバージョンとして公開します。GitHub にそれ以外の権限は求めません。連携はライブラリのメニューからいつでも解除できます。",
   "repo_none": "GitHub アカウントに公開リポジトリがありません",
-  "repo_already": "連携済み"
+  "repo_already": "連携済み",
+  "srv_stat_likes": "いいね",
+  "srv_stat_followers": "フォロワー",
+  "srv_sort": "並べ替え",
+  "srv_details": "詳細"
  },
  "plurals": {
   "custom_count": {

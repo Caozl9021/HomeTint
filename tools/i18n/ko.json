@@ -647,7 +647,11 @@
   "repo_authorize": "승인하고 연결",
   "repo_authorize_body": "커뮤니티 서버가 선택한 저장소의 공개 릴리스를 읽고, 새 릴리스가 나올 때마다 새 버전으로 게시합니다. GitHub에 다른 권한은 요청하지 않으며, 라이브러리 메뉴에서 언제든 연결을 해제할 수 있습니다.",
   "repo_none": "GitHub 계정에 공개 저장소가 없습니다",
-  "repo_already": "연결됨"
+  "repo_already": "연결됨",
+  "srv_stat_likes": "좋아요",
+  "srv_stat_followers": "팔로워",
+  "srv_sort": "정렬 기준",
+  "srv_details": "세부정보"
  },
  "plurals": {
   "custom_count": {
