@@ -274,6 +274,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 c.send(200, "image/svg+xml", Web.FAVICON.toByteArray())
             }
             m == "POST" && p == "/web/upload" -> webUpload(c)
+            m == "POST" && p == "/web/avatar" -> webAvatar(c)
             m == "POST" && p.startsWith("/web/") -> webAction(c, p.removePrefix("/web/"))
             m == "GET" && p == "/web.js" -> {
                 c.ex.responseHeaders.add("Cache-Control", "public, max-age=3600")
@@ -399,6 +400,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
     }
 
+    /** A picture of one's own from the web page (its script sends the PNG it made, as the app does): JSON, as [webUpload]. */
+    private fun webAvatar(c: Call) {
+        val lang = webLang(c)
+        try {
+            avatarUpload(c, active(webChange(c, c.header("X-Form-Token") ?: c.query["token"])))
+        } catch (e: Rejected) {
+            c.json(e.status, mapOf("error" to e.code, "message" to messages.text(lang.tag, Web.errorKey(e.code))))
+        }
+    }
+
     /** A form on the web pages: like, keep, who sees a library, deleting it. Then back to the page it came from. */
     private fun webAction(c: Call, action: String) {
         val lang = webLang(c)
@@ -456,6 +467,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 }
                 "delete-account" -> scheduleDeletion(s)
                 "restore-account" -> changeProfile(s.userId, null) { it.copy(deleteAt = 0) }
+                "avatar-delete" -> deleteOwnAvatar(s)
                 else -> throw Rejected("not_found", 404)
             }
             val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/me"
@@ -1827,8 +1839,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * scales it first), drawn again pixel by pixel ([Pictures.redraw]) and scaled to [Pictures.AVATAR_SIDE]; shown from now
      * on. Not while an admin's removal of their picture stands.
      */
-    private fun avatarUpload(c: Call) {
-        val s = active(user(c))
+    private fun avatarUpload(c: Call, s: Session = active(user(c))) {
         val was = store.profile(s.userId)
         if (was?.avatarLocked == true) throw Rejected("avatar_locked", 403)
         if ((was?.deleteAt ?: 0L) > 0) throw Rejected("account_deleting", 409)
@@ -1844,10 +1855,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** `DELETE /api/v1/me/avatar`: the picture the user uploaded goes; their GitHub one is shown instead if it was chosen. */
     private fun avatarDelete(c: Call) {
-        val s = user(c)
-        val p = changeProfile(s.userId, null) { it.copy(customAvatar = "", avatar = if (it.avatar == "custom") "" else it.avatar) }
-        c.json(200, avatarJson(p))
+        c.json(200, avatarJson(deleteOwnAvatar(user(c))))
     }
+
+    private fun deleteOwnAvatar(s: Session): Profile? =
+        changeProfile(s.userId, null) { it.copy(customAvatar = "", avatar = if (it.avatar == "custom") "" else it.avatar) }
 
     /**
      * An admin removes user [userId]'s picture: the one they uploaded goes, and none is shown (nor can one be uploaded)

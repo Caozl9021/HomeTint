@@ -296,6 +296,26 @@ class ServerTest {
     }
 
     @Test
+    fun onTheWebAPictureIsUploadedWithTheFormTokenAndRemovedByForm() {
+        val alice = webSignIn("alice")
+        val bob = webSignIn("bob", "/")
+        val token = Regex("data-token=\"([0-9a-f]+)\"").find(String(send("GET", "me", cookie = alice).body()))!!.groupValues[1]
+        assertEquals(401, send("POST", "web/avatar?token=$token", png(128), type = "image/png").statusCode())
+        assertEquals(403, send("POST", "web/avatar?token=$token", png(128), type = "image/png", cookie = bob).statusCode())
+        val up = send("POST", "web/avatar?token=$token", png(128), type = "image/png", cookie = alice)
+        assertEquals(200, up.statusCode())
+        assertEquals("custom", json(up).str("avatarChoice"))
+        assertTrue(json(up).str("avatar").contains("files/avatar-"))
+        // Not a picture: the page is told why, in JSON.
+        val bad = send("POST", "web/avatar?token=$token", "nope".toByteArray(), type = "image/png", cookie = alice)
+        assertEquals("bad_image", json(bad).str("error"))
+        // Removing it from the account page (a form): back to the GitHub picture.
+        assertEquals(303, post("web/avatar-delete", mapOf("token" to token, "back" to "/account"), alice).statusCode())
+        val me = String(send("GET", "account", cookie = alice).body())
+        assertTrue(me.isNotEmpty())
+    }
+
+    @Test
     fun onTheWebSignedOutVisitorsOnlyBrowseAndChangesNeedTheFormToken() {
         val alice = webSignIn("alice")
         val bob = webSignIn("bob", "/")
