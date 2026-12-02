@@ -39,7 +39,10 @@ class Messages(
         val language = if (parts[0] == "in") "id" else parts[0]
         if (language == "zh") {
             val rest = parts.drop(1).toSet()
+            // (The script decides before the region: Simplified Chinese set up in Taiwan or Hong Kong, "zh-Hans-TW", is
+            // still Simplified.)
             return when {
+                "hans" in rest -> "zh-CN"
                 "hk" in rest || "mo" in rest -> "zh-HK"
                 "hant" in rest || "tw" in rest -> "zh-TW"
                 else -> "zh-CN"
