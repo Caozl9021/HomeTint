@@ -21,6 +21,8 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // ZXing reads every QrCode the tests make (tests only: neither the app nor the server ships it).
+    testImplementation("com.google.zxing:core:3.5.3")
 }
 
 // A folder of real PNGs for PngCompressTest.samples (size and time), when given: -Ppng.samples=<dir>.

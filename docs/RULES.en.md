@@ -5,23 +5,23 @@ Last updated: 2 December 2026
 
 ## 1. Scope
 
-This policy applies to the icon libraries, display names, about texts, contacts, ways to support, follows and reports on the community server you are visiting ({server}). Community servers run by others set their own policies. This policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
+This policy applies to the icon libraries, display names, profile pictures, about texts, contacts, ways to support, follows and reports on the community server you are visiting ({server}). Community servers run by others set their own policies. This policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
 
 ## 2. What is not allowed
 
 The following may not be uploaded, published, entered or done; the first four match the reasons you can choose when reporting:
 
-1. **Copyright infringement**: icons, images or other works that belong to someone else, uploaded without permission or against their licence.
-2. **Inappropriate content**: anything illegal; sexual, violent, hateful or harassing content; other people's personal information; impersonating others; false or fraudulent ways to support or contacts. The same goes for display names, about texts and contacts.
+1. **Copyright infringement**: icons, images or other works that belong to someone else, uploaded without permission or against their licence. The same goes for profile pictures: you must have the right to use the picture you show (including your GitHub picture, shown by default), and an infringing picture is removed once reported.
+2. **Inappropriate content**: anything illegal; sexual, violent, hateful or harassing content; other people's personal information; impersonating others; false or fraudulent ways to support or contacts. The same goes for display names, profile pictures, about texts and contacts.
 3. **Doesn't work**: broken files, content that seriously differs from its name or description, or uploads made only as placeholders.
 4. **Other**: spam and advertising; inflating likes, downloads or follows; reporting in bad faith; using several accounts to upload again what was taken down or to evade moderation.
 5. **Abusing the service**: uploading again what was taken down; uploading libraries that contain unsafe files; automated bulk requests, getting around the usage limits or interfering with the service.
 
 ## 3. Reports and moderation
 
-1. Signed-in users can report icon libraries and author profiles (display name, about text, contacts). The person reported is never told who reported them.
-2. A library or author profile reported by several users is hidden for the time being (while a profile is hidden, the GitHub user name is shown and the about text and contacts are not) until an administrator reviews it. Automated processing only hides for the time being; it never takes down, removes or bans by itself.
-3. After review, an administrator either puts it back or confirms that the library is taken down or the profile removed. The author sees under My uploads, in the App and on the community web pages, what was acted on and a notice that it broke this policy; the administrator may add a note.
+1. Signed-in users can report icon libraries, author profiles (display name, about text, contacts) and profile pictures. The person reported is never told who reported them.
+2. A library, author profile or profile picture reported by several users is hidden for the time being (while a profile is hidden, the GitHub user name is shown and the about text and contacts are not; while a profile picture is hidden, the user's initial is shown) until an administrator reviews it. Automated processing only hides for the time being; it never takes down, removes or bans by itself.
+3. After review, an administrator either puts it back or confirms that the library is taken down or the profile or profile picture removed; a removed profile picture is replaced by the user's initial, and the administrator may stop the account from showing one until it is allowed again. The author sees under My uploads, in the App and on the community web pages, what was acted on and a notice that it broke this policy; the administrator may add a note.
 4. What was taken down cannot be uploaded again while the decision stands.
 5. Review takes into account, among other things: reports received, how many libraries and display names were confirmed to break this policy, unusual behaviour (such as uploading again what was taken down, uploading unsafe files, or repeatedly reaching the usage limits) and the network a sign-in came from. **The exact conditions, weights and numbers are not published**, so that they cannot be used to evade moderation or to report in bad faith; the notice says that the content or account broke this policy, not which provision or how it was found; you can ask for more when you appeal or through the contact given in this policy.
 
@@ -56,7 +56,7 @@ The community service may not be offered in some countries or regions. The serve
 
 ## 9. Notices from rights holders
 
-Rights holders who believe a library infringes their rights can report it, or send a notice to {contact}. The notice should include who they are and how to reach them, the library concerned and proof of their rights.
+Rights holders who believe a library or profile picture infringes their rights can report it, or send a notice to {contact}. The notice should include who they are and how to reach them, the library or profile picture concerned and proof of their rights.
 
 ## 10. Changes to this policy
 

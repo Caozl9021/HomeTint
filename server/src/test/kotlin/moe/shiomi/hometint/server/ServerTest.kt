@@ -426,12 +426,12 @@ class ServerTest {
 
         // A code no profile shows is deleted once a day old; one shown stays.
         val unused = json(send("POST", "api/v1/me/codes", png(128), bob, "image/png")).str("id")
-        server.pruneCodes(System.currentTimeMillis() + 2 * 86_400_000L)
+        server.pruneFiles(System.currentTimeMillis() + 2 * 86_400_000L)
         assertFalse(File(dir, "files/code-$unused.png").exists())
         assertTrue(File(dir, "files/code-$codeId.png").exists())
         send("PUT", "api/v1/me/profile", body("support" to emptyList<Any>()), alice)
         assertEquals(null, entryOf(id)!!["support"])
-        server.pruneCodes(System.currentTimeMillis() + 2 * 86_400_000L)
+        server.pruneFiles(System.currentTimeMillis() + 2 * 86_400_000L)
         assertFalse(File(dir, "files/code-$codeId.png").exists())
     }
 
@@ -1249,5 +1249,211 @@ class ServerTest {
         assertTrue(send("GET", "api/v1/nope").headers().firstValue("Content-Type").orElse("").startsWith("application/json"))
         // A library's page can be shared (the button is revealed by the script).
         assertTrue(String(send("GET", "library/$mono").body()).contains("data-share=\"${base}library/$mono\""))
+    }
+
+    /** Whether [check] holds within a few seconds (pictures are fetched in the background). */
+    private fun eventually(check: () -> Boolean): Boolean {
+        val until = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < until) {
+            if (check()) return true
+            Thread.sleep(50)
+        }
+        return check()
+    }
+
+    /** A [w]×[h] picture with some detail, as [format] ("png", "jpeg"). */
+    private fun picture(w: Int, h: Int, format: String = "png"): ByteArray {
+        val img = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
+        for (y in 0 until h) for (x in 0 until w) img.setRGB(x, y, ((x * 7) xor (y * 13)) or 0x203040)
+        return ByteArrayOutputStream().also { ImageIO.write(img, format, it) }.toByteArray()
+    }
+
+    /** User [login]'s profile as state.json keeps it. */
+    private fun savedProfile(login: String): Map<*, *>? =
+        Json.obj(File(dir, "state.json").readBytes())!!.list("profiles").map { it as Map<*, *> }.firstOrNull { it["login"] == login }
+
+    @Test
+    fun picturesComeFromGithubOrAreUploadedAndShownAsChosen() {
+        val alice = signIn("alice")
+        fun mine() = json(send("GET", "api/v1/me", session = alice))
+        // Their GitHub picture, fetched in the background after signing in (the sign-in doesn't wait): a 288 px PNG of our own.
+        assertTrue(eventually { mine()["githubAvatar"] != null })
+        val me = mine()
+        val github = me.str("githubAvatar")
+        assertEquals(github, me["avatar"])
+        assertEquals("github", me["avatarChoice"])
+        assertEquals(null, me["customAvatar"])
+        assertEquals(false, me["avatarLocked"])
+        val file = send("GET", github)
+        assertEquals(200, file.statusCode())
+        assertEquals("image/png", file.headers().firstValue("Content-Type").orElse(""))
+        assertTrue(file.headers().firstValue("Cache-Control").orElse("").contains("immutable"))
+        assertEquals(288, ImageIO.read(file.body().inputStream()).width)
+        // Fetched once a day at most: signing in again or using the app within the day asks GitHub nothing.
+        val fetchedAt = (savedProfile("alice")!!["githubAvatarAt"] as Number).toLong()
+        signIn("alice")
+        mine()
+        Thread.sleep(300)
+        assertEquals(fetchedAt, (savedProfile("alice")!!["githubAvatarAt"] as Number).toLong())
+        // Shown with their libraries and as an author.
+        val id = json(send("POST", "api/v1/libraries", library("Pictured"), alice, "application/zip")).obj("library")!!.str("id")
+        assertEquals(github, entryOf(id)!!["ownerAvatar"])
+        assertEquals(github, json(send("GET", "api/v1/authors/alice"))["avatar"])
+        assertEquals(github, (json(send("GET", "api/v1/authors")).list("authors").single() as Map<*, *>)["avatar"])
+
+        // One of their own: a square PNG of 64..512 px (signed in), drawn again and scaled to 288 px.
+        assertEquals("bad_request", json(send("PUT", "api/v1/me/profile", body("avatar" to "custom"), alice)).str("error"))
+        assertEquals(401, send("POST", "api/v1/me/avatar", picture(256, 256), type = "image/png").statusCode())
+        assertEquals("bad_image", json(send("POST", "api/v1/me/avatar", picture(256, 200), alice, "image/png")).str("error"))
+        assertEquals("bad_image", json(send("POST", "api/v1/me/avatar", picture(256, 256, "jpeg"), alice, "image/jpeg")).str("error"))
+        assertEquals("bad_image", json(send("POST", "api/v1/me/avatar", picture(32, 32), alice, "image/png")).str("error"))
+        assertEquals("bad_image", json(send("POST", "api/v1/me/avatar", picture(600, 600), alice, "image/png")).str("error"))
+        val tagged = picture(256, 256).let { p -> p.copyOf(p.size - 12) + textChunk("Comment", "hello") + p.copyOfRange(p.size - 12, p.size) }
+        val up = send("POST", "api/v1/me/avatar", tagged, alice, "image/png")
+        assertEquals(200, up.statusCode())
+        val custom = json(up).str("customAvatar")
+        assertEquals(custom, json(up)["avatar"])
+        assertEquals("custom", json(up)["avatarChoice"])
+        val stored = send("GET", custom)
+        assertEquals("image/png", stored.headers().firstValue("Content-Type").orElse(""))
+        assertFalse(String(stored.body(), Charsets.ISO_8859_1).contains("hello"))
+        assertEquals(288, ImageIO.read(stored.body().inputStream()).height)
+        assertEquals(custom, entryOf(id)!!["ownerAvatar"])
+        // Chosen: GitHub's, none (their initial only), or their own.
+        assertEquals(github, json(send("PUT", "api/v1/me/profile", body("avatar" to "github"), alice))["avatar"])
+        val none = json(send("PUT", "api/v1/me/profile", body("avatar" to "none"), alice))
+        assertEquals(null, none["avatar"])
+        assertEquals("none", none["avatarChoice"])
+        assertEquals(null, json(send("GET", "api/v1/authors/alice"))["avatar"])
+        assertEquals(null, entryOf(id)!!["ownerAvatar"])
+        assertEquals(400, send("PUT", "api/v1/me/profile", body("avatar" to "pink"), alice).statusCode())
+        assertEquals(custom, json(send("PUT", "api/v1/me/profile", body("avatar" to "custom"), alice))["avatar"])
+        // Their own deleted: GitHub's again, and "custom" can't be chosen.
+        val gone = json(send("DELETE", "api/v1/me/avatar", session = alice))
+        assertEquals(github, gone["avatar"])
+        assertEquals(null, gone["customAvatar"])
+        assertEquals("github", gone["avatarChoice"])
+        assertEquals("bad_request", json(send("PUT", "api/v1/me/profile", body("avatar" to "custom"), alice)).str("error"))
+        // In the export of their data.
+        val exported = json(send("GET", "api/v1/me/export", session = alice)).obj("profile")!!
+        assertEquals("github", exported["avatar"])
+        assertEquals(github, exported["githubAvatar"])
+        assertEquals(null, exported["customAvatar"])
+
+        // Files: the GitHub picture named stays; the one deleted, unnamed, goes once a day old; a fresh one not yet named stays.
+        val fresh = File(dir, "files/avatar-" + "a".repeat(64) + ".png").apply { writeBytes(picture(8, 8)) }
+        server.pruneFiles()
+        assertTrue(fresh.exists())
+        assertTrue(File(dir, "files/" + custom.substringAfterLast('/')).exists())
+        server.pruneFiles(System.currentTimeMillis() + 2 * 86_400_000L)
+        assertFalse(fresh.exists())
+        assertEquals(404, send("GET", custom).statusCode())
+        assertEquals(200, send("GET", github).statusCode())
+
+        // Someone GitHub has no picture for: tried once (the time kept), nothing shown; leaving shows none either.
+        val nopic = signIn("nopicbob")
+        assertTrue(eventually { (savedProfile("nopicbob")?.get("githubAvatarAt") as? Number)?.toLong()?.let { it > 0 } == true })
+        assertEquals(null, savedProfile("nopicbob")!!["githubAvatar"])
+        assertEquals(null, json(send("GET", "api/v1/me", session = nopic))["avatar"])
+        assertEquals(200, send("DELETE", "api/v1/me", session = alice).statusCode())
+        assertEquals(null, mine()["avatar"])
+        assertEquals(github, mine()["githubAvatar"])
+    }
+
+    @Test
+    fun picturesAreReportedHiddenRemovedAndAllowedAgain() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        val admin = signIn("admin")
+        fun mine() = json(send("GET", "api/v1/me", session = alice))
+        assertTrue(eventually { mine()["githubAvatar"] != null })
+        val github = mine().str("githubAvatar")
+        json(send("POST", "api/v1/libraries", library("Faces"), alice, "application/zip"))
+        val custom = json(send("POST", "api/v1/me/avatar", picture(128, 128), alice, "image/png")).str("customAvatar")
+        fun shown() = json(send("GET", "api/v1/authors/alice"))["avatar"]
+        assertEquals(custom, shown())
+        // Reported as a name is; enough reports that count hide the picture until an admin looked at it.
+        val why = body("reason" to "avatar", "note" to "not a face")
+        assertEquals(403, send("POST", "api/v1/users/alice/report", why, alice).statusCode())
+        assertEquals(204, send("POST", "api/v1/users/alice/report", why, bob).statusCode())
+        assertEquals(custom, shown())
+        assertEquals(204, send("POST", "api/v1/users/alice/report", why, carol).statusCode())
+        assertEquals(null, shown())
+        assertEquals(true, mine()["avatarHidden"])
+        // (Nothing shown: nothing to report.)
+        assertEquals(404, send("POST", "api/v1/users/alice/report", why, signIn("dave")).statusCode())
+        // Before the admins, with the picture.
+        val case = json(send("GET", "api/v1/admin/queue", session = admin)).list("avatars").single() as Map<*, *>
+        assertEquals(custom, case["avatar"])
+        assertEquals(true, case["hidden"])
+        assertEquals(2, (case["reports"] as List<*>).size)
+        assertTrue(json(send("GET", "api/v1/admin/reports", session = admin)).list("reports").any { (it as Map<*, *>)["avatar"] == custom })
+        val uid = case["user"]
+        // Another picture shows (reports count for each picture apart); going back to the hidden one doesn't show it.
+        assertEquals(github, json(send("PUT", "api/v1/me/profile", body("avatar" to "github"), alice))["avatar"])
+        assertEquals(null, json(send("PUT", "api/v1/me/profile", body("avatar" to "custom"), alice))["avatar"])
+        // An admin finds nothing wrong: shown again, the reports done.
+        assertEquals(403, send("POST", "api/v1/admin/users/$uid", body("action" to "show-avatar"), bob).statusCode())
+        assertEquals(204, send("POST", "api/v1/admin/users/$uid", body("action" to "show-avatar"), admin).statusCode())
+        assertEquals(custom, shown())
+        assertTrue(json(send("GET", "api/v1/admin/queue", session = admin)).list("avatars").isEmpty())
+        // An admin removes it: the upload goes, nothing is shown and nothing can be uploaded until an admin allows it.
+        assertEquals(204, send("POST", "api/v1/admin/users/$uid", body("action" to "remove-avatar"), admin).statusCode())
+        val locked = mine()
+        assertEquals(true, locked["avatarLocked"])
+        assertEquals(null, locked["avatar"])
+        assertEquals(null, locked["customAvatar"])
+        assertEquals(null, shown())
+        val refused = send("POST", "api/v1/me/avatar", picture(128, 128), alice, "image/png")
+        assertEquals(403, refused.statusCode())
+        assertEquals("avatar_locked", json(refused).str("error"))
+        assertEquals(true, json(send("GET", "api/v1/me/export", session = alice)).obj("profile")!!["avatarLocked"])
+        // Allowed again from the admins' page (its form token), and noted in its log.
+        val web = webSignIn("admin", "/")
+        val page = String(send("GET", "admin", cookie = web).body())
+        assertTrue(page.contains("user:remove-avatar"))
+        val token = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(page)!!.groupValues[1]
+        assertEquals(303, post("web/admin-avatar-allow/$uid", mapOf("token" to token, "back" to "/admin"), web).statusCode())
+        assertEquals(github, shown())
+        assertEquals(false, mine()["avatarLocked"])
+        // The removed upload's file goes once no one names it.
+        server.pruneFiles(System.currentTimeMillis() + 2 * 86_400_000L)
+        assertEquals(404, send("GET", custom).statusCode())
+        assertEquals(200, send("GET", github).statusCode())
+    }
+
+    @Test
+    fun paymentCodesKeptAsTextAreCheckedAndDrawn() {
+        val alice = signIn("alice")
+        val id = json(send("POST", "api/v1/libraries", library("Supported by text"), alice, "application/zip")).obj("library")!!.str("id")
+        val qr = mapOf("kind" to "qr", "label" to "WeChat Pay", "value" to " wxp://f2f0Xyz123 ")
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("support" to listOf(qr)), alice).statusCode())
+        val shown = (entryOf(id)!!["support"] as List<*>).single() as Map<*, *>
+        assertEquals("qr", shown["kind"])
+        assertEquals("wxp://f2f0Xyz123", shown["value"])
+        assertEquals(null, shown["url"])
+        // One line (spaces allowed, no other blank or control character) that a QR Code holds.
+        for (bad in listOf("a\tb", "a\nb", "","x".repeat(1025), "码".repeat(800), "a‮b")) {
+            val r = send("PUT", "api/v1/me/profile", body("support" to listOf(qr + ("value" to bad))), alice)
+            assertEquals(bad.take(20), "bad_request", json(r).str("error"))
+        }
+        // Not counted among the pictures (at most four of those).
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("support" to List(5) { qr }), alice).statusCode())
+        // Drawn for the pages as an inline SVG: the quiet zone in its viewBox, the dark modules one path in the text's colour.
+        val code = moe.shiomi.hometint.format.QrCode.encode("wxp://f2f0Xyz123")
+        val svg = QrSvg.svg("wxp://f2f0Xyz123", "WeChat Pay")!!
+        val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
+            .parse(svg.byteInputStream()).documentElement
+        assertEquals("svg", doc.localName)
+        val n = code.size + 2 * QrSvg.QUIET
+        assertEquals("0 0 $n $n", doc.getAttribute("viewBox"))
+        assertEquals("WeChat Pay", doc.getAttribute("aria-label"))
+        val path = doc.getElementsByTagName("path")
+        assertEquals(1, path.length)
+        // (The first row starts with the finder pattern's seven dark modules.)
+        assertTrue(path.item(0).attributes.getNamedItem("d").nodeValue.startsWith("M4 4h7v1h-7z"))
+        assertEquals("currentColor", path.item(0).attributes.getNamedItem("fill").nodeValue)
+        assertEquals(null, QrSvg.svg("x".repeat(3000)))
     }
 }

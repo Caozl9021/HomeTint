@@ -13,7 +13,8 @@ import kotlin.system.exitProcess
  * upload is; a negative number makes a local account no GitHub user has, e.g. for test libraries), or a new version of
  * that account's library <id>;
  * profile <user number> <user name> [--name <name>] [--page <label>=<https url>] [--address <label>=<address>]
- * [--code <label>=<png file>]: sets that account's shown name and ways to be supported (checked as the API checks them).
+ * [--code <label>=<png file>] [--qr <label>=<payment code text>]: sets that account's shown name and ways to be supported
+ * (checked as the API checks them).
  * The others work on the data folder directly; stop the server first so the two don't write the state at the same time.
  */
 fun main(args: Array<String>) {
@@ -96,6 +97,7 @@ fun main(args: Array<String>) {
                 support += when (opt) {
                     "--page" -> SupportEntry("page", label, moe.shiomi.hometint.format.Safe.https(v) ?: fail("not an https page: $v"))
                     "--address" -> SupportEntry("address", label, moe.shiomi.hometint.format.Support.address(v) ?: fail("bad address: $v"))
+                    "--qr" -> SupportEntry("qr", label, moe.shiomi.hometint.format.Support.qr(v) ?: fail("not a payment code's text: $v"))
                     "--code" -> {
                         val png = Pictures.redraw(File(v).readBytes(), Pictures.CODE_SIDE) ?: fail("not a PNG of 64..${Pictures.CODE_SIDE} px: $v")
                         val id = Server.sha256(png)

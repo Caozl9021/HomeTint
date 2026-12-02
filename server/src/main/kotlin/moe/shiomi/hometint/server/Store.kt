@@ -52,8 +52,8 @@ data class Library(
 
 /** [byId]: the reporter's GitHub user number (0 in reports from before it was kept); [counts]: towards hiding by itself. */
 /**
- * [library]: what is reported, a library's id, or "user:<number>" for a user's display name ([subject]: the name as it
- * was then).
+ * [library]: what is reported, a library's id, "user:<number>" for a user's display name ([subject]: the name as it
+ * was then), or "avatar:<number>:<sha>" for a picture of theirs ([Store.avatarKey]; [subject]: its SHA-256).
  */
 data class Report(val library: String, val by: String, val reason: String, val note: String, val at: Long, val byId: Long = 0, val counts: Boolean = true, val subject: String = "")
 
@@ -70,7 +70,8 @@ data class AdminAction(val at: Long, val admin: Long, val action: String, val ta
 
 /**
  * One way to support a user, shown with their libraries: [kind] "code" (a payment code: [value] is its picture's
- * SHA-256, the file code-<value>.png), "address" (on a chain) or "page" (https); [label] names it.
+ * SHA-256, the file code-<value>.png), "qr" (a payment code kept as its text, [value], drawn again where it is shown),
+ * "address" (on a chain) or "page" (https); [label] names it.
  */
 data class SupportEntry(val kind: String, val label: String, val value: String)
 
@@ -103,7 +104,7 @@ data class Contact(val kind: String, val label: String, val value: String)
  * What a user set about themselves (by GitHub user id): [name], the name shown for them (their GitHub user name
  * when empty); [support], ways people can support them, shown with their libraries; [deleteAt], when the account is
  * to be deleted (0: not asked); [bio], a few lines about them; [contacts], how to reach them (all of it public, and
- * only what they chose to give).
+ * only what they chose to give); the picture shown for them ([avatar] and what goes with it).
  */
 data class Profile(
     val userId: Long, val login: String, val support: List<SupportEntry> = emptyList(), val deleteAt: Long = 0, val name: String = "",
@@ -111,9 +112,31 @@ data class Profile(
     val nameHidden: Boolean = false,
     val bio: String = "",
     val contacts: List<Contact> = emptyList(),
+    /** The picture they chose to be shown with: "" their GitHub one, "custom" one they uploaded, "none" their initial only. */
+    val avatar: String = "",
+    /** The copy kept of their GitHub picture (its file's SHA-256: avatar-<sha>.png; "" none), and when it was last fetched or tried (0: never). */
+    val githubAvatar: String = "",
+    val githubAvatarAt: Long = 0,
+    /** The picture they uploaded (SHA-256; "" none). */
+    val customAvatar: String = "",
+    /** An admin removed their picture: none is shown, nor can one be uploaded, until an admin allows it again. */
+    val avatarLocked: Boolean = false,
+    /** Their picture was reported by enough users: not shown until an admin looked at it. */
+    val avatarHidden: Boolean = false,
 ) {
     /** What reports of the profile are about: its name, bio and contacts as they are now. */
     val text: String get() = listOf(name, bio, contacts.joinToString("\n") { it.label + " " + it.value }).filter { it.isNotEmpty() }.joinToString("\n")
+
+    /** The picture their choice points at (its SHA-256; "" none), whether or not it may be shown. */
+    val picture: String get() = when (avatar) {
+        "custom" -> customAvatar
+        "none" -> ""
+        else -> githubAvatar
+    }
+
+    /** Nothing in it worth keeping. */
+    val empty: Boolean get() = support.isEmpty() && deleteAt == 0L && name.isEmpty() && bio.isEmpty() && contacts.isEmpty() && avatar.isEmpty() &&
+        githubAvatar.isEmpty() && githubAvatarAt == 0L && customAvatar.isEmpty() && !avatarLocked && !avatarHidden
 }
 
 /**
@@ -321,9 +344,13 @@ class Store(private val dir: File) {
             reports += r
             save()
         }
-        // (Distinct reporters whose reports count: a renamed user is still one.)
-        return reports.filter { it.library == r.library && it.counts }.map { if (it.byId > 0) "#${it.byId}" else it.by.lowercase() }.distinct().size
+            return reporters(r.library)
     }
+
+    /** The different users whose reports of [key] count towards hiding it (a renamed user is still one). */
+    @Synchronized
+    fun reporters(key: String): Int =
+        reports.filter { it.library == key && it.counts }.map { if (it.byId > 0) "#${it.byId}" else it.by.lowercase() }.distinct().size
 
     private fun sameReporter(r: Report, userId: Long, login: String) =
         (userId > 0 && r.byId == userId) || (r.byId == 0L && login.isNotEmpty() && r.by.equals(login, ignoreCase = true))
@@ -366,8 +393,20 @@ class Store(private val dir: File) {
 
     @Synchronized
     fun putProfile(p: Profile) {
-        if (p.support.isEmpty() && p.deleteAt == 0L && p.name.isEmpty() && p.bio.isEmpty() && p.contacts.isEmpty()) profiles.remove(p.userId) else profiles[p.userId] = p
+        if (p.empty) profiles.remove(p.userId) else profiles[p.userId] = p
         save()
+    }
+
+    /**
+     * Changes user [userId]'s profile as [change] says, on what it is at this moment (it may refuse by throwing); one is
+     * made for [login] when there is none (none when [login] is null). The profile as it is now, or null.
+     */
+    @Synchronized
+    fun changeProfile(userId: Long, login: String?, change: (Profile) -> Profile): Profile? {
+        val p = profiles[userId] ?: login?.let { Profile(userId, it) } ?: return null
+        val n = change(p)
+        if (n != profiles[userId] && !(n.empty && userId !in profiles)) putProfile(n)
+        return n
     }
 
     /** How to support the user who uploaded [l], if they said (and aren't leaving). */
@@ -386,6 +425,22 @@ class Store(private val dir: File) {
             profiles[userId] = p.copy(nameHidden = true)
             save()
         }
+    }
+
+    /** Hides user [userId]'s picture while it is still [sha] (reported by enough people). */
+    @Synchronized
+    fun hideAvatar(userId: Long, sha: String) {
+        val p = profiles[userId] ?: return
+        if (p.picture == sha && !p.avatarHidden) {
+            profiles[userId] = p.copy(avatarHidden = true)
+            save()
+        }
+    }
+
+    /** Forgets the reports of user [userId]'s pictures (an admin dealt with them). */
+    @Synchronized
+    fun clearAvatarReports(userId: Long) {
+        if (reports.removeAll { it.library.startsWith(avatarKey(userId, "")) }) save()
     }
 
     /** Follows ([on]) or stops following author [author]; how many follow them now. */
@@ -520,6 +575,11 @@ class Store(private val dir: File) {
     @Synchronized
     fun usedCodes(): Set<String> = profiles.values.flatMap { p -> p.support.filter { it.kind == "code" }.map { it.value } }.toSet()
 
+    /** The pictures of people some profile points at, or reports waiting for an admin are about (the others can go). */
+    @Synchronized
+    fun usedAvatars(): Set<String> = (profiles.values.flatMap { listOf(it.githubAvatar, it.customAvatar) } +
+        reports.mapNotNull { r -> r.library.takeIf { it.startsWith("avatar:") }?.substringAfterLast(':') }).filter { it.isNotEmpty() }.toSet()
+
     /** Ends every session of [userId] but the one with hash [keep]. */
     @Synchronized
     fun endSessionsOf(userId: Long, keep: String? = null) {
@@ -626,7 +686,7 @@ class Store(private val dir: File) {
         reports.clear()
         reports += anonymous
         incidents.removeAll { it.userId == userId }
-        reports.removeAll { it.library == "user:$userId" }
+        reports.removeAll { it.library == "user:$userId" || it.library.startsWith(avatarKey(userId, "")) }
         val now = System.currentTimeMillis()
         decisions.replaceAll {
             if (it.userId != userId) it
@@ -713,6 +773,12 @@ class Store(private val dir: File) {
                     if (p.nameHidden) put("nameHidden", true)
                     if (p.bio.isNotEmpty()) put("bio", p.bio)
                     if (p.contacts.isNotEmpty()) put("contacts", p.contacts.map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) })
+                    if (p.avatar.isNotEmpty()) put("avatar", p.avatar)
+                    if (p.githubAvatar.isNotEmpty()) put("githubAvatar", p.githubAvatar)
+                    if (p.githubAvatarAt > 0) put("githubAvatarAt", p.githubAvatarAt)
+                    if (p.customAvatar.isNotEmpty()) put("customAvatar", p.customAvatar)
+                    if (p.avatarLocked) put("avatarLocked", true)
+                    if (p.avatarHidden) put("avatarHidden", true)
                 }
             },
             "decisions" to decisions.map { d ->
@@ -792,7 +858,11 @@ class Store(private val dir: File) {
                 .ifEmpty { listOfNotNull(m.str("tip").ifEmpty { null }?.let { SupportEntry("page", pageLabel(it), it) }) }
             val contacts = m.list("contacts").mapNotNull { e -> e.asObject()?.let { Contact(it.str("kind"), it.str("label"), it.str("value")) } }
                 .filter { (it.kind == "email" && Server.email(it.value) == it.value) || (it.kind == "link" && moe.shiomi.hometint.format.Safe.https(it.value) == it.value) }
-            val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"), m["nameHidden"] == true, m.str("bio"), contacts)
+            fun sha(key: String) = m.str(key).takeIf { SHA.matches(it) }.orEmpty()
+            val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"), m["nameHidden"] == true, m.str("bio"), contacts,
+                avatar = m.str("avatar").takeIf { it == "custom" || it == "none" }.orEmpty(), githubAvatar = sha("githubAvatar"),
+                githubAvatarAt = m.long("githubAvatarAt"), customAvatar = sha("customAvatar"), avatarLocked = m["avatarLocked"] == true,
+                avatarHidden = m["avatarHidden"] == true)
             if (p.userId != 0L) profiles[p.userId] = p
         }
         for (v in o.list("follows")) {
@@ -835,6 +905,14 @@ class Store(private val dir: File) {
         fun pageLabel(url: String): String = runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.")?.take(40).orEmpty().ifEmpty { "Link" }
 
         fun hash(s: String): String = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+
+        private val SHA = Regex("[0-9a-f]{64}")
+
+        /**
+         * What reports of user [userId]'s picture [sha] are filed under: each picture counted apart (one shown later is
+         * not hidden by reports of an earlier one); "" for all their pictures' prefix.
+         */
+        fun avatarKey(userId: Long, sha: String) = "avatar:$userId:$sha"
 
         fun libraryJson(l: Library): Map<String, Any?> = linkedMapOf(
             "id" to l.id, "owner" to l.owner, "ownerId" to l.ownerId, "name" to l.name, "author" to l.author,

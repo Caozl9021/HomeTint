@@ -152,7 +152,7 @@
     <string name="community_delete_account">Xóa tài khoản cộng đồng</string>
     <string name="community_deleting">Tài khoản sẽ bị xóa vào %1$s</string>
     <string name="community_consent_title">Trước khi đăng nhập</string>
-    <string name="community_consent_body">Khi bạn đăng nhập, máy chủ này xử lý tên người dùng và số người dùng GitHub của bạn cùng các thư viện bạn tải lên, thích, lưu và báo cáo, để cung cấp các tính năng cộng đồng. Tên người dùng, tên hiển thị và các thư viện công khai của bạn được hiển thị công khai. Dữ liệu có thể được lưu trữ bên ngoài quốc gia hoặc khu vực của bạn. Bạn có thể xuất dữ liệu hoặc xóa tài khoản bất cứ lúc nào và thực hiện các quyền khác qua liên hệ bên dưới.</string>
+    <string name="community_consent_body">Khi bạn đăng nhập, máy chủ này xử lý tên người dùng và số người dùng GitHub của bạn, ảnh hồ sơ (ảnh trên GitHub hoặc ảnh bạn tải lên) cùng các thư viện bạn tải lên, thích, lưu và báo cáo, để cung cấp các tính năng cộng đồng. Tên người dùng, tên hiển thị, ảnh hồ sơ và các thư viện công khai của bạn được hiển thị công khai. Dữ liệu có thể được lưu trữ bên ngoài quốc gia hoặc khu vực của bạn. Bạn có thể xuất dữ liệu hoặc xóa tài khoản bất cứ lúc nào và thực hiện các quyền khác qua liên hệ bên dưới.</string>
     <string name="community_consent_agree">Đồng ý và đăng nhập</string>
     <string name="select_all">Chọn tất cả</string>
     <string name="section_other">Ứng dụng khác</string>

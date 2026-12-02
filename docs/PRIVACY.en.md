@@ -25,7 +25,7 @@ The controller of the official community server (https://icons.shiomi.moe/) is �
 1. **Personal information**: any information relating to an identified or identifiable natural person, excluding anonymised information.
 2. **Sensitive personal information**: personal information whose leakage or misuse may easily harm a person's dignity or the security of their person or property. Neither the App nor the Community Service processes sensitive personal information (including the special categories of personal data under the Taiwan Personal Data Protection Act).
 3. **Icon library**: a collection of images, with its descriptive information, made or downloaded by a user to replace app icons.
-4. **Ways to support**: links to web pages, blockchain addresses or payment code images that a user chooses to publish so that others may pay or sponsor them.
+4. **Ways to support**: links to web pages, blockchain addresses or payment codes that a user chooses to publish so that others may pay or sponsor them.
 
 ## 2. Processing by the App on your device
 
@@ -50,19 +50,22 @@ Browsing and downloading public icon libraries requires no sign-in, and the Comm
 | Staying signed in | Session credential (the server keeps only its hash; when you sign in on the web pages, kept in a cookie named ht_session) | Keeping you signed in | No |
 | Sign-in in the browser | Sign-in request number, in a cookie named ht_login used only during sign-in | Confirming that the browser that completed GitHub's authorisation is the one that started the sign-in, so a sign-in link cannot be misused by someone else | No |
 | Name shown | The display name you set | Shown with your libraries and on your author page | Yes |
+| Profile picture | The server's copy of your GitHub profile picture, a picture you upload, and your choice (GitHub's, the uploaded one or none); whether an administrator has stopped you from showing one | Shown with your libraries, on your author page and in the author list | The picture shown: yes |
 | Uploading libraries | Library files and their name, author, description, version, licence, homepage, previews and visibility | Showing and offering them to other users; libraries set to "only you" are shown to you alone | Public libraries: yes |
 | Likes | The libraries you like | Counting each library's likes | Totals only, never who liked |
 | Saved libraries | The libraries you keep | For you to see | No |
-| Ways to support | Labels with web links, blockchain addresses or payment code images | Shown with your libraries and on your author page | Yes |
+| Ways to support | Labels with web links, blockchain addresses, payment code images or the text read from a payment code | Shown with your libraries and on your author page | Yes |
 | About text and contacts | The text you write about yourself; e-mail addresses and web links you choose to give | Shown on your author page, so people can reach you about your libraries | Yes |
 | Following | The authors you follow | Letting you see the libraries of the authors you follow | Only each author's number of followers is public, not who follows them |
 | Publishing from GitHub | The name and number of the GitHub repository you link, the release last taken, when it was checked, why taking it failed | Taking the library from the repository's latest release and publishing it as a new version, at intervals | No |
-| Reports | The library or author profile reported (and its text as it was then), reason and details | Handling infringing or abusive content | No |
+| Reports | The library, author profile (and its text as it was then) or profile picture reported; reason and details | Handling infringing or abusive content | No |
 | Unusual behaviour | The dates on which you uploaded again what was taken down, uploaded a library containing unsafe files, or reached the upload limit | Preventing abuse; for an administrator reviewing an account | No |
 | Account deletion | Scheduled deletion time | Deleting your account when it is due | No |
 | Decisions and appeals | Decisions about your libraries, display name or account (the part of the Usage Policy broken, the administrator's note, the date; the hash of content taken down), your appeal and its answer | Enforcing the Usage Policy; handling appeals; keeping content that was taken down from being uploaded again | No |
 
 **We do not collect: passwords, GitHub access tokens (used once at sign-in to read your user name and user number, after which the authorisation is revoked), e-mail addresses (unless you add one as a public contact), device identifiers, location data, contacts or any sensitive personal information. We do not keep IP addresses: an address is used in memory only, for the rate limits below and to tell the kind of network by comparing it with a public list of data-centre address ranges; the result is only "yes" or "no".**
+
+By default your profile picture is your GitHub one: when you sign in, or use the community while signed in, the server requests it from GitHub (avatars.githubusercontent.com) by your GitHub user number and keeps a copy, at most once a day; the request contains only that number. You may instead upload a picture: the App first crops it to a square and shrinks it on the device (to at most 1 MB), then sends it to the server. The server redraws every profile picture as a 288 × 288 pixel PNG and keeps nothing of the original file, so metadata such as where a photo was taken is removed. In your profile you choose whether to show your GitHub picture, the uploaded one or none. When you show none, and while your picture is hidden after reports or after an administrator has removed it, your initial is shown.
 
 Downloads are counted as totals only. So that one person downloading a library several times in a day counts once, the server keeps in memory which libraries were downloaded that day and by whom: a signed-in user by user number, otherwise a one-way hash of the network address (keyed with a key made anew each day). These records are never written to disk and are cleared the next day.
 
@@ -70,15 +73,17 @@ To apply the service-area limits in the Usage Policy, the server looks up your I
 
 To prevent abuse, the Community Service counts requests per source in memory for short periods to apply rate limits; the counts are never written to disk and are cleared when the service restarts. The server's firewall briefly limits how often one network address may connect; an address over the limit is blocked for ten minutes, and this too is kept in memory only. The reverse proxy in front of the server keeps no access logs, and its operational log does not record visitors' IP addresses or request headers.
 
-**Payment code images usually show the payee's account name and are published. Only add what you agree to make public, and do not put personal information you do not want published in a library's name, description or images.**
+When you add a payment code image, the App first looks for a standard QR code in it on the device: if it finds one, only the code's text (such as a payment link) is uploaded, not the image, and the App and the community web pages draw the QR code from that text; otherwise the image itself is uploaded.
+
+**Payment codes, as images or as text, usually contain or point to details such as the payee's account name, and are published. Only add what you agree to make public, and do not put personal information you do not want published in a library's name, description or images, or in your profile picture.**
 
 ## 4. Legal bases
 
-1. **Performance of a contract** (PIPL Art. 13(1)(2); GDPR Art. 6(1)(b); LGPD Art. 7(V); Taiwan PDPA Art. 19(1)(ii)): providing your account, uploads, likes, saved libraries, follows, display name, about text, contacts, ways to support and publishing from GitHub.
+1. **Performance of a contract** (PIPL Art. 13(1)(2); GDPR Art. 6(1)(b); LGPD Art. 7(V); Taiwan PDPA Art. 19(1)(ii)): providing your account, uploads, likes, saved libraries, follows, display name, profile picture, about text, contacts, ways to support and publishing from GitHub.
 2. **Legitimate interests** (GDPR Art. 6(1)(f)): preventing abuse, handling reports and keeping the service secure.
 3. **Consent**: only for the cross-border transfer described in section 7 and where the law requires separate consent. You may withdraw consent by deleting your account; withdrawal does not affect the lawfulness of processing carried out before it.
 
-**The Community Service makes no automated decisions with legal or similarly significant effects on you.** The only automated processing is that a library reported by a set number of different users is hidden pending human review. Libraries are taken down, display names removed and accounts banned only by an administrator, and you may appeal each decision once under the Usage Policy. What an administrator considers when reviewing an account is listed in section 3 of the Usage Policy; the kind of network is never by itself a reason to ban an account.
+**The Community Service makes no automated decisions with legal or similarly significant effects on you.** The only automated processing is that a library, author profile or profile picture reported by a set number of different users is hidden pending human review. Libraries are taken down, display names removed and accounts banned only by an administrator, and you may appeal each decision once under the Usage Policy; profile pictures, too, are removed only by an administrator. What an administrator considers when reviewing an account is listed in section 3 of the Usage Policy; the kind of network is never by itself a reason to ban an account.
 
 ## 5. Cookies and similar technologies
 
@@ -90,7 +95,7 @@ The Community Service uses two strictly necessary cookies: ht_login, only while 
 2. **Sharing**: we do not share, sell or rent your personal information, and do not use it for advertising or profiling.
 3. **Transfer**: if personal information must be transferred because of a merger, division or dissolution, we will inform you of the recipient's name and contact details and require it to continue to meet the obligations of this Policy; a recipient changing the purposes or means of processing must obtain your consent again.
 4. **Disclosure**: apart from the information you publish yourself (section 3), we disclose personal information only where required by law or by a competent authority acting lawfully.
-5. **Third-party services**: when you sign in with GitHub, GitHub processes your information under its own privacy statement; the Community Service requests no scopes and reads only your user name and user number. The services that ways to support point to (such as Ko-fi, GitHub Sponsors, 爱发电, WeChat Pay or Alipay) are the responsibility of their operators; neither the App nor the Community Service handles any money or sees any payment information. Once you link a GitHub repository, the server reads that repository's public information and latest release through GitHub's public interface, as the Community Service itself (not with your GitHub authorisation).
+5. **Third-party services**: when you sign in with GitHub, GitHub processes your information under its own privacy statement; the Community Service requests no scopes and reads only your user name and user number. When the server fetches your GitHub profile picture, it sends GitHub only your user number (section 3). The services that ways to support point to (such as Ko-fi, GitHub Sponsors, 爱发电, WeChat Pay or Alipay) are the responsibility of their operators; neither the App nor the Community Service handles any money or sees any payment information. Once you link a GitHub repository, the server reads that repository's public information and latest release through GitHub's public interface, as the Community Service itself (not with your GitHub authorisation).
 
 ## 7. Location of storage and cross-border transfer
 
@@ -105,13 +110,13 @@ The Community Service uses two strictly necessary cookies: ht_login, only while 
 
 Personal information is kept only for the shortest period necessary for its purposes:
 
-1. Account information, display name, about text, contacts, libraries, likes, saved libraries, authors followed, ways to support and linked GitHub repositories: until you delete them or your account.
+1. Account information, display name, profile picture, about text, contacts, libraries, likes, saved libraries, authors followed, ways to support and linked GitHub repositories: until you delete them or your account.
 2. Libraries set to "only you": at most {privateDays} days from upload or from being made private; they are then deleted automatically.
-3. Payment code images no longer used by any way to support: deleted after one day.
+3. Payment code images no longer used by any way to support, and profile pictures no longer used by any profile (for example because you replaced the picture or chose another): deleted after one day.
 4. Session credentials: at most 90 days; deleted immediately on sign-out.
 5. Reports: deleted when the reported content has been dealt with or deleted, and kept for one year at most.
 6. Decisions and appeals: about a library or display name, kept for a year from the decision (while a library that was taken down still exists, until it is deleted); an account ban is kept while it lasts. **After you delete your account, decisions keep only the part of the policy, the dates and the hash of content taken down, without names, notes or appeals**: those about a library or display name for a year from the decision, an account ban for a year after the account was deleted; if you sign in again, the ban still applies. Records of unusual behaviour are kept for one year. The hash of content that was hidden after reports and then deleted by its uploader is kept for one year, so that it goes to an administrator again if it is uploaded again. The network flag is deleted with the session credential.
-7. **Account deletion: once you request it, your libraries leave the catalogue at once and your sign-ins on other devices end; after {deleteDays} days all information relating to your account (including library files, display name, likes, saved libraries, ways to support with payment code images, and sessions) is permanently deleted. Reports you submitted are kept so that the reported content can still be dealt with, but no longer name your account. Until then you may cancel the deletion in the App; signing in again also cancels it.**
+7. **Account deletion: once you request it, your libraries leave the catalogue at once and your sign-ins on other devices end; after {deleteDays} days all information relating to your account (including library files, display name, profile picture, likes, saved libraries, ways to support with payment code images, and sessions) is permanently deleted. Reports you submitted are kept so that the reported content can still be dealt with, but no longer name your account. Until then you may cancel the deletion in the App; signing in again also cancels it.**
 8. Operator backups are kept for at most 30 days and then overwritten.
 
 When a retention period ends or you exercise your right to erasure, the information is deleted or anonymised and cannot be recovered.
@@ -121,7 +126,7 @@ When a retention period ends or you exercise your right to erasure, the informat
 1. All communication with the Community Service is encrypted with HTTPS; the App sends sign-in credentials only to the community server itself.
 2. Sign-in uses an authorisation code exchange with PKCE (RFC 7636): a session is issued only to the app that started the sign-in and holds the matching verifier, so intercepting a sign-in link does not yield a session.
 3. The server keeps only hashes of session credentials; the App stores its session encrypted with a key held in the Android Keystore.
-4. Uploaded files are served only under their content hash; the App checks the size and SHA-256 of every download and checks and redraws every image before import; payment code images are redrawn pixel by pixel by the server and nothing else from the original file is kept.
+4. Uploaded files are served only under their content hash; the App checks the size and SHA-256 of every download and checks and redraws every image before import; payment code images are redrawn pixel by pixel by the server, and profile pictures are redrawn by the server as new PNGs; nothing else from the original file (such as where a photo was taken) is kept.
 5. The server exposes only necessary ports and uses key-only administrative access, automatic security updates and rate limiting.
 6. External environment: the server is in Osaka, Japan, where the Japanese Act on the Protection of Personal Information applies; the server provider is based in Hong Kong, where the Personal Data (Privacy) Ordinance applies.
 
@@ -131,8 +136,8 @@ When a retention period ends or you exercise your right to erasure, the informat
 
 Wherever you are, you have the following rights:
 
-1. **Access, copy and portability**: in the account section of the App's community page, or on My uploads on the community's web pages, choose Export my data to obtain a JSON file containing all personal information the Community Service holds about you.
-2. **Rectification**: your user name comes from GitHub; your display name, about text, contacts and ways to support can be changed at any time (the display name, about text and contacts in the App and on the web pages); a library's details are updated by uploading a new version.
+1. **Access, copy and portability**: in the account section of the App's community page, or on My uploads on the community's web pages, choose Export my data to obtain a JSON file containing all personal information the Community Service holds about you, including your profile picture.
+2. **Rectification**: your user name comes from GitHub; your display name, profile picture, about text, contacts and ways to support can be changed at any time (the display name, about text and contacts in the App and on the web pages); a library's details are updated by uploading a new version.
 3. **Erasure**: you may delete individual libraries, or your whole account in the App or on the community's web pages.
 4. **Withdrawal of consent, restriction and objection**: exercised by deleting your account or contacting the controller.
 5. **Explanation**: you may ask us to explain the processing rules described in this Policy.

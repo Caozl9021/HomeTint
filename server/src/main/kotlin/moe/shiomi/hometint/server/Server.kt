@@ -44,6 +44,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val regions = Regions(File(config.dataDir, "geoip.csv"), config.blockedCountries)
     /** Libraries kept in GitHub repositories ([GithubReleases]). */
     private val releases = GithubReleases(config)
+    /** People's GitHub pictures ([GithubAvatars]), fetched one at a time in the background: no request waits for one. */
+    private val githubAvatars = GithubAvatars(config)
+    private val avatarFetcher = Executors.newSingleThreadExecutor { r -> Thread(r, "avatars").apply { isDaemon = true } }
+    /** Users whose picture is being fetched or waits to be (each once in the queue). */
+    private val avatarQueue: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     /**
      * Downloads not saved yet (library id -> how many); and who downloaded what today, so a person counts once a day
      * for a library: a user by number, others by their address hashed with a key made each day (in memory only).
@@ -115,7 +120,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // Accounts whose deletion time came (also right away, for those due while the server was down).
         purger.scheduleWithFixedDelay({
             runCatching { purgeDue() }
-            runCatching { pruneCodes() }
+            runCatching { pruneFiles() }
             runCatching { flushDownloads() }
         }, 0, 10, java.util.concurrent.TimeUnit.MINUTES)
         // Libraries kept in GitHub repositories: each asked about its latest release every few hours.
@@ -126,6 +131,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
     fun stop() {
         purger.shutdownNow()
         syncer.shutdownNow()
+        // (A picture still arriving is let go; one being saved is saved before the state is left to anyone else.)
+        avatarFetcher.shutdownNow()
+        runCatching { avatarFetcher.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS) }
         runCatching { flushDownloads() }
         server.stop(0)
     }
@@ -176,12 +184,17 @@ class Server(private val config: ServerConfig, private val store: Store) {
         uploads.values.removeIf { list -> synchronized(list) { list.removeAll { now - it > 86_400_000 }; list.isEmpty() } }
     }
 
-    /** Deletes payment code pictures no profile shows, once a day old (one just uploaded may not be saved in a profile yet). */
-    internal fun pruneCodes(now: Long = System.currentTimeMillis()) {
-        val used = store.usedCodes()
+    /**
+     * Deletes the payment code pictures no profile shows and the pictures of people no profile (nor report waiting for an
+     * admin) names, once a day old: one just uploaded may not be saved in a profile yet.
+     */
+    internal fun pruneFiles(now: Long = System.currentTimeMillis()) {
+        val codes = store.usedCodes()
+        val avatars = store.usedAvatars()
         store.files.listFiles()?.forEach { f ->
-            val m = CODE_FILE.matchEntire(f.name) ?: return@forEach
-            if (m.groupValues[1] !in used && now - f.lastModified() > 86_400_000L) f.delete()
+            val used = CODE_FILE.matchEntire(f.name)?.let { it.groupValues[1] in codes }
+                ?: AVATAR_FILE.matchEntire(f.name)?.let { it.groupValues[1] in avatars } ?: return@forEach
+            if (!used && now - f.lastModified() > 86_400_000L) f.delete()
         }
     }
 
@@ -211,6 +224,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/api/v1/me/export" -> export(c)
             m == "PUT" && p == "/api/v1/me/profile" -> profile(c)
             m == "POST" && p == "/api/v1/me/codes" -> supportCode(c)
+            m == "POST" && p == "/api/v1/me/avatar" -> avatarUpload(c)
+            m == "DELETE" && p == "/api/v1/me/avatar" -> avatarDelete(c)
             (m == "PUT" || m == "DELETE") && p.startsWith("/api/v1/libraries/") && p.endsWith("/like") ->
                 like(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/like"), m == "PUT")
             m == "PUT" && p.startsWith("/api/v1/libraries/") && p.endsWith("/visibility") ->
@@ -301,6 +316,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** Who is looking at a page (signed in on the web), with what the page needs for them. */
     private fun webViewer(c: Call): Web.Viewer? = webSession(c)?.let { s ->
+        // (Using the community under the policies as they are now: their GitHub picture is fetched if a day old.)
+        refreshGithubAvatar(s.userId, s.login)
         Web.Viewer(s.login, s.userId, store.profile(s.userId)?.name.orEmpty(), csrf(s), store.likedBy(s.userId).toSet(), store.favoritesOf(s.userId).toSet(),
             banned = store.banned(s.userId), admin = isAdmin(s), following = store.following(s.userId).toSet())
     }
@@ -391,13 +408,17 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val id = action.substringAfter('/')
             when (action.substringBefore('/')) {
                 "appeal" -> fileAppeal(s, id, f["text"].orEmpty())
-                "admin-ban", "admin-show", "admin-decide", "admin-ban-user", "admin-name-remove", "admin-name-show" -> {
+                "admin-ban", "admin-show", "admin-decide", "admin-ban-user", "admin-name-remove", "admin-name-show",
+                "admin-avatar-remove", "admin-avatar-show", "admin-avatar-allow" -> {
                     if (!isAdmin(s)) throw Rejected(if (adminAccount(s)) "admin_reauth" else "not_admin", 403)
                     val what = action.substringBefore('/') + if (action.startsWith("admin-decide")) ":" + f["action"].orEmpty() else ""
                     audited(s, what, id)
                     when (action.substringBefore('/')) {
                         "admin-name-remove" -> banName(id.toLongOrNull() ?: throw Rejected("not_found", 404), f["rule"].orEmpty(), f["note"].orEmpty())
                         "admin-name-show" -> showName(id.toLongOrNull() ?: throw Rejected("not_found", 404))
+                        "admin-avatar-remove" -> removeAvatar(id.toLongOrNull() ?: throw Rejected("not_found", 404))
+                        "admin-avatar-show" -> showAvatar(id.toLongOrNull() ?: throw Rejected("not_found", 404))
+                        "admin-avatar-allow" -> allowAvatar(id.toLongOrNull() ?: throw Rejected("not_found", 404))
                         "admin-ban" -> banLibrary(id, f["rule"].orEmpty(), f["note"].orEmpty())
                         "admin-show" -> showLibrary(store.get(id) ?: throw Rejected("not_found", 404))
                         "admin-decide" -> decide(id, f["action"].orEmpty(), f["answer"].orEmpty())
@@ -434,7 +455,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                     updateProfile(active(s), mapOf("name" to f["name"].orEmpty(), "bio" to f["bio"].orEmpty(), "contacts" to contacts))
                 }
                 "delete-account" -> scheduleDeletion(s)
-                "restore-account" -> store.profile(s.userId)?.let { store.putProfile(it.copy(deleteAt = 0)) }
+                "restore-account" -> changeProfile(s.userId, null) { it.copy(deleteAt = 0) }
                 else -> throw Rejected("not_found", 404)
             }
             val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/me"
@@ -544,7 +565,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         "license" to l.license, "homepage" to l.homepage, "version" to l.version, "mono" to l.mono, "color" to l.color,
         "size" to l.size, "sha256" to l.sha256, "url" to config.publicUrl + "files/${l.sha256}.zip",
         "previews" to l.previews.map { config.publicUrl + "files/$it" }, "previewKinds" to l.previews.indices.map(l::kind),
-        "owner" to l.owner, "ownerName" to store.nameFor(l).ifEmpty { null }, "updated" to l.updated,
+        "owner" to l.owner, "ownerName" to store.nameFor(l).ifEmpty { null }, "ownerAvatar" to shownAvatar(store.profile(l.ownerId)), "updated" to l.updated,
         // (A local account, added by the server's operator: no GitHub user behind it.)
         "github" to (l.ownerId > 0),
         "likes" to store.likeCount(l.id),
@@ -595,12 +616,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.send(200, "application/json; charset=utf-8", body)
     }
 
-    private val fileName = Regex("[0-9a-f]{64}(\\.zip|-[0-3]\\.(png|webp))|code-[0-9a-f]{64}\\.png")
+    private val fileName = Regex("[0-9a-f]{64}(\\.zip|-[0-3]\\.(png|webp))|(code|avatar)-[0-9a-f]{64}\\.png")
 
     /**
      * A file by its content hash. Libraries (zips) only for signed-in users, counted per user; a private library's zip
      * and previews only for its uploader (or an admin). Previews and payment codes of public libraries are public: the
-     * catalog is for everyone to look through.
+     * catalog is for everyone to look through. So are people's pictures (whether one is shown is the profile's to say).
      */
     private fun file(c: Call, name: String) {
         if (!fileName.matches(name)) return c.error(404, "not_found")
@@ -611,7 +632,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (!f.isFile) return c.error(404, "not_found")
         // Private, hidden, or its uploader leaving: its files for the uploader and admins only (the same 404 otherwise).
         var restricted = false
-        if (!name.startsWith("code-")) {
+        if (!name.startsWith("code-") && !name.startsWith("avatar-")) {
             // (The same content may be uploaded once only, so a file belongs to one library.)
             val owner = store.bySha(name.take(64))
             restricted = owner != null && (owner.private || owner.hidden || (store.profile(owner.ownerId)?.deleteAt ?: 0L) > 0 ||
@@ -854,10 +875,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
             if (r.web) {
                 // Started in this very browser (its cookie said so above): the session goes straight into another cookie.
                 logins.remove(r.id)
-                store.profile(userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
+                changeProfile(userId, null) { if (it.deleteAt > 0) it.copy(deleteAt = 0, login = login) else it }
                 store.renameOwner(userId, login)
                 store.returned(userId, login)
                 val (secret, _) = store.newSession(login, userId, config.sessionDays, r.seasoned, r.hosting)
+                refreshGithubAvatar(userId, login)
                 c.ex.responseHeaders.add("Set-Cookie", "$SESSION_COOKIE=$secret; Path=/; Max-Age=${config.sessionDays * 86_400L}; HttpOnly; SameSite=Lax$secureCookie")
                 c.ex.responseHeaders.add("Location", config.publicUrl + r.next.removePrefix("/"))
                 return c.send(303, null, ByteArray(0))
@@ -914,10 +936,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (logins.remove(id) == null) return c.error(410, "expired")
         val login = r.login ?: return c.error(410, "expired")
         // (Signing in again within the deletion window keeps the account, as the privacy policy says.)
-        store.profile(r.userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
+        changeProfile(r.userId, null) { if (it.deleteAt > 0) it.copy(deleteAt = 0, login = login) else it }
         store.renameOwner(r.userId, login)
         store.returned(r.userId, login)
         val (secret, expires) = store.newSession(login, r.userId, config.sessionDays, r.seasoned, r.hosting || networks.hosting(c.ip))
+        refreshGithubAvatar(r.userId, login)
         c.json(200, mapOf("session" to secret, "login" to login, "expires" to expires))
     }
 
@@ -1038,6 +1061,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun me(c: Call) {
         val s = user(c)
         limiter.check("me:" + s.userId, 300, 60_000)
+        refreshGithubAvatar(s.userId, s.login)
         val mine = store.byOwnerId(s.userId, s.login)
         c.json(200, linkedMapOf<String, Any?>(
             "login" to s.login, "admin" to isAdmin(s), "used" to mine.sumOf { it.size }, "quota" to config.quotaBytes,
@@ -1061,6 +1085,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // (Always there, an empty list too: the app can tell "none" from a server without support entries.)
             put("support", emptyList<Any>())
             putSupport(this, store.profile(s.userId)?.support.orEmpty())
+            putAll(avatarJson(store.profile(s.userId)))
         })
     }
 
@@ -1155,10 +1180,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (!d.standing && d.kind == "library" && store.update(d.library) { it.copy(hidden = false) } != null) store.clearReports(d.library)
         // (A name given back, unless they chose another meanwhile.)
         // (A profile with nothing in it is not kept, so there may be none to give the name back to: made again.)
-        if (!d.standing && d.kind == "name") {
-            val p = store.profile(d.userId) ?: Profile(d.userId, d.login)
-            if (p.name.isEmpty()) store.putProfile(p.copy(name = d.name))
-        }
+        if (!d.standing && d.kind == "name") changeProfile(d.userId, d.login) { if (it.name.isEmpty()) it.copy(name = d.name) else it }
     }
 
     /** What waits for an admin: hidden libraries not yet decided (with their reports), appeals, accounts to look at. */
@@ -1173,9 +1195,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val accounts: List<Triple<Long, String, Risk>>,
         /** Author profiles reported: user number, user name, the text (as it is, or as reported), its reports. */
         val names: List<NameCase>,
+        /** Pictures of people reported, one case for each picture. */
+        val avatars: List<AvatarCase> = emptyList(),
     )
 
     internal class NameCase(val userId: Long, val login: String, val text: String, val reports: List<Report>)
+
+    /**
+     * A picture of user [userId] reported: [sha] and its address [url] (kept while reports wait); [current], the one their
+     * choice points at now; [hidden], hidden for reports; [locked], an admin removed their picture.
+     */
+    internal class AvatarCase(val userId: Long, val login: String, val sha: String, val url: String, val current: Boolean, val hidden: Boolean,
+                              val locked: Boolean, val reports: List<Report>)
 
     private fun queue(): Queue {
         val reports = store.reports().groupBy { it.library }
@@ -1197,7 +1228,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val p = store.profile(uid)
             NameCase(uid, p?.login ?: known[uid].orEmpty(), p?.text?.ifEmpty { null } ?: rs.last().subject, rs)
         }
-        return Queue(review, appeals, reported, done, accounts, names)
+        val logins = store.logins()
+        val avatars = reports.filterKeys { it.startsWith("avatar:") }.mapNotNull { (key, rs) ->
+            val uid = key.split(':').getOrNull(1)?.toLongOrNull() ?: return@mapNotNull null
+            val sha = key.substringAfterLast(':').takeIf { SHA.matches(it) } ?: return@mapNotNull null
+            val p = store.profile(uid)
+            AvatarCase(uid, p?.login ?: logins[uid].orEmpty(), sha, avatarFileUrl(sha)!!, p?.picture == sha, p != null && p.picture == sha && p.avatarHidden,
+                p?.avatarLocked == true, rs)
+        }
+        return Queue(review, appeals, reported, done, accounts, names, avatars)
     }
 
     private fun adminQueue(c: Call) {
@@ -1209,6 +1248,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "appeals" to q.appeals.map { d -> decisionJson(d, full = true) + mapOf("user" to d.userId, "login" to d.login) },
             "accounts" to q.accounts.map { (uid, login, r) -> mapOf("user" to uid, "login" to login, "risk" to r.score, "reasons" to r.reasons.map { mapOf("key" to it.first, "count" to it.second) }) },
             "names" to q.names.map { n -> mapOf("user" to n.userId, "login" to n.login, "text" to n.text, "reports" to n.reports.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) }) },
+            "avatars" to q.avatars.map { a ->
+                mapOf("user" to a.userId, "login" to a.login, "avatar" to a.url, "current" to a.current, "hidden" to a.hidden, "locked" to a.locked,
+                    "reports" to a.reports.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) })
+            },
         ))
     }
 
@@ -1230,6 +1273,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "ban" -> banUser(uid, o.str("rule"), o.str("note"))
             "remove-name" -> banName(uid, o.str("rule"), o.str("note"))
             "show-name" -> showName(uid)
+            "remove-avatar" -> removeAvatar(uid)
+            "show-avatar" -> showAvatar(uid)
+            "allow-avatar" -> allowAvatar(uid)
             else -> throw Rejected("bad_request")
         }
         c.send(204, null, ByteArray(0))
@@ -1284,16 +1330,21 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val s = active(user(c))
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
         val p = updateProfile(s, o)
-        c.json(200, linkedMapOf<String, Any?>("name" to p.name, "bio" to p.bio, "contacts" to p.contacts.map(::contactJson), "support" to emptyList<Any>()).apply { putSupport(this, p.support) })
+        c.json(200, linkedMapOf<String, Any?>("name" to p.name, "bio" to p.bio, "contacts" to p.contacts.map(::contactJson), "support" to emptyList<Any>()).apply {
+            putSupport(this, p.support)
+            putAll(avatarJson(p))
+        })
     }
 
     /** [profile]'s change, from the API's JSON or the web's form ([o]: the keys sent); the profile as it is now. */
     private fun updateProfile(s: Session, o: Map<String, Any?>): Profile {
         limiter.check("profile:" + s.userId, 200, 86_400_000)
-        val p = store.profile(s.userId) ?: Profile(s.userId, s.login)
+        // (Checked and changed on the profile as it is at this moment: a picture fetched meanwhile is not written over.)
+        return changeProfile(s.userId, s.login) { p -> changedProfile(s, p, o) }!!
+    }
+
+    private fun changedProfile(s: Session, p: Profile, o: Map<String, Any?>): Profile {
         val name = if (o.containsKey("name")) Safe.text(o.str("name"), NAME_MAX) else p.name
-        // (Another name is not the one that was reported.)
-        val hidden = p.nameHidden && name == p.name
         val support = if (o.containsKey("support")) {
             val list = o.list("support")
             if (list.size > Support.MAX_ENTRIES) throw Rejected("too_many")
@@ -1313,10 +1364,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
             if (list.size > CONTACTS_MAX) throw Rejected("too_many")
             list.map { contact(it.asObject() ?: throw Rejected("bad_request")) }.distinctBy { it.kind to it.value.lowercase() }
         } else p.contacts
+        // (Their picture: their GitHub one, the one they uploaded (while it is there), or none.)
+        val avatar = if (!o.containsKey("avatar")) p.avatar else when (o.str("avatar")) {
+            "github" -> ""
+            "custom" -> if (p.customAvatar.isEmpty()) throw Rejected("bad_request") else "custom"
+            "none" -> "none"
+            else -> throw Rejected("bad_request")
+        }
         // (The text reported, changed: shown again, and may be reported again.)
-        val next = p.copy(login = s.login, support = support, name = name, bio = bio, contacts = contacts)
-        store.putProfile(next.copy(nameHidden = p.nameHidden && next.text == p.text))
-        return next
+        val next = p.copy(login = s.login, support = support, name = name, bio = bio, contacts = contacts, avatar = avatar)
+        return next.copy(nameHidden = p.nameHidden && next.text == p.text)
     }
 
     /** A way to reach the user as they gave it: an email address, or an https page. */
@@ -1381,7 +1438,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun authorJson(a: AuthorStats): MutableMap<String, Any?> {
         val newest = a.libraries.first()
         return linkedMapOf(
-            "login" to a.login, "name" to a.name.ifEmpty { null }, "github" to a.github, "libraries" to a.libraries.size,
+            "login" to a.login, "name" to a.name.ifEmpty { null }, "avatar" to shownAvatar(store.profile(a.userId)), "github" to a.github, "libraries" to a.libraries.size,
             "likes" to a.likes, "downloads" to a.downloads, "week" to a.week, "followers" to a.followers, "updated" to a.updated,
             "cover" to newest.previews.firstOrNull()?.let { config.publicUrl + "files/$it" }, "coverKind" to newest.previews.firstOrNull()?.let { newest.kind(0) },
         )
@@ -1651,6 +1708,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             Support.Kind.CODE -> m.str("value").takeIf { SHA.matches(it) && File(store.files, "code-$it.png").isFile } ?: throw Rejected("bad_image")
             Support.Kind.ADDRESS -> Support.address(m.str("value")) ?: throw Rejected("bad_address")
             Support.Kind.PAGE -> Safe.https(m.str("value"))?.takeIf { it.length <= LINK_MAX } ?: throw Rejected("bad_link")
+            Support.Kind.QR -> Support.qr(m.str("value")) ?: throw Rejected("bad_request")
         }
         return SupportEntry(kind.id, label, value)
     }
@@ -1658,7 +1716,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /**
      * A payment code's picture, before it goes into the profile: a PNG of at most [Pictures.CODE_SIDE] px a side, drawn
      * again pixel by pixel as a PNG of the server's own (nothing else the file carried is kept) and stored by its
-     * SHA-256, which is the id the profile names. Pictures no profile shows are deleted a day later ([pruneCodes]).
+     * SHA-256, which is the id the profile names. Pictures no profile shows are deleted a day later ([pruneFiles]).
      */
     private fun supportCode(c: Call) {
         val s = active(user(c))
@@ -1677,6 +1735,142 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.json(201, mapOf("id" to id, "url" to config.publicUrl + "files/${f.name}"))
     }
 
+    // ---- people's pictures ------------------------------------------------------------------------------------------
+
+    /**
+     * Changes user [userId]'s profile as [change] says, atomically ([Store.changeProfile]: made for [login] when there is
+     * none, none made when it is null). Another picture to show is hidden only if it is one enough people reported already
+     * (going back to a picture hidden for reports doesn't show it again).
+     */
+    private fun changeProfile(userId: Long, login: String?, change: (Profile) -> Profile): Profile? = store.changeProfile(userId, login) { p ->
+        val n = change(p)
+        if (n.picture == p.picture) n
+        else n.copy(avatarHidden = n.picture.isNotEmpty() && store.reporters(Store.avatarKey(userId, n.picture)) >= config.hideAfterReports)
+    }
+
+    private fun avatarFileUrl(sha: String): String? = sha.ifEmpty { null }?.let { config.publicUrl + "files/avatar-$it.png" }
+
+    /**
+     * The picture others see for profile [p], or null: none while an admin removed it, reports hide it, they chose none
+     * (or have none) or their account is being deleted.
+     */
+    private fun shownAvatar(p: Profile?): String? =
+        p?.takeIf { !it.avatarLocked && !it.avatarHidden && it.deleteAt == 0L }?.let { avatarFileUrl(it.picture) }
+
+    private fun avatarChoice(p: Profile?): String = when (p?.avatar) {
+        "custom" -> "custom"
+        "none" -> "none"
+        else -> "github"
+    }
+
+    /** What a user is told of their own picture (in "me", and in the answers to changing it). */
+    private fun avatarJson(p: Profile?): Map<String, Any?> = linkedMapOf(
+        "avatar" to shownAvatar(p), "avatarChoice" to avatarChoice(p),
+        "githubAvatar" to avatarFileUrl(p?.githubAvatar.orEmpty()), "customAvatar" to avatarFileUrl(p?.customAvatar.orEmpty()),
+        "avatarLocked" to (p?.avatarLocked == true), "avatarHidden" to (p?.avatarHidden == true),
+    )
+
+    /** Keeps [png] (a picture the server drew) as avatar-<SHA-256>.png; the hash. */
+    private fun keepAvatar(png: ByteArray): String {
+        val sha = sha256(png)
+        val f = File(store.files, "avatar-$sha.png")
+        if (!f.isFile) {
+            val tmp = File.createTempFile("avatar", ".tmp", store.files)
+            tmp.writeBytes(png)
+            store.keep(tmp, f.name)
+        } else {
+            // (Not pruned as unused before the profile names it.)
+            f.setLastModified(System.currentTimeMillis())
+        }
+        return sha
+    }
+
+    /**
+     * Fetches user [userId]'s GitHub picture in the background when the copy kept (or the last try) is a day old: when they
+     * sign in, and while they use the community (the app's "me", the pages signed in), never for someone who doesn't, nor
+     * while their account is being deleted.
+     */
+    private fun refreshGithubAvatar(userId: Long, login: String, now: Long = System.currentTimeMillis()) {
+        val p = store.profile(userId)
+        if (userId <= 0 || (p?.deleteAt ?: 0L) > 0 || now - (p?.githubAvatarAt ?: 0L) < AVATAR_REFRESH_MS || !avatarQueue.add(userId)) return
+        try {
+            avatarFetcher.execute {
+                try {
+                    fetchGithubAvatar(userId, login)
+                } finally {
+                    avatarQueue.remove(userId)
+                }
+            }
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            avatarQueue.remove(userId)
+        }
+    }
+
+    /** [refreshGithubAvatar]'s fetch: the picture kept and noted, or (not had) only the time of the try, tried a day later. */
+    private fun fetchGithubAvatar(userId: Long, login: String) {
+        val png = try {
+            githubAvatars.fetch(userId)
+        } catch (e: InterruptedException) {
+            // (The server stopping: not a failed try.)
+            return
+        } catch (e: Exception) {
+            null
+        }
+        if (Thread.currentThread().isInterrupted) return
+        val sha = png?.let(::keepAvatar)
+        val now = System.currentTimeMillis()
+        changeProfile(userId, login) { if (sha != null) it.copy(githubAvatar = sha, githubAvatarAt = now) else it.copy(githubAvatarAt = now) }
+    }
+
+    /**
+     * `POST /api/v1/me/avatar`: a picture of the user's own, a square PNG of 64..[AVATAR_UPLOAD_SIDE] px (the app crops and
+     * scales it first), drawn again pixel by pixel ([Pictures.redraw]) and scaled to [Pictures.AVATAR_SIDE]; shown from now
+     * on. Not while an admin's removal of their picture stands.
+     */
+    private fun avatarUpload(c: Call) {
+        val s = active(user(c))
+        val was = store.profile(s.userId)
+        if (was?.avatarLocked == true) throw Rejected("avatar_locked", 403)
+        if ((was?.deleteAt ?: 0L) > 0) throw Rejected("account_deleting", 409)
+        limiter.check("avatar:" + s.userId, AVATARS_PER_DAY, 86_400_000)
+        val drawn = Pictures.redraw(c.body(Pictures.AVATAR_BYTES_MAX), AVATAR_UPLOAD_SIDE, square = true) ?: throw Rejected("bad_image")
+        val sha = keepAvatar(Pictures.avatar(drawn) ?: throw Rejected("bad_image"))
+        val p = changeProfile(s.userId, s.login) {
+            if (it.avatarLocked) throw Rejected("avatar_locked", 403)
+            it.copy(login = s.login, avatar = "custom", customAvatar = sha)
+        }
+        c.json(200, avatarJson(p))
+    }
+
+    /** `DELETE /api/v1/me/avatar`: the picture the user uploaded goes; their GitHub one is shown instead if it was chosen. */
+    private fun avatarDelete(c: Call) {
+        val s = user(c)
+        val p = changeProfile(s.userId, null) { it.copy(customAvatar = "", avatar = if (it.avatar == "custom") "" else it.avatar) }
+        c.json(200, avatarJson(p))
+    }
+
+    /**
+     * An admin removes user [userId]'s picture: the one they uploaded goes, and none is shown (nor can one be uploaded)
+     * until an admin allows it again; the reports of their pictures are done.
+     */
+    private fun removeAvatar(userId: Long) {
+        store.clearAvatarReports(userId)
+        changeProfile(userId, store.logins()[userId]) {
+            it.copy(avatarLocked = true, avatarHidden = false, customAvatar = "", avatar = if (it.avatar == "custom") "" else it.avatar)
+        } ?: throw Rejected("not_found", 404)
+    }
+
+    /** An admin found nothing wrong with user [userId]'s picture: shown again, the reports done. */
+    private fun showAvatar(userId: Long) {
+        store.clearAvatarReports(userId)
+        changeProfile(userId, null) { it.copy(avatarHidden = false) }
+    }
+
+    /** An admin lets user [userId] show a picture again. */
+    private fun allowAvatar(userId: Long) {
+        changeProfile(userId, null) { it.copy(avatarLocked = false) } ?: throw Rejected("not_found", 404)
+    }
+
     // ---- the account: deletion, export (docs/PRIVACY.md) -----------------------------------------------------------
 
     /**
@@ -1690,8 +1884,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** [deleteAccount] for session [s]: when the account goes. */
     private fun scheduleDeletion(s: Session): Long {
         val at = System.currentTimeMillis() + config.deleteAfterDays * 86_400_000L
-        val p = store.profile(s.userId) ?: Profile(s.userId, s.login)
-        store.putProfile(p.copy(login = s.login, deleteAt = at))
+        changeProfile(s.userId, s.login) { it.copy(login = s.login, deleteAt = at) }
         store.endSessionsOf(s.userId, keep = s.hash)
         return at
     }
@@ -1714,7 +1907,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun restoreAccount(c: Call) {
         val s = user(c)
-        store.profile(s.userId)?.let { store.putProfile(it.copy(deleteAt = 0)) }
+        changeProfile(s.userId, null) { it.copy(deleteAt = 0) }
         c.send(204, null, ByteArray(0))
     }
 
@@ -1735,7 +1928,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "signedInFromDataCentre" to s.hosting),
             "incidents" to store.incidentsOf(s.userId, 0).map { mapOf("kind" to it.kind, "at" to it.at) },
             "profile" to linkedMapOf("name" to p?.name.orEmpty(), "bio" to p?.bio.orEmpty(), "contacts" to p?.contacts.orEmpty().map(::contactJson),
-                "support" to p?.support.orEmpty().map(::supportJson), "deleteAt" to (p?.deleteAt ?: 0L)),
+                "support" to p?.support.orEmpty().map(::supportJson), "deleteAt" to (p?.deleteAt ?: 0L),
+                "avatar" to avatarChoice(p), "githubAvatar" to avatarFileUrl(p?.githubAvatar.orEmpty()),
+                "customAvatar" to avatarFileUrl(p?.customAvatar.orEmpty()), "avatarLocked" to (p?.avatarLocked == true)),
             "following" to store.logins().let { names -> store.following(s.userId).map { mapOf("githubUserId" to it, "login" to names[it]) } },
             "repositories" to store.repoLinks().filter { it.userId == s.userId }.map { mapOf("library" to it.library, "repository" to it.repo, "since" to it.since) },
             "libraries" to store.byOwnerId(s.userId, s.login).map { l -> entry(l, withState = true) + mapOf("created" to l.created) },
@@ -1957,9 +2152,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
         limiter.check("report:" + s.userId, 30, 86_400_000)
         val userId = store.userId(login).takeIf { it != 0L } ?: throw Rejected("not_found", 404)
         if (userId == s.userId) throw Rejected("own_library", 403)
-        val reason = why.takeIf { it in NAME_REASONS } ?: throw Rejected("bad_request")
+        val reason = why.takeIf { it in USER_REPORT_REASONS } ?: throw Rejected("bad_request")
         val note = Safe.text(said, Limits.DESCRIPTION_MAX, multiline = true)
         if (reason == "other" && note.isBlank()) throw Rejected("note_required", 400)
+        if (reason == "avatar") {
+            // (The picture shown now, counted apart from any they show later.)
+            val sha = store.profile(userId)?.takeIf { shownAvatar(it) != null }?.picture ?: throw Rejected("not_found", 404)
+            val count = store.report(Report(Store.avatarKey(userId, sha), s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), sha))
+            if (count >= config.hideAfterReports) store.hideAvatar(userId, sha)
+            return
+        }
         // (On the profile as it is now, in one step: a change made meanwhile is not written over.)
         val text = store.profile(userId)?.takeIf { it.text.isNotEmpty() && !it.nameHidden }?.text ?: throw Rejected("not_found", 404)
         val count = store.report(Report("user:$userId", s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), text.take(SUBJECT_MAX)))
@@ -1978,13 +2180,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (What the decision names: the name, else the text's first line.)
         val name = p?.name.orEmpty().ifEmpty { text.lineSequence().first().take(NAME_MAX * 2) }
         store.addDecision(Decision(store.newId(), "name", userId, p?.login.orEmpty(), "", name, rule, said(rule, note), System.currentTimeMillis()))
-        if (p != null) store.putProfile(p.copy(name = "", bio = "", contacts = emptyList(), nameHidden = false))
+        if (p != null) changeProfile(userId, null) { it.copy(name = "", bio = "", contacts = emptyList(), nameHidden = false) }
         store.clearReports("user:$userId")
     }
 
     /** An admin found nothing wrong with user [userId]'s display name: shown again, its reports done. */
     private fun showName(userId: Long) {
-        store.profile(userId)?.let { store.putProfile(it.copy(nameHidden = false)) }
+        changeProfile(userId, null) { it.copy(nameHidden = false) }
         store.clearReports("user:$userId")
     }
 
@@ -1998,7 +2200,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun risk(userId: Long, login: String, now: Long = System.currentTimeMillis()): Risk {
         val since = now - STRIKE_MS
         val mine = store.byOwnerId(userId, login).map { it.id }.toSet() + "user:$userId"
-        val reporters = store.reports().filter { it.library in mine && it.counts }.map { if (it.byId > 0) "#${it.byId}" else it.by.lowercase() }.distinct().size
+        val reporters = store.reports().filter { (it.library in mine || it.library.startsWith(Store.avatarKey(userId, ""))) && it.counts }
+            .map { if (it.byId > 0) "#${it.byId}" else it.by.lowercase() }.distinct().size
         val incidents = store.incidentsOf(userId, since).groupingBy { it.kind }.eachCount()
         val hosting = store.sessionsOf(userId).any { it.hosting }
         val m = config.moderation
@@ -2018,7 +2221,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun adminReports(c: Call) {
         admin(user(c))
         c.json(200, mapOf("reports" to store.reports().map {
-            mapOf("library" to it.library, "name" to store.get(it.library)?.name, "by" to it.by, "reason" to it.reason, "note" to it.note, "at" to it.at)
+            linkedMapOf<String, Any?>("library" to it.library, "name" to store.get(it.library)?.name, "by" to it.by, "reason" to it.reason, "note" to it.note, "at" to it.at).apply {
+                if (it.library.startsWith("avatar:")) put("avatar", avatarFileUrl(it.library.substringAfterLast(':')))
+            }
         }))
     }
 
@@ -2056,6 +2261,19 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** The stand-in's repositories by id (development only). */
     private val mockRepos = ConcurrentHashMap<Long, String>()
+
+    /** The stand-in's users without a picture (by number). */
+    private val mockNoPicture: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+
+    /** The stand-in's picture of user [id]: a square in a colour of their own, with a lighter one inside. */
+    private fun mockPicture(id: Long): ByteArray {
+        val side = Pictures.AVATAR_SIDE
+        val rgb = ((id * 0x9E3779B1L) ushr 8).toInt() and 0xFFFFFF
+        val light = rgb or 0x808080
+        val img = java.awt.image.BufferedImage(side, side, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        for (y in 0 until side) for (x in 0 until side) img.setRGB(x, y, if (x in side / 4 until side * 3 / 4 && y in side / 4 until side * 3 / 4) light else rgb)
+        return java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(img, "png", it) }.toByteArray()
+    }
 
     private fun mockRepoJson(full: String): Map<String, Any?> {
         val owner = full.substringBefore('/')
@@ -2141,7 +2359,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 if (!LOGIN.matches(user)) return c.error(401, "signed_out")
                 // (Users named "new…" have accounts made today.)
                 val made = if (user.startsWith("new")) java.time.Instant.now() else java.time.Instant.parse("2020-01-01T00:00:00Z")
-                c.json(200, mapOf("login" to user, "id" to (user.lowercase().hashCode().toLong() and 0x7fffffff) + 1, "created_at" to made.toString()))
+                val id = (user.lowercase().hashCode().toLong() and 0x7fffffff) + 1
+                // (Users named "nopic…" have no picture GitHub gives out.)
+                if (user.startsWith("nopic")) mockNoPicture += id
+                c.json(200, mapOf("login" to user, "id" to id, "created_at" to made.toString()))
+            }
+            p.startsWith("/avatars/u/") -> {
+                val id = p.removePrefix("/avatars/u/").toLongOrNull()?.takeIf { it > 0 && it !in mockNoPicture } ?: return c.error(404, "not_found")
+                c.send(200, "image/png", mockPicture(id))
             }
             else -> c.error(404, "not_found")
         }
@@ -2303,7 +2528,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * The privacy policy's and the Usage Policy's version (their "last updated" date): raised with every change
          * that people must agree to again (docs/PRIVACY*.md, docs/RULES*.md).
          */
-        const val POLICIES_VERSION = "2026-12-02"
+        const val POLICIES_VERSION = "2026-12-02.2"
         private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
         /** Rules an account is banned for: those a library breaks, or breaking them again and again. */
         private val ACCOUNT_RULES = REASONS + "repeated"
@@ -2313,6 +2538,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val STRIKE_MS = 365L * 86_400_000
         /** What a display name is removed for. */
         private val NAME_REASONS = setOf("inappropriate", "other")
+        /** What a user is reported for: their profile's text (as a name is removed for), or their picture. */
+        private val USER_REPORT_REASONS = NAME_REASONS + "avatar"
         /** How long an account ban is kept after the account is deleted. */
         private const val BAN_RECORD_MS = 365L * 86_400_000
         private const val APPEAL_MAX = 2000
@@ -2352,7 +2579,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
         private fun regionFree(m: String, p: String): Boolean = p in REGION_FREE ||
             (m == "GET" && p in setOf("/api/v1/me", "/api/v1/me/export")) ||
-            (m == "DELETE" && (p == "/api/v1/me" || (p.startsWith("/api/v1/libraries/") && (p.count { it == '/' } == 4 || p.endsWith("/repo"))))) ||
+            (m == "DELETE" && (p == "/api/v1/me" || p == "/api/v1/me/avatar" || (p.startsWith("/api/v1/libraries/") && (p.count { it == '/' } == 4 || p.endsWith("/repo"))))) ||
             (m == "POST" && (p == "/api/v1/me/restore" || p == "/api/v1/logout" || p == "/api/v1/login" || p.startsWith("/api/v1/login/") ||
                 (p.startsWith("/api/v1/decisions/") && p.endsWith("/appeal")) || p.startsWith("/login/") ||
                 p.startsWith("/web/delete/") || p.startsWith("/web/appeal/") || p.startsWith("/web/repo-unlink/"))) ||
@@ -2375,6 +2602,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val LINK_MAX = 300
         private val SHA = Regex("[0-9a-f]{64}")
         private val CODE_FILE = Regex("code-([0-9a-f]{64})\\.png")
+        private val AVATAR_FILE = Regex("avatar-([0-9a-f]{64})\\.png")
+        /** How often a user's GitHub picture is fetched again (a failed try too). */
+        private const val AVATAR_REFRESH_MS = 86_400_000L
+        /** Pictures a user may upload a day. */
+        private const val AVATARS_PER_DAY = 10
+        /** Largest side of a picture the app sends (it crops and scales its own first); the smallest is [Pictures]' 64. */
+        private const val AVATAR_UPLOAD_SIDE = 512
 
         fun esc(s: String): String = buildString {
             for (ch in s) when (ch) {

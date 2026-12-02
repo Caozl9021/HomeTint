@@ -59,6 +59,8 @@ data class ServerConfig(
 ) {
     val githubBase: String get() = if (mockGithub) publicUrl + "mock/github" else "https://github.com"
     val githubApi: String get() = if (mockGithub) publicUrl + "mock/github" else "https://api.github.com"
+    /** Where people's GitHub pictures are fetched from ([GithubAvatars]). */
+    val githubAvatars: String get() = if (mockGithub) publicUrl + "mock/github/avatars" else "https://avatars.githubusercontent.com"
 
     fun check() {
         require(publicUrl.endsWith("/")) { "publicUrl must end with /" }

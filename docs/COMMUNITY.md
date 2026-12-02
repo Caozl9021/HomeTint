@@ -22,7 +22,8 @@
 - **举报和删除**：可以举报别人的图标库（侵犯版权、不当内容、无法使用、其他），也可以删除自己上传的图标库。被足够多的不同用户举报后，图标库会先隐藏，等待管理员处理。
 - **点赞和收藏**：登录后可以给别人的图标库点赞（只公开总数，不能给自己点），也可以收藏（只有自己看得到）。目录可以按最新、赞数或名称排序，也可以只看收藏。
 - **搜索**：顶部搜索栏按名称、简介（各语言）、作者、上传者和许可证查找，名称命中的排在前面。搜索在设备上对已下载的目录进行，搜索内容不会发给服务器；只当作普通文字比较（不当作正则表达式或查询语句），最多看前 100 个字符、8 个词，忽略大小写、全半角和不可见字符。
-- **打赏**：作者可以在账户中填写一个 https 打赏链接（如爱发电、Ko-fi、GitHub Sponsors），显示在他的图标库旁。HomeTint 不经手任何款项。
+- **打赏**：作者可以在账户中填写打赏方式（https 网页如爱发电、Ko-fi、GitHub Sponsors，区块链地址，或收款码），显示在他的图标库旁和作者页上。添加收款码图片时，应用先在手机上识别其中的标准二维码：识别到时只上传二维码中的文字（例如付款链接），不上传图片，应用和网页据此画出二维码；识别不到时上传图片。HomeTint 不经手任何款项。
+- **头像**：图标库旁、作者页和作者列表显示用户的头像。默认是 GitHub 头像；也可以在账户中上传一张图片（应用先裁剪成正方形并缩小，不超过 1 MB），或不显示头像（显示名称的第一个字）。
 - **隐私**：每个来源的隐私政策在其 `/privacy` 页面（内容见 [PRIVACY.md](PRIVACY.md)）。首次在某个来源登录前，应用会请用户阅读并同意。账户菜单中可以导出自己的数据，或删除账户：删除后立即隐藏、14 天后彻底删除，期间可以撤销，重新登录也会撤销。
 
 ## 3. 安全与隐私
@@ -33,6 +34,7 @@
 - 登录按 RFC 8252 和 PKCE（RFC 7636）进行：应用在本机生成一个随机校验串并加密保存，只把它的 SHA-256 发给服务器；浏览器在 GitHub 确认后带着一次性授权码回到应用（应用自己的链接方案，即包名），应用再用授权码和校验串换取登录凭证。校验串从不出现在网址里，授权码单独拿到也没有用。别人发来的登录链接即使在你的浏览器里确认，授权码也只会回到你自己的手机，而你的应用没有发起过这次登录，会拒绝它并提示。
 - 登录页属于第一个打开它的浏览器（仅限本站的 Cookie），转给别的浏览器打开或在别的浏览器里完成回调都会被拒绝。服务器读取 GitHub 用户名后立即撤销整个授权，GitHub 账号里不留 HomeTint 的授权记录，每次登录都会重新询问。
 - 目录中的文字会被清理并限制长度，地址必须是 https 或来源本身。
+- 收款码图片先在手机上识别二维码，识别到时只发送其中的文字，图片不离开手机；头像在手机上裁剪、缩小后才上传。
 - 下载的文件必须与目录中的大小和 SHA-256 一致，否则立即丢弃；随后与任何导入的图标库一样，经过全部格式和安全检查，所有图片都会被重新绘制。
 - 应用从不接触 GitHub 密码或令牌。服务器给的会话凭证用 Android Keystore 中的密钥加密保存。
 - 只在打开社区页面或主动上传时联网，不收集使用数据。请求只带有 `HomeTint/<版本>` 标识，不含任何个人信息。
@@ -42,7 +44,8 @@
 - 上传的压缩包使用与应用完全相同的代码（`:format` 模块）检查：越界路径直接拒收；名称、大小和图片尺寸都受限制；必须是第 2 版格式，并且有名称、许可协议和至少一个图标。服务器不解码、不执行其中的任何内容，按原样保存。
 - 限制：单个文件 25 MB、每人总空间 200 MB、每人每天 10 次上传，以及按地址的请求频率限制（均可配置）。完全相同的压缩包不能由不同的人重复上传。
 - 上传时可以选择“仅自己可见”：不进目录，别人不能点赞、收藏或举报，`privateDays`（默认 7）天后连同文件删除；重新上传或改回公开会重新计时或取消删除。服务器不是网盘，这类上传同样占用空间限额。
-- 打赏方式最多 8 项，其中收款码最多 4 张。收款码图片只收 PNG，边长 64–1024 px：服务器读取尺寸后逐像素重新绘制成自己的 PNG，原文件中的其他数据（文字块、附加数据）一律丢弃；文件按 SHA-256 命名，应用下载后核对哈希。没有任何资料使用的图片一天后删除。
+- 打赏方式最多 8 项，其中收款码图片最多 4 张（`qr` 只计入 8 项）。收款码图片只收 PNG，边长 64–1024 px：服务器读取尺寸后逐像素重新绘制成自己的 PNG，原文件中的其他数据（文字块、附加数据）一律丢弃；文件按 SHA-256 命名，应用下载后核对哈希。没有任何资料使用的图片一天后删除。`qr` 类型的打赏方式只保存二维码中的文字（最多 1024 个字符，一行，可含空格，不含其他空白和控制字符），没有图片，由应用和网页画成二维码。
+- 头像：GitHub 头像由服务器按用户编号向 `avatars.githubusercontent.com` 请求（请求中只有这个编号，不使用任何令牌），在用户登录或登录状态下使用社区时取得并保存，每天最多一次。上传的头像只收 PNG，须为正方形，边长 64–512 px，不超过 1 MB，每人每天 10 次。所有头像都重新绘制成服务器自己的 288×288 PNG，原文件的任何部分都不保留（拍摄地点等元数据随之去除），按 SHA-256 命名为 `files/avatar-<sha256>.png`；没有任何资料使用的头像一天后删除。被足够多的不同用户以“头像不当”举报后先隐藏（隐藏和移除期间显示名称的第一个字），等待管理员处理；管理员可以移除头像，并禁止该用户显示头像，直到重新允许（此时上传返回 403 `avatar_locked`）。
 - 会话凭证只保存哈希值。GitHub 令牌只用一次（读取用户名），用完立即撤销，服务器不保存。
 - 网页设置了严格的内容安全策略，所有输出都经过转义；文件只按内容哈希命名提供，无法访问其他文件。
 - 服务器不记录访问者的 IP 地址（频率限制只保存在内存中）。
@@ -55,14 +58,16 @@
 | 方法和路径 | 登录 | 说明 |
 |---|---|---|
 | `GET /api/v1/catalog` | 否 | 目录（见第 5 节），支持 `ETag` / `If-None-Match` |
-| `GET /files/<sha256>.zip`、`/files/<sha256>-<n>.png`、`/files/code-<sha256>.png` | 否 | 图标库、预览图和收款码图片，永久缓存 |
+| `GET /files/<sha256>.zip`、`/files/<sha256>-<n>.png`、`/files/code-<sha256>.png`、`/files/avatar-<sha256>.png` | 否 | 图标库、预览图、收款码图片和头像，永久缓存 |
 | `POST /api/v1/login` | 否 | 开始登录，请求体 `{"challenge": base64url(SHA-256(校验串)), "app": 应用的链接方案}`：返回 `request`、`url`（在浏览器中打开）、`interval`、`expires`；缺少这两项时返回 `update_required` |
 | `POST /api/v1/login/<request>` | 否 | 查询进度：202 `{"pending": true}`，GitHub 已确认时加上 `"confirmed": true`；从不返回登录凭证 |
 | `POST /api/v1/login/<request>/redeem` | 否 | 浏览器带回的 `code` 和开始时的 `verifier`：都对才返回 `session`、`login`、`expires`（只返回一次，错 5 次作废） |
 | `POST /api/v1/logout` | 是 | 注销当前会话 |
-| `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏和仅自己可见的，带 `private`、`expires`）、已用空间、限额、`liked`、`favorites`、`support`、`deleteAt`、`deleteDays`、`privateDays` |
-| `PUT /api/v1/me/profile` | 是 | 每个键只在发送时修改：`{"name": "…"}` 设置显示的昵称（最多 40 个字符，空：显示 GitHub 用户名）；`{"bio": "…"}` 个人简介（最多 300 个字符、6 行）；`{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` 联系方式（最多 4 个；`link` 须为 https，`email` 为普通 ASCII 地址），都公开显示在作者页上；`{"support": [{"kind": "code\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号。旧版应用发送的 `{"tip": "https://…"}` 只替换其中的网页 |
+| `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏和仅自己可见的，带 `private`、`expires`）、已用空间、限额、`liked`、`favorites`、`support`、`deleteAt`、`deleteDays`、`privateDays`；头像：`avatar`（显示的头像地址，不显示时为 `null`）、`avatarChoice`（`github`、`custom` 或 `none`）、`githubAvatar` 和 `customAvatar`（GitHub 头像和上传的头像的地址，没有时为 `null`）、`avatarLocked`（被管理员禁止显示头像） |
+| `PUT /api/v1/me/profile` | 是 | 每个键只在发送时修改：`{"name": "…"}` 设置显示的昵称（最多 40 个字符，空：显示 GitHub 用户名）；`{"bio": "…"}` 个人简介（最多 300 个字符、6 行）；`{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` 联系方式（最多 4 个；`link` 须为 https，`email` 为普通 ASCII 地址），都公开显示在作者页上；`{"avatar": "github\|custom\|none"}` 选择显示的头像：GitHub 头像、上传的头像或不显示；`{"support": [{"kind": "code\|qr\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号，`qr` 的 `value` 是二维码中的文字（最多 1024 个字符，一行，可含空格，不含其他空白和控制字符）。旧版应用发送的 `{"tip": "https://…"}` 只替换其中的网页 |
 | `POST /api/v1/me/codes` | 是 | 上传一张收款码（请求体为 PNG）；返回 `id`（重新绘制后的 SHA-256）和 `url` |
+| `POST /api/v1/me/avatar` | 是 | 上传头像（请求体为 PNG，正方形，边长 64–512 px，不超过 1 MB，每天 10 次）；被管理员禁止显示头像时返回 403 `avatar_locked` |
+| `DELETE /api/v1/me/avatar` | 是 | 删除上传的头像 |
 | `GET /api/v1/me/export` | 是 | 导出服务器保存的本人全部数据（JSON，不含任何凭证） |
 | `DELETE /api/v1/me` | 是 | 删除账户：立即隐藏、其他会话失效，`deleteAfterDays` 天后彻底删除；返回 `deleteAt` |
 | `POST /api/v1/me/restore` | 是 | 撤销删除（重新登录也会撤销） |
@@ -73,7 +78,8 @@
 | `PUT /api/v1/libraries/<id>/visibility` | 是 | `{"private": true\|false}` 改变自己图标库的可见范围；返回 `library` |
 | `DELETE /api/v1/libraries/<id>` | 是 | 删除自己的图标库（管理员可删除任何图标库） |
 | `POST /api/v1/libraries/<id>/report` | 是 | 举报：`{"reason": "copyright\|inappropriate\|broken\|other", "note": "…"}` |
-| `GET /api/v1/authors[?q=&sort=&offset=&limit=]` | 否 | 有公开图标库的作者：`login`、`name`、`libraries`、`likes`、`downloads`（总数）、`week`（近 7 天下载）、`followers`、`updated`、`cover`；`sort=popular\|likes\|downloads\|followers\|libraries\|new`，每次最多 100 位，`total` 为总数 |
+| `POST /api/v1/users/<login>/report` | 是 | 举报作者：`{"reason": "inappropriate\|other\|avatar", "note": "…"}`；`avatar` 是“头像不当”，其余针对昵称、简介和联系方式（`other` 须写 `note`） |
+| `GET /api/v1/authors[?q=&sort=&offset=&limit=]` | 否 | 有公开图标库的作者：`login`、`name`、`libraries`、`likes`、`downloads`（总数）、`week`（近 7 天下载）、`followers`、`updated`、`cover`、`avatar`（显示的头像地址，不显示时为 `null`）；`sort=popular\|likes\|downloads\|followers\|libraries\|new`，每次最多 100 位，`total` 为总数 |
 | `GET /api/v1/authors/<login>` | 否 | 一位作者：上述各项，加上 `bio`、`contacts`、`support`、`joined`、`entries`（其公开图标库）、`reportable`；登录时 `following` 表示是否已关注 |
 | `PUT` / `DELETE /api/v1/authors/<login>/follow` | 是 | 关注 / 取消关注；返回 `followers`。关注的人只出现在本人的 `/me`（`following`）和导出数据中 |
 | `GET /api/v1/me/repos` | 是 | 本人名下的公开 GitHub 仓库（最近推送的在前，最多 100 个），供选择连接；已连接的带 `library` |
@@ -82,10 +88,11 @@
 | `POST /api/v1/libraries/<id>/repo/sync` | 是 | 立即检查新发行版；返回 `library` 和 `updated` |
 | `GET /api/v1/admin/reports` | 管理员 | 举报列表 |
 | `POST /api/v1/admin/libraries/<id>` | 管理员 | `{"action": "hide\|show\|delete"}` |
+| `POST /api/v1/admin/users/<用户编号>` | 管理员 | `{"action": "ban\|remove-name\|show-name\|remove-avatar\|show-avatar\|allow-avatar", "rule": "…", "note": "…"}`：封禁账号；移除资料文字 / 恢复被举报隐藏的资料；移除头像并禁止显示 / 恢复被举报隐藏的头像 / 重新允许显示头像。`rule`（违反的类别）和 `note` 用于 `ban` 和 `remove-name` |
 
 登录凭证放在请求头 `Authorization: Bearer <session>` 中。
 
-目录条目还带有：`downloads`（下载总数，同一人一天只计一次，不计上传者本人）、`previewKinds`（与 `previews` 一一对应：`cover`、`color` 或 `mono`，莫奈图标是透明底上的白色图形，应按主题着色）、`ownerName`（上传者设置的昵称）、`github`（为 `false` 时是运营者添加的本地账户，没有对应的 GitHub 用户）。
+目录条目还带有：`downloads`（下载总数，同一人一天只计一次，不计上传者本人）、`previewKinds`（与 `previews` 一一对应：`cover`、`color` 或 `mono`，莫奈图标是透明底上的白色图形，应按主题着色）、`ownerName`（上传者设置的昵称）、`ownerAvatar`（上传者显示的头像地址，不显示时为 `null`）、`github`（为 `false` 时是运营者添加的本地账户，没有对应的 GitHub 用户）。
 
 ### 4.1 网页
 
@@ -94,7 +101,7 @@
 - `/`：目录，`?q=` 搜索（与应用相同的规则），`?sort=new|likes|downloads|name` 排序，`?kind=mono|color` 只看莫奈图标或彩色图标，`?n=` 显示的数量（每次多 48 个，“显示更多”）；
 - `/authors`：作者列表，`?q=` 搜索，`?sort=popular|likes|downloads|followers|libraries|new` 排序，`?n=` 同上；
 - `/library/<id>`：图标库的图片、信息、下载按钮和上传者的打赏方式；
-- `/user/<GitHub 用户名>`：作者的昵称、简介、统计、联系方式、GitHub 账户、打赏方式和公开的图标库；登录后可关注。
+- `/user/<GitHub 用户名>`：作者的头像、昵称、简介、统计、联系方式、GitHub 账户、打赏方式和公开的图标库；登录后可关注。
 - `/sign-in?next=<本站页面>`：用 GitHub 登录（先显示同意页），然后回到该页面；未登录时点赞、收藏和关注按钮都会先登录。
 - `/me`：我的上传，只有上传相关的内容：上传（选择文件或把 .zip 拖到页面上，显示进度）、新版本、可见范围、GitHub 仓库、删除（删除后显示提示条）。
 - `/account`：账号（右上角头像菜单进入）：昵称、简介和联系方式（每行一个，https 链接或邮箱地址）、作者主页、`/me/export` 下载本人数据（与 `GET /api/v1/me/export` 相同）、退出登录、`/me/delete-account` 确认后删除账户（等待期间可在 `/account` 或 `/me` 撤销）。
@@ -103,7 +110,7 @@
 
 图标库页和作者页可以分享（有系统分享时用系统分享，否则复制链接）。不存在的页面显示“找不到此页面”（接口和文件仍返回 JSON 错误）。登录和切换语言后回到原来的页面。网页上的修改都用表单提交，须带有会话的表单令牌，并来自本站（`Origin`）。图标库页和作者页带有链接预览信息（`og:title`、`og:description`、`og:image`）。
 
-错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`；作者与仓库：`bad_email`、`own_profile`、`repo_not_found`、`repo_not_yours`、`repo_private`、`repo_linked`、`no_release`、`no_library_asset`、`github_unavailable`；地区：`region_unsupported`（HTTP 451）。
+错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`；作者与仓库：`bad_email`、`own_profile`、`repo_not_found`、`repo_not_yours`、`repo_private`、`repo_linked`、`no_release`、`no_library_asset`、`github_unavailable`；地区：`region_unsupported`（HTTP 451）；头像：`avatar_locked`（HTTP 403）。
 
 ## 5. 目录格式
 
@@ -129,10 +136,12 @@
       "url": "https://example.org/files/5dfbf968….zip",
       "previews": ["https://example.org/files/5dfbf968…-0.png"],
       "owner": "github-login",
+      "ownerAvatar": "https://example.org/files/avatar-0b7d….png",
       "updated": 1795782579277,
       "likes": 12,
       "support": [
         { "kind": "code", "label": "WeChat Pay", "value": "9c1e…", "url": "https://example.org/files/code-9c1e….png" },
+        { "kind": "qr", "label": "Alipay", "value": "https://qr.alipay.com/…" },
         { "kind": "page", "label": "Ko-fi", "value": "https://ko-fi.com/github-login" }
       ],
       "tip": "https://ko-fi.com/github-login"
@@ -142,7 +151,7 @@
 ```
 
 - 兼容规则与图标库格式相同：只增加字段，不认识的字段一律忽略；`format` 更高时尽量读取，并提示用户更新 HomeTint。
-- `support` 是上传者的打赏方式（检查规则与图标包页面的相同）；`tip` 是其中第一个网页，供只认识它的旧版应用使用。
+- `support` 是上传者的打赏方式（检查规则与图标包页面的相同），`qr` 的 `value` 是二维码中的文字，由应用画成二维码；`tip` 是其中第一个网页，供只认识它的旧版应用使用。
 - `id` 只含小写字母、数字和连字符；`sha256` 为 64 位十六进制；`size` 不超过 64 MB；`url` 和 `previews` 必须是 https 或来源本身的地址。不合格的条目会被跳过。
 
 ## 6. 部署服务器
@@ -162,7 +171,7 @@ java -jar server/build/libs/hometint-community.jar --config community.properties
 2. Authorization callback URL 填 `<publicUrl>login/callback`，例如 `https://icons.example.org/login/callback`。
 3. 把 Client ID 写入配置文件的 `githubClientId`；Client secret 通过环境变量 `HOMETINT_GITHUB_SECRET` 提供，不要写进文件。
 
-服务器只请求公开信息（不申请任何权限范围），只读取用户名，然后立即撤销令牌。
+服务器只请求公开信息（不申请任何权限范围），只读取用户名，然后立即撤销令牌。GitHub 头像另按用户编号从 `avatars.githubusercontent.com` 获取，不使用令牌。
 
 ### 6.3 运营者命令
 
