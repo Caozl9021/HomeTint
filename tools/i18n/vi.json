@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "Tải lại nội dung đã bị gỡ: %s",
   "srv_risk_unsafe": "Tải lên tệp không an toàn: %s",
   "srv_risk_rate": "Chạm giới hạn tải lên: %s",
-  "srv_risk_hosting": "Đăng nhập từ mạng trung tâm dữ liệu"
+  "srv_risk_hosting": "Đăng nhập từ mạng trung tâm dữ liệu",
+  "srv_admin_done": "Quyết định đã đưa ra",
+  "srv_admin_reported": "Bị báo cáo, chưa ẩn",
+  "srv_admin_choose": "Chọn lý do",
+  "srv_note_required": "Vui lòng viết ghi chú"
  },
  "plurals": {
   "custom_count": {

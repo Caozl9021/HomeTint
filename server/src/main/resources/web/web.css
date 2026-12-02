@@ -289,3 +289,13 @@ a.row[aria-current] .label { color: var(--primary); }
 
 /* An announcement from the server (a change to the privacy policy told in advance, say). */
 .banner { background: var(--secondary-container); color: var(--on-secondary-container); border-radius: 12px; padding: 16px; margin: 0 16px 16px; font-size: 14px; line-height: 20px; }
+
+/* Decisions reversed, and cases for the admin, are not in the error colour; a case shows the library's picture. */
+.notice.reversed .notice-title, .notice.plain .notice-title { color: var(--on-surface); }
+.case { display: flex; align-items: center; gap: 12px; }
+.case .cover { width: 56px; height: 56px; flex: none; }
+/* Reporting, folded away until asked for. */
+.report { margin: 0 16px 16px; }
+.report summary { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; color: var(--primary); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; cursor: pointer; list-style: none; }
+.report summary::-webkit-details-marker { display: none; }
+.report summary:hover { background: color-mix(in oklab, var(--primary) 8%, transparent); }

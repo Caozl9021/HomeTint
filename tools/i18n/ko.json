@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "게시 중단된 콘텐츠 재업로드: %s",
   "srv_risk_unsafe": "안전하지 않은 파일 업로드: %s",
   "srv_risk_rate": "업로드 한도 도달: %s",
-  "srv_risk_hosting": "데이터 센터 네트워크에서 로그인"
+  "srv_risk_hosting": "데이터 센터 네트워크에서 로그인",
+  "srv_admin_done": "내린 결정",
+  "srv_admin_reported": "신고됨, 숨겨지지 않음",
+  "srv_admin_choose": "사유 선택",
+  "srv_note_required": "설명을 입력하세요"
  },
  "plurals": {
   "custom_count": {

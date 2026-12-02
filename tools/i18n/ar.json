@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "إعادة رفع محتوى أُزيل: %s",
   "srv_risk_unsafe": "رفع ملفات غير آمنة: %s",
   "srv_risk_rate": "بلوغ حد الرفع: %s",
-  "srv_risk_hosting": "تسجيل الدخول من شبكة مركز بيانات"
+  "srv_risk_hosting": "تسجيل الدخول من شبكة مركز بيانات",
+  "srv_admin_done": "القرارات المتخذة",
+  "srv_admin_reported": "مبلَّغ عنها وغير مخفية",
+  "srv_admin_choose": "اختر سببًا",
+  "srv_note_required": "يرجى كتابة ملاحظة"
  },
  "plurals": {
   "custom_count": {

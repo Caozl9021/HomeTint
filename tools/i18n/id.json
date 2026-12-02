@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "Unggah ulang konten yang diturunkan: %s",
   "srv_risk_unsafe": "Unggahan berkas tidak aman: %s",
   "srv_risk_rate": "Batas unggahan tercapai: %s",
-  "srv_risk_hosting": "Masuk dari jaringan pusat data"
+  "srv_risk_hosting": "Masuk dari jaringan pusat data",
+  "srv_admin_done": "Keputusan yang dibuat",
+  "srv_admin_reported": "Dilaporkan, belum disembunyikan",
+  "srv_admin_choose": "Pilih alasan",
+  "srv_note_required": "Tulis catatan"
  },
  "plurals": {
   "custom_count": {

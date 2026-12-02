@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "Kaldırılan içeriği yeniden yükleme: %s",
   "srv_risk_unsafe": "Güvenli olmayan dosya yükleme: %s",
   "srv_risk_rate": "Yükleme sınırına ulaşma: %s",
-  "srv_risk_hosting": "Veri merkezi ağından giriş yapıldı"
+  "srv_risk_hosting": "Veri merkezi ağından giriş yapıldı",
+  "srv_admin_done": "Verilen kararlar",
+  "srv_admin_reported": "Bildirildi, gizlenmedi",
+  "srv_admin_choose": "Bir neden seçin",
+  "srv_note_required": "Lütfen bir not yazın"
  },
  "plurals": {
   "custom_count": {

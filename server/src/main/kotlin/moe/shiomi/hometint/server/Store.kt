@@ -339,6 +339,16 @@ class Store(private val dir: File) {
     @Synchronized
     fun nameFor(l: Library): String = profiles[l.ownerId]?.takeIf { !it.nameHidden }?.name.orEmpty()
 
+    /** Hides user [userId]'s display name while it is still [name] (reported by enough people). */
+    @Synchronized
+    fun hideName(userId: Long, name: String) {
+        val p = profiles[userId] ?: return
+        if (p.name == name && !p.nameHidden) {
+            profiles[userId] = p.copy(nameHidden = true)
+            save()
+        }
+    }
+
     /** The GitHub user number of [login], from their profile or their libraries (0 when unknown). */
     @Synchronized
     fun userId(login: String): Long = profiles.values.firstOrNull { it.login.equals(login, ignoreCase = true) }?.userId

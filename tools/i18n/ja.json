@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "公開停止の内容の再アップロード：%s",
   "srv_risk_unsafe": "安全でないファイルのアップロード：%s",
   "srv_risk_rate": "アップロード上限への到達：%s",
-  "srv_risk_hosting": "データセンターのネットワークからログイン"
+  "srv_risk_hosting": "データセンターのネットワークからログイン",
+  "srv_admin_done": "行った決定",
+  "srv_admin_reported": "報告あり（非表示ではない）",
+  "srv_admin_choose": "理由を選択",
+  "srv_note_required": "説明を入力してください"
  },
  "plurals": {
   "custom_count": {

@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "Contenido retirado subido de nuevo: %s",
   "srv_risk_unsafe": "Archivos no seguros subidos: %s",
   "srv_risk_rate": "Límite de subidas alcanzado: %s",
-  "srv_risk_hosting": "Sesión iniciada desde una red de centro de datos"
+  "srv_risk_hosting": "Sesión iniciada desde una red de centro de datos",
+  "srv_admin_done": "Decisiones tomadas",
+  "srv_admin_reported": "Denunciadas, sin ocultar",
+  "srv_admin_choose": "Elige un motivo",
+  "srv_note_required": "Escribe una nota"
  },
  "plurals": {
   "custom_count": {

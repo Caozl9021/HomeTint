@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "Повторных загрузок снятого контента: %s",
   "srv_risk_unsafe": "Загрузок небезопасных файлов: %s",
   "srv_risk_rate": "Достижений лимита загрузок: %s",
-  "srv_risk_hosting": "Вход из сети дата-центра"
+  "srv_risk_hosting": "Вход из сети дата-центра",
+  "srv_admin_done": "Принятые решения",
+  "srv_admin_reported": "Есть жалобы, не скрыты",
+  "srv_admin_choose": "Выберите причину",
+  "srv_note_required": "Напишите пояснение"
  },
  "plurals": {
   "custom_count": {

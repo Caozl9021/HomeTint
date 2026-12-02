@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "Entfernte Inhalte erneut hochgeladen: %s",
   "srv_risk_unsafe": "Unsichere Dateien hochgeladen: %s",
   "srv_risk_rate": "Upload-Limit erreicht: %s",
-  "srv_risk_hosting": "Aus einem Rechenzentrumsnetz angemeldet"
+  "srv_risk_hosting": "Aus einem Rechenzentrumsnetz angemeldet",
+  "srv_admin_done": "Getroffene Entscheidungen",
+  "srv_admin_reported": "Gemeldet, nicht ausgeblendet",
+  "srv_admin_choose": "Grund wählen",
+  "srv_note_required": "Bitte einen Hinweis schreiben"
  },
  "plurals": {
   "custom_count": {

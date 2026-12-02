@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "Conteúdo removido enviado de novo: %s",
   "srv_risk_unsafe": "Arquivos inseguros enviados: %s",
   "srv_risk_rate": "Limite de envios atingido: %s",
-  "srv_risk_hosting": "Entrou a partir de uma rede de data center"
+  "srv_risk_hosting": "Entrou a partir de uma rede de data center",
+  "srv_admin_done": "Decisões tomadas",
+  "srv_admin_reported": "Denunciadas, não ocultas",
+  "srv_admin_choose": "Escolha um motivo",
+  "srv_note_required": "Escreva uma observação"
  },
  "plurals": {
   "custom_count": {

@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "Contenu retiré publié de nouveau : %s",
   "srv_risk_unsafe": "Fichiers dangereux publiés : %s",
   "srv_risk_rate": "Limite de publication atteinte : %s",
-  "srv_risk_hosting": "Connecté depuis un réseau de centre de données"
+  "srv_risk_hosting": "Connecté depuis un réseau de centre de données",
+  "srv_admin_done": "Décisions prises",
+  "srv_admin_reported": "Signalées, non masquées",
+  "srv_admin_choose": "Choisir un motif",
+  "srv_note_required": "Veuillez écrire une note"
  },
  "plurals": {
   "custom_count": {

@@ -237,7 +237,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val notices = store.decisionsOf(s.userId).filter { it.gone == 0L || it.kind == "account" }.sortedByDescending { it.at }
             .map { Web.Notice(it, it.status.isEmpty() && now <= it.at + APPEAL_MS, it.at + APPEAL_MS, warned) }
         val viewer = webViewer(c)!!
-        c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices), viewer), lang.tag)
+        val down = mine.map { it.lib.id }.filter { store.libraryBan(it) != null }.toSet()
+        c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices, down), viewer), lang.tag)
     }
 
     /** Moderation on the web, for admins (others: not found). */
@@ -289,6 +290,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
                         else -> banUser(id.toLongOrNull() ?: throw Rejected("not_found", 404), f["rule"].orEmpty(), f["note"].orEmpty())
                     }
                 }
+                "report" -> reportLibrary(s, id, f["reason"].orEmpty(), f["note"].orEmpty())
+                "report-name" -> reportName(s, id, f["reason"].orEmpty(), f["note"].orEmpty())
                 "like" -> setLike(s, id, f["on"] == "1")
                 "keep" -> setFavorite(s, id, f["on"] == "1")
                 "visibility" -> setVisibility(s, id, f["private"] == "1")
@@ -298,7 +301,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/me"
             redirect(c, back.removePrefix("/"))
         } catch (e: Rejected) {
-            c.webHtml(e.status, web.page(lang, config.name, web.problem(lang, messages.text(lang.tag, Web.errorKey(e.code))), webViewer(c)), lang.tag)
+            val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/"
+            c.webHtml(e.status, web.page(lang, config.name, web.problem(lang, messages.text(lang.tag, Web.errorKey(e.code)), back), webViewer(c)), lang.tag)
         }
     }
 
@@ -354,7 +358,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (items.isEmpty()) return c.webHtml(404, web.page(lang, config.name,
             "<main class=\"page narrow\"><h1 class=\"title\">404</h1><p class=\"empty\">${esc(messages.text(lang.tag, "no_matching_libraries"))}</p></main>"), lang.tag)
         val name = items.first().ownerName.ifEmpty { "@" + items.first().lib.owner }
-        c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items), webViewer(c)), lang.tag)
+        c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items, webViewer(c)), webViewer(c)), lang.tag)
     }
 
     // ---- catalog and files -----------------------------------------------------------------------------------------
@@ -589,8 +593,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * An announcement for the community page (dataDir/notice.json: {"until": "YYYY-MM-DD", "text": {"<language>": "…"}}),
      * such as a change to the privacy policy told in advance; none when the file is missing or its day is past.
      */
+    @Volatile private var noticeCache: Pair<String, Map<String, Any?>?>? = null
+
     private fun notice(): Map<String, Any?>? {
         val f = File(config.dataDir, "notice.json")
+        val key = "${f.lastModified()}:${System.currentTimeMillis() / 86_400_000}"
+        noticeCache?.takeIf { it.first == key }?.let { return it.second }
+        return readNotice(f).also { noticeCache = key to it }
+    }
+
+    private fun readNotice(f: File): Map<String, Any?>? {
         if (!f.isFile || f.length() > 64 shl 10) return null
         val o = runCatching { Json.obj(f.readBytes()) }.getOrNull() ?: return null
         val until = runCatching { java.time.LocalDate.parse(o.str("until")).plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull() ?: return null
@@ -939,8 +951,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     /** What waits for an admin: hidden libraries not yet decided (with their reports), appeals, accounts to look at. */
+    /** A library before an admin: its reports and what speaks against its uploader. */
+    internal class Case(val lib: Library, val reports: List<Report>, val risk: Risk)
+
     internal class Queue(
-        val review: List<Pair<Library, List<Report>>>, val appeals: List<Decision>,
+        val review: List<Case>, val appeals: List<Decision>,
+        /** Libraries reported but not hidden (too few reports that count), and decisions of the last month. */
+        val reported: List<Case>, val done: List<Decision>,
         /** User number, user name, what speaks against the account. */
         val accounts: List<Triple<Long, String, Risk>>,
         /** Display names reported: user number, user name and the name, its reports. */
@@ -949,9 +966,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun queue(): Queue {
         val reports = store.reports().groupBy { it.library }
-        val review = store.all().filter { it.hidden && store.libraryBan(it.id) == null }.sortedByDescending { it.updated }
-            .map { it to reports[it.id].orEmpty() }
+        val risks = HashMap<Long, Risk>()
+        fun case(l: Library) = Case(l, reports[l.id].orEmpty(), risks.getOrPut(l.ownerId) { risk(l.ownerId, l.owner) })
+        val review = store.all().filter { it.hidden && store.libraryBan(it.id) == null }.sortedByDescending { it.updated }.map(::case)
+        val reported = store.all().filter { !it.hidden && reports[it.id] != null }.sortedByDescending { reports[it.id]!!.size }.map(::case)
         val appeals = store.decisions().filter { it.status == "pending" }
+        val month = System.currentTimeMillis() - 30L * 86_400_000
+        val done = store.decisions().filter { it.status != "pending" && it.gone == 0L && maxOf(it.at, it.answeredAt) >= month }.sortedByDescending { maxOf(it.at, it.answeredAt) }
         // Accounts with enough against them (see [risk]; how much is enough is not said to anyone), worst first.
         val known = LinkedHashMap<Long, String>()
         store.decisions().filter { it.userId > 0 && it.login.isNotEmpty() }.forEach { known[it.userId] = it.login }
@@ -963,20 +984,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val p = store.profile(uid)
             Triple(uid, (p?.login ?: known[uid].orEmpty()) + " · " + (p?.name?.ifEmpty { null } ?: rs.last().subject), rs)
         }
-        return Queue(review, appeals, accounts, names)
+        return Queue(review, appeals, reported, done, accounts, names)
     }
 
     private fun adminQueue(c: Call) {
         if (!isAdmin(user(c))) throw Rejected("not_admin", 403)
         val q = queue()
         c.json(200, mapOf(
-            "review" to q.review.map { (l, rs) -> mapOf("library" to l.id, "name" to l.name, "owner" to l.owner,
-                "reports" to rs.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) }) },
+            "review" to q.review.map(::caseJson), "reported" to q.reported.map(::caseJson),
+            "done" to q.done.map { d -> decisionJson(d) + mapOf("user" to d.userId, "login" to d.login) },
             "appeals" to q.appeals.map { d -> decisionJson(d) + mapOf("user" to d.userId, "login" to d.login) },
             "accounts" to q.accounts.map { (uid, login, r) -> mapOf("user" to uid, "login" to login, "risk" to r.score, "reasons" to r.reasons.map { mapOf("key" to it.first, "count" to it.second) }) },
             "names" to q.names.map { (uid, who, rs) -> mapOf("user" to uid, "who" to who, "reports" to rs.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) }) },
         ))
     }
+
+    private fun caseJson(k: Case) = mapOf("library" to k.lib.id, "name" to k.lib.name, "owner" to k.lib.owner,
+        "reports" to k.reports.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) })
 
     private fun adminUser(c: Call, userId: String) {
         if (!isAdmin(user(c))) throw Rejected("not_admin", 403)
@@ -1298,16 +1322,22 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun report(c: Call, id: String) {
         val s = active(user(c))
+        val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
+        reportLibrary(s, id, o.str("reason"), o.str("note"))
+        c.send(204, null, ByteArray(0))
+    }
+
+    private fun reportLibrary(s: Session, id: String, why: String, said: String) {
+        active(s)
         limiter.check("report:" + s.userId, 30, 86_400_000)
         val l = store.get(id)?.takeIf { !it.private } ?: throw Rejected("not_found", 404)
         // (Owners delete instead.)
         if (owns(s, l)) throw Rejected("own_library", 403)
-        val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
-        val reason = o.str("reason").takeIf { it in REASONS } ?: throw Rejected("bad_request")
-        val note = Safe.text(o.str("note"), Limits.DESCRIPTION_MAX, multiline = true)
+        val reason = why.takeIf { it in REASONS } ?: throw Rejected("bad_request")
+        val note = Safe.text(said, Limits.DESCRIPTION_MAX, multiline = true)
+        if (reason == "other" && note.isBlank()) throw Rejected("note_required", 400)
         val count = store.report(Report(id, s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s)))
         if (count >= config.hideAfterReports) store.update(id) { it.copy(hidden = true) }
-        c.send(204, null, ByteArray(0))
     }
 
     /** Whether [s]'s reports count towards hiding by themselves: not from new GitHub accounts, nor from data centres. */
@@ -1319,16 +1349,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
      */
     private fun reportUser(c: Call, login: String) {
         val s = active(user(c))
+        val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
+        reportName(s, login, o.str("reason"), o.str("note"))
+        c.send(204, null, ByteArray(0))
+    }
+
+    private fun reportName(s: Session, login: String, why: String, said: String) {
+        active(s)
         limiter.check("report:" + s.userId, 30, 86_400_000)
         val userId = store.userId(login).takeIf { it != 0L } ?: throw Rejected("not_found", 404)
         if (userId == s.userId) throw Rejected("own_library", 403)
-        val p = store.profile(userId)?.takeIf { it.name.isNotEmpty() && !it.nameHidden } ?: throw Rejected("not_found", 404)
-        val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
-        val reason = o.str("reason").takeIf { it in NAME_REASONS } ?: throw Rejected("bad_request")
-        val note = Safe.text(o.str("note"), Limits.DESCRIPTION_MAX, multiline = true)
-        val count = store.report(Report("user:$userId", s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), p.name))
-        if (count >= config.hideAfterReports) store.putProfile(p.copy(nameHidden = true))
-        c.send(204, null, ByteArray(0))
+        val reason = why.takeIf { it in NAME_REASONS } ?: throw Rejected("bad_request")
+        val note = Safe.text(said, Limits.DESCRIPTION_MAX, multiline = true)
+        if (reason == "other" && note.isBlank()) throw Rejected("note_required", 400)
+        // (On the profile as it is now, in one step: a change made meanwhile is not written over.)
+        val name = store.profile(userId)?.takeIf { it.name.isNotEmpty() && !it.nameHidden }?.name ?: throw Rejected("not_found", 404)
+        val count = store.report(Report("user:$userId", s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), name))
+        if (count >= config.hideAfterReports) store.hideName(userId, name)
     }
 
     /** An admin removes user [userId]'s display name for [rule]: a decision they see and may appeal; they may choose another. */
@@ -1538,7 +1575,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val page = """<!doctype html><html lang="${esc(language)}" dir="$dir"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
                 <title>${esc(title)}</title><style>body{font-family:system-ui,sans-serif;max-width:36rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
                 a.button,button{display:inline-block;padding:.7rem 1.2rem;border-radius:2rem;background:#4F5BD5;color:#fff;text-decoration:none;border:0;font-size:1rem}
-                input{font-size:1rem;padding:.4rem}</style></head><body>$body</body></html>"""
+                input{font-size:1rem;padding:.4rem}</style></head><body>$body<p><a href="${esc(config.publicUrl)}">${esc(config.name)}</a></p></body></html>"""
             send(status, "text/html; charset=utf-8", page.toByteArray())
         }
     }

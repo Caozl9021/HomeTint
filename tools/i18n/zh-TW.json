@@ -587,7 +587,11 @@
   "srv_risk_reuploads": "重新上傳已下架內容：%s",
   "srv_risk_unsafe": "上傳不安全的檔案：%s",
   "srv_risk_rate": "達到上傳上限：%s",
-  "srv_risk_hosting": "從機房或代理網路登入"
+  "srv_risk_hosting": "從機房或代理網路登入",
+  "srv_admin_done": "已作出的決定",
+  "srv_admin_reported": "有檢舉但未隱藏",
+  "srv_admin_choose": "請選擇原因",
+  "srv_note_required": "請填寫說明"
  },
  "plurals": {
   "custom_count": {

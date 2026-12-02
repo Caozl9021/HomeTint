@@ -780,6 +780,19 @@ class ServerTest {
         assertEquals(409, post("web/appeal/$decision", mapOf("token" to token, "text" to "again"), alice).statusCode())
         val after = String(send("GET", "me", cookie = alice).body())
         assertTrue(after.contains("It works<br>on my phone") && !after.contains("web/appeal/"))
+        // A signed-in visitor reports from the library's page; an admin sees it listed before it is hidden, and what was decided.
+        val bob = webSignIn("bob", "/")
+        val other = json(send("POST", "web/upload?token=$token", zip(mapOf(
+            "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to "Second one", "license" to "CC0 1.0")).toByteArray(),
+            "com.b/monochrome.png" to png(64))), type = "application/zip", cookie = alice)).obj("library")!!.str("id")
+        val libPage = String(send("GET", "library/$other", cookie = bob).body())
+        assertTrue(libPage.contains("web/report/$other"))
+        assertFalse(String(send("GET", "library/$other", cookie = alice).body()).contains("web/report/"))
+        val bobToken = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(libPage)!!.groupValues[1]
+        assertEquals(400, post("web/report/$other", mapOf("token" to bobToken, "reason" to "other"), bob).statusCode())
+        assertEquals(303, post("web/report/$other", mapOf("token" to bobToken, "reason" to "broken", "note" to "empty", "back" to "/library/$other"), bob).statusCode())
+        val lists = String(send("GET", "admin", cookie = admin).body())
+        assertTrue(lists.contains("Second one") && lists.contains("web/admin-ban/$other") && lists.contains("Web mod"))
         // The admin answers; the answer is final.
         assertTrue(String(send("GET", "admin", cookie = admin).body()).contains("web/admin-decide/$decision"))
         assertEquals(303, post("web/admin-decide/$decision", mapOf("token" to adminToken, "action" to "uphold", "answer" to "Still empty", "back" to "/admin"), admin).statusCode())
@@ -840,7 +853,8 @@ class ServerTest {
         assertEquals(true, export["signedInFromDataCentre"])
         val lib = json(send("POST", "api/v1/libraries", library("Scraped"), alice, "application/zip")).obj("library")!!
         // Two reports would hide it (hideAfterReports = 2): not when they come from data centres.
-        val reason = body("reason" to "other")
+        assertEquals(400, send("POST", "api/v1/libraries/${lib.str("id")}/report", body("reason" to "other"), bob).statusCode())
+        val reason = body("reason" to "broken")
         assertEquals(204, send("POST", "api/v1/libraries/${lib.str("id")}/report", reason, bob).statusCode())
         assertEquals(204, send("POST", "api/v1/libraries/${lib.str("id")}/report", reason, carol).statusCode())
         assertEquals(1, json(send("GET", "api/v1/catalog")).list("libraries").size)
