@@ -89,14 +89,17 @@
 
 ### 4.1 网页
 
-同一个服务器也给浏览器提供只读的网页，不使用脚本，只加载本服务器的样式表和图片，按浏览器的语言显示：
+同一个服务器也给浏览器提供网页，只加载本服务器的样式表、图片和（仅“我的上传”页的）脚本，按浏览器的语言（或语言页的选择）显示：
 
 - `/`：目录，`?q=` 搜索（与应用相同的规则），`?sort=new|likes|downloads|name` 排序；
 - `/authors`：作者列表，`?q=` 搜索，`?sort=popular|likes|downloads|followers|libraries|new` 排序；
 - `/library/<id>`：图标库的图片、信息、下载按钮和上传者的打赏方式；
 - `/user/<GitHub 用户名>`：作者的昵称、简介、统计、联系方式、GitHub 账户、打赏方式和公开的图标库；登录后可关注。
+- `/sign-in?next=<本站页面>`：用 GitHub 登录（先显示同意页），然后回到该页面；未登录时点赞、收藏和关注按钮都会先登录。
+- `/me`：我的上传。上传（选择文件或把 .zip 拖到页面上，显示进度）、新版本、可见范围、GitHub 仓库、删除；收藏的图标库和关注的作者；修改昵称、简介和联系方式（每行一个，https 链接或邮箱地址）；`/me/export` 下载本人数据（与 `GET /api/v1/me/export` 相同）；`/me/delete-account` 确认后删除账户，等待期间可在 `/me` 撤销。
+- `/admin`：管理页（见第 6 节）；`/language`：选择网页语言；`/favicon.svg`：网站图标。
 
-上传、点赞和举报只能在应用中进行：上传前由应用检查和压缩图标库。
+网页上的修改都用表单提交，须带有会话的表单令牌，并来自本站（`Origin`）。图标库页和作者页带有链接预览信息（`og:title`、`og:description`、`og:image`）。
 
 错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`；作者与仓库：`bad_email`、`own_profile`、`repo_not_found`、`repo_not_yours`、`repo_private`、`repo_linked`、`no_release`、`no_library_asset`、`github_unavailable`；地区：`region_unsupported`（HTTP 451）。
 

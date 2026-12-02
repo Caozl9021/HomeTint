@@ -131,9 +131,9 @@ When a retention period ends or you exercise your right to erasure, the informat
 
 Wherever you are, you have the following rights:
 
-1. **Access, copy and portability**: in the account section of the App's community page, tap Export my data to obtain a JSON file containing all personal information the Community Service holds about you.
-2. **Rectification**: your user name comes from GitHub; your display name and ways to support can be changed at any time; a library's details are updated by uploading a new version.
-3. **Erasure**: you may delete individual libraries or your whole account in the App.
+1. **Access, copy and portability**: in the account section of the App's community page, or on My uploads on the community's web pages, choose Export my data to obtain a JSON file containing all personal information the Community Service holds about you.
+2. **Rectification**: your user name comes from GitHub; your display name, about text, contacts and ways to support can be changed at any time (the display name, about text and contacts in the App and on the web pages); a library's details are updated by uploading a new version.
+3. **Erasure**: you may delete individual libraries, or your whole account in the App or on the community's web pages.
 4. **Withdrawal of consent, restriction and objection**: exercised by deleting your account or contacting the controller.
 5. **Explanation**: you may ask us to explain the processing rules described in this Policy.
 6. **Non-discrimination** (CCPA): you will not be denied service for exercising your rights.
