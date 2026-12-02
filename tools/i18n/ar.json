@@ -652,7 +652,8 @@
   "srv_stat_followers": "المتابعون",
   "srv_sort": "الترتيب حسب",
   "srv_details": "التفاصيل",
-  "srv_contacts_hint": "واحد في كل سطر، حتى 4: عنوان بريد إلكتروني أو رابط https://"
+  "srv_contacts_hint": "واحد في كل سطر، حتى 4: عنوان بريد إلكتروني أو رابط https://",
+  "srv_more_from": "المزيد من %s"
  },
  "plurals": {
   "custom_count": {

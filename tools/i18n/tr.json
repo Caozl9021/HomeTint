@@ -652,7 +652,8 @@
   "srv_stat_followers": "Takipçi",
   "srv_sort": "Sırala",
   "srv_details": "Ayrıntılar",
-  "srv_contacts_hint": "Her satıra bir tane, en fazla 4: e-posta adresi veya https:// bağlantısı"
+  "srv_contacts_hint": "Her satıra bir tane, en fazla 4: e-posta adresi veya https:// bağlantısı",
+  "srv_more_from": "%s kullanıcısının diğer kitaplıkları"
  },
  "plurals": {
   "custom_count": {

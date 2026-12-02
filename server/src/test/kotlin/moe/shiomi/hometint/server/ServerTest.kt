@@ -1177,4 +1177,37 @@ class ServerTest {
         assertTrue(page.contains("property=\"og:title\""))
         assertTrue(String(send("GET", "user/alice").body()).contains("sign-in?next=/user/alice"))
     }
+
+    @Test
+    fun onTheWebUploadsAccountAndKeptLibrariesHavePagesOfTheirOwn() {
+        val aliceApi = signIn("alice")
+        val first = json(send("POST", "api/v1/libraries", library("First"), aliceApi, "application/zip")).obj("library")!!.str("id")
+        val second = json(send("POST", "api/v1/libraries", library("Second"), aliceApi, "application/zip")).obj("library")!!.str("id")
+        val bob = webSignIn("bob", "/")
+        val me = String(send("GET", "me", cookie = bob).body())
+        val token = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(me)!!.groupValues[1]
+        // My uploads: uploading and one's libraries; the account lives on its own page (behind the account menu).
+        assertTrue(me.contains("id=\"upload\"") && !me.contains("me/export") && !me.contains("data-dialog=\"profile\""))
+        assertTrue(me.contains("href=\"/account\"") && me.contains("href=\"/saved\""))
+        val account = String(send("GET", "account", cookie = bob).body())
+        assertTrue(account.contains("me/export") && account.contains("data-dialog=\"profile\"") && account.contains("me/delete-account"))
+        assertEquals(303, send("GET", "account").statusCode())
+        // What one keeps: its own page.
+        assertEquals(303, post("web/keep/$first", mapOf("on" to "1", "token" to token, "back" to "/library/$first"), bob).statusCode())
+        val saved = String(send("GET", "saved", cookie = bob).body())
+        assertTrue(saved.contains("library/$first") && !saved.contains("library/$second"))
+        // Following: whom one follows comes first on the authors' page.
+        assertEquals(303, post("web/follow/alice", mapOf("on" to "1", "token" to token, "back" to "/user/alice"), bob).statusCode())
+        assertTrue(String(send("GET", "authors", cookie = bob).body()).contains("class=\"block first\""))
+        // A library's page lists the uploader's other libraries.
+        assertTrue(String(send("GET", "library/$first").body()).contains("library/$second"))
+        // Deleting one's library says so on My uploads.
+        val bobApi = signIn("bob")
+        val own = json(send("POST", "api/v1/libraries", library("Bob's"), bobApi, "application/zip")).obj("library")!!.str("id")
+        val gone = post("web/delete/$own", mapOf("token" to token), bob)
+        assertEquals(base + "me?done=deleted", gone.headers().firstValue("Location").get())
+        assertTrue(String(send("GET", "me?done=deleted", cookie = bob).body()).contains("class=\"snackbar\""))
+        // The switch carries its check and close icons.
+        assertTrue(me.contains("sw-on") && me.contains("sw-off"))
+    }
 }

@@ -652,7 +652,8 @@
   "srv_stat_followers": "追蹤者",
   "srv_sort": "排序方式",
   "srv_details": "詳細資料",
-  "srv_contacts_hint": "每行一個，最多 4 個：電子郵件地址或 https:// 連結"
+  "srv_contacts_hint": "每行一個，最多 4 個：電子郵件地址或 https:// 連結",
+  "srv_more_from": "%s 的其他圖示庫"
  },
  "plurals": {
   "custom_count": {

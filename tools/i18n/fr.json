@@ -652,7 +652,8 @@
   "srv_stat_followers": "Abonnés",
   "srv_sort": "Trier par",
   "srv_details": "Détails",
-  "srv_contacts_hint": "Une par ligne, 4 au maximum : une adresse e-mail ou un lien https://"
+  "srv_contacts_hint": "Une par ligne, 4 au maximum : une adresse e-mail ou un lien https://",
+  "srv_more_from": "Plus de %s"
  },
  "plurals": {
   "custom_count": {

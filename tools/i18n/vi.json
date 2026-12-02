@@ -652,7 +652,8 @@
   "srv_stat_followers": "Người theo dõi",
   "srv_sort": "Sắp xếp theo",
   "srv_details": "Chi tiết",
-  "srv_contacts_hint": "Mỗi dòng một mục, tối đa 4: địa chỉ email hoặc liên kết https://"
+  "srv_contacts_hint": "Mỗi dòng một mục, tối đa 4: địa chỉ email hoặc liên kết https://",
+  "srv_more_from": "Thêm từ %s"
  },
  "plurals": {
   "custom_count": {

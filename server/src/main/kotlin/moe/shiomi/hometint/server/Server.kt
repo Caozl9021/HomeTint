@@ -250,6 +250,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/me" -> webMe(c)
             m == "GET" && p.startsWith("/me/delete/") -> webDeleteAsk(c, p.removePrefix("/me/delete/"))
             m == "GET" && p == "/me/export" -> webExport(c)
+            m == "GET" && p == "/account" -> webAccount(c)
+            m == "GET" && p == "/saved" -> webSaved(c)
             m == "GET" && p == "/me/delete-account" -> webDeleteAccountAsk(c)
             m == "GET" && p == "/favicon.svg" -> {
                 c.ex.responseHeaders.add("Cache-Control", "public, max-age=86400")
@@ -298,7 +300,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             banned = store.banned(s.userId), admin = isAdmin(s), following = store.following(s.userId).toSet())
     }
 
-    /** "My libraries" on the web: uploading, new versions, who sees them, deleting; signing out. */
+    /** "My uploads" on the web: uploading, new versions, who sees them, deleting (the account is on its own page). */
     private fun webMe(c: Call) {
         val lang = webLang(c)
         val s = webSession(c) ?: return redirect(c, "sign-in?next=/me")
@@ -311,12 +313,32 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val viewer = webViewer(c)!!
         val down = mine.map { it.lib.id }.filter { store.libraryBan(it) != null }.toSet()
         val repos = mine.mapNotNull { i -> store.repoLink(i.lib.id)?.let { i.lib.id to it } }.toMap()
-        val kept = store.favoritesOf(s.userId).mapNotNull { store.get(it)?.takeIf(::listed) }.map(::webItem)
-        val followed = store.following(s.userId).toSet().let { ids -> authorStats().filter { it.userId in ids }.map(::webAuthor) }
+        c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices, down, repos, ownProfile(s),
+            c.query["done"]?.takeIf { it == "deleted" }), viewer, current = "mine"), lang.tag)
+    }
+
+    private fun ownProfile(s: Session): Web.OwnProfile {
         val p = store.profile(s.userId)
-        val profile = Web.OwnProfile(p?.name.orEmpty(), p?.bio.orEmpty(), p?.contacts.orEmpty(), p?.deleteAt ?: 0L, config.deleteAfterDays)
-        c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices, down, repos, kept, followed, profile),
-            viewer, current = "mine"), lang.tag)
+        return Web.OwnProfile(p?.name.orEmpty(), p?.bio.orEmpty(), p?.contacts.orEmpty(), p?.deleteAt ?: 0L, config.deleteAfterDays)
+    }
+
+    /** One's account on the web: the profile, one's author page, one's data, signing out, deleting the account. */
+    private fun webAccount(c: Call) {
+        val lang = webLang(c)
+        val s = webSession(c) ?: return redirect(c, "sign-in?next=/account")
+        val viewer = webViewer(c)!!
+        // (Their author page exists while others can see one of their libraries.)
+        val authorPage = !viewer.banned && store.byOwnerId(s.userId, s.login).any(::listed)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_account") + " · " + config.name, web.account(lang, viewer, ownProfile(s), authorPage),
+            viewer, back = "/"), lang.tag)
+    }
+
+    /** What one keeps, on the web. */
+    private fun webSaved(c: Call) {
+        val lang = webLang(c)
+        val s = webSession(c) ?: return redirect(c, "sign-in?next=/saved")
+        val kept = store.favoritesOf(s.userId).asReversed().mapNotNull { store.get(it)?.takeIf(::listed) }.map(::webItem)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_kept") + " · " + config.name, web.saved(lang, kept), webViewer(c), back = "/"), lang.tag)
     }
 
     /** Moderation on the web, for admins (others: not found). */
@@ -328,7 +350,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (!isAdmin(s)) return c.error(404, "not_found")
         val q = queue()
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "srv_admin") + " · " + config.name,
-            web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS, store.auditLog()), webViewer(c), current = "mine"), lang.tag)
+            web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS, store.auditLog()), webViewer(c), back = "/account"), lang.tag)
     }
 
     /** Deleting one's library on the web: asked on a page of its own first. */
@@ -336,7 +358,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val lang = webLang(c)
         val s = webSession(c) ?: return redirect(c, "sign-in?next=/me")
         val l = store.get(id)?.takeIf { owns(s, it) } ?: return redirect(c, "me")
-        c.webHtml(200, web.page(lang, config.name, web.deleteAsk(lang, webViewer(c)!!, l), webViewer(c), current = "mine"), lang.tag)
+        c.webHtml(200, web.page(lang, config.name, web.deleteAsk(lang, webViewer(c)!!, l), webViewer(c), current = "mine", back = "/me"), lang.tag)
     }
 
     /** A library uploaded from the web page (its script sends the zip as the body, with the form token). */
@@ -406,7 +428,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 else -> throw Rejected("not_found", 404)
             }
             val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/me"
-            redirect(c, back.removePrefix("/"))
+            redirect(c, if (action.startsWith("delete/")) "me?done=deleted" else back.removePrefix("/"))
         } catch (e: Rejected) {
             val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/"
             c.webHtml(e.status, web.page(lang, config.name, web.problem(lang, messages.text(lang.tag, Web.errorKey(e.code)), back), webViewer(c)), lang.tag)
@@ -437,15 +459,17 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
         val lang = webLang(c)
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "language") + " · " + config.name,
-            web.languages(lang, messages.tags.sorted(), chosenLang(c) != null), webViewer(c)), lang.tag)
+            web.languages(lang, messages.tags.sorted(), chosenLang(c) != null), webViewer(c), back = "/"), lang.tag)
     }
 
     private fun webCatalog(c: Call) {
         limiter.check("web:" + c.ip, 600, 60_000)
         val lang = webLang(c)
         val sort = c.query["sort"]?.takeIf { it in setOf("new", "likes", "downloads", "name") } ?: "new"
-        val body = web.catalog(lang, webItems(), c.query["q"].orEmpty(), sort, noticeText(lang.tag))
-        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community") + " · " + config.name, body, webViewer(c), current = "catalog"), lang.tag)
+        val q = c.query["q"].orEmpty()
+        val body = web.catalog(lang, webItems(), q, sort, noticeText(lang.tag))
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community") + " · " + config.name, body, webViewer(c), current = "catalog",
+            search = web.catalogSearch(lang, q, sort)), lang.tag)
     }
 
     private fun webLibrary(c: Call, id: String) {
@@ -454,7 +478,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val viewer = webViewer(c)
         val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "err_not_found"), viewer, current = "catalog"), lang.tag)
         val item = webItem(l)
-        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, item, viewer), viewer, current = "catalog", preview = web.libraryPreview(lang, item)), lang.tag)
+        val more = store.byOwnerId(l.ownerId, l.owner).filter { it.id != l.id && listed(it) }.sortedByDescending { it.updated }.take(MORE_FROM).map(::webItem)
+        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, item, viewer, more), viewer, current = "catalog",
+            preview = web.libraryPreview(lang, item), back = "/"), lang.tag)
     }
 
     /** An uploader's page: found while they have public libraries. */
@@ -468,7 +494,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val name = items.first().ownerName.ifEmpty { "@" + items.first().lib.owner }
         val author = webAuthor(a)
         c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items, viewer, author), viewer, current = "authors",
-            preview = web.authorPreview(lang, author)), lang.tag)
+            preview = web.authorPreview(lang, author), back = "/authors"), lang.tag)
     }
 
     /** The authors: searched, ranked ([AUTHOR_SORTS]). */
@@ -478,7 +504,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val sort = c.query["sort"]?.takeIf { it in AUTHOR_SORTS } ?: "popular"
         val q = c.query["q"].orEmpty().take(moe.shiomi.hometint.format.Search.MAX_QUERY)
         val found = sortAuthors(findAuthors(q), sort).take(AUTHORS_PAGE).map(::webAuthor)
-        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_authors") + " · " + config.name, web.authors(lang, found, q, sort), webViewer(c), current = "authors"), lang.tag)
+        val viewer = webViewer(c)
+        // (Whom the viewer follows, first.)
+        val followed = viewer?.following?.takeIf { it.isNotEmpty() }?.let { ids -> authorStats().filter { it.userId in ids }.map(::webAuthor) }.orEmpty()
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_authors") + " · " + config.name, web.authors(lang, found, q, sort, followed), viewer,
+            current = "authors", search = web.authorsSearch(lang, q, sort)), lang.tag)
     }
 
     private fun webAuthor(a: AuthorStats): Web.Author {
@@ -1652,7 +1682,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val lang = webLang(c)
         webSession(c) ?: return redirect(c, "sign-in?next=/me")
         val viewer = webViewer(c)!!
-        c.webHtml(200, web.page(lang, config.name, web.deleteAccountAsk(lang, viewer, config.deleteAfterDays), viewer, current = "mine"), lang.tag)
+        c.webHtml(200, web.page(lang, config.name, web.deleteAccountAsk(lang, viewer, config.deleteAfterDays), viewer, back = "/account"), lang.tag)
     }
 
     /** One's data on the web, as the app's export: a JSON file. */
@@ -2227,7 +2257,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         /** A web sign-in's session (HttpOnly, SameSite=Lax, Secure on https). */
         private const val SESSION_COOKIE = "ht_session"
         /** Where a web sign-in may come back to: this site's own pages only. */
-        private val WEB_NEXT = Regex("/(me|admin|library/[0-9a-z-]{1,40}|user/[A-Za-z0-9-]{1,39})?")
+        private val WEB_NEXT = Regex("/(me|admin|account|saved|authors|library/[0-9a-z-]{1,40}|user/[A-Za-z0-9-]{1,39})?")
+
+        /** How many of an uploader's other libraries a library's page lists. */
+        private const val MORE_FROM = 6
         /** base64url(SHA-256(verifier)), no padding (RFC 7636 S256). */
         private val CHALLENGE = Regex("[A-Za-z0-9_-]{43}")
         private val VERIFIER = Regex("[A-Za-z0-9_-]{43,128}")
@@ -2287,7 +2320,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * export, deleting their account and libraries, unlinking a repository, appealing).
          */
         private val REGION_FREE = setOf("/privacy", "/rules", "/web.css", "/web.js", "/api/v1/info", "/language", "/sign-in", "/sign-out", "/me",
-            "/login/callback", "/favicon.svg", "/me/export", "/me/delete-account", "/web/delete-account", "/web/restore-account", "/web/profile")
+            "/login/callback", "/favicon.svg", "/account", "/me/export", "/me/delete-account", "/web/delete-account", "/web/restore-account", "/web/profile")
 
         private fun regionFree(m: String, p: String): Boolean = p in REGION_FREE ||
             (m == "GET" && p in setOf("/api/v1/me", "/api/v1/me/export")) ||

@@ -652,7 +652,8 @@
   "srv_stat_followers": "Followers",
   "srv_sort": "Sort by",
   "srv_details": "Details",
-  "srv_contacts_hint": "One per line, up to 4: an email address or an https:// link"
+  "srv_contacts_hint": "One per line, up to 4: an email address or an https:// link",
+  "srv_more_from": "More from %s"
  },
  "plurals": {
   "custom_count": {

@@ -652,7 +652,8 @@
   "srv_stat_followers": "Pengikut",
   "srv_sort": "Urutkan menurut",
   "srv_details": "Detail",
-  "srv_contacts_hint": "Satu per baris, maksimal 4: alamat email atau tautan https://"
+  "srv_contacts_hint": "Satu per baris, maksimal 4: alamat email atau tautan https://",
+  "srv_more_from": "Lainnya dari %s"
  },
  "plurals": {
   "custom_count": {

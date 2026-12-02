@@ -652,7 +652,8 @@
   "srv_stat_followers": "Seguidores",
   "srv_sort": "Ordenar por",
   "srv_details": "Detalles",
-  "srv_contacts_hint": "Uno por línea, hasta 4: una dirección de correo o un enlace https://"
+  "srv_contacts_hint": "Uno por línea, hasta 4: una dirección de correo o un enlace https://",
+  "srv_more_from": "Más de %s"
  },
  "plurals": {
   "custom_count": {

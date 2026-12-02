@@ -1,12 +1,12 @@
-/* The community's web pages (Web.kt).
-   Layout as Google's own Material 3 pages (the Google Account's pages, the Chrome Web Store): a top app bar; the
-   destinations as an expanded navigation rail at the start from 840 px (M3 expanded window class), as primary tabs
-   below the bar under it; libraries as cards in a grid; detail pages as a header with figures, then sections.
+/* The community's web pages (Web.kt), in Material 3 Expressive.
+   Layout as Google's own apps and sites: the Play Store app on phones (a search bar in the top app bar, a short
+   navigation bar at the bottom, an app page with a full-width install button); the Google Account's pages, the Chrome
+   Web Store and Google Play on wider windows (a collapsed navigation rail from 600 px, an expanded one from 1200 px;
+   cards in grids; detail pages with figures and a side column).
    Colours: the Material 3 scheme of seed #7092C6 (tonal spot, contrast 0; material-color-utilities, as the author's
-   homepage's seed), light and dark as the system says. Sizes: Material 3 tokens (androidx compose material3 tokens,
-   named where used), and where Google's pages set one of their own, theirs as measured on the Google Account's pages
-   (segmented list rows, the settings column, status labels). Page: surface container; content on surface-bright cards
-   and segmented lists. */
+   homepage's seed), light and dark as the system says. Sizes: Material 3 Expressive tokens (androidx compose material3
+   tokens, named where used); where Google's pages set one of their own, theirs as measured (segmented list rows, the
+   settings column, status labels). Page: surface container; content on surface-bright cards and segmented lists. */
 :root {
   color-scheme: light dark;
   --primary: #3d5f90;
@@ -35,11 +35,16 @@
   --on-surface-variant: #43474e;
   --outline: #74777f;
   --outline-variant: #c4c6cf;
+  --inverse-surface: #2e3035;
+  --inverse-on-surface: #f0f0f7;
+  --inverse-primary: #a6c8ff;
   --field-bg: var(--surface-container);
   --font: "Google Sans Flex", "Google Sans", "Google Sans Text", Roboto, "Noto Sans", "Segoe UI", system-ui, "PingFang SC",
     "Hiragino Sans", "Microsoft YaHei UI", "Malgun Gothic", sans-serif;
   /* Tracking (letter spacing) is Roboto's; Chinese, Japanese and Korean text is set without it. */
   --tr: 1;
+  --shadow-2: 0 1px 2px rgb(0 0 0 / .3), 0 2px 6px 2px rgb(0 0 0 / .15);
+  --shadow-3: 0 1px 3px rgb(0 0 0 / .3), 0 4px 8px 3px rgb(0 0 0 / .15);
 }
 :root:lang(zh), :root:lang(ja), :root:lang(ko) { --tr: 0; }
 @media (prefers-color-scheme: dark) {
@@ -70,6 +75,9 @@
     --on-surface-variant: #c4c6cf;
     --outline: #8d9199;
     --outline-variant: #43474e;
+    --inverse-surface: #e1e2e9;
+    --inverse-on-surface: #2e3035;
+    --inverse-primary: #3d5f90;
   }
 }
 
@@ -81,23 +89,29 @@ body {
   color: var(--on-surface);
   font: 400 14px/20px var(--font);
   letter-spacing: calc(.2px * var(--tr));
+  -webkit-tap-highlight-color: transparent;
 }
 a { color: var(--primary); }
 img { display: block; }
 .icon { width: 24px; height: 24px; fill: currentColor; flex: none; }
 [dir="rtl"] .icon.mirror { transform: scaleX(-1); }
+/* (The forward arrow is the back arrow turned: in left-to-right pages, and back again in right-to-left ones.) */
+.icon.forward { transform: scaleX(-1); }
+[dir="rtl"] .icon.forward { transform: none; }
 [hidden] { display: none !important; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ---- Top app bar (AppBarSmallTokens: 64 high, title large; AppBarTokens: 4 leading/trailing, 24 icons, 32 avatar). ---- */
+/* ---- Top app bar (AppBarSmallTokens: 64 high, title large; AppBarTokens: 24 icons, 32 avatar). On phones a page with
+   a search shows only the search bar and the account (as the Play Store app); a page below another shows the back
+   button instead of the site's name. ---- */
 .appbar {
   position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 8px;
   height: 64px; padding: 0 12px 0 16px;
   background: var(--surface-container);
 }
 .brand {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; flex: none;
   color: var(--on-surface); text-decoration: none;
   font-size: 22px; line-height: 28px; font-weight: 400;
 }
@@ -105,96 +119,131 @@ img { display: block; }
 .logo { width: 32px; height: 32px; flex: none; }
 .logo rect { fill: var(--primary-container); }
 .logo path { fill: var(--on-primary-container); }
-.appbar-actions { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
-.account { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 24px; text-decoration: none; }
+.appbar-actions { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; flex: none; }
+.appbar .search { flex: 1 1 auto; max-width: 720px; margin: 0 auto; }
+.appbar.has-search .appbar-actions { margin-inline-start: 0; }
+.account { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 24px; cursor: pointer; list-style: none; }
+.account::-webkit-details-marker { display: none; }
 .account:hover { background: color-mix(in srgb, var(--on-surface-variant) 8%, transparent); }
 .account:focus-visible { outline: 3px solid var(--secondary); outline-offset: -3px; }
-
-/* ---- Primary tabs, below 840 px (PrimaryNavigationTabTokens: 48 high, title small, 3 high indicator with 3 corners,
-   active primary, inactive on surface variant; a 1 outline variant divider below, as TabRow's). ---- */
-.tabs { display: flex; background: var(--surface-container); border-bottom: 1px solid var(--outline-variant); }
-.tab {
-  flex: 1 1 0; min-width: 0; height: 48px; display: flex; justify-content: center;
-  color: var(--on-surface-variant); text-decoration: none;
-  font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: calc(.1px * var(--tr));
-}
-.tab-text { position: relative; display: flex; align-items: center; height: 100%; min-width: 24px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tab:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); color: var(--on-surface); }
-.tab:focus-visible { outline: 3px solid var(--secondary); outline-offset: -3px; }
-.tab[aria-current] { color: var(--primary); }
-.tab[aria-current] .tab-text::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
-
-/* ---- Expanded navigation rail, from 840 px (NavigationRailExpandedTokens: 220 wide; horizontal items: 56 high
-   indicator around icon and label, 16 leading and trailing, 8 between, label large; active indicator secondary
-   container, active icon on secondary container, active label secondary, others on surface variant). ---- */
-.rail { display: none; }
-.rail-item { display: flex; padding: 0 20px; color: var(--on-surface-variant); text-decoration: none; }
-.rail-ind {
-  display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-radius: 28px;
-  font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: calc(.1px * var(--tr));
-}
-.rail-item:hover .rail-ind { background: color-mix(in srgb, var(--on-secondary-container) 8%, transparent); }
-.rail-item:focus-visible { outline: none; }
-.rail-item:focus-visible .rail-ind { outline: 3px solid var(--secondary); outline-offset: 2px; }
-.rail-item[aria-current] .rail-ind { background: var(--secondary-container); color: var(--secondary); }
-.rail-item[aria-current] .icon { color: var(--on-secondary-container); }
-.rail-item[aria-current]:hover .rail-ind { background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container)); }
-
-.content { min-width: 0; }
-@media (min-width: 840px) {
-  .tabs { display: none; }
-  .frame { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
-  .rail { display: flex; flex-direction: column; position: sticky; top: 64px; align-self: start; padding: 8px 0 24px; }
+.appbar > .appbar-back { display: none; }
+@media (max-width: 599px) {
+  .appbar { padding: 0 8px 0 16px; }
+  .appbar.has-search .brand, .appbar.has-back .brand, .appbar.has-search .language { display: none; }
+  .appbar.has-back { padding-inline-start: 12px; }
+  .appbar.has-back .appbar-back { display: inline-grid; margin: 0; }
+  .content .back { display: none; }
 }
 
-/* ---- Pages: window margins 16 (compact), 24 (medium and up); a readable column for detail pages. ---- */
-.page { max-width: 1040px; margin: 0 auto; padding: 8px 16px 24px; }
-.page.wide { max-width: 1280px; }
-.page.narrow { max-width: 640px; }
-@media (min-width: 600px) { .page.narrow { max-width: 656px; } }
-@media (min-width: 600px) { .page { padding: 8px 24px 32px; } }
-
-/* Page title: headline medium (28/36) on phones, headline large (32/40) from 600 px. */
-/* Page title: headline medium emphasized (28/36 medium), as the Google Account's pages. */
-.title { margin: 16px 0 24px; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
-/* Section title: title large (22/28). */
-.section-title { margin: 0 0 16px; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: 0; }
-/* In a settings column: title medium (16/24 medium) 8 in from the list, as the Google Account's section headers. */
-.narrow .section-title { margin: 0 0 12px; padding: 0 8px; font-size: 16px; line-height: 24px; letter-spacing: calc(.15px * var(--tr)); }
-.narrow .block { margin-top: 32px; }
-.narrow .block > .hint { padding: 0 8px; }
-.block { margin: 40px 0 0; }
-.hint { margin: 0 0 16px; color: var(--on-surface-variant); }
-.hint.status:empty { display: none; }
-.empty { margin: 64px 0; text-align: center; color: var(--on-surface-variant); font-size: 16px; line-height: 24px; }
-.empty p { margin: 0 0 16px; }
-.about { margin: 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); font-size: 16px; line-height: 24px; letter-spacing: calc(.5px * var(--tr)); overflow-wrap: anywhere; }
-.about.lead { margin: 0 0 8px; }
-.banner { margin: 0 0 24px; padding: 16px; border-radius: 16px; background: var(--secondary-container); color: var(--on-secondary-container); }
-
-/* The round neutral back button (40, full corner; the app's look). */
-.back {
-  display: inline-grid; place-items: center; width: 40px; height: 40px; margin: 8px 0 0;
-  border-radius: 20px; background: var(--surface-container-highest); color: var(--on-surface-variant);
-}
-.back:hover { background: color-mix(in srgb, var(--on-surface-variant) 8%, var(--surface-container-highest)); }
-.back:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
-
-/* ---- Search bar and the order menu above a list. ---- */
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 0 0 24px; }
-/* Search bar (SearchBarTokens: 56 high, full corner, body large, leading icon on surface; its container a tone above
-   the page, as surface container high is above the surface it is made for). */
-.search { flex: 1 1 320px; max-width: 720px; margin: 0; }
+/* Search bar (SearchBarTokens: 56 high, full corner, body large input, leading icon on surface; its container light
+   on the grey page, as the Google Account's home page has it; 48 in the app bar of wide windows, as Google's sites). */
+.search { margin: 0; }
 .search-bar {
   display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 16px;
   border-radius: 28px; background: var(--surface-bright); color: var(--on-surface); cursor: text;
 }
+@media (min-width: 600px) { .appbar .search-bar { height: 48px; border-radius: 24px; } }
 .search-bar input {
   flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--on-surface);
   font: inherit; font-size: 16px; line-height: 24px; letter-spacing: calc(.5px * var(--tr));
 }
 .search-bar input::placeholder { color: var(--on-surface-variant); opacity: 1; }
 .search-bar:focus-within { outline: 3px solid var(--secondary); outline-offset: 2px; }
+
+/* ---- Navigation. Phones: the short navigation bar at the bottom (NavigationBarTokens: 64 high; vertical items: the 24
+   icon in a 56 × 32 full-corner active indicator 6 from the top, the label 4 below in label medium; active indicator
+   secondary container, active icon on secondary container, active label secondary, others on surface variant).
+   From 600 px: the collapsed navigation rail (NavigationRailCollapsedTokens: 96 wide, 4 between items, the same
+   vertical items). From 1200 px: the expanded rail (NavigationRailExpandedTokens: 220 wide; horizontal items: a 56
+   high indicator around icon and label, 16 leading and trailing, 8 between, label large). ---- */
+.nav-item { display: flex; justify-content: center; color: var(--on-surface-variant); text-decoration: none; }
+.nav-pill { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.nav-ind { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; }
+.nav-label { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: calc(.5px * var(--tr)); text-align: center; white-space: nowrap; }
+.nav-item:hover .nav-ind { background: color-mix(in srgb, var(--on-secondary-container) 8%, transparent); }
+.nav-item:focus-visible { outline: none; }
+.nav-item:focus-visible .nav-ind { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.nav-item[aria-current] { color: var(--secondary); }
+.nav-item[aria-current] .nav-ind { background: var(--secondary-container); color: var(--on-secondary-container); }
+.nav-item[aria-current]:hover .nav-ind { background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container)); }
+
+.navbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface-bright);
+}
+.navbar .nav-item { flex: 1 1 0; min-width: 0; padding-top: 6px; }
+.rail { display: none; }
+.content { min-width: 0; }
+@media (max-width: 599px) { .shell .content { padding-bottom: calc(64px + env(safe-area-inset-bottom)); } }
+@media (min-width: 600px) {
+  .navbar { display: none; }
+  .frame { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
+  .rail { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 64px; align-self: start; padding: 4px 0 24px; }
+  .rail .nav-item { min-height: 64px; padding: 6px 0; }
+}
+@media (min-width: 1200px) {
+  .frame { grid-template-columns: 220px minmax(0, 1fr); }
+  .rail { gap: 0; }
+  .rail .nav-item { justify-content: flex-start; min-height: 0; padding: 0 20px; }
+  .rail .nav-pill { flex-direction: row; gap: 8px; height: 56px; padding: 0 16px; border-radius: 28px; }
+  .rail .nav-ind { width: auto; height: auto; border-radius: 0; }
+  .rail .nav-label { font-size: 14px; line-height: 20px; letter-spacing: calc(.1px * var(--tr)); }
+  .rail .nav-item:hover .nav-ind, .rail .nav-item[aria-current] .nav-ind, .rail .nav-item[aria-current]:hover .nav-ind { background: none; }
+  .rail .nav-item:hover .nav-pill { background: color-mix(in srgb, var(--on-secondary-container) 8%, transparent); }
+  .rail .nav-item[aria-current] .nav-pill { background: var(--secondary-container); }
+  .rail .nav-item[aria-current] .icon { color: var(--on-secondary-container); }
+  .rail .nav-item[aria-current]:hover .nav-pill { background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container)); }
+  .rail .nav-item:focus-visible .nav-ind { outline: none; }
+  .rail .nav-item:focus-visible .nav-pill { outline: 3px solid var(--secondary); outline-offset: 2px; }
+}
+
+/* ---- Pages: window margins 16 (compact), 24 (medium and up). ---- */
+.page { max-width: 1040px; margin: 0 auto; padding: 8px 16px 24px; }
+.page.wide { max-width: 1280px; }
+.page.detail { max-width: 1120px; }
+/* A settings-like page (one's uploads, the account, the language): a column as wide as the Google Account's (608). */
+.page.narrow { max-width: 640px; }
+@media (min-width: 600px) { .page { padding: 8px 24px 32px; } .page.narrow { max-width: 656px; } }
+
+/* Page title: headline medium emphasized (28/36 medium), as the Google Account's pages. */
+.title { margin: 16px 0 24px; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0 24px; }
+.page-head .title { margin: 0; }
+/* (Phones: the search bar in the app bar says where one is; the title stays for screen readers.) */
+@media (max-width: 599px) {
+  .searchable .page-head .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .searchable .page-head { margin-top: 8px; }
+}
+/* Section title: title large emphasized (22/28 medium); a link with its arrow when it leads to all of it (as Google Play's). */
+.section-title { margin: 0 0 16px; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: 0; }
+.title-link { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; border-radius: 8px; }
+.title-link .icon { width: 20px; height: 20px; color: var(--on-surface-variant); }
+.title-link:hover { text-decoration: underline; }
+.title-link:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+/* In a settings column: title medium (16/24 medium) 8 in from the list, as the Google Account's section headers. */
+.narrow .section-title { margin: 0 0 12px; padding: 0 8px; font-size: 16px; line-height: 24px; letter-spacing: calc(.15px * var(--tr)); }
+.block { margin: 40px 0 0; }
+.block.first { margin-top: 0; }
+.narrow .block { margin-top: 32px; }
+.narrow .block > .hint { padding: 0 8px; }
+.hint { margin: 0 0 16px; color: var(--on-surface-variant); }
+.block .seg + .hint { margin-top: 12px; }
+.hint.status:empty { display: none; }
+.empty { margin: 64px 0; text-align: center; color: var(--on-surface-variant); font-size: 16px; line-height: 24px; }
+.empty p { margin: 0 0 16px; }
+.about { margin: 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); font-size: 16px; line-height: 24px; letter-spacing: calc(.5px * var(--tr)); overflow-wrap: anywhere; }
+.about.lead { margin: 0 0 8px; }
+.banner { margin: 0 0 24px; padding: 16px; border-radius: 20px; background: var(--secondary-container); color: var(--on-secondary-container); }
+
+/* The round neutral back button (40, full corner, filled with surface container highest; the app's look). */
+.back {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; margin: 8px 0 0; flex: none;
+  border-radius: 20px; background: var(--surface-container-highest); color: var(--on-surface-variant);
+}
+.back:hover { background: color-mix(in srgb, var(--on-surface-variant) 8%, var(--surface-container-highest)); }
+.back:active { border-radius: 8px; }
+.back:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
 
 /* Exposed dropdown menu, outlined (OutlinedTextFieldTokens: 56 high, corner 4, 1 outline, 2 primary when open; the
    label body small in the outline; trailing icon 24). */
@@ -218,8 +267,8 @@ img { display: block; }
 .dropdown[open] .field-select .icon { transform: rotate(180deg); }
 .dropdown .menu { inset-inline-start: 0; inset-inline-end: auto; min-width: 100%; }
 
-/* ---- Cards in a grid (a library: its picture on a tile, name, uploader, likes and downloads; as the Chrome Web
-   Store's item cards). Corner 20 (large increased), the tile 12 (medium). ---- */
+/* ---- Cards in a grid (a library: its picture on a tile, name, uploader, likes and downloads). Corner 20 (large
+   increased), the tile 12 (medium). ---- */
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; }
 @media (min-width: 600px) { .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; } }
 @media (min-width: 840px) { .grid { gap: 24px; } }
@@ -230,9 +279,10 @@ img { display: block; }
 }
 @media (min-width: 600px) { .card { padding: 16px; } }
 .card:hover { background: color-mix(in srgb, var(--on-surface) 8%, var(--surface-bright)); }
+.card:active { background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-bright)); }
 .card:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
 .art { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 12px; background: var(--surface-container-low); }
-/* (The tile two tones below the card in both themes: surface container low under surface bright in light, highest in dark.) */
+/* (The tile two tones below the card in both themes.) */
 @media (prefers-color-scheme: dark) { .art { background: var(--surface-container-highest); } }
 .art .cover { width: 62%; height: auto; aspect-ratio: 1; }
 .card-text { display: flex; flex-direction: column; min-width: 0; padding: 0 4px; }
@@ -241,7 +291,6 @@ img { display: block; }
 .card-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; color: var(--on-surface-variant); }
 .card-stats > span:not(.vh) { display: inline-flex; align-items: center; gap: 4px; }
 .card-stats .icon { width: 18px; height: 18px; }
-/* An author: their initial, name, user name, figures, side by side. */
 .grid.people { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .card.person { flex-direction: row; align-items: center; gap: 16px; padding: 16px; }
 
@@ -264,24 +313,36 @@ img { display: block; }
 .avatar.small { width: 32px; height: 32px; font-size: 14px; line-height: 20px; }
 .avatar.large { width: 96px; height: 96px; font-size: 36px; line-height: 44px; }
 
-/* ---- A library's or an author's header: picture, name and who; the actions beside it from 840 px. ---- */
+/* ---- A library's or an author's header (as the Play Store app's app page on phones: the picture beside the name,
+   then a full-width medium button; on wide windows the actions beside the name). ---- */
 .hero {
   display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "art text" "actions actions";
   align-items: center; gap: 16px 20px; margin: 16px 0 24px;
 }
 .hero > .cover, .hero > .avatar { grid-area: art; }
-.hero > .cover { width: 96px; height: 96px; border-radius: 24px; }
-.hero > .cover.grid4 { gap: 6px; border-radius: 0; }
+.hero > .cover { width: 72px; height: 72px; border-radius: 20px; }
+.hero > .cover.grid4 { gap: 4px; border-radius: 0; }
+.hero > .avatar.large { width: 72px; height: 72px; font-size: 28px; line-height: 36px; }
 .hero-text { grid-area: text; min-width: 0; }
-.hero .title { margin: 0; }
-@media (min-width: 600px) { .hero .title { font-size: 32px; line-height: 40px; } }
+.hero .title { margin: 0; font-size: 24px; line-height: 32px; }
 .byline { margin: 4px 0 0; color: var(--on-surface-variant); font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: calc(.15px * var(--tr)); overflow-wrap: anywhere; }
 .byline a { color: var(--primary); text-decoration: none; }
 .byline a:hover { text-decoration: underline; }
 .hero-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 599px) {
+  .hero-actions .button { flex: 1 1 0; }
+  .hero-actions .button.medium { flex: 1 1 100%; }
+}
+@media (min-width: 600px) {
+  .hero > .cover, .hero > .avatar.large { width: 96px; height: 96px; }
+  .hero > .cover { border-radius: 24px; }
+  .hero > .cover.grid4 { gap: 6px; border-radius: 0; }
+  .hero > .avatar.large { font-size: 36px; line-height: 44px; }
+  .hero .title { font-size: 32px; line-height: 40px; }
+}
 @media (min-width: 840px) {
   .hero { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "art text actions"; }
-  .hero-actions { justify-content: flex-end; }
+  .hero-actions { justify-content: flex-end; align-items: center; }
 }
 
 /* Figures: value title large emphasized (22/28 medium), name body medium; 1 outline variant dividers between. */
@@ -291,6 +352,12 @@ img { display: block; }
 @media (min-width: 600px) { .stats li { padding: 0 24px; } }
 .stat-value { font-size: 22px; line-height: 28px; font-weight: 500; white-space: nowrap; }
 .stat-label { color: var(--on-surface-variant); white-space: nowrap; }
+
+/* A detail page's two columns from 1200 px: the main one, and the uploader's other libraries beside it (as Google Play's). */
+@media (min-width: 1200px) {
+  .columns.with-side { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+}
+.secondary .section-title { font-size: 16px; line-height: 24px; letter-spacing: calc(.15px * var(--tr)); }
 
 /* A library's icons, larger, on a card (Monet ones on their plate). */
 .previews { list-style: none; margin: 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 16px; }
@@ -310,8 +377,10 @@ img { display: block; }
 .foot-links a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 8px; color: var(--on-surface-variant); text-decoration: none; }
 .foot-links a:hover { color: var(--on-surface); text-decoration: underline; }
 
-/* ---- Buttons (ButtonSmallTokens: 40 high, 16 leading and trailing, 20 icons 8 from the label, full corner, pressed
-   corner 8; label large). Filled, tonal (toggled: secondary), outlined (outline variant), text (12 padding). ---- */
+/* ---- Buttons, Expressive (ButtonSmallTokens: 40 high, 16 leading and trailing, 20 icons 8 from the label, full corner,
+   pressed corner 8, a toggle's checked corner 12; ButtonMediumTokens: 56 high, 24 leading and trailing, 24 icons,
+   title medium label, pressed corner 12, checked corner 16). Filled, tonal (toggled: secondary), outlined, text, and
+   the filled one in the error colour role for a destructive confirmation. ---- */
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 40px; padding: 0 16px; border: 0; border-radius: 20px;
@@ -323,6 +392,11 @@ img { display: block; }
 .button:hover { background: color-mix(in srgb, var(--on-primary) 8%, var(--primary)); }
 .button:active { border-radius: 8px; }
 .button:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.button[aria-pressed="true"] { border-radius: 12px; }
+.button[aria-pressed="true"]:active { border-radius: 8px; }
+.button.medium { height: 56px; padding: 0 24px; border-radius: 28px; font-size: 16px; line-height: 24px; letter-spacing: calc(.15px * var(--tr)); }
+.button.medium .icon { width: 24px; height: 24px; }
+.button.medium:active { border-radius: 12px; }
 .button.tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
 .button.tonal:hover { background: color-mix(in srgb, var(--on-secondary-container) 8%, var(--secondary-container)); }
 .button.tonal[aria-pressed="true"] { background: var(--secondary); color: var(--on-secondary); }
@@ -330,13 +404,12 @@ img { display: block; }
 .button.outlined { background: none; color: var(--on-surface-variant); border: 1px solid var(--outline-variant); padding: 0 15px; }
 .button.text { background: none; color: var(--primary); padding: 0 12px; }
 .button.text:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
-/* Destructive confirmation (deleting the account): the filled button in the error colour role. */
 .button.danger { background: var(--error); color: var(--on-error); }
 .button.danger:hover { background: color-mix(in srgb, var(--on-error) 8%, var(--error)); }
 .row-actions, .sheet-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .row-actions form, .hero-actions form, .sheet-actions form { display: contents; }
 
-/* Icon button (IconButtonTokens: 40 container, 24 icon, full corner, pressed corner 8; on surface variant). */
+/* Icon button, Expressive (IconButtonTokens: 40 container, 24 icon, full corner, pressed corner 8; on surface variant). */
 .icon-button {
   display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none;
   border: 0; padding: 0; border-radius: 20px; background: none; color: var(--on-surface-variant); cursor: pointer;
@@ -388,8 +461,9 @@ a.headline:hover { text-decoration: underline; }
 .li code { font: 14px/20px ui-monospace, "Roboto Mono", monospace; color: var(--on-surface-variant); overflow-wrap: anywhere; user-select: all; }
 .li.code { align-items: flex-start; }
 .li.code img { width: min(240px, 100%); height: auto; aspect-ratio: 1; margin-top: 8px; border-radius: 12px; background: #fff; }
-.languages .li[aria-current] .headline, .languages .li[aria-current] .icon { color: var(--primary); }
 .li.danger > .icon, .li.danger .headline { color: var(--error); }
+.languages .li[aria-current] .headline, .languages .li[aria-current] .icon { color: var(--primary); }
+.secondary .li .cover { width: 48px; height: 48px; }
 
 /* Status labels under a row (as the Google Account's): 24 high pills, label large on a container. */
 .tag { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 12px; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: calc(.1px * var(--tr)); background: var(--secondary-container); color: var(--on-secondary-container); }
@@ -398,13 +472,14 @@ a.headline:hover { text-decoration: underline; }
 
 /* ---- Menu, Expressive (MenuTokens, SegmentedMenuTokens, StandardMenuTokens: a group on surface container low, corner
    16, 4 inside, elevation 2; items 44 high, 16 leading and trailing, 20 icons 12 from the label (body large); first
-   and last items corner 12 outside, 4 inside; the selected one tertiary container, corner 12). ---- */
+   and last items corner 12 outside, 4 inside; the selected one tertiary container, corner 12). A menu open behind a
+   summary closes on a click anywhere else (an invisible layer over the page belongs to the summary). ---- */
 .menu-anchor { position: relative; flex: none; }
+.menu-anchor[open] > summary::before { content: ""; position: fixed; inset: 0; z-index: 19; cursor: default; }
 .menu {
   position: absolute; z-index: 20; top: calc(100% + 4px); inset-inline-end: 0;
   min-width: 112px; width: max-content; max-width: 280px; padding: 4px;
-  border-radius: 16px; background: var(--surface-container-low);
-  box-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 2px 6px 2px rgb(0 0 0 / .15);
+  border-radius: 16px; background: var(--surface-container-low); box-shadow: var(--shadow-2);
 }
 .menu form { margin: 0; }
 .mi {
@@ -420,22 +495,37 @@ a.headline:hover { text-decoration: underline; }
 .mi[aria-checked="true"] { border-radius: 12px; background: var(--tertiary-container); color: var(--on-tertiary-container); }
 .mi[aria-checked="true"] .icon { color: var(--on-tertiary-container); }
 .mi.danger, .mi.danger .icon { color: var(--error); }
+/* The account menu: who is signed in above its items (40 avatar, title medium name, body medium user name). */
+.account-menu .menu { min-width: 240px; }
+.menu-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 0 0 4px; border-bottom: 1px solid var(--outline-variant); }
+.menu-head .avatar { width: 40px; height: 40px; font-size: 16px; line-height: 24px; }
+.menu-head-text { display: flex; flex-direction: column; min-width: 0; }
+.menu-head-name { font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: calc(.15px * var(--tr)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-head-sub { color: var(--on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-head + .mi { border-radius: 4px; }
 
-/* ---- Switch (SwitchTokens: track 52 × 32 with a 2 outline; handle 16 off, 24 on, 28 pressed; off: surface container
-   highest and outline; on: primary with an on-primary handle). ---- */
+/* ---- Switch with icons (SwitchTokens: track 52 × 32 with a 2 outline; icon handle 24 (pressed 28) with a 16 icon:
+   off, the outline-coloured handle with a close icon in surface container highest; on, the on-primary handle with a
+   check in on primary container, on a primary track), as the app's settings switches. ---- */
+.switch-box { position: relative; display: inline-flex; flex: none; }
 .switch {
   appearance: none; -webkit-appearance: none; position: relative; flex: none;
   width: 52px; height: 32px; margin: 0; border-radius: 16px;
   border: 2px solid var(--outline); background: var(--surface-container-highest); cursor: pointer;
 }
-.switch::before { content: ""; position: absolute; top: 50%; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); transform: translateY(-50%); }
+.switch::before { content: ""; position: absolute; top: 50%; inset-inline-start: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--outline); transform: translateY(-50%); }
 .switch:hover::before { background: var(--on-surface-variant); }
-.switch:active::before { left: 0; width: 28px; height: 28px; background: var(--on-surface-variant); }
+.switch:active::before { inset-inline-start: 0; width: 28px; height: 28px; background: var(--on-surface-variant); }
 .switch:checked { border-color: var(--primary); background: var(--primary); }
-.switch:checked::before { left: 22px; width: 24px; height: 24px; background: var(--on-primary); }
+.switch:checked::before { inset-inline-start: 22px; background: var(--on-primary); }
 .switch:checked:hover::before, .switch:checked:active::before { background: var(--primary-container); }
-.switch:checked:active::before { left: 20px; width: 28px; height: 28px; }
+.switch:checked:active::before { inset-inline-start: 20px; width: 28px; height: 28px; }
 .switch:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.switch-box .icon { position: absolute; top: 8px; width: 16px; height: 16px; pointer-events: none; }
+.sw-off { inset-inline-start: 8px; color: var(--surface-container-highest); }
+.sw-on { inset-inline-start: 28px; color: var(--on-primary-container); opacity: 0; }
+.switch:checked ~ .sw-on { opacity: 1; }
+.switch:checked ~ .sw-off { opacity: 0; }
 
 /* Checkbox (CheckboxTokens: 18 box, 2 outline on surface variant, corner 2; checked primary with an on-primary mark;
    40 state layer). */
@@ -479,25 +569,24 @@ a.headline:hover { text-decoration: underline; }
 .stack { display: grid; gap: 16px; margin: 12px 0 0; }
 /* A text field's supporting text (body small, on surface variant, 16 in, 4 below the field). */
 .supporting-text { margin: 4px 0 0; padding: 0 16px; color: var(--on-surface-variant); font-size: 12px; line-height: 16px; letter-spacing: calc(.4px * var(--tr)); }
-.dialog .stack { margin: 0; }
 
 /* ---- Dialog (DialogTokens: 280–560 wide, corner 28, 24 padding, surface container high, headline small, body
    medium on surface variant; text-button actions at the end). ---- */
 dialog.dialog {
-  width: min(560px, calc(100vw - 48px)); padding: 24px; border: 0;
-  border-radius: 28px; background: var(--surface-container-high); color: var(--on-surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / .3), 0 4px 8px 3px rgb(0 0 0 / .15);
+  width: min(560px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 24px; border: 0;
+  border-radius: 28px; background: var(--surface-container-high); color: var(--on-surface); box-shadow: var(--shadow-3);
   --field-bg: var(--surface-container-high);
 }
 dialog.dialog::backdrop { background: rgb(0 0 0 / .32); }
 .dialog h2 { margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: 400; letter-spacing: 0; }
 .dialog p { margin: 0 0 16px; color: var(--on-surface-variant); }
 .dialog form { margin: 0; }
+.dialog .stack { margin: 0; }
 .dialog .outlined { margin-top: 8px; }
 .dialog-actions { justify-content: flex-end; margin-top: 24px; }
 
-/* Linear progress (LinearProgressIndicatorTokens, Expressive: 4 high, primary on a secondary container track, 4
-   apart, a 4 stop dot at the end). */
+/* Linear progress, Expressive (LinearProgressIndicatorTokens: 4 high, primary on a secondary container track, 4 apart,
+   a 4 stop dot at the end). */
 .progress { position: relative; height: 4px; margin: 16px 0 0; overflow: hidden; --p: 0; }
 .progress .active { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--p) * 100%); border-radius: 2px; background: var(--primary); }
 .progress .track { position: absolute; top: 0; bottom: 0; right: 0; left: calc(var(--p) * 100% + 4px); border-radius: 2px; background: var(--secondary-container); }
@@ -506,12 +595,22 @@ dialog.dialog::backdrop { background: rgb(0 0 0 / .32); }
 .progress.indeterminate .stop { display: none; }
 .progress.indeterminate .active { width: 40%; animation: progress-slide 1.6s cubic-bezier(.4, 0, .2, 1) infinite; }
 @keyframes progress-slide { from { left: -40%; } to { left: 100%; } }
-.upload .seg + .progress + .hint, .upload .progress + .hint { margin-top: 16px; }
 .upload .hint { margin-top: 16px; }
 /* A zip dragged over the page: the upload list shows where it goes (a 2 primary outline, as a focused field). */
 .upload.dropping .seg { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 24px; }
 
-/* ---- Notices (a decision, an appeal; a case for the admins): cards; a standing decision's icon in the error colour. ---- */
+/* Snackbar (SnackbarTokens: inverse surface, corner 4, 48 high for a line, body medium in inverse on surface, elevation
+   3): what the last change did, shown for a few seconds above the navigation bar on phones. */
+.snackbar {
+  position: fixed; z-index: 30; left: 50%; bottom: 24px; transform: translateX(-50%);
+  display: flex; align-items: center; min-height: 48px; max-width: min(560px, calc(100vw - 32px)); padding: 14px 16px;
+  border-radius: 4px; background: var(--inverse-surface); color: var(--inverse-on-surface); box-shadow: var(--shadow-3);
+  animation: snackbar 4s forwards;
+}
+@media (max-width: 599px) { .snackbar { left: 16px; right: 16px; bottom: calc(64px + 16px + env(safe-area-inset-bottom)); transform: none; max-width: none; } }
+@keyframes snackbar { 0% { opacity: 0; } 6% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+/* ---- Notices (a decision, an appeal, the account waiting to go; a case for the admins): cards. ---- */
 .notices { display: grid; gap: 8px; margin: 0 0 8px; }
 .notice { padding: 16px; margin: 0 0 8px; border-radius: 20px; background: var(--surface-bright); --field-bg: var(--surface-bright); }
 .notice-head { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; }
@@ -528,7 +627,6 @@ dialog.dialog::backdrop { background: rgb(0 0 0 / .32); }
 .case { display: flex; align-items: center; gap: 12px; }
 .case > div { flex: 1; min-width: 0; }
 .case .meta { margin: 0; }
-.section-title + .notice { margin-top: 0; }
 main > .section-title { margin-top: 32px; }
 
 /* Folded away until asked for (reporting; the admins' log): a text button, then the form on a card. */
@@ -538,15 +636,14 @@ main > .section-title { margin-top: 32px; }
 .disclosure[open] > .stack, .disclosure[open] > .reports { margin: 8px 0 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); --field-bg: var(--surface-bright); }
 .disclosure[open] > .reports { padding-inline-start: 36px; }
 
-/* ---- A step of its own (signing in, a refusal) as a card (corner 28, as the sign-in pages of Google's accounts),
-   two columns from 840 px; a policy as one readable column on a card. ---- */
+/* ---- A step of its own (signing in, a refusal, a question) as a card (corner 28, as the sign-in pages of Google's
+   accounts), two columns from 840 px; a policy as one readable column on a card. ---- */
 .sheet { margin: 8px 0 24px; padding: 24px; border-radius: 28px; background: var(--surface-bright); --field-bg: var(--surface-bright); }
-.page.step { max-width: 840px; }
-.page.doc { max-width: 840px; }
+.page.step, .page.doc { max-width: 840px; }
 @media (min-width: 600px) { .sheet { margin-top: 24px; padding: 36px; } }
 .sheet h1 { margin: 0 0 16px; font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; overflow-wrap: anywhere; }
 @media (min-width: 600px) { .sheet h1 { font-size: 36px; line-height: 44px; } }
-.sheet h2 { margin: 32px 0 8px; font-size: 22px; line-height: 28px; font-weight: 400; letter-spacing: 0; }
+.sheet h2 { margin: 32px 0 8px; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: 0; }
 .sheet h3 { margin: 24px 0 8px; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: calc(.15px * var(--tr)); }
 .sheet p, .sheet li { margin: 0 0 12px; font-size: 16px; line-height: 24px; letter-spacing: calc(.5px * var(--tr)); overflow-wrap: anywhere; }
 .sheet ul, .sheet ol { padding-inline-start: 24px; margin: 0 0 12px; }
@@ -565,7 +662,9 @@ main > .section-title { margin-top: 32px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .button, .icon-button, .card, .li, .mi, .tab, .rail-ind, .back, .chip { transition: background-color .15s, border-radius .15s; }
-  .switch, .switch::before { transition: left .25s cubic-bezier(.34, 1.4, .64, 1), width .2s, height .2s, background-color .15s, border-color .15s; }
+  .button, .icon-button, .card, .li, .mi, .nav-ind, .nav-pill, .back, .chip, .account { transition: background-color .15s, border-radius .2s cubic-bezier(.2, 0, 0, 1); }
+  .switch, .switch::before { transition: inset-inline-start .25s cubic-bezier(.34, 1.4, .64, 1), width .2s, height .2s, background-color .15s, border-color .15s; }
+  .switch-box .icon { transition: opacity .15s; }
   .field-select .icon { transition: transform .2s; }
 }
+@media (prefers-reduced-motion: reduce) { .snackbar { animation-duration: 6s; } }

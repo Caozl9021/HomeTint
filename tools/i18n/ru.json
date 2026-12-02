@@ -652,7 +652,8 @@
   "srv_stat_followers": "Подписчики",
   "srv_sort": "Сортировка",
   "srv_details": "Подробности",
-  "srv_contacts_hint": "По одному в строке, до 4: адрес эл. почты или ссылка https://"
+  "srv_contacts_hint": "По одному в строке, до 4: адрес эл. почты или ссылка https://",
+  "srv_more_from": "Ещё от %s"
  },
  "plurals": {
   "custom_count": {
