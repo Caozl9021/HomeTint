@@ -152,7 +152,7 @@
     <string name="community_delete_account">删除社区账号</string>
     <string name="community_deleting">账号将于 %1$s 删除</string>
     <string name="community_consent_title">登录前请阅读</string>
-    <string name="community_consent_body">此服务器会保存你的 GitHub 用户名和用户编号，以及你上传、点赞、收藏和举报的图标库。数据存放在其隐私政策所述的地点，可能位于你所在的国家或地区之外。你可以随时导出数据或删除账号。</string>
+    <string name="community_consent_body">登录后，此服务器会处理你的 GitHub 用户名和用户编号，以及你上传、点赞、收藏和举报的图标库，用于提供社区功能。用户名、昵称和公开的图标库会公开展示。数据可能存放在你所在的国家或地区之外。你可以随时导出数据或删除账号，也可以通过下方的联系方式行使其他权利。</string>
     <string name="community_consent_agree">同意并登录</string>
     <string name="select_all">全选</string>
     <string name="section_other">其他应用</string>
@@ -505,6 +505,9 @@
     <string name="err_already_appealed">这项决定已经申诉过</string>
     <string name="mod_appeal_sent">申诉已提交</string>
     <string name="mod_taken_down">已下架</string>
+    <string name="community_consent_who">个人信息处理者及联系方式：%s</string>
+    <string name="community_consent_where">数据存放地：%s</string>
+    <string name="community_age_confirm">我已年满 14 周岁（所在地区规定更高年龄的，已达到该年龄），或已取得父母或其他监护人的同意</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

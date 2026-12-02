@@ -61,6 +61,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         @Volatile var tries: Int = 0
         @Volatile var failed: String? = null
         @Volatile var seasoned: Boolean = false
+        /** A web sign-in: its person agreed on the page (what is kept, by whom, where; their age). */
+        @Volatile var agreed: Boolean = false
     }
 
     fun start(): HttpServer {
@@ -108,6 +110,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         for (p in store.dueDeletions(now)) store.deleteAccount(p.userId, p.login)
         for (l in store.expired(now)) store.remove(l.id)
         store.pruneDecisions(now - STRIKE_MS, now - BAN_RECORD_MS)
+        store.pruneReports(now - REPORT_MS)
         // (Counts older than a day count for nothing: the maps keep only the recent.)
         limiter.prune(now, 86_400_000)
         uploads.values.removeIf { list -> synchronized(list) { list.removeAll { now - it > 86_400_000 }; list.isEmpty() } }
@@ -135,6 +138,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 loginRedeem(c, p.removePrefix("/api/v1/login/").removeSuffix("/redeem"))
             m == "POST" && p.startsWith("/api/v1/login/") -> loginPoll(c, p.removePrefix("/api/v1/login/"))
             m == "GET" && p == "/login/callback" -> loginCallback(c)
+            m == "POST" && p.startsWith("/login/") && p.endsWith("/agree") -> loginAgree(c, p.removePrefix("/login/").removeSuffix("/agree"))
+            m == "GET" && p == "/api/v1/info" -> info(c)
             m == "GET" && p.startsWith("/login/") -> loginPage(c, p.removePrefix("/login/"))
             m == "POST" && p == "/api/v1/logout" -> logout(c)
             m == "GET" && p == "/api/v1/me" -> me(c)
@@ -317,7 +322,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         limiter.check("web:" + c.ip, 600, 60_000)
         val lang = webLang(c)
         val sort = c.query["sort"]?.takeIf { it in setOf("new", "likes", "name") } ?: "new"
-        val body = web.catalog(lang, webItems(), c.query["q"].orEmpty(), sort)
+        val body = web.catalog(lang, webItems(), c.query["q"].orEmpty(), sort, noticeText(lang.tag))
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "community") + " · " + config.name, body, webViewer(c)), lang.tag)
     }
 
@@ -377,15 +382,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun listed(l: Library): Boolean = !l.private && !l.hidden && (store.profile(l.ownerId)?.deleteAt ?: 0L) == 0L && !store.banned(l.ownerId)
 
     /** The catalog as last written, with the store's version it was made from (made again only after a change). */
-    @Volatile private var catalogCache: Triple<Long, ByteArray, String>? = null
+    @Volatile private var catalogCache: Triple<String, ByteArray, String>? = null
 
     private fun catalog(c: Call) {
         limiter.check("catalog:" + c.ip, 600, 60_000)
-        val version = store.version
+        // (Made again after a change to the state or to the announcement, and each day: an announcement ends on its day.)
+        val version = "${store.version}:${File(config.dataDir, "notice.json").lastModified()}:${System.currentTimeMillis() / 86_400_000}"
         val cached = catalogCache?.takeIf { it.first == version } ?: run {
             val list = store.all().filter(::listed).sortedByDescending { it.updated }
-            val bytes = Json.write(linkedMapOf("format" to 1, "name" to config.name, "privacy" to config.publicUrl + "privacy",
-                "libraries" to list.map { entry(it) })).toByteArray()
+            val bytes = Json.write(linkedMapOf<String, Any?>("format" to 1, "name" to config.name, "privacy" to config.publicUrl + "privacy",
+                "rules" to config.publicUrl + "rules", "libraries" to list.map { entry(it) }).apply { notice()?.let { put("notice", it) } }).toByteArray()
             Triple(version, bytes, "\"" + sha256(bytes).take(32) + "\"").also { catalogCache = it }
         }
         val body = cached.second
@@ -486,6 +492,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         } else if (browserCookie(c)?.let { sha256(it.toByteArray()) } != held) {
             return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
         }
+        // A web sign-in asks first, on this page, as the app does in its dialog (PIPL Art. 39: a separate consent).
+        if (r.web && !r.agreed) return consentPage(c, r)
         val authorize = config.githubBase + "/login/oauth/authorize?" + form(
             "client_id" to config.githubClientId.ifEmpty { "mock" },
             "redirect_uri" to config.publicUrl + "login/callback",
@@ -503,6 +511,65 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
     }
 
+    /** The country code [config.location] in [language] ("" when not set). */
+    private fun country(language: String): String =
+        if (config.location.isEmpty()) "" else java.util.Locale.Builder().setRegion(config.location).build().getDisplayCountry(java.util.Locale.forLanguageTag(language))
+
+    /** What a web sign-in is told before it goes on: what is kept and why, by whom, where; agreeing and the age asked. */
+    private fun consentPage(c: Call, r: LoginRequest, status: Int = 200) {
+        val language = chosenLang(c) ?: messages.pick(c.header("Accept-Language"))
+        c.page(status, "HomeTint") { t ->
+            val who = listOf(config.operator, config.contact).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "—" }
+            """<h1>${esc(t("community_consent_title"))}</h1>
+            <p>${esc(t("community_consent_body"))}</p>
+            <p>${esc(t("community_consent_who").replace("%s", who))}<br>${esc(t("community_consent_where").replace("%s", country(language).ifEmpty { "—" }))}</p>
+            <p><a href="${esc(config.publicUrl)}privacy">${esc(t("community_privacy"))}</a> · <a href="${esc(config.publicUrl)}rules">${esc(t("community_rules"))}</a></p>
+            <form method="post" action="${esc(config.publicUrl)}login/${esc(r.id)}/agree">
+            <p><label><input type="checkbox" name="age" value="1" required> ${esc(t("community_age_confirm"))}</label></p>
+            <p><button type="submit">${esc(t("community_consent_agree"))}</button></p></form>"""
+        }
+    }
+
+    /** A web sign-in agreed: on to GitHub (only from the browser holding it, with the age confirmed). */
+    private fun loginAgree(c: Call, id: String) {
+        val r = live(id) ?: return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
+        if (!r.web || r.browser == null || browserCookie(c)?.let { sha256(it.toByteArray()) } != r.browser) {
+            return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
+        }
+        if (parseForm(String(c.body(1024)))["age"] != "1") return consentPage(c, r, 400)
+        r.agreed = true
+        c.ex.responseHeaders.add("Location", config.publicUrl + "login/" + r.id)
+        c.send(303, null, ByteArray(0))
+    }
+
+    /** What the app shows before signing in: this server's name, who runs it and how to reach them, where data is kept. */
+    private fun info(c: Call) {
+        c.json(200, linkedMapOf("name" to config.name, "operator" to config.operator, "contact" to config.contact,
+            "location" to config.location, "privacy" to config.publicUrl + "privacy", "rules" to config.publicUrl + "rules"))
+    }
+
+    /**
+     * An announcement for the community page (dataDir/notice.json: {"until": "YYYY-MM-DD", "text": {"<language>": "…"}}),
+     * such as a change to the privacy policy told in advance; none when the file is missing or its day is past.
+     */
+    private fun notice(): Map<String, Any?>? {
+        val f = File(config.dataDir, "notice.json")
+        if (!f.isFile || f.length() > 64 shl 10) return null
+        val o = runCatching { Json.obj(f.readBytes()) }.getOrNull() ?: return null
+        val until = runCatching { java.time.LocalDate.parse(o.str("until")).plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull() ?: return null
+        if (until < System.currentTimeMillis()) return null
+        val text = (o["text"] as? Map<*, *>)?.entries?.mapNotNull { (k, v) ->
+            (k as? String)?.takeIf { it.length <= 16 }?.let { key -> (v as? String)?.let { key to Safe.text(it, 500, multiline = true) } }
+        }?.toMap().orEmpty()
+        return if (text.isEmpty()) null else mapOf("until" to until, "text" to text)
+    }
+
+    /** The announcement in [language] (its own, then its language without the region, then English, then any). */
+    private fun noticeText(language: String): String? {
+        @Suppress("UNCHECKED_CAST") val text = notice()?.get("text") as? Map<String, String> ?: return null
+        return text[language] ?: text[language.substringBefore('-')] ?: text["en"] ?: text.values.firstOrNull()
+    }
+
     private fun loginCallback(c: Call) {
         val q = c.query
         val r = live(q["state"].orEmpty()) ?: return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
@@ -512,6 +579,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
         }
         if (r.login != null) return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
+        if (r.web && !r.agreed) return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
         val code = q["code"]
         if (code.isNullOrEmpty()) {
             r.failed = "denied"
@@ -980,7 +1048,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.json(200, linkedMapOf(
             "server" to config.publicUrl,
             "exported" to System.currentTimeMillis(),
-            "account" to linkedMapOf("login" to s.login, "githubUserId" to s.userId),
+            "account" to linkedMapOf("login" to s.login, "githubUserId" to s.userId, "githubAccountAtLeast30Days" to s.seasoned),
             "profile" to linkedMapOf("name" to p?.name.orEmpty(), "support" to p?.support.orEmpty().map(::supportJson), "deleteAt" to (p?.deleteAt ?: 0L)),
             "libraries" to store.byOwnerId(s.userId, s.login).map { l -> entry(l, withState = true) + mapOf("created" to l.created) },
             "liked" to store.likedBy(s.userId),
@@ -1299,7 +1367,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
 
         fun html(status: Int, title: String, body: String, language: String = Messages.DEFAULT) {
-            ex.responseHeaders.add("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+            val github = runCatching { java.net.URI(config.githubBase).let { "${it.scheme}://${it.authority}" } }.getOrDefault("")
+            ex.responseHeaders.add("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' $github; frame-ancestors 'none'")
             ex.responseHeaders.add("Cache-Control", "no-store")
             ex.responseHeaders.add("Referrer-Policy", "no-referrer")
             val dir = if (language in Messages.RTL) "rtl" else "ltr"
@@ -1356,6 +1425,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         /** How long an account ban is kept after the account is deleted. */
         private const val BAN_RECORD_MS = 365L * 86_400_000
         private const val APPEAL_MAX = 2000
+        /** Longest a report nobody dealt with is kept. */
+        private const val REPORT_MS = 365L * 86_400_000
         private const val NOTE_MAX = 1000
         /** A GitHub account this old has reports that count towards hiding a library by themselves. */
         private const val SEASONED_MS = 30L * 86_400_000

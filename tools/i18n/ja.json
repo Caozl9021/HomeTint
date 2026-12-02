@@ -152,7 +152,7 @@
   "community_delete_account": "コミュニティのアカウントを削除",
   "community_deleting": "%1$s にアカウントを削除します",
   "community_consent_title": "ログインの前に",
-  "community_consent_body": "このサーバーは、あなたの GitHub ユーザー名とユーザー番号、およびアップロード・いいね・お気に入り・報告したライブラリを保存します。データはプライバシーポリシーに記載の場所に保存され、お住まいの国や地域の外にある場合があります。データのエクスポートやアカウントの削除はいつでもできます。",
+  "community_consent_body": "ログインすると、このサーバーはコミュニティ機能を提供するため、GitHub のユーザー名とユーザー番号、およびアップロード・「いいね」・保存・報告したライブラリを取り扱います。ユーザー名、表示名、公開ライブラリは公開されます。データはお住まいの国や地域の外に保存される場合があります。データのエクスポートやアカウントの削除はいつでもでき、その他の権利は下記の連絡先から行使できます。",
   "community_consent_agree": "同意してログイン",
   "select_all": "すべて選択",
   "section_other": "その他のアプリ",
@@ -572,7 +572,10 @@
   "srv_admin_uphold": "決定を維持",
   "srv_admin_overturn": "決定を取り消す",
   "srv_admin_note": "作者への説明",
-  "srv_admin_ban_account": "アカウントを停止"
+  "srv_admin_ban_account": "アカウントを停止",
+  "community_consent_who": "個人情報取扱事業者・連絡先：%s",
+  "community_consent_where": "データの保存場所：%s",
+  "community_age_confirm": "14 歳以上（お住まいの地域でより高い年齢が定められている場合はその年齢以上）であるか、保護者の同意を得ています"
  },
  "plurals": {
   "custom_count": {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -217,23 +218,45 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
 @Composable
 private fun ConsentDialog(source: String, onDismiss: () -> Unit, onAgree: () -> Unit) {
     val ctx = LocalContext.current
+    // Who runs the server and where it keeps data, as it says itself (PIPL Art. 39); the age asked (docs/PRIVACY.md 第十一条).
+    val info by androidx.compose.runtime.produceState<Community.Info?>(null, source) {
+        value = withContext(Dispatchers.IO) { Community.info(source) }
+    }
+    var adult by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.community_consent_title)) },
         text = {
-            val body = stringResource(R.string.community_consent_body)
-            val policy = stringResource(R.string.community_privacy)
-            val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
-                color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
-            Text(androidx.compose.ui.text.buildAnnotatedString {
-                append(body)
-                append("\n\n")
-                withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("privacy", link) {
-                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (source.trimEnd('/') + "/privacy").toUri())) }
-                }) { append(policy) }
-            })
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space200)) {
+                Text(stringResource(R.string.community_consent_body))
+                val i = info
+                val who = listOfNotNull(i?.operator?.ifEmpty { null }, i?.contact?.ifEmpty { null }).joinToString(" · ").ifEmpty { "—" }
+                val where = i?.location?.ifEmpty { null }?.let { java.util.Locale.Builder().setRegion(it).build().displayCountry } ?: "—"
+                Text(stringResource(R.string.community_consent_who, who) + "\n" + stringResource(R.string.community_consent_where, where))
+                val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
+                    color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+                val policy = stringResource(R.string.community_privacy)
+                val rules = stringResource(R.string.community_rules)
+                Text(androidx.compose.ui.text.buildAnnotatedString {
+                    withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("privacy", link) {
+                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (source.trimEnd('/') + "/privacy").toUri())) }
+                    }) { append(policy) }
+                    append(" · ")
+                    withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("rules", link) {
+                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (source.trimEnd('/') + "/rules").toUri())) }
+                    }) { append(rules) }
+                })
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = Spacing.Space600)
+                        .toggleable(value = adult, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { adult = it }),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Checkbox(checked = adult, onCheckedChange = null)
+                    Text(stringResource(R.string.community_age_confirm), modifier = Modifier.padding(start = Spacing.Space150))
+                }
+            }
         },
-        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onAgree) { Text(stringResource(R.string.community_consent_agree)) } },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), enabled = adult, onClick = onAgree) { Text(stringResource(R.string.community_consent_agree)) } },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
 }

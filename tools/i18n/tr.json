@@ -152,7 +152,7 @@
   "community_delete_account": "Topluluk hesabını sil",
   "community_deleting": "Hesap %1$s tarihinde silinecek",
   "community_consent_title": "Oturum açmadan önce",
-  "community_consent_body": "Bu sunucu GitHub kullanıcı adınızı ve kullanıcı numaranızı, ayrıca yüklediğiniz, beğendiğiniz, kaydettiğiniz ve bildirdiğiniz kitaplıkları saklayacak. Verileriniz, sunucunun gizlilik politikasında belirtilen yerde depolanır; bu yer ülkenizin veya bölgenizin dışında olabilir. Verilerinizi dilediğiniz zaman dışa aktarabilir veya hesabınızı silebilirsiniz.",
+  "community_consent_body": "Giriş yaptığınızda bu sunucu, topluluk özelliklerini sunmak için GitHub kullanıcı adınızı ve kullanıcı numaranızı, ayrıca yüklediğiniz, beğendiğiniz, kaydettiğiniz ve bildirdiğiniz kitaplıkları işler. Kullanıcı adınız, görünen adınız ve herkese açık kitaplıklarınız herkese gösterilir. Veriler ülkenizin veya bölgenizin dışında saklanabilir. Verilerinizi istediğiniz zaman dışa aktarabilir veya hesabınızı silebilir, diğer haklarınızı aşağıdaki iletişim adresinden kullanabilirsiniz.",
   "community_consent_agree": "Kabul et ve oturum aç",
   "select_all": "Tümünü seç",
   "section_other": "Diğer uygulamalar",
@@ -572,7 +572,10 @@
   "srv_admin_uphold": "Kararı onayla",
   "srv_admin_overturn": "Kararı geri al",
   "srv_admin_note": "Yazara not",
-  "srv_admin_ban_account": "Hesabı askıya al"
+  "srv_admin_ban_account": "Hesabı askıya al",
+  "community_consent_who": "Veri sorumlusu ve iletişim: %s",
+  "community_consent_where": "Verilerin saklandığı yer: %s",
+  "community_age_confirm": "14 yaşında veya daha büyüğüm (ülkem daha yüksek bir yaş istiyorsa o yaştayım) ya da ebeveynim veya vasim onay verdi"
  },
  "plurals": {
   "custom_count": {

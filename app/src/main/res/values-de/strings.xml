@@ -152,7 +152,7 @@
     <string name="community_delete_account">Community-Konto löschen</string>
     <string name="community_deleting">Konto wird am %1$s gelöscht</string>
     <string name="community_consent_title">Vor der Anmeldung</string>
-    <string name="community_consent_body">Dieser Server speichert deinen GitHub-Nutzernamen und deine GitHub-Nutzernummer sowie die Bibliotheken, die du hochlädst, mit „Gefällt mir“ markierst, dir merkst und meldest. Deine Daten werden dort gespeichert, wo seine Datenschutzerklärung es angibt, möglicherweise außerhalb deines Landes oder deiner Region. Du kannst sie jederzeit exportieren oder dein Konto löschen.</string>
+    <string name="community_consent_body">Nach der Anmeldung verarbeitet dieser Server deinen GitHub-Benutzernamen und deine Benutzernummer sowie die Bibliotheken, die du hochlädst, likest, speicherst und meldest, um die Community-Funktionen bereitzustellen. Benutzername, Anzeigename und öffentliche Bibliotheken sind öffentlich sichtbar. Die Daten können außerhalb deines Landes oder deiner Region gespeichert werden. Du kannst deine Daten jederzeit exportieren oder dein Konto löschen und deine weiteren Rechte über den Kontakt unten ausüben.</string>
     <string name="community_consent_agree">Zustimmen und anmelden</string>
     <string name="select_all">Alle auswählen</string>
     <string name="section_other">Andere Apps</string>
@@ -505,6 +505,9 @@
     <string name="err_already_appealed">Gegen diese Entscheidung wurde bereits Einspruch eingelegt</string>
     <string name="mod_appeal_sent">Einspruch gesendet</string>
     <string name="mod_taken_down">Entfernt</string>
+    <string name="community_consent_who">Verantwortlicher und Kontakt: %s</string>
+    <string name="community_consent_where">Daten gespeichert in: %s</string>
+    <string name="community_age_confirm">Ich bin mindestens 14 (oder so alt, wie mein Land es verlangt), oder ein Elternteil bzw. Erziehungsberechtigter hat zugestimmt</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

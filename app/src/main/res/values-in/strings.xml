@@ -152,7 +152,7 @@
     <string name="community_delete_account">Hapus akun komunitas</string>
     <string name="community_deleting">Akun akan dihapus pada %1$s</string>
     <string name="community_consent_title">Sebelum Anda masuk</string>
-    <string name="community_consent_body">Server ini akan menyimpan nama pengguna dan nomor pengguna GitHub Anda, serta pustaka yang Anda unggah, sukai, tandai, dan laporkan. Data Anda disimpan di lokasi yang disebutkan dalam kebijakan privasinya, yang mungkin berada di luar negara atau wilayah Anda. Anda dapat mengekspor data atau menghapus akun kapan saja.</string>
+    <string name="community_consent_body">Saat Anda masuk, server ini memproses nama pengguna dan nomor pengguna GitHub Anda serta pustaka yang Anda unggah, sukai, simpan, dan laporkan, untuk menyediakan fitur komunitas. Nama pengguna, nama tampilan, dan pustaka publik Anda ditampilkan secara publik. Data dapat disimpan di luar negara atau wilayah Anda. Anda dapat mengekspor data atau menghapus akun kapan saja, dan menggunakan hak lainnya melalui kontak di bawah.</string>
     <string name="community_consent_agree">Setuju dan masuk</string>
     <string name="select_all">Pilih semua</string>
     <string name="section_other">Aplikasi lain</string>
@@ -505,6 +505,9 @@
     <string name="err_already_appealed">Keputusan ini sudah diajukan banding</string>
     <string name="mod_appeal_sent">Banding terkirim</string>
     <string name="mod_taken_down">Diturunkan</string>
+    <string name="community_consent_who">Pengendali data dan kontak: %s</string>
+    <string name="community_consent_where">Data disimpan di: %s</string>
+    <string name="community_age_confirm">Saya berusia 14 tahun atau lebih (atau usia lebih tinggi yang diwajibkan negara saya), atau orang tua atau wali telah menyetujui</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

@@ -156,7 +156,7 @@
     <string name="community_delete_account">Delete community account</string>
     <string name="community_deleting">Account will be deleted on %1$s</string>
     <string name="community_consent_title">Before you sign in</string>
-    <string name="community_consent_body">This server will keep your GitHub user name and user number, and the libraries you upload, like, bookmark and report. Your data is stored where its privacy policy says, possibly outside your country or region. You can export it or delete your account at any time.</string>
+    <string name="community_consent_body">When you sign in, this server processes your GitHub user name and user number and the libraries you upload, like, keep and report, to provide the community features. Your user name, display name and public libraries are shown publicly. Data may be stored outside your country or region. You can export your data or delete your account at any time, and exercise your other rights through the contact below.</string>
     <string name="community_consent_agree">Agree and sign in</string>
     <string name="select_all">Select all</string>
     <string name="section_other">Other apps</string>
@@ -509,6 +509,9 @@
     <string name="err_already_appealed">This decision has already been appealed</string>
     <string name="mod_appeal_sent">Appeal sent</string>
     <string name="mod_taken_down">Taken down</string>
+    <string name="community_consent_who">Controller and contact: %s</string>
+    <string name="community_consent_where">Data stored in: %s</string>
+    <string name="community_age_confirm">I’m 14 or older (or the higher age my country requires), or a parent or guardian has agreed</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

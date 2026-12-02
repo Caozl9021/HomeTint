@@ -152,7 +152,7 @@
     <string name="community_delete_account">Supprimer le compte communautaire</string>
     <string name="community_deleting">Le compte sera supprimé le %1$s</string>
     <string name="community_consent_title">Avant de vous connecter</string>
-    <string name="community_consent_body">Ce serveur conservera votre nom d\'utilisateur et votre numéro d\'utilisateur GitHub, ainsi que les bibliothèques que vous publiez, aimez, ajoutez aux favoris et signalez. Vos données sont stockées à l\'endroit indiqué dans sa politique de confidentialité, éventuellement en dehors de votre pays ou de votre région. Vous pouvez les exporter ou supprimer votre compte à tout moment.</string>
+    <string name="community_consent_body">Une fois connecté, ce serveur traite votre nom d’utilisateur et votre numéro d’utilisateur GitHub, ainsi que les bibliothèques que vous publiez, aimez, gardez et signalez, pour fournir les fonctions de la communauté. Votre nom d’utilisateur, votre nom affiché et vos bibliothèques publiques sont visibles publiquement. Les données peuvent être stockées hors de votre pays ou région. Vous pouvez exporter vos données ou supprimer votre compte à tout moment, et exercer vos autres droits via le contact ci-dessous.</string>
     <string name="community_consent_agree">Accepter et se connecter</string>
     <string name="select_all">Tout sélectionner</string>
     <string name="section_other">Autres applications</string>
@@ -505,6 +505,9 @@
     <string name="err_already_appealed">Cette décision a déjà fait l’objet d’un recours</string>
     <string name="mod_appeal_sent">Recours envoyé</string>
     <string name="mod_taken_down">Retirée</string>
+    <string name="community_consent_who">Responsable du traitement et contact : %s</string>
+    <string name="community_consent_where">Données stockées : %s</string>
+    <string name="community_age_confirm">J’ai au moins 14 ans (ou l’âge plus élevé requis dans mon pays), ou un parent ou tuteur a donné son accord</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

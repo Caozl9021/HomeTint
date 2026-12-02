@@ -152,7 +152,7 @@
     <string name="community_delete_account">Topluluk hesabını sil</string>
     <string name="community_deleting">Hesap %1$s tarihinde silinecek</string>
     <string name="community_consent_title">Oturum açmadan önce</string>
-    <string name="community_consent_body">Bu sunucu GitHub kullanıcı adınızı ve kullanıcı numaranızı, ayrıca yüklediğiniz, beğendiğiniz, kaydettiğiniz ve bildirdiğiniz kitaplıkları saklayacak. Verileriniz, sunucunun gizlilik politikasında belirtilen yerde depolanır; bu yer ülkenizin veya bölgenizin dışında olabilir. Verilerinizi dilediğiniz zaman dışa aktarabilir veya hesabınızı silebilirsiniz.</string>
+    <string name="community_consent_body">Giriş yaptığınızda bu sunucu, topluluk özelliklerini sunmak için GitHub kullanıcı adınızı ve kullanıcı numaranızı, ayrıca yüklediğiniz, beğendiğiniz, kaydettiğiniz ve bildirdiğiniz kitaplıkları işler. Kullanıcı adınız, görünen adınız ve herkese açık kitaplıklarınız herkese gösterilir. Veriler ülkenizin veya bölgenizin dışında saklanabilir. Verilerinizi istediğiniz zaman dışa aktarabilir veya hesabınızı silebilir, diğer haklarınızı aşağıdaki iletişim adresinden kullanabilirsiniz.</string>
     <string name="community_consent_agree">Kabul et ve oturum aç</string>
     <string name="select_all">Tümünü seç</string>
     <string name="section_other">Diğer uygulamalar</string>
@@ -505,6 +505,9 @@
     <string name="err_already_appealed">Bu karara zaten itiraz edildi</string>
     <string name="mod_appeal_sent">İtiraz gönderildi</string>
     <string name="mod_taken_down">Yayından kaldırıldı</string>
+    <string name="community_consent_who">Veri sorumlusu ve iletişim: %s</string>
+    <string name="community_consent_where">Verilerin saklandığı yer: %s</string>
+    <string name="community_age_confirm">14 yaşında veya daha büyüğüm (ülkem daha yüksek bir yaş istiyorsa o yaştayım) ya da ebeveynim veya vasim onay verdi</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

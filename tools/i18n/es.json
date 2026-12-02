@@ -152,7 +152,7 @@
   "community_delete_account": "Eliminar cuenta de la comunidad",
   "community_deleting": "La cuenta se eliminará el %1$s",
   "community_consent_title": "Antes de iniciar sesión",
-  "community_consent_body": "Este servidor conservará tu nombre de usuario y tu número de usuario de GitHub, así como las bibliotecas que subas, a las que des Me gusta, que guardes y que denuncies. Tus datos se almacenan donde indica la política de privacidad del servidor, posiblemente fuera de tu país o región. Puedes exportarlos o eliminar tu cuenta en cualquier momento.",
+  "community_consent_body": "Al iniciar sesión, este servidor trata tu nombre de usuario y número de usuario de GitHub y las bibliotecas que subes, marcas con me gusta, guardas y denuncias, para ofrecer las funciones de la comunidad. Tu nombre de usuario, tu nombre visible y tus bibliotecas públicas se muestran públicamente. Los datos pueden guardarse fuera de tu país o región. Puedes exportar tus datos o eliminar tu cuenta en cualquier momento, y ejercer tus demás derechos mediante el contacto de abajo.",
   "community_consent_agree": "Aceptar e iniciar sesión",
   "select_all": "Seleccionar todo",
   "section_other": "Otras aplicaciones",
@@ -572,7 +572,10 @@
   "srv_admin_uphold": "Mantener la decisión",
   "srv_admin_overturn": "Revocar la decisión",
   "srv_admin_note": "Nota para el autor",
-  "srv_admin_ban_account": "Suspender la cuenta"
+  "srv_admin_ban_account": "Suspender la cuenta",
+  "community_consent_who": "Responsable y contacto: %s",
+  "community_consent_where": "Datos guardados en: %s",
+  "community_age_confirm": "Tengo 14 años o más (o la edad mayor que exija mi país), o mi padre, madre o tutor lo ha aceptado"
  },
  "plurals": {
   "custom_count": {

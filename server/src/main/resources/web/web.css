@@ -286,3 +286,6 @@ a.row[aria-current] .label { color: var(--primary); }
 .field textarea, .stack select { width: 100%; box-sizing: border-box; padding: 16px; border: 1px solid var(--outline); border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 16px; line-height: 24px; }
 .stack select { padding: 0 16px; height: 56px; }
 .field textarea:focus, .stack select:focus { outline: 2px solid var(--primary); outline-offset: -2px; border-color: transparent; }
+
+/* An announcement from the server (a change to the privacy policy told in advance, say). */
+.banner { background: var(--secondary-container); color: var(--on-secondary-container); border-radius: 12px; padding: 16px; margin: 0 16px 16px; font-size: 14px; line-height: 20px; }

@@ -501,6 +501,18 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         },
     ) {
         // Where the libraries come from, signing in there (once signed in, the account has its own group), its privacy policy.
+        val notice = catalog?.getOrNull()?.notice
+        if (notice != null) item(contentType = "notice", key = "notice") {
+            androidx.compose.material3.Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.Space100),
+            ) {
+                androidx.compose.foundation.layout.Row(Modifier.padding(Spacing.Space200), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space150)) {
+                    IconRes(R.drawable.ic_info)
+                    Text(notice, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
         val top = buildList {
             add("source")
             if (source != null) {

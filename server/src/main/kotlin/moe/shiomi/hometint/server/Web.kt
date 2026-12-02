@@ -59,7 +59,7 @@ internal class Web(private val messages: Messages, private val base: String, pri
     private fun who(i: Item) = i.ownerName.ifEmpty { "@" + i.lib.owner }
 
     /** The catalog: [query] searched for (as the app searches), sorted by [sort] ("new", "likes" or "name"). */
-    fun catalog(lang: Lang, all: List<Item>, query: String, sort: String): String {
+    fun catalog(lang: Lang, all: List<Item>, query: String, sort: String, notice: String? = null): String {
         val terms = Search.terms(query)
         val found = all.filter { i ->
             terms.isEmpty() || Search.matches(terms, Search.haystack(listOf(i.lib.name, i.lib.description, i.lib.author, "@" + i.lib.owner, i.ownerName, i.lib.license) +
@@ -86,6 +86,7 @@ internal class Web(private val messages: Messages, private val base: String, pri
         return """<main class="page">
 <header class="head"><h1 class="title">${lang.t("community")}</h1>
 <form class="search" role="search" action="${esc(base)}" method="get"><label>${WebIcons.svg(WebIcons.SEARCH)}<input type="search" name="q" value="${esc(q)}" placeholder="${lang.t("community_search")}" aria-label="${lang.t("community_search")}" maxlength="${Search.MAX_QUERY}" enterkeyhint="search"></label>${if (sort != "new") "<input type=\"hidden\" name=\"sort\" value=\"${esc(sort)}\">" else ""}</form></header>
+${if (notice != null) """<p class="banner" role="note">${esc(notice).replace("\n", "<br>")}</p>""" else ""}
 <nav class="chips" aria-label="${lang.t("libraries")}">$chips</nav>
 $list
 ${footer(lang)}

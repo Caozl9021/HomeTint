@@ -304,6 +304,12 @@ class Store(private val dir: File) {
      * Forgets decisions about libraries that are gone, made before [before] and not awaiting an answer, and account bans
      * of accounts deleted before [goneBefore].
      */
+    /** Forgets reports made before [before] that nobody dealt with (the privacy policy keeps them a year at most). */
+    @Synchronized
+    fun pruneReports(before: Long) {
+        if (reports.removeAll { it.at < before }) save()
+    }
+
     @Synchronized
     fun pruneDecisions(before: Long, goneBefore: Long) {
         val changed = decisions.removeAll {

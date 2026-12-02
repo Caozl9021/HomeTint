@@ -130,7 +130,19 @@ object Community {
     }
 
     /** [stale]: the server could not be reached; this is the copy from the last visit. [newer]: a later format. */
-    class Catalog(val name: String, val entries: List<Entry>, val stale: Boolean, val newer: Boolean, val privacy: String? = null)
+    /** [notice]: the server's announcement in this device's language (a change to its privacy policy told in advance, say). */
+    class Catalog(val name: String, val entries: List<Entry>, val stale: Boolean, val newer: Boolean, val privacy: String? = null, val notice: String? = null)
+
+    /** Who runs a server and where it keeps data (a country code), told before signing in. */
+    class Info(val operator: String, val contact: String, val location: String)
+
+    /** [source]'s [Info]; null from servers before it (or when it can't be reached). */
+    @WorkerThread
+    fun info(source: String): Info? = runCatching {
+        val o = call(source, "GET", "api/v1/info", null, null)
+        Info(Safe.text(o.str("operator"), NAME_MAX), Safe.text(o.str("contact"), 200),
+            o.str("location").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty())
+    }.getOrNull()
 
     /** The signed-in user's view: own libraries (hidden ones too), space used, limits. */
     /**
@@ -287,7 +299,19 @@ object Community {
         val seen = HashSet<String>()
         val entries = o.list("libraries").take(MAX_ENTRIES).mapNotNull { entry(source, it.asObject()) }.filter { seen.add(it.id) }
         val name = Safe.text(o.str("name"), Limits.NAME_MAX).ifEmpty { URL(source).host }
-        return Catalog(name, entries, stale, format > FORMAT, fileUrl(source, o.str("privacy")))
+        return Catalog(name, entries, stale, format > FORMAT, fileUrl(source, o.str("privacy")), notice(o["notice"].asObject()))
+    }
+
+    /** The announcement's text in this device's language (its own, its language, English, then any), while it lasts. */
+    private fun notice(o: Map<String, Any?>?): String? {
+        if (o == null || o.long("until") < System.currentTimeMillis()) return null
+        val text = (o["text"] as? Map<*, *>)?.entries?.mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }?.toMap().orEmpty()
+        val locale = java.util.Locale.getDefault()
+        val tag = locale.toLanguageTag()
+        // (Chinese by script: zh-TW, zh-HK and zh-MO read Traditional.)
+        val script = if (locale.language == "zh") (if (locale.script == "Hant" || locale.country in setOf("TW", "HK", "MO")) "zh-Hant" else "zh-CN") else null
+        val pick = text[tag] ?: script?.let { text[it] } ?: text[locale.language] ?: text["en"] ?: text.values.firstOrNull()
+        return pick?.let { Safe.text(it, 500, multiline = true) }?.ifEmpty { null }
     }
 
     private fun entry(source: String, e: Map<String, Any?>?): Entry? {

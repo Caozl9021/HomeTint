@@ -152,7 +152,7 @@
     <string name="community_delete_account">حذف حساب المجتمع</string>
     <string name="community_deleting">سيتم حذف الحساب في %1$s</string>
     <string name="community_consent_title">قبل تسجيل الدخول</string>
-    <string name="community_consent_body">سيحتفظ هذا الخادم باسم المستخدم ورقم المستخدم الخاصين بك على GitHub، وبالمكتبات التي ترفعها أو تبدي إعجابك بها أو تضيف إليها إشارة مرجعية أو تبلغ عنها. يتم تخزين بياناتك في المكان المذكور في سياسة الخصوصية للخادم، وقد يكون ذلك خارج بلدك أو منطقتك. يمكنك تصدير بياناتك أو حذف حسابك في أي وقت.</string>
+    <string name="community_consent_body">عند تسجيل الدخول، يعالج هذا الخادم اسم المستخدم ورقم المستخدم في GitHub والمكتبات التي ترفعها وتعجب بها وتحفظها وتبلغ عنها، لتقديم ميزات المجتمع. يُعرض اسم المستخدم والاسم المعروض والمكتبات العامة للجميع. قد تُخزَّن البيانات خارج بلدك أو منطقتك. يمكنك تصدير بياناتك أو حذف حسابك في أي وقت، وممارسة حقوقك الأخرى عبر جهة الاتصال أدناه.</string>
     <string name="community_consent_agree">الموافقة وتسجيل الدخول</string>
     <string name="select_all">تحديد الكل</string>
     <string name="section_other">تطبيقات أخرى</string>
@@ -505,6 +505,9 @@
     <string name="err_already_appealed">سبق تقديم طعن في هذا القرار</string>
     <string name="mod_appeal_sent">تم إرسال الطعن</string>
     <string name="mod_taken_down">أُزيلت</string>
+    <string name="community_consent_who">المسؤول عن البيانات ووسيلة التواصل: %s</string>
+    <string name="community_consent_where">مكان تخزين البيانات: %s</string>
+    <string name="community_age_confirm">عمري 14 عامًا أو أكثر (أو السن الأعلى الذي يشترطه بلدي)، أو وافق أحد الوالدين أو الوصي</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

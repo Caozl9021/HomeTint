@@ -152,7 +152,7 @@
   "community_delete_account": "Delete community account",
   "community_deleting": "Account will be deleted on %1$s",
   "community_consent_title": "Before you sign in",
-  "community_consent_body": "This server will keep your GitHub user name and user number, and the libraries you upload, like, bookmark and report. Your data is stored where its privacy policy says, possibly outside your country or region. You can export it or delete your account at any time.",
+  "community_consent_body": "When you sign in, this server processes your GitHub user name and user number and the libraries you upload, like, keep and report, to provide the community features. Your user name, display name and public libraries are shown publicly. Data may be stored outside your country or region. You can export your data or delete your account at any time, and exercise your other rights through the contact below.",
   "community_consent_agree": "Agree and sign in",
   "select_all": "Select all",
   "section_other": "Other apps",
@@ -572,7 +572,10 @@
   "srv_admin_uphold": "Uphold",
   "srv_admin_overturn": "Reverse",
   "srv_admin_note": "Note to the author",
-  "srv_admin_ban_account": "Ban account"
+  "srv_admin_ban_account": "Ban account",
+  "community_consent_who": "Controller and contact: %s",
+  "community_consent_where": "Data stored in: %s",
+  "community_age_confirm": "I’m 14 or older (or the higher age my country requires), or a parent or guardian has agreed"
  },
  "plurals": {
   "custom_count": {

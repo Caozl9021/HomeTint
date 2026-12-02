@@ -254,8 +254,16 @@ class ServerTest {
         val login = start.headers().firstValue("Set-Cookie").get().substringBefore(';')
         // The link in another browser (without this one's cookie) is refused.
         assertEquals(409, send("GET", page).statusCode())
-        assertEquals(200, send("GET", page, cookie = login).statusCode())
         val request = page.substringAfterLast('/')
+        // First what is kept, by whom and where, and the age asked; GitHub only after agreeing (a separate consent).
+        val consent = String(send("GET", page, cookie = login).body())
+        assertTrue(consent.contains("login/$request/agree") && consent.contains("name=\"age\"") && !consent.contains("oauth/authorize"))
+        val early = send("GET", "mock/github/approve?" + Server.form("user" to user, "redirect_uri" to base + "login/callback", "state" to request))
+        assertEquals(409, send("GET", early.headers().firstValue("Location").get(), cookie = login).statusCode())
+        assertEquals(400, post("login/$request/agree", emptyMap(), login).statusCode())
+        assertEquals(409, post("login/$request/agree", mapOf("age" to "1"), null).statusCode())
+        assertEquals(303, post("login/$request/agree", mapOf("age" to "1"), login).statusCode())
+        assertTrue(String(send("GET", page, cookie = login).body()).contains("oauth/authorize"))
         val approve = send("GET", "mock/github/approve?" + Server.form("user" to user, "redirect_uri" to base + "login/callback", "state" to request))
         assertEquals(409, send("GET", approve.headers().firstValue("Location").get()).statusCode())
         val callback = send("GET", approve.headers().firstValue("Location").get(), cookie = login)

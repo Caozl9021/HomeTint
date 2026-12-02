@@ -42,6 +42,8 @@ data class ServerConfig(
     /** Who runs this server and how to reach them, for the privacy page; empty: the page names no one (fill it in). */
     val operator: String = "",
     val contact: String = "",
+    /** Where the data is kept: a country code ("JP"), told before signing in. */
+    val location: String = "",
 ) {
     val githubBase: String get() = if (mockGithub) publicUrl + "mock/github" else "https://github.com"
     val githubApi: String get() = if (mockGithub) publicUrl + "mock/github" else "https://api.github.com"
@@ -89,6 +91,7 @@ data class ServerConfig(
                 privateDays = s("privateDays", d.privateDays.toString()).toInt(),
                 operator = s("operator", ""),
                 contact = s("contact", ""),
+                location = s("location", "").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty(),
             )
         }
     }

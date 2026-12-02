@@ -152,7 +152,7 @@
     <string name="community_delete_account">コミュニティのアカウントを削除</string>
     <string name="community_deleting">%1$s にアカウントを削除します</string>
     <string name="community_consent_title">ログインの前に</string>
-    <string name="community_consent_body">このサーバーは、あなたの GitHub ユーザー名とユーザー番号、およびアップロード・いいね・お気に入り・報告したライブラリを保存します。データはプライバシーポリシーに記載の場所に保存され、お住まいの国や地域の外にある場合があります。データのエクスポートやアカウントの削除はいつでもできます。</string>
+    <string name="community_consent_body">ログインすると、このサーバーはコミュニティ機能を提供するため、GitHub のユーザー名とユーザー番号、およびアップロード・「いいね」・保存・報告したライブラリを取り扱います。ユーザー名、表示名、公開ライブラリは公開されます。データはお住まいの国や地域の外に保存される場合があります。データのエクスポートやアカウントの削除はいつでもでき、その他の権利は下記の連絡先から行使できます。</string>
     <string name="community_consent_agree">同意してログイン</string>
     <string name="select_all">すべて選択</string>
     <string name="section_other">その他のアプリ</string>
@@ -505,6 +505,9 @@
     <string name="err_already_appealed">この決定にはすでに異議申立てをしています</string>
     <string name="mod_appeal_sent">異議申立てを送信しました</string>
     <string name="mod_taken_down">公開停止</string>
+    <string name="community_consent_who">個人情報取扱事業者・連絡先：%s</string>
+    <string name="community_consent_where">データの保存場所：%s</string>
+    <string name="community_age_confirm">14 歳以上（お住まいの地域でより高い年齢が定められている場合はその年齢以上）であるか、保護者の同意を得ています</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

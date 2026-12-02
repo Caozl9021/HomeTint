@@ -152,7 +152,7 @@
     <string name="community_delete_account">Eliminar cuenta de la comunidad</string>
     <string name="community_deleting">La cuenta se eliminará el %1$s</string>
     <string name="community_consent_title">Antes de iniciar sesión</string>
-    <string name="community_consent_body">Este servidor conservará tu nombre de usuario y tu número de usuario de GitHub, así como las bibliotecas que subas, a las que des Me gusta, que guardes y que denuncies. Tus datos se almacenan donde indica la política de privacidad del servidor, posiblemente fuera de tu país o región. Puedes exportarlos o eliminar tu cuenta en cualquier momento.</string>
+    <string name="community_consent_body">Al iniciar sesión, este servidor trata tu nombre de usuario y número de usuario de GitHub y las bibliotecas que subes, marcas con me gusta, guardas y denuncias, para ofrecer las funciones de la comunidad. Tu nombre de usuario, tu nombre visible y tus bibliotecas públicas se muestran públicamente. Los datos pueden guardarse fuera de tu país o región. Puedes exportar tus datos o eliminar tu cuenta en cualquier momento, y ejercer tus demás derechos mediante el contacto de abajo.</string>
     <string name="community_consent_agree">Aceptar e iniciar sesión</string>
     <string name="select_all">Seleccionar todo</string>
     <string name="section_other">Otras aplicaciones</string>
@@ -505,6 +505,9 @@
     <string name="err_already_appealed">Esta decisión ya se apeló</string>
     <string name="mod_appeal_sent">Apelación enviada</string>
     <string name="mod_taken_down">Retirada</string>
+    <string name="community_consent_who">Responsable y contacto: %s</string>
+    <string name="community_consent_where">Datos guardados en: %s</string>
+    <string name="community_age_confirm">Tengo 14 años o más (o la edad mayor que exija mi país), o mi padre, madre o tutor lo ha aceptado</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

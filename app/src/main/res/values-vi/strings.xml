@@ -152,7 +152,7 @@
     <string name="community_delete_account">Xóa tài khoản cộng đồng</string>
     <string name="community_deleting">Tài khoản sẽ bị xóa vào %1$s</string>
     <string name="community_consent_title">Trước khi đăng nhập</string>
-    <string name="community_consent_body">Máy chủ này sẽ lưu tên người dùng và mã số người dùng GitHub của bạn, cùng các thư viện mà bạn tải lên, thích, đánh dấu và báo cáo. Dữ liệu của bạn được lưu trữ tại nơi mà chính sách quyền riêng tư của máy chủ nêu rõ, có thể ở ngoài quốc gia hoặc khu vực của bạn. Bạn có thể xuất dữ liệu hoặc xóa tài khoản bất cứ lúc nào.</string>
+    <string name="community_consent_body">Khi bạn đăng nhập, máy chủ này xử lý tên người dùng và số người dùng GitHub của bạn cùng các thư viện bạn tải lên, thích, lưu và báo cáo, để cung cấp các tính năng cộng đồng. Tên người dùng, tên hiển thị và các thư viện công khai của bạn được hiển thị công khai. Dữ liệu có thể được lưu trữ bên ngoài quốc gia hoặc khu vực của bạn. Bạn có thể xuất dữ liệu hoặc xóa tài khoản bất cứ lúc nào và thực hiện các quyền khác qua liên hệ bên dưới.</string>
     <string name="community_consent_agree">Đồng ý và đăng nhập</string>
     <string name="select_all">Chọn tất cả</string>
     <string name="section_other">Ứng dụng khác</string>
@@ -505,6 +505,9 @@
     <string name="err_already_appealed">Quyết định này đã được kháng nghị</string>
     <string name="mod_appeal_sent">Đã gửi kháng nghị</string>
     <string name="mod_taken_down">Đã bị gỡ</string>
+    <string name="community_consent_who">Bên kiểm soát dữ liệu và liên hệ: %s</string>
+    <string name="community_consent_where">Nơi lưu trữ dữ liệu: %s</string>
+    <string name="community_age_confirm">Tôi từ 14 tuổi trở lên (hoặc đủ độ tuổi cao hơn theo quy định nơi tôi sống), hoặc đã được cha mẹ hay người giám hộ đồng ý</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>
