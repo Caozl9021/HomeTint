@@ -664,12 +664,12 @@ class ServerTest {
         val zh = String(send("GET", "privacy", language = "zh-CN").body())
         val ja = String(send("GET", "privacy", language = "ja").body())
         val en = String(send("GET", "privacy", language = "de").body())
-        assertTrue(zh.contains("HomeTint 个人信息保护政策") && !zh.contains("HomeTint Privacy Policy") && zh.contains("privacy?lang=ja"))
+        assertTrue(zh.contains("HomeTint 隐私政策") && !zh.contains("HomeTint Privacy Policy") && zh.contains("privacy?lang=ja"))
         assertTrue(ja.contains("HomeTint プライバシーポリシー") && !ja.contains("{contact}") && ja.contains("privacy?lang=en"))
-        assertTrue(en.contains("HomeTint Privacy Policy") && !en.contains("HomeTint 个人信息保护政策"))
+        assertTrue(en.contains("HomeTint Privacy Policy") && !en.contains("HomeTint 隐私政策"))
         assertTrue(String(send("GET", "privacy?lang=ja", language = "en").body()).contains("HomeTint プライバシーポリシー"))
         for (l in listOf("zh-TW", "zh-HK")) assertTrue(String(send("GET", "privacy", language = l).body()).contains("HomeTint 隱私政策"))
-        assertTrue(String(send("GET", "rules", language = "zh-HK").body()).contains("HomeTint 社群規則"))
+        assertTrue(String(send("GET", "rules", language = "zh-HK").body()).contains("HomeTint 使用政策"))
     }
 
     /** The status a request line gets, sent as it is. */
@@ -754,7 +754,7 @@ class ServerTest {
         val alice = webSignIn("alice")
         val admin = webSignIn("admin", "/")
         // The rules, in the reader's language; the admin page only for admins.
-        assertTrue(String(send("GET", "rules", language = "zh-CN").body()).contains("HomeTint 社区规则"))
+        assertTrue(String(send("GET", "rules", language = "zh-CN").body()).contains("HomeTint 使用政策"))
         assertTrue(String(send("GET", "rules?lang=ja").body()).contains("rules?lang=en"))
         assertEquals(404, send("GET", "admin", cookie = alice).statusCode())
         assertEquals(303, send("GET", "admin").statusCode())

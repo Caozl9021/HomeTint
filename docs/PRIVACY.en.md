@@ -46,7 +46,7 @@ Browsing and downloading public icon libraries requires no sign-in, and the Comm
 
 | Function | Personal information | Purpose | Public |
 |---|---|---|---|
-| Sign-in | GitHub user name and user number; whether the GitHub account is at least 30 days old (its creation date is not kept) | Identifying your account; showing who uploaded a library; reports from accounts younger than 30 days go to an administrator and do not hide a library by themselves | User name: yes |
+| Sign-in | GitHub user name and user number; whether the GitHub account is at least 30 days old (its creation date is not kept); whether the network you signed in from belongs to a data centre or proxy network (only "yes" or "no" is kept, never the IP address) | Identifying your account; showing who uploaded a library; preventing abuse: reports from accounts younger than 30 days, or signed in through a data-centre or proxy network, go to an administrator and do not hide anything by themselves, and such sign-ins get a lower upload limit | User name: yes |
 | Staying signed in | Session credential (the server keeps only its hash; when you sign in on the web pages, kept in a cookie named ht_session) | Keeping you signed in | No |
 | Sign-in in the browser | Sign-in request number, in a cookie named ht_login used only during sign-in | Confirming that the browser that completed GitHub's authorisation is the one that started the sign-in, so a sign-in link cannot be misused by someone else | No |
 | Name shown | The display name you set | Shown with your libraries and on your author page | Yes |
@@ -54,11 +54,12 @@ Browsing and downloading public icon libraries requires no sign-in, and the Comm
 | Likes | The libraries you like | Counting each library's likes | Totals only, never who liked |
 | Saved libraries | The libraries you keep | For you to see | No |
 | Ways to support | Labels with web links, blockchain addresses or payment code images | Shown with your libraries and on your author page | Yes |
-| Reports | Reason and details | Handling infringing or abusive content | No |
+| Reports | The library or display name reported (and the name as it was then), reason and details | Handling infringing or abusive content | No |
+| Unusual behaviour | The dates on which you uploaded again what was taken down, uploaded a library containing unsafe files, or reached the upload limit | Preventing abuse; for an administrator reviewing an account | No |
 | Account deletion | Scheduled deletion time | Deleting your account when it is due | No |
-| Decisions and appeals | Decisions about your libraries or account (the rule broken, the administrator's note, the date), your appeal and its answer | Enforcing the community rules; handling appeals | No |
+| Decisions and appeals | Decisions about your libraries, display name or account (the part of the Usage Policy broken, the administrator's note, the date; the hash of content taken down), your appeal and its answer | Enforcing the Usage Policy; handling appeals; keeping content that was taken down from being uploaded again | No |
 
-**We do not collect: passwords, GitHub access tokens (used once at sign-in to read your user name and user number, after which the authorisation is revoked), e-mail addresses, IP addresses, device identifiers, location data, contacts or any sensitive personal information.**
+**We do not collect: passwords, GitHub access tokens (used once at sign-in to read your user name and user number, after which the authorisation is revoked), e-mail addresses, device identifiers, location data, contacts or any sensitive personal information. We do not keep IP addresses: an address is used in memory only, for the rate limits below and to tell the kind of network by comparing it with a public list of data-centre address ranges; the result is only "yes" or "no".**
 
 To prevent abuse, the Community Service counts requests per source in memory for short periods to apply rate limits; the counts are never written to disk and are cleared when the service restarts. The server's firewall briefly limits how often one network address may connect; an address over the limit is blocked for ten minutes, and this too is kept in memory only. The reverse proxy in front of the server keeps no access logs, and its operational log does not record visitors' IP addresses or request headers.
 
@@ -70,7 +71,7 @@ To prevent abuse, the Community Service counts requests per source in memory for
 2. **Legitimate interests** (GDPR Art. 6(1)(f)): preventing abuse, handling reports and keeping the service secure.
 3. **Consent**: only for the cross-border transfer described in section 7 and where the law requires separate consent. You may withdraw consent by deleting your account; withdrawal does not affect the lawfulness of processing carried out before it.
 
-**The Community Service makes no automated decisions with legal or similarly significant effects on you.** The only automated processing is that a library reported by a set number of different users is hidden pending human review. Libraries are taken down and accounts banned only by an administrator, and you may appeal each decision once under the Community Rules.
+**The Community Service makes no automated decisions with legal or similarly significant effects on you.** The only automated processing is that a library reported by a set number of different users is hidden pending human review. Libraries are taken down, display names removed and accounts banned only by an administrator, and you may appeal each decision once under the Usage Policy. What an administrator considers when reviewing an account is listed in section 3 of the Usage Policy; the kind of network is never by itself a reason to ban an account.
 
 ## 5. Cookies and similar technologies
 
@@ -102,7 +103,7 @@ Personal information is kept only for the shortest period necessary for its purp
 3. Payment code images no longer used by any way to support: deleted after one day.
 4. Session credentials: at most 90 days; deleted immediately on sign-out.
 5. Reports: deleted when the reported content has been dealt with or deleted, and kept for one year at most.
-6. Decisions and appeals: about a library, kept until a year after the decision and the library's deletion; an account ban is kept while it lasts, and after the account is deleted only the rule and dates are kept, for one year.
+6. Decisions and appeals: about a library or display name, kept until a year after the decision and the library's deletion; an account ban is kept while it lasts, and after the account is deleted only the part of the policy and the dates are kept, for one year. Records of unusual behaviour are kept for one year. The network flag is deleted with the session credential.
 7. **Account deletion: once you request it, your libraries leave the catalogue at once and your sign-ins on other devices end; after {deleteDays} days all information relating to your account (including library files, display name, likes, saved libraries, ways to support with payment code images, and sessions) is permanently deleted. Reports you submitted are kept so that the reported content can still be dealt with, but no longer name your account. Until then you may cancel the deletion in the App; signing in again also cancels it.**
 8. Operator backups are kept for at most 30 days and then overwritten.
 
