@@ -485,6 +485,26 @@
     <string name="admin_delete_body">%1$s がアップロードしたライブラリです。削除は元に戻せません。一時的に取り下げるだけなら「非表示」にしてください。</string>
     <string name="community_sign_in_to_download">ライブラリをダウンロードするにはコミュニティにログインしてください</string>
     <string name="community_sign_in_short">ログイン</string>
+    <string name="mod_library_banned">「%s」は公開停止になりました</string>
+    <string name="mod_account_banned">コミュニティのアカウントが停止されました</string>
+    <string name="mod_rule">違反した規約：%s</string>
+    <string name="reason_repeated">コミュニティ規約への度重なる違反</string>
+    <string name="mod_note">管理者からの説明</string>
+    <string name="mod_your_appeal">あなたの異議申立て</string>
+    <string name="mod_answer">回答</string>
+    <string name="mod_appeal">異議申立て</string>
+    <string name="mod_appeal_hint">異議申立ては各決定につき 1 回限りで、回答が最終的な決定となります。理由を記入してください。著作権に関するものは、許諾を証明するもののリンクを添えられます。</string>
+    <string name="mod_appeal_until">%s まで異議申立てができます</string>
+    <string name="mod_appeal_closed">異議申立ての期限が過ぎました</string>
+    <string name="mod_appeal_pending">異議申立て済み。確認待ちです</string>
+    <string name="mod_appeal_upheld">異議申立ては認められませんでした。これが最終的な決定です</string>
+    <string name="mod_appeal_overturned">決定は取り消されました</string>
+    <string name="mod_warning">再び違反すると、コミュニティのアカウントが停止されることがあります。</string>
+    <string name="community_rules">コミュニティ規約</string>
+    <string name="err_banned">コミュニティのアカウントが停止されているため、この操作はできません</string>
+    <string name="err_already_appealed">この決定にはすでに異議申立てをしています</string>
+    <string name="mod_appeal_sent">異議申立てを送信しました</string>
+    <string name="mod_taken_down">公開停止</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

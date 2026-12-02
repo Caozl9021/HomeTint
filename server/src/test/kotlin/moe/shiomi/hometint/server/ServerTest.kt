@@ -674,4 +674,103 @@ class ServerTest {
     }
 
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+    @Test
+    fun takeDownsAppealOnceAndRepeatedViolationsBanTheAccount() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val admin = signIn("admin")
+        fun up(name: String, extra: String = "") = json(send("POST", "api/v1/libraries", zip(mapOf(
+            "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to name, "license" to "CC0 1.0")).toByteArray(),
+            "com.a$extra/monochrome.png" to png(64))), alice, "application/zip")).obj("library")!!.str("id")
+        fun mine() = json(send("GET", "api/v1/me", session = alice))
+        fun decisions() = mine().list("decisions").map { it as Map<*, *> }
+        fun admin(path: String, vararg pairs: Pair<String, Any?>) = send("POST", "api/v1/admin/$path", body(*pairs), admin).statusCode()
+        fun listed() = json(send("GET", "api/v1/catalog")).list("libraries").map { (it as Map<*, *>)["id"] }
+
+        // Taken down by an admin (not by reports alone): its uploader sees which rule and may appeal, once.
+        val first = up("First", "1")
+        assertEquals(403, send("POST", "api/v1/admin/libraries/$first", body("action" to "ban", "rule" to "copyright"), bob).statusCode())
+        assertEquals(400, admin("libraries/$first", "action" to "ban", "rule" to "made-up"))
+        assertEquals(204, admin("libraries/$first", "action" to "ban", "rule" to "copyright", "note" to "Not yours"))
+        assertFalse(first in listed())
+        val d = decisions().single()
+        assertEquals("library", d["kind"]); assertEquals("copyright", d["rule"]); assertEquals("Not yours", d["note"]); assertEquals(true, d["canAppeal"])
+        assertEquals(true, mine()["warned"]); assertEquals(false, mine()["banned"])
+        val id = d["id"] as String
+        assertEquals(404, send("POST", "api/v1/decisions/$id/appeal", body("text" to "mine"), bob).statusCode())
+        assertEquals(400, send("POST", "api/v1/decisions/$id/appeal", body("text" to " "), alice).statusCode())
+        assertEquals(204, send("POST", "api/v1/decisions/$id/appeal", body("text" to "I drew these"), alice).statusCode())
+        assertEquals(409, send("POST", "api/v1/decisions/$id/appeal", body("text" to "again"), alice).statusCode())
+        val queue = json(send("GET", "api/v1/admin/queue", session = admin))
+        assertEquals(id, (queue.list("appeals").single() as Map<*, *>)["id"])
+        assertEquals(403, send("GET", "api/v1/admin/queue", session = alice).statusCode())
+        // The answer is final; an admin may still put an error right later.
+        assertEquals(204, admin("decisions/$id", "action" to "uphold", "answer" to "Checked"))
+        assertEquals("upheld", decisions().single()["status"]); assertEquals(false, decisions().single()["canAppeal"])
+        assertEquals(409, admin("decisions/$id", "action" to "uphold"))
+        assertEquals(409, send("POST", "api/v1/decisions/$id/appeal", body("text" to "please"), alice).statusCode())
+        assertEquals(204, admin("decisions/$id", "action" to "overturn", "answer" to "Licence found"))
+        assertTrue(first in listed())
+
+        // Several take-downs within a year put the account before an admin (how many is not said to the user).
+        listOf("A", "B", "C").forEach { n -> assertEquals(204, admin("libraries/${up(n, n)}", "action" to "ban", "rule" to "inappropriate")) }
+        assertEquals(alice.let { "alice" }, (json(send("GET", "api/v1/admin/queue", session = admin)).list("accounts").single() as Map<*, *>)["login"])
+        assertFalse(mine().toString().contains("strike"))
+        val aliceId = (json(send("GET", "api/v1/admin/queue", session = admin)).list("accounts").single() as Map<*, *>)["user"]
+        assertEquals(204, admin("users/$aliceId", "action" to "ban", "rule" to "repeated", "note" to "Three take-downs"))
+        assertEquals(true, mine()["banned"])
+        // Banned: no uploads, likes or reports; the rest of their libraries leave the catalog; reading, export and appeal stay.
+        assertFalse(first in listed())
+        assertEquals("banned", json(send("POST", "api/v1/libraries", library("Late"), alice, "application/zip")).str("error"))
+        assertEquals(403, send("POST", "api/v1/libraries/x/report", body("reason" to "other"), alice).statusCode())
+        assertEquals(200, send("GET", "api/v1/me/export", session = alice).statusCode())
+        val ban = decisions().last { it["kind"] == "account" }
+        assertEquals("repeated", ban["rule"])
+        assertEquals(204, send("POST", "api/v1/decisions/${ban["id"]}/appeal", body("text" to "Sorry"), alice).statusCode())
+        assertEquals(204, admin("decisions/${ban["id"]}", "action" to "uphold", "answer" to "Final"))
+        // A banned account deleted and signed into again is still banned (the ban's rule and dates are kept a year).
+        assertEquals(200, send("DELETE", "api/v1/me", session = alice).statusCode())
+        server.purgeDue(System.currentTimeMillis() + 30 * 86_400_000L)
+        val again = signIn("alice")
+        val back = json(send("GET", "api/v1/me", session = again))
+        assertEquals(true, back["banned"])
+        assertEquals(listOf("account"), back.list("decisions").map { (it as Map<*, *>)["kind"] })
+        assertEquals("", (back.list("decisions").single() as Map<*, *>)["note"])
+    }
+
+    @Test
+    fun moderationOnTheWebPages() {
+        val alice = webSignIn("alice")
+        val admin = webSignIn("admin", "/")
+        // The rules, in the reader's language; the admin page only for admins.
+        assertTrue(String(send("GET", "rules", language = "zh-CN").body()).contains("HomeTint 社区规则"))
+        assertTrue(String(send("GET", "rules?lang=ja").body()).contains("rules?lang=en"))
+        assertEquals(404, send("GET", "admin", cookie = alice).statusCode())
+        assertEquals(303, send("GET", "admin").statusCode())
+        val token = Regex("data-token=\"([0-9a-f]+)\"").find(String(send("GET", "me", cookie = alice).body()))!!.groupValues[1]
+        val up = send("POST", "web/upload?token=$token", zip(mapOf(
+            "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to "Web mod", "license" to "CC0 1.0")).toByteArray(),
+            "com.a/monochrome.png" to png(64))), type = "application/zip", cookie = alice)
+        val id = json(up).obj("library")!!.str("id")
+        // An admin hides it, then takes it down from the page (the form's token is the admin's own).
+        assertEquals(204, send("POST", "api/v1/admin/libraries/$id", body("action" to "hide"), signIn("admin")).statusCode())
+        val page = String(send("GET", "admin", cookie = admin).body())
+        assertTrue(page.contains("Web mod") && page.contains("web/admin-ban/$id"))
+        val adminToken = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(page)!!.groupValues[1]
+        assertEquals(403, post("web/admin-ban/$id", mapOf("token" to token, "rule" to "other"), alice).statusCode())
+        assertEquals(303, post("web/admin-ban/$id", mapOf("token" to adminToken, "rule" to "broken", "note" to "Empty", "back" to "/admin"), admin).statusCode())
+        // Its uploader reads why and appeals once from "mine".
+        val mine = String(send("GET", "me", cookie = alice).body())
+        assertTrue(mine.contains("Web mod") && mine.contains("Empty") && mine.contains("web/appeal/"))
+        val decision = Regex("web/appeal/([0-9a-z]+)").find(mine)!!.groupValues[1]
+        assertEquals(303, post("web/appeal/$decision", mapOf("token" to token, "text" to "It works\non my phone", "back" to "/me"), alice).statusCode())
+        assertEquals(409, post("web/appeal/$decision", mapOf("token" to token, "text" to "again"), alice).statusCode())
+        val after = String(send("GET", "me", cookie = alice).body())
+        assertTrue(after.contains("It works<br>on my phone") && !after.contains("web/appeal/"))
+        // The admin answers; the answer is final.
+        assertTrue(String(send("GET", "admin", cookie = admin).body()).contains("web/admin-decide/$decision"))
+        assertEquals(303, post("web/admin-decide/$decision", mapOf("token" to adminToken, "action" to "uphold", "answer" to "Still empty", "back" to "/admin"), admin).statusCode())
+        assertTrue(String(send("GET", "me", cookie = alice).body()).contains("Still empty"))
+    }
 }

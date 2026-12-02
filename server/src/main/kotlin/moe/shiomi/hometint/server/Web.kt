@@ -33,7 +33,10 @@ internal class Web(private val messages: Messages, private val base: String, pri
     }
 
     /** Who is signed in on the web: their name, the form token for their changes, what they like and keep. */
-    class Viewer(val login: String, val userId: Long, val name: String, val token: String, val liked: Set<String>, val kept: Set<String>) {
+    class Viewer(
+        val login: String, val userId: Long, val name: String, val token: String, val liked: Set<String>, val kept: Set<String>,
+        val banned: Boolean = false, val admin: Boolean = false,
+    ) {
         val shown get() = name.ifEmpty { "@$login" }
     }
 
@@ -169,7 +172,90 @@ ${footer(lang)}
      * "My uploads": uploading (the page's script sends the zip, with progress), and for each library its state, a new
      * version, who sees it and deleting it (asked on a page of its own).
      */
-    fun me(lang: Lang, v: Viewer, mine: List<Item>, privateDays: Int): String {
+    /** A decision as its user reads it: whether it may still be appealed and until when; [warned]: see Server.me. */
+    class Notice(val d: Decision, val canAppeal: Boolean, val until: Long, val warned: Boolean)
+
+    /** Text someone wrote, escaped, its lines kept. */
+    private fun lines(s: String) = esc(s).replace("\n", "<br>")
+
+    /** What a decision says to its user: what and why, the admin's note, the appeal (or the way to make it) and its answer. */
+    private fun notice(lang: Lang, v: Viewer, n: Notice): String {
+        val d = n.d
+        val title = if (d.kind == "account") lang.t("mod_account_banned") else lang.t("mod_library_banned").replace("%s", esc(d.name))
+        val status = when (d.status) {
+            "pending" -> lang.t("mod_appeal_pending")
+            "upheld" -> lang.t("mod_appeal_upheld")
+            "overturned" -> lang.t("mod_appeal_overturned")
+            else -> if (n.canAppeal) lang.t("mod_appeal_until").replace("%s", lang.date(n.until)) else lang.t("mod_appeal_closed")
+        }
+        val sb = StringBuilder("""<section class="notice"><h2 class="notice-title">$title</h2>""")
+        sb.append("""<p class="meta">${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}</p>""")
+        if (d.note.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_note")}</p><p>${lines(d.note)}</p>""")
+        if (d.appeal.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_your_appeal")}</p><p>${lines(d.appeal)}</p>""")
+        if (d.answeredAt > 0 && d.answer.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_answer")}</p><p>${lines(d.answer)}</p>""")
+        sb.append("""<p class="status">$status</p>""")
+        if (n.warned && d.kind == "library" && d.standing) sb.append("""<p class="hint">${lang.t("mod_warning")}</p>""")
+        if (n.canAppeal) sb.append("""<form class="stack" method="post" action="${esc(base)}web/appeal/${esc(d.id)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/me">""" +
+            """<label class="field"><span class="label">${lang.t("mod_appeal")}</span><textarea name="text" rows="4" maxlength="2000" required></textarea></label>""" +
+            """<p class="hint">${lang.t("mod_appeal_hint")}</p><div><button class="button tonal" type="submit">${lang.t("mod_appeal")}</button></div></form>""")
+        sb.append("""<p><a href="${esc(base)}rules">${lang.t("community_rules")}</a></p></section>""")
+        return sb.toString()
+    }
+
+    /**
+     * Moderation, for admins: hidden libraries not decided yet (their reports; take down or put back), appeals (uphold
+     * or reverse, with an answer), accounts with repeated take-downs (ban). [rules] / [accountRules]: what may be named.
+     */
+    fun admin(lang: Lang, v: Viewer, review: List<Pair<Library, List<Report>>>, appeals: List<Decision>, accounts: List<Pair<Long, String>>,
+              rules: Collection<String>, accountRules: Collection<String>): String {
+        fun select(options: Collection<String>) = """<select name="rule" required>""" +
+            options.joinToString("") { """<option value="${esc(it)}">${lang.t("reason_$it")}</option>""" } + "</select>"
+        fun field(name: String, label: String) = """<label class="field"><span class="label">$label</span><textarea name="$name" rows="2" maxlength="1000"></textarea></label>"""
+        fun post(action: String, inner: String, buttons: String) =
+            """<form class="stack" method="post" action="${esc(base)}web/$action"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/admin">$inner<div class="row-actions">$buttons</div></form>"""
+        val sb = StringBuilder("""<main class="page narrow">
+<a class="back" href="${esc(base)}me" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
+<h1 class="title">${lang.t("srv_admin")}</h1>""")
+        if (review.isEmpty() && appeals.isEmpty() && accounts.isEmpty()) sb.append("""<p class="empty">${lang.t("srv_admin_empty")}</p>""")
+        if (review.isNotEmpty()) {
+            sb.append("""<h2 class="group">${lang.t("srv_admin_review")}</h2>""")
+            for ((l, rs) in review) {
+                sb.append("""<section class="notice"><h2 class="notice-title">${esc(l.name)}</h2><p class="meta">@${esc(l.owner)} · <a href="${esc(base)}files/${esc(l.sha256)}.zip">${lang.t("download")}</a></p>""")
+                if (rs.isNotEmpty()) sb.append("<ul class=\"reports\">" + rs.joinToString("") { r ->
+                    "<li>${lang.t("reason_" + r.reason)}${if (r.note.isNotEmpty()) " · " + lines(r.note) else ""}</li>" } + "</ul>")
+                sb.append(post("admin-ban/${l.id}", select(rules) + field("note", lang.t("srv_admin_note")),
+                    """<button class="button" type="submit">${lang.t("srv_admin_ban")}</button>"""))
+                sb.append(post("admin-show/${l.id}", "", """<button class="button text" type="submit">${lang.t("srv_admin_restore")}</button>"""))
+                sb.append("</section>")
+            }
+        }
+        if (appeals.isNotEmpty()) {
+            sb.append("""<h2 class="group">${lang.t("srv_admin_appeals")}</h2>""")
+            for (d in appeals) {
+                val title = if (d.kind == "account") lang.t("mod_account_banned") else lang.t("mod_library_banned").replace("%s", esc(d.name))
+                sb.append("""<section class="notice"><h2 class="notice-title">$title</h2><p class="meta">@${esc(d.login)} · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}</p>""")
+                if (d.note.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_note")}</p><p>${lines(d.note)}</p>""")
+                sb.append("""<p class="label">${lang.t("mod_your_appeal")}</p><p>${lines(d.appeal)}</p>""")
+                sb.append(post("admin-decide/${d.id}", field("answer", lang.t("mod_answer")),
+                    """<button class="button tonal" type="submit" name="action" value="uphold">${lang.t("srv_admin_uphold")}</button>""" +
+                        """<button class="button text" type="submit" name="action" value="overturn">${lang.t("srv_admin_overturn")}</button>"""))
+                sb.append("</section>")
+            }
+        }
+        if (accounts.isNotEmpty()) {
+            sb.append("""<h2 class="group">${lang.t("srv_admin_accounts")}</h2>""")
+            for ((uid, login) in accounts) {
+                sb.append("""<section class="notice"><h2 class="notice-title">@${esc(login)}</h2>""")
+                sb.append(post("admin-ban-user/$uid", select(accountRules) + field("note", lang.t("srv_admin_note")),
+                    """<button class="button" type="submit">${lang.t("srv_admin_ban_account")}</button>"""))
+                sb.append("</section>")
+            }
+        }
+        sb.append("</main>")
+        return sb.toString()
+    }
+
+    fun me(lang: Lang, v: Viewer, mine: List<Item>, privateDays: Int, notices: List<Notice> = emptyList()): String {
         val rows = mine.joinToString("") { i ->
             val l = i.lib
             val state = buildList {
@@ -180,19 +266,21 @@ ${footer(lang)}
             }.joinToString(" · ")
             val name = if (!l.private && !l.hidden) """<a class="name" href="${esc(base)}library/${esc(l.id)}">${esc(l.name)}</a>""" else """<span class="name">${esc(l.name)}</span>"""
             """<li class="row mine">${cover(l, "cover")}<div class="pair">$name<span class="meta">$state</span>
-<div class="row-actions"><label class="button tonal file">${lang.t("srv_upload_new_version")}<input type="file" accept=".zip,application/zip" data-replace="${esc(l.id)}" hidden></label>""" +
-                form(v, "visibility/${l.id}", "/me", mapOf("private" to if (l.private) "0" else "1"), lang.t(if (l.private) "mine_make_public" else "mine_make_private"), "button text") +
+<div class="row-actions">""" + (if (v.banned) "" else """<label class="button tonal file">${lang.t("srv_upload_new_version")}<input type="file" accept=".zip,application/zip" data-replace="${esc(l.id)}" hidden></label>""" +
+                form(v, "visibility/${l.id}", "/me", mapOf("private" to if (l.private) "0" else "1"), lang.t(if (l.private) "mine_make_public" else "mine_make_private"), "button text")) +
                 """<a class="button text" href="${esc(base)}me/delete/${esc(l.id)}">${lang.t("delete")}</a></div></div></li>"""
         }
         val list = if (mine.isEmpty()) "<p class=\"empty\">${lang.t("community_empty")}</p>" else "<ul class=\"list\">$rows</ul>"
         return """<main class="page narrow">
 <a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
 <h1 class="title">${lang.t("community_mine")}</h1>
-<section class="upload" id="upload" data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-checking="${lang.t("upload_checking")}" data-sending="${lang.t("uploading")}">
-<div class="actions"><label class="button file">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("upload")}<input type="file" accept=".zip,application/zip" hidden></label>
+${if (v.admin) """<div class="actions"><a class="button tonal" href="${esc(base)}admin">${lang.t("srv_admin")}</a></div>""" else ""}
+${notices.joinToString("") { notice(lang, v, it) }}
+${if (v.banned) "" else """<section class="upload" id="upload" data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-checking="${lang.t("upload_checking")}" data-sending="${lang.t("uploading")}">
+<div class="actions"><label class="button file">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("upload")}<input type="file" accept=".zip,application/zip" hidden></label>
 <label class="choice"><input type="checkbox" name="private"> ${lang.t("upload_private")} · ${lang.p("upload_private_summary", privateDays)}</label></div>
 <progress hidden max="1" value="0"></progress><p class="hint status" role="status"></p>
-</section>
+</section>"""}
 $list
 <div class="actions end">${form(v, "../sign-out", "/", emptyMap(), lang.t("community_sign_out"), "button text")}</div>
 ${footer(lang)}
@@ -267,7 +355,7 @@ ${footer(lang)}
     }
 
     private fun footer(lang: Lang) =
-        """<footer class="foot"><p>${lang.t("community_notice")}</p><p><a href="${esc(base)}privacy">${lang.t("community_privacy")}</a></p></footer>"""
+        """<footer class="foot"><p>${lang.t("community_notice")}</p><p><a href="${esc(base)}rules">${lang.t("community_rules")}</a> · <a href="${esc(base)}privacy">${lang.t("community_privacy")}</a></p></footer>"""
 
     /** The page around [body]: [title], the stylesheet, the language and its direction. */
     fun page(lang: Lang, title: String, body: String, viewer: Viewer? = null): String {
@@ -312,7 +400,10 @@ ${footer(lang)}
             "not_found" -> "err_not_found"
             "version_not_higher" -> "srv_version_not_higher"
             "account_deleting" -> "srv_account_deleting"
-            "bad_token", "bad_origin" -> "srv_try_again"
+            "bad_token", "bad_origin", "already_banned", "not_pending" -> "srv_try_again"
+            "banned" -> "err_banned"
+            "already_appealed" -> "err_already_appealed"
+            "appeal_closed" -> "mod_appeal_closed"
             else -> "err_server"
         }
     }

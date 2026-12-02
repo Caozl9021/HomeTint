@@ -485,6 +485,26 @@
     <string name="admin_delete_body">%1$s 님이 업로드한 라이브러리입니다. 삭제하면 되돌릴 수 없습니다. 잠시 내리려면 ‘숨기기’를 사용하세요.</string>
     <string name="community_sign_in_to_download">라이브러리를 다운로드하려면 커뮤니티에 로그인하세요</string>
     <string name="community_sign_in_short">로그인</string>
+    <string name="mod_library_banned">‘%s’ 게시가 중단되었습니다</string>
+    <string name="mod_account_banned">커뮤니티 계정이 정지되었습니다</string>
+    <string name="mod_rule">위반한 규칙: %s</string>
+    <string name="reason_repeated">커뮤니티 규칙 반복 위반</string>
+    <string name="mod_note">관리자 설명</string>
+    <string name="mod_your_appeal">내 이의 제기</string>
+    <string name="mod_answer">답변</string>
+    <string name="mod_appeal">이의 제기</string>
+    <string name="mod_appeal_hint">각 결정에 대한 이의 제기는 한 번만 가능하며 답변이 최종 결정입니다. 이유를 적어 주세요. 저작권 관련이면 허락을 증명하는 링크를 첨부할 수 있습니다.</string>
+    <string name="mod_appeal_until">%s까지 이의 제기 가능</string>
+    <string name="mod_appeal_closed">이의 제기 기간이 지났습니다</string>
+    <string name="mod_appeal_pending">이의 제기됨, 검토 대기 중</string>
+    <string name="mod_appeal_upheld">이의 제기가 받아들여지지 않았습니다. 최종 결정입니다</string>
+    <string name="mod_appeal_overturned">결정이 취소되었습니다</string>
+    <string name="mod_warning">다시 위반하면 커뮤니티 계정이 정지될 수 있습니다.</string>
+    <string name="community_rules">커뮤니티 규칙</string>
+    <string name="err_banned">커뮤니티 계정이 정지되어 이 작업을 할 수 없습니다</string>
+    <string name="err_already_appealed">이 결정에는 이미 이의를 제기했습니다</string>
+    <string name="mod_appeal_sent">이의 제기를 보냈습니다</string>
+    <string name="mod_taken_down">게시 중단됨</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

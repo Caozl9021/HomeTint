@@ -64,6 +64,23 @@ data class Session(val hash: String, val login: String, val userId: Long, val ex
 data class SupportEntry(val kind: String, val label: String, val value: String)
 
 /**
+ * A moderation decision a person (an admin) took: [kind] "library" (library [library], named [name] then, taken down)
+ * or "account" (the user banned); [userId] / [login] whom it concerns; [rule] the community rule broken (a report
+ * reason, or "repeated"); [note] what the admin told them; [at]. The user may appeal once ([appeal], [appealedAt]) and
+ * the answer is final: [status] "pending", "upheld" or "overturned" ([answer], [answeredAt]); "" before any appeal (an
+ * admin may still reverse it). [gone]: when the user deleted their account (an account ban then keeps only its rule and
+ * dates, for a year).
+ */
+data class Decision(
+    val id: String, val kind: String, val userId: Long, val login: String, val library: String, val name: String,
+    val rule: String, val note: String, val at: Long, val appeal: String = "", val appealedAt: Long = 0,
+    val status: String = "", val answer: String = "", val answeredAt: Long = 0, val gone: Long = 0,
+) {
+    /** Not reversed: a library stays taken down, an account banned. */
+    val standing get() = status != "overturned"
+}
+
+/**
  * What a user set about themselves (by GitHub user id): [name], the name shown for them (their GitHub user name
  * when empty); [support], ways people can support them, shown with their libraries; [deleteAt], when the account is
  * to be deleted (0: not asked).
@@ -86,6 +103,7 @@ class Store(private val dir: File) {
     /** User id -> the libraries they keep (private to them). */
     private val favorites = HashMap<Long, LinkedHashSet<String>>()
     private val profiles = HashMap<Long, Profile>()
+    private val decisions = ArrayList<Decision>()
     private val random = SecureRandom()
 
     init {
@@ -242,6 +260,58 @@ class Store(private val dir: File) {
     @Synchronized
     fun reportsBy(userId: Long, login: String): List<Report> = reports.filter { sameReporter(it, userId, login) }
 
+    @Synchronized
+    fun decisions(): List<Decision> = decisions.toList()
+
+    @Synchronized
+    fun decision(id: String): Decision? = decisions.firstOrNull { it.id == id }
+
+    /** The decisions about user [userId], oldest first. */
+    @Synchronized
+    fun decisionsOf(userId: Long): List<Decision> = if (userId == 0L) emptyList() else decisions.filter { it.userId == userId }
+
+    @Synchronized
+    fun addDecision(d: Decision) {
+        decisions += d
+        save()
+    }
+
+    /** Changes decision [id] as [change] says (it may refuse by throwing), atomically; the new one, or null if none. */
+    @Synchronized
+    fun changeDecision(id: String, change: (Decision) -> Decision): Decision? {
+        val i = decisions.indexOfFirst { it.id == id }
+        if (i < 0) return null
+        val d = change(decisions[i])
+        decisions[i] = d
+        save()
+        return d
+    }
+
+    /** The standing decision taking library [id] down, if any. */
+    @Synchronized
+    fun libraryBan(id: String): Decision? = decisions.lastOrNull { it.kind == "library" && it.library == id && it.standing }
+
+    /** Whether user [userId] is banned (a standing account decision; also after they deleted their account). */
+    @Synchronized
+    fun banned(userId: Long): Boolean = userId != 0L && decisions.any { it.kind == "account" && it.userId == userId && it.standing }
+
+    /** User [userId]'s libraries taken down (and not reversed) since [since]. */
+    @Synchronized
+    fun strikes(userId: Long, since: Long): Int =
+        if (userId == 0L) 0 else decisions.count { it.kind == "library" && it.userId == userId && it.standing && it.at >= since }
+
+    /**
+     * Forgets decisions about libraries that are gone, made before [before] and not awaiting an answer, and account bans
+     * of accounts deleted before [goneBefore].
+     */
+    @Synchronized
+    fun pruneDecisions(before: Long, goneBefore: Long) {
+        val changed = decisions.removeAll {
+            (it.kind == "library" && it.at < before && it.status != "pending" && it.library !in libraries) || it.gone in 1 until goneBefore
+        }
+        if (changed) save()
+    }
+
     /** Libraries only their uploaders see whose time is over. */
     @Synchronized
     fun expired(now: Long): List<Library> = libraries.values.filter { it.private && it.expires in 1..now }
@@ -252,7 +322,8 @@ class Store(private val dir: File) {
 
     /**
      * Deletes everything about user [userId] ([login]): their libraries (and files no one else uses), likes, favourites,
-     * profile and sessions; their reports stay for the libraries' sake but no longer say who made them.
+     * profile and sessions; their reports stay for the libraries' sake but no longer say who made them. Decisions about
+     * their libraries go; an account ban stays (its rule and dates only) for a year, so it holds if they come back.
      */
     @Synchronized
     fun deleteAccount(userId: Long, login: String) {
@@ -266,6 +337,11 @@ class Store(private val dir: File) {
         val anonymous = reports.map { if (sameReporter(it, userId, login)) it.copy(by = "", byId = 0) else it }
         reports.clear()
         reports += anonymous
+        decisions.removeAll { it.userId == userId && it.kind == "library" }
+        val now = System.currentTimeMillis()
+        decisions.replaceAll {
+            if (it.userId == userId && it.kind == "account") it.copy(login = "", note = "", appeal = "", answer = "", gone = now) else it
+        }
         save()
     }
 
@@ -334,6 +410,17 @@ class Store(private val dir: File) {
                     if (p.name.isNotEmpty()) put("name", p.name)
                 }
             },
+            "decisions" to decisions.map { d ->
+                linkedMapOf<String, Any?>("id" to d.id, "kind" to d.kind, "user" to d.userId, "login" to d.login, "library" to d.library,
+                    "name" to d.name, "rule" to d.rule, "note" to d.note, "at" to d.at).apply {
+                    if (d.appeal.isNotEmpty()) put("appeal", d.appeal)
+                    if (d.appealedAt > 0) put("appealedAt", d.appealedAt)
+                    if (d.status.isNotEmpty()) put("status", d.status)
+                    if (d.answer.isNotEmpty()) put("answer", d.answer)
+                    if (d.answeredAt > 0) put("answeredAt", d.answeredAt)
+                    if (d.gone > 0) put("gone", d.gone)
+                }
+            },
         )
         val tmp = File(dir, "state.json.tmp")
         tmp.writeText(Json.write(o))
@@ -381,6 +468,12 @@ class Store(private val dir: File) {
                 .ifEmpty { listOfNotNull(m.str("tip").ifEmpty { null }?.let { SupportEntry("page", pageLabel(it), it) }) }
             val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"))
             if (p.userId != 0L) profiles[p.userId] = p
+        }
+        for (v in o.list("decisions")) {
+            val m = v.asObject() ?: continue
+            val dd = Decision(m.str("id"), m.str("kind"), m.long("user"), m.str("login"), m.str("library"), m.str("name"), m.str("rule"),
+                m.str("note"), m.long("at"), m.str("appeal"), m.long("appealedAt"), m.str("status"), m.str("answer"), m.long("answeredAt"), m.long("gone"))
+            if (dd.id.isNotEmpty() && dd.kind in setOf("library", "account")) decisions += dd
         }
     }
 

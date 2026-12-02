@@ -485,6 +485,26 @@
     <string name="admin_delete_body">%1$s đã tải lên thư viện này. Không thể hoàn tác khi xóa; để tạm gỡ xuống, hãy ẩn nó.</string>
     <string name="community_sign_in_to_download">Đăng nhập cộng đồng để tải thư viện xuống</string>
     <string name="community_sign_in_short">Đăng nhập</string>
+    <string name="mod_library_banned">“%s” đã bị gỡ</string>
+    <string name="mod_account_banned">Tài khoản cộng đồng của bạn đã bị khóa</string>
+    <string name="mod_rule">Quy tắc bị vi phạm: %s</string>
+    <string name="reason_repeated">Nhiều lần vi phạm quy tắc cộng đồng</string>
+    <string name="mod_note">Ghi chú của quản trị viên</string>
+    <string name="mod_your_appeal">Kháng nghị của bạn</string>
+    <string name="mod_answer">Phản hồi</string>
+    <string name="mod_appeal">Kháng nghị</string>
+    <string name="mod_appeal_hint">Mỗi quyết định chỉ được kháng nghị một lần và phản hồi là quyết định cuối cùng. Hãy nêu lý do; với bản quyền, bạn có thể thêm liên kết đến bằng chứng được cấp phép.</string>
+    <string name="mod_appeal_until">Có thể kháng nghị đến %s</string>
+    <string name="mod_appeal_closed">Đã hết hạn kháng nghị</string>
+    <string name="mod_appeal_pending">Đã kháng nghị, đang chờ xem xét</string>
+    <string name="mod_appeal_upheld">Kháng nghị bị từ chối; đây là quyết định cuối cùng</string>
+    <string name="mod_appeal_overturned">Quyết định đã được hủy</string>
+    <string name="mod_warning">Vi phạm thêm có thể khiến tài khoản cộng đồng của bạn bị khóa.</string>
+    <string name="community_rules">Quy tắc cộng đồng</string>
+    <string name="err_banned">Tài khoản cộng đồng của bạn đã bị khóa nên không thể thực hiện thao tác này</string>
+    <string name="err_already_appealed">Quyết định này đã được kháng nghị</string>
+    <string name="mod_appeal_sent">Đã gửi kháng nghị</string>
+    <string name="mod_taken_down">Đã bị gỡ</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

@@ -268,3 +268,21 @@ a.row[aria-current] .label { color: var(--primary); }
   .bar .squeeze { width: 40px; padding: 0; justify-content: center; color: var(--on-surface-variant); }
   .bar .squeeze .icon { width: 24px; height: 24px; }
 }
+
+/* Error colour role (M3 baseline scheme). */
+:root { --error: #ba1a1a; }
+@media (prefers-color-scheme: dark) { :root { --error: #ffb4ab; } }
+
+/* Moderation: a decision (or an item to review) as a card; outlined text fields; forms stacked. */
+.notice { background: var(--surface-bright); border-radius: 12px; padding: 16px; margin: 0 0 8px; }
+.notice-title { font-size: 16px; line-height: 24px; font-weight: 500; margin: 0 0 4px; color: var(--error); overflow-wrap: anywhere; }
+.notice p { margin: 4px 0; overflow-wrap: anywhere; }
+.notice .label { margin-top: 12px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .5px; color: var(--on-surface-variant); }
+.notice .status { margin-top: 12px; font-weight: 500; }
+.notice .hint { margin: 8px 0; }
+.notice .reports { margin: 8px 0; padding-inline-start: 20px; }
+.stack { display: grid; gap: 8px; margin: 12px 0 0; }
+.field { display: grid; gap: 4px; }
+.field textarea, .stack select { width: 100%; box-sizing: border-box; padding: 16px; border: 1px solid var(--outline); border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 16px; line-height: 24px; }
+.stack select { padding: 0 16px; height: 56px; }
+.field textarea:focus, .stack select:focus { outline: 2px solid var(--primary); outline-offset: -2px; border-color: transparent; }

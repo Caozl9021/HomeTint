@@ -485,6 +485,26 @@
     <string name="admin_delete_body">%1$s mengunggah pustaka ini. Penghapusan tidak dapat dibatalkan; untuk menurunkannya sementara, sembunyikan saja.</string>
     <string name="community_sign_in_to_download">Masuk ke komunitas untuk mengunduh pustaka</string>
     <string name="community_sign_in_short">Masuk</string>
+    <string name="mod_library_banned">“%s” telah diturunkan</string>
+    <string name="mod_account_banned">Akun komunitas Anda telah diblokir</string>
+    <string name="mod_rule">Aturan yang dilanggar: %s</string>
+    <string name="reason_repeated">Berulang kali melanggar aturan komunitas</string>
+    <string name="mod_note">Catatan administrator</string>
+    <string name="mod_your_appeal">Banding Anda</string>
+    <string name="mod_answer">Jawaban</string>
+    <string name="mod_appeal">Ajukan banding</string>
+    <string name="mod_appeal_hint">Setiap keputusan hanya dapat diajukan banding sekali, dan jawabannya bersifat final. Tuliskan alasan Anda; untuk hak cipta, Anda dapat menambahkan tautan ke bukti izin.</string>
+    <string name="mod_appeal_until">Banding dapat diajukan hingga %s</string>
+    <string name="mod_appeal_closed">Batas waktu banding telah lewat</string>
+    <string name="mod_appeal_pending">Banding diajukan, menunggu peninjauan</string>
+    <string name="mod_appeal_upheld">Banding ditolak; keputusan ini final</string>
+    <string name="mod_appeal_overturned">Keputusan dibatalkan</string>
+    <string name="mod_warning">Pelanggaran berikutnya dapat membuat akun komunitas Anda diblokir.</string>
+    <string name="community_rules">Aturan komunitas</string>
+    <string name="err_banned">Akun komunitas Anda diblokir, jadi tindakan ini tidak tersedia</string>
+    <string name="err_already_appealed">Keputusan ini sudah diajukan banding</string>
+    <string name="mod_appeal_sent">Banding terkirim</string>
+    <string name="mod_taken_down">Diturunkan</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>
