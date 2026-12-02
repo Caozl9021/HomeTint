@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">Entrar</string>
     <string name="mod_library_banned">“%s” foi removida</string>
     <string name="mod_account_banned">Sua conta da comunidade foi suspensa</string>
-    <string name="mod_rule">Regra violada: %s</string>
-    <string name="reason_repeated">Violações repetidas das regras da comunidade</string>
+    <string name="mod_rule">Viola a política de uso: %s</string>
+    <string name="reason_repeated">Violações repetidas da política de uso</string>
     <string name="mod_note">Observação do administrador</string>
     <string name="mod_your_appeal">Seu recurso</string>
     <string name="mod_answer">Resposta</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">Recurso negado; a decisão é definitiva</string>
     <string name="mod_appeal_overturned">Decisão revertida</string>
     <string name="mod_warning">Novas violações podem levar à suspensão da sua conta da comunidade.</string>
-    <string name="community_rules">Regras da comunidade</string>
+    <string name="community_rules">Política de uso</string>
     <string name="err_banned">Sua conta da comunidade está suspensa, então isso não está disponível</string>
     <string name="err_already_appealed">Já houve recurso contra esta decisão</string>
     <string name="mod_appeal_sent">Recurso enviado</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">Controlador e contato: %s</string>
     <string name="community_consent_where">Dados armazenados em: %s</string>
     <string name="community_age_confirm">Tenho 14 anos ou mais (ou a idade maior exigida no meu país), ou um dos meus pais ou responsável concordou</string>
+    <string name="mod_name_removed">Seu nome de exibição “%s” foi removido</string>
+    <string name="err_taken_down">Este conteúdo foi removido e não pode ser enviado de novo</string>
+    <string name="community_report_name">Denunciar nome de exibição</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>

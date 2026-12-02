@@ -783,4 +783,80 @@ class ServerTest {
         assertEquals(303, post("web/admin-decide/$decision", mapOf("token" to adminToken, "action" to "uphold", "answer" to "Still empty", "back" to "/admin"), admin).statusCode())
         assertTrue(String(send("GET", "me", cookie = alice).body()).contains("Still empty"))
     }
+
+    @Test
+    fun displayNamesAreReportedAndContentTakenDownStaysDown() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        val admin = signIn("admin")
+        val bytes = library("Named")
+        val lib = json(send("POST", "api/v1/libraries", bytes, alice, "application/zip")).obj("library")!!
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("name" to "Bad Name"), alice).statusCode())
+        fun shown() = (json(send("GET", "api/v1/catalog")).list("libraries").single() as Map<*, *>)["ownerName"]
+        fun mine() = json(send("GET", "api/v1/me", session = alice))
+        val reason = body("reason" to "inappropriate", "note" to "rude")
+        // A name is reported like a library; enough reports that count hide it until an admin looked.
+        assertEquals(403, send("POST", "api/v1/users/alice/report", reason, alice).statusCode())
+        assertEquals(400, send("POST", "api/v1/users/alice/report", body("reason" to "broken"), bob).statusCode())
+        assertEquals(404, send("POST", "api/v1/users/nobody/report", reason, bob).statusCode())
+        assertEquals(204, send("POST", "api/v1/users/alice/report", reason, bob).statusCode())
+        assertEquals("Bad Name", shown())
+        assertEquals(204, send("POST", "api/v1/users/alice/report", reason, carol).statusCode())
+        assertEquals(null, shown())
+        assertEquals(true, mine()["nameHidden"])
+        val queued = json(send("GET", "api/v1/admin/queue", session = admin)).list("names").single() as Map<*, *>
+        assertTrue((queued["who"] as String).contains("Bad Name"))
+        // Removed by an admin: a decision its user sees, may appeal once, and gets the name back if it is reversed.
+        assertEquals(204, send("POST", "api/v1/admin/users/${queued["user"]}", body("action" to "remove-name", "rule" to "inappropriate"), admin).statusCode())
+        assertEquals("", mine()["name"])
+        val d = mine().list("decisions").single() as Map<*, *>
+        assertEquals("name", d["kind"]); assertEquals("Bad Name", d["name"])
+        assertEquals(204, send("POST", "api/v1/decisions/${d["id"]}/appeal", body("text" to "It is my real name"), alice).statusCode())
+        assertEquals(204, send("POST", "api/v1/admin/decisions/${d["id"]}", body("action" to "overturn"), admin).statusCode())
+        assertEquals("Bad Name", shown())
+
+        // What an admin took down is not accepted again while the decision stands, from its uploader or anyone.
+        assertEquals(204, send("POST", "api/v1/admin/libraries/${lib.str("id")}", body("action" to "ban", "rule" to "copyright"), admin).statusCode())
+        assertEquals(204, send("DELETE", "api/v1/libraries/${lib.str("id")}", session = alice).statusCode())
+        assertEquals("taken_down", json(send("POST", "api/v1/libraries", bytes, alice, "application/zip")).str("error"))
+        assertEquals("taken_down", json(send("POST", "api/v1/libraries", bytes, bob, "application/zip")).str("error"))
+        // What speaks against an account is for admins only.
+        val text = mine().toString()
+        assertFalse(text.contains("risk") || text.contains("incident"))
+        assertTrue(json(send("GET", "api/v1/me/export", session = alice)).list("incidents").isNotEmpty())
+    }
+
+    @Test
+    fun dataCentresGetLessAndTheirReportsDontHide() {
+        // (This machine's address as a data centre's: the list is read at the first request.)
+        File(dir, "networks.txt").writeText("# test\n127.0.0.0/8\n")
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        val export = json(send("GET", "api/v1/me/export", session = bob)).obj("account")!!
+        assertEquals(true, export["signedInFromDataCentre"])
+        val lib = json(send("POST", "api/v1/libraries", library("Scraped"), alice, "application/zip")).obj("library")!!
+        // Two reports would hide it (hideAfterReports = 2): not when they come from data centres.
+        val reason = body("reason" to "other")
+        assertEquals(204, send("POST", "api/v1/libraries/${lib.str("id")}/report", reason, bob).statusCode())
+        assertEquals(204, send("POST", "api/v1/libraries/${lib.str("id")}/report", reason, carol).statusCode())
+        assertEquals(1, json(send("GET", "api/v1/catalog")).list("libraries").size)
+        // Signed out, a data centre's address gets a fifth of the day's downloads.
+        val url = "files/${lib.str("sha256")}.zip"
+        repeat(20) { assertEquals(200, send("GET", url).statusCode()) }
+        assertEquals(401, send("GET", url).statusCode())
+        assertEquals(200, send("GET", url, session = bob).statusCode())
+    }
+
+    @Test
+    fun networkListsAreReadAsRanges() {
+        val r = Networks.parse(listOf("10.0.0.0/8", "10.1.0.0/16 # inside", "192.0.2.7", "bad", "300.1.1.1/8", "198.51.100.0/24", "198.51.101.0/24"))
+        // (Overlapping and adjacent ranges merged.)
+        assertEquals(3, r.size / 2)
+        val f = File(dir, "n.txt").apply { writeText("10.0.0.0/8\n192.0.2.7\n198.51.100.0/23\n") }
+        val n = Networks(f)
+        assertTrue(n.hosting("10.200.3.4") && n.hosting("192.0.2.7") && n.hosting("198.51.101.255"))
+        assertFalse(n.hosting("192.0.2.8") || n.hosting("11.0.0.0") || n.hosting("2001:db8::1") || n.hosting("not an address"))
+    }
 }

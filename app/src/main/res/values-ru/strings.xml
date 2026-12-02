@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">Войти</string>
     <string name="mod_library_banned">«%s» снята с публикации</string>
     <string name="mod_account_banned">Ваш аккаунт в сообществе заблокирован</string>
-    <string name="mod_rule">Нарушенное правило: %s</string>
-    <string name="reason_repeated">Неоднократные нарушения правил сообщества</string>
+    <string name="mod_rule">Нарушение правил использования: %s</string>
+    <string name="reason_repeated">Неоднократные нарушения правил использования</string>
     <string name="mod_note">Пояснение администратора</string>
     <string name="mod_your_appeal">Ваша апелляция</string>
     <string name="mod_answer">Ответ</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">Апелляция отклонена; решение окончательное</string>
     <string name="mod_appeal_overturned">Решение отменено</string>
     <string name="mod_warning">При повторных нарушениях аккаунт в сообществе может быть заблокирован.</string>
-    <string name="community_rules">Правила сообщества</string>
+    <string name="community_rules">Правила использования</string>
     <string name="err_banned">Ваш аккаунт в сообществе заблокирован, поэтому это действие недоступно</string>
     <string name="err_already_appealed">Это решение уже обжаловано</string>
     <string name="mod_appeal_sent">Апелляция отправлена</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">Оператор и контакт: %s</string>
     <string name="community_consent_where">Где хранятся данные: %s</string>
     <string name="community_age_confirm">Мне не меньше 14 лет (или больше, если этого требует закон моей страны), либо родитель или опекун дал согласие</string>
+    <string name="mod_name_removed">Ваше отображаемое имя «%s» удалено</string>
+    <string name="err_taken_down">Этот контент снят с публикации, загрузить его снова нельзя</string>
+    <string name="community_report_name">Пожаловаться на имя</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

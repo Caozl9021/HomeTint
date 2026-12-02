@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">Giriş yap</string>
     <string name="mod_library_banned">“%s” yayından kaldırıldı</string>
     <string name="mod_account_banned">Topluluk hesabınız askıya alındı</string>
-    <string name="mod_rule">İhlal edilen kural: %s</string>
-    <string name="reason_repeated">Topluluk kurallarını tekrar tekrar ihlal etme</string>
+    <string name="mod_rule">Kullanım politikası ihlali: %s</string>
+    <string name="reason_repeated">Kullanım politikasını tekrar tekrar ihlal etme</string>
     <string name="mod_note">Yönetici notu</string>
     <string name="mod_your_appeal">İtirazınız</string>
     <string name="mod_answer">Yanıt</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">İtiraz reddedildi; karar kesindir</string>
     <string name="mod_appeal_overturned">Karar geri alındı</string>
     <string name="mod_warning">Yeni ihlaller topluluk hesabınızın askıya alınmasına yol açabilir.</string>
-    <string name="community_rules">Topluluk kuralları</string>
+    <string name="community_rules">Kullanım politikası</string>
     <string name="err_banned">Topluluk hesabınız askıya alındığı için bu işlem yapılamaz</string>
     <string name="err_already_appealed">Bu karara zaten itiraz edildi</string>
     <string name="mod_appeal_sent">İtiraz gönderildi</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">Veri sorumlusu ve iletişim: %s</string>
     <string name="community_consent_where">Verilerin saklandığı yer: %s</string>
     <string name="community_age_confirm">14 yaşında veya daha büyüğüm (ülkem daha yüksek bir yaş istiyorsa o yaştayım) ya da ebeveynim veya vasim onay verdi</string>
+    <string name="mod_name_removed">Görünen adınız “%s” kaldırıldı</string>
+    <string name="err_taken_down">Bu içerik yayından kaldırıldı ve yeniden yüklenemez</string>
+    <string name="community_report_name">Görünen adı bildir</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">Đăng nhập</string>
     <string name="mod_library_banned">“%s” đã bị gỡ</string>
     <string name="mod_account_banned">Tài khoản cộng đồng của bạn đã bị khóa</string>
-    <string name="mod_rule">Quy tắc bị vi phạm: %s</string>
-    <string name="reason_repeated">Nhiều lần vi phạm quy tắc cộng đồng</string>
+    <string name="mod_rule">Vi phạm chính sách sử dụng: %s</string>
+    <string name="reason_repeated">Nhiều lần vi phạm chính sách sử dụng</string>
     <string name="mod_note">Ghi chú của quản trị viên</string>
     <string name="mod_your_appeal">Kháng nghị của bạn</string>
     <string name="mod_answer">Phản hồi</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">Kháng nghị bị từ chối; đây là quyết định cuối cùng</string>
     <string name="mod_appeal_overturned">Quyết định đã được hủy</string>
     <string name="mod_warning">Vi phạm thêm có thể khiến tài khoản cộng đồng của bạn bị khóa.</string>
-    <string name="community_rules">Quy tắc cộng đồng</string>
+    <string name="community_rules">Chính sách sử dụng</string>
     <string name="err_banned">Tài khoản cộng đồng của bạn đã bị khóa nên không thể thực hiện thao tác này</string>
     <string name="err_already_appealed">Quyết định này đã được kháng nghị</string>
     <string name="mod_appeal_sent">Đã gửi kháng nghị</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">Bên kiểm soát dữ liệu và liên hệ: %s</string>
     <string name="community_consent_where">Nơi lưu trữ dữ liệu: %s</string>
     <string name="community_age_confirm">Tôi từ 14 tuổi trở lên (hoặc đủ độ tuổi cao hơn theo quy định nơi tôi sống), hoặc đã được cha mẹ hay người giám hộ đồng ý</string>
+    <string name="mod_name_removed">Tên hiển thị “%s” của bạn đã bị gỡ</string>
+    <string name="err_taken_down">Nội dung này đã bị gỡ và không thể tải lên lại</string>
+    <string name="community_report_name">Báo cáo tên hiển thị</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

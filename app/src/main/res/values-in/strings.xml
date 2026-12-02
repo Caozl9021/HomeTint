@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">Masuk</string>
     <string name="mod_library_banned">“%s” telah diturunkan</string>
     <string name="mod_account_banned">Akun komunitas Anda telah diblokir</string>
-    <string name="mod_rule">Aturan yang dilanggar: %s</string>
-    <string name="reason_repeated">Berulang kali melanggar aturan komunitas</string>
+    <string name="mod_rule">Melanggar kebijakan penggunaan: %s</string>
+    <string name="reason_repeated">Berulang kali melanggar kebijakan penggunaan</string>
     <string name="mod_note">Catatan administrator</string>
     <string name="mod_your_appeal">Banding Anda</string>
     <string name="mod_answer">Jawaban</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">Banding ditolak; keputusan ini final</string>
     <string name="mod_appeal_overturned">Keputusan dibatalkan</string>
     <string name="mod_warning">Pelanggaran berikutnya dapat membuat akun komunitas Anda diblokir.</string>
-    <string name="community_rules">Aturan komunitas</string>
+    <string name="community_rules">Kebijakan penggunaan</string>
     <string name="err_banned">Akun komunitas Anda diblokir, jadi tindakan ini tidak tersedia</string>
     <string name="err_already_appealed">Keputusan ini sudah diajukan banding</string>
     <string name="mod_appeal_sent">Banding terkirim</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">Pengendali data dan kontak: %s</string>
     <string name="community_consent_where">Data disimpan di: %s</string>
     <string name="community_age_confirm">Saya berusia 14 tahun atau lebih (atau usia lebih tinggi yang diwajibkan negara saya), atau orang tua atau wali telah menyetujui</string>
+    <string name="mod_name_removed">Nama tampilan Anda “%s” telah dihapus</string>
+    <string name="err_taken_down">Konten ini telah diturunkan dan tidak dapat diunggah lagi</string>
+    <string name="community_report_name">Laporkan nama tampilan</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

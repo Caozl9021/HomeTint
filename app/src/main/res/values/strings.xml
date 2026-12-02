@@ -491,8 +491,8 @@
     <string name="community_sign_in_short">Sign in</string>
     <string name="mod_library_banned">“%s” has been taken down</string>
     <string name="mod_account_banned">Your community account has been banned</string>
-    <string name="mod_rule">Rule broken: %s</string>
-    <string name="reason_repeated">Repeatedly breaking the community rules</string>
+    <string name="mod_rule">Against the usage policy: %s</string>
+    <string name="reason_repeated">Repeatedly breaking the usage policy</string>
     <string name="mod_note">Administrator’s note</string>
     <string name="mod_your_appeal">Your appeal</string>
     <string name="mod_answer">Reply</string>
@@ -504,7 +504,7 @@
     <string name="mod_appeal_upheld">Appeal rejected; this decision is final</string>
     <string name="mod_appeal_overturned">Decision reversed</string>
     <string name="mod_warning">Further violations may get your community account banned.</string>
-    <string name="community_rules">Community rules</string>
+    <string name="community_rules">Usage policy</string>
     <string name="err_banned">Your community account is banned, so this isn’t available</string>
     <string name="err_already_appealed">This decision has already been appealed</string>
     <string name="mod_appeal_sent">Appeal sent</string>
@@ -512,6 +512,9 @@
     <string name="community_consent_who">Controller and contact: %s</string>
     <string name="community_consent_where">Data stored in: %s</string>
     <string name="community_age_confirm">I’m 14 or older (or the higher age my country requires), or a parent or guardian has agreed</string>
+    <string name="mod_name_removed">Your display name “%s” was removed</string>
+    <string name="err_taken_down">This content was taken down and can’t be uploaded again</string>
+    <string name="community_report_name">Report display name</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

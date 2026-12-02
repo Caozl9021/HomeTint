@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">Se connecter</string>
     <string name="mod_library_banned">« %s » a été retirée</string>
     <string name="mod_account_banned">Votre compte communautaire a été suspendu</string>
-    <string name="mod_rule">Règle enfreinte : %s</string>
-    <string name="reason_repeated">Infractions répétées aux règles de la communauté</string>
+    <string name="mod_rule">Contraire à la politique d’utilisation : %s</string>
+    <string name="reason_repeated">Infractions répétées à la politique d’utilisation</string>
     <string name="mod_note">Note de l’administrateur</string>
     <string name="mod_your_appeal">Votre recours</string>
     <string name="mod_answer">Réponse</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">Recours rejeté ; la décision est définitive</string>
     <string name="mod_appeal_overturned">Décision annulée</string>
     <string name="mod_warning">De nouvelles infractions peuvent entraîner la suspension de votre compte communautaire.</string>
-    <string name="community_rules">Règles de la communauté</string>
+    <string name="community_rules">Politique d’utilisation</string>
     <string name="err_banned">Votre compte communautaire est suspendu ; cette action n’est pas possible</string>
     <string name="err_already_appealed">Cette décision a déjà fait l’objet d’un recours</string>
     <string name="mod_appeal_sent">Recours envoyé</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">Responsable du traitement et contact : %s</string>
     <string name="community_consent_where">Données stockées : %s</string>
     <string name="community_age_confirm">J’ai au moins 14 ans (ou l’âge plus élevé requis dans mon pays), ou un parent ou tuteur a donné son accord</string>
+    <string name="mod_name_removed">Votre nom affiché « %s » a été supprimé</string>
+    <string name="err_taken_down">Ce contenu a été retiré et ne peut pas être publié de nouveau</string>
+    <string name="community_report_name">Signaler le nom affiché</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

@@ -179,10 +179,17 @@ ${footer(lang)}
     /** Text someone wrote, escaped, its lines kept. */
     private fun lines(s: String) = esc(s).replace("\n", "<br>")
 
+    /** What a decision is about, as its title. */
+    private fun decisionTitle(lang: Lang, d: Decision) = when (d.kind) {
+        "account" -> lang.t("mod_account_banned")
+        "name" -> lang.t("mod_name_removed").replace("%s", esc(d.name))
+        else -> lang.t("mod_library_banned").replace("%s", esc(d.name))
+    }
+
     /** What a decision says to its user: what and why, the admin's note, the appeal (or the way to make it) and its answer. */
     private fun notice(lang: Lang, v: Viewer, n: Notice): String {
         val d = n.d
-        val title = if (d.kind == "account") lang.t("mod_account_banned") else lang.t("mod_library_banned").replace("%s", esc(d.name))
+        val title = decisionTitle(lang, d)
         val status = when (d.status) {
             "pending" -> lang.t("mod_appeal_pending")
             "upheld" -> lang.t("mod_appeal_upheld")
@@ -207,8 +214,11 @@ ${footer(lang)}
      * Moderation, for admins: hidden libraries not decided yet (their reports; take down or put back), appeals (uphold
      * or reverse, with an answer), accounts with repeated take-downs (ban). [rules] / [accountRules]: what may be named.
      */
-    fun admin(lang: Lang, v: Viewer, review: List<Pair<Library, List<Report>>>, appeals: List<Decision>, accounts: List<Pair<Long, String>>,
-              rules: Collection<String>, accountRules: Collection<String>): String {
+    fun admin(lang: Lang, v: Viewer, q: Server.Queue, rules: Collection<String>, accountRules: Collection<String>, nameRules: Collection<String>): String {
+        val review = q.review
+        val appeals = q.appeals
+        val accounts = q.accounts
+        val names = q.names
         fun select(options: Collection<String>) = """<select name="rule" required>""" +
             options.joinToString("") { """<option value="${esc(it)}">${lang.t("reason_$it")}</option>""" } + "</select>"
         fun field(name: String, label: String) = """<label class="field"><span class="label">$label</span><textarea name="$name" rows="2" maxlength="1000"></textarea></label>"""
@@ -217,7 +227,7 @@ ${footer(lang)}
         val sb = StringBuilder("""<main class="page narrow">
 <a class="back" href="${esc(base)}me" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
 <h1 class="title">${lang.t("srv_admin")}</h1>""")
-        if (review.isEmpty() && appeals.isEmpty() && accounts.isEmpty()) sb.append("""<p class="empty">${lang.t("srv_admin_empty")}</p>""")
+        if (review.isEmpty() && appeals.isEmpty() && accounts.isEmpty() && names.isEmpty()) sb.append("""<p class="empty">${lang.t("srv_admin_empty")}</p>""")
         if (review.isNotEmpty()) {
             sb.append("""<h2 class="group">${lang.t("srv_admin_review")}</h2>""")
             for ((l, rs) in review) {
@@ -233,7 +243,7 @@ ${footer(lang)}
         if (appeals.isNotEmpty()) {
             sb.append("""<h2 class="group">${lang.t("srv_admin_appeals")}</h2>""")
             for (d in appeals) {
-                val title = if (d.kind == "account") lang.t("mod_account_banned") else lang.t("mod_library_banned").replace("%s", esc(d.name))
+                val title = decisionTitle(lang, d)
                 sb.append("""<section class="notice"><h2 class="notice-title">$title</h2><p class="meta">@${esc(d.login)} · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}</p>""")
                 if (d.note.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_note")}</p><p>${lines(d.note)}</p>""")
                 sb.append("""<p class="label">${lang.t("mod_your_appeal")}</p><p>${lines(d.appeal)}</p>""")
@@ -245,10 +255,23 @@ ${footer(lang)}
         }
         if (accounts.isNotEmpty()) {
             sb.append("""<h2 class="group">${lang.t("srv_admin_accounts")}</h2>""")
-            for ((uid, login) in accounts) {
+            for ((uid, login, risk) in accounts) {
                 sb.append("""<section class="notice"><h2 class="notice-title">@${esc(login)}</h2>""")
+                sb.append("<ul class=\"reports\">" + risk.reasons.joinToString("") { (key, n) -> "<li>${lang.t(key).replace("%s", n.toString())}</li>" } + "</ul>")
                 sb.append(post("admin-ban-user/$uid", select(accountRules) + field("note", lang.t("srv_admin_note")),
                     """<button class="button" type="submit">${lang.t("srv_admin_ban_account")}</button>"""))
+                sb.append("</section>")
+            }
+        }
+        if (names.isNotEmpty()) {
+            sb.append("""<h2 class="group">${lang.t("srv_admin_names")}</h2>""")
+            for ((uid, who, rs) in names) {
+                sb.append("""<section class="notice"><h2 class="notice-title">@${esc(who)}</h2>""")
+                sb.append("<ul class=\"reports\">" + rs.joinToString("") { r ->
+                    "<li>${lang.t("reason_" + r.reason)}${if (r.note.isNotEmpty()) " · " + lines(r.note) else ""}</li>" } + "</ul>")
+                sb.append(post("admin-name-remove/$uid", select(nameRules) + field("note", lang.t("srv_admin_note")),
+                    """<button class="button" type="submit">${lang.t("srv_admin_remove_name")}</button>"""))
+                sb.append(post("admin-name-show/$uid", "", """<button class="button text" type="submit">${lang.t("srv_admin_restore")}</button>"""))
                 sb.append("</section>")
             }
         }
@@ -403,6 +426,7 @@ ${footer(lang)}
             "account_deleting" -> "srv_account_deleting"
             "bad_token", "bad_origin", "already_banned", "not_pending" -> "srv_try_again"
             "banned" -> "err_banned"
+            "taken_down" -> "err_taken_down"
             "already_appealed" -> "err_already_appealed"
             "appeal_closed" -> "mod_appeal_closed"
             else -> "err_server"

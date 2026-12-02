@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">تسجيل الدخول</string>
     <string name="mod_library_banned">أُزيلت «%s»</string>
     <string name="mod_account_banned">تم حظر حسابك في المجتمع</string>
-    <string name="mod_rule">القاعدة المخالفة: %s</string>
-    <string name="reason_repeated">مخالفات متكررة لقواعد المجتمع</string>
+    <string name="mod_rule">مخالفة سياسة الاستخدام: %s</string>
+    <string name="reason_repeated">مخالفات متكررة لسياسة الاستخدام</string>
     <string name="mod_note">ملاحظة المشرف</string>
     <string name="mod_your_appeal">طعنك</string>
     <string name="mod_answer">الرد</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">رُفض الطعن؛ هذا القرار نهائي</string>
     <string name="mod_appeal_overturned">أُلغي القرار</string>
     <string name="mod_warning">قد تؤدي المخالفات الإضافية إلى حظر حسابك في المجتمع.</string>
-    <string name="community_rules">قواعد المجتمع</string>
+    <string name="community_rules">سياسة الاستخدام</string>
     <string name="err_banned">حسابك في المجتمع محظور، لذا لا يمكن تنفيذ هذا الإجراء</string>
     <string name="err_already_appealed">سبق تقديم طعن في هذا القرار</string>
     <string name="mod_appeal_sent">تم إرسال الطعن</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">المسؤول عن البيانات ووسيلة التواصل: %s</string>
     <string name="community_consent_where">مكان تخزين البيانات: %s</string>
     <string name="community_age_confirm">عمري 14 عامًا أو أكثر (أو السن الأعلى الذي يشترطه بلدي)، أو وافق أحد الوالدين أو الوصي</string>
+    <string name="mod_name_removed">أُزيل اسمك المعروض «%s»</string>
+    <string name="err_taken_down">أُزيل هذا المحتوى ولا يمكن رفعه مجددًا</string>
+    <string name="community_report_name">الإبلاغ عن الاسم المعروض</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

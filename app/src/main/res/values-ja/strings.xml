@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">ログイン</string>
     <string name="mod_library_banned">「%s」は公開停止になりました</string>
     <string name="mod_account_banned">コミュニティのアカウントが停止されました</string>
-    <string name="mod_rule">違反した規約：%s</string>
-    <string name="reason_repeated">コミュニティ規約への度重なる違反</string>
+    <string name="mod_rule">利用ポリシー違反：%s</string>
+    <string name="reason_repeated">利用ポリシーへの度重なる違反</string>
     <string name="mod_note">管理者からの説明</string>
     <string name="mod_your_appeal">あなたの異議申立て</string>
     <string name="mod_answer">回答</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">異議申立ては認められませんでした。これが最終的な決定です</string>
     <string name="mod_appeal_overturned">決定は取り消されました</string>
     <string name="mod_warning">再び違反すると、コミュニティのアカウントが停止されることがあります。</string>
-    <string name="community_rules">コミュニティ規約</string>
+    <string name="community_rules">利用ポリシー</string>
     <string name="err_banned">コミュニティのアカウントが停止されているため、この操作はできません</string>
     <string name="err_already_appealed">この決定にはすでに異議申立てをしています</string>
     <string name="mod_appeal_sent">異議申立てを送信しました</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">個人情報取扱事業者・連絡先：%s</string>
     <string name="community_consent_where">データの保存場所：%s</string>
     <string name="community_age_confirm">14 歳以上（お住まいの地域でより高い年齢が定められている場合はその年齢以上）であるか、保護者の同意を得ています</string>
+    <string name="mod_name_removed">表示名「%s」は削除されました</string>
+    <string name="err_taken_down">この内容は公開停止になっているため、再度アップロードできません</string>
+    <string name="community_report_name">表示名を報告</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

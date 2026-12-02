@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">로그인</string>
     <string name="mod_library_banned">‘%s’ 게시가 중단되었습니다</string>
     <string name="mod_account_banned">커뮤니티 계정이 정지되었습니다</string>
-    <string name="mod_rule">위반한 규칙: %s</string>
-    <string name="reason_repeated">커뮤니티 규칙 반복 위반</string>
+    <string name="mod_rule">이용 정책 위반: %s</string>
+    <string name="reason_repeated">이용 정책 반복 위반</string>
     <string name="mod_note">관리자 설명</string>
     <string name="mod_your_appeal">내 이의 제기</string>
     <string name="mod_answer">답변</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">이의 제기가 받아들여지지 않았습니다. 최종 결정입니다</string>
     <string name="mod_appeal_overturned">결정이 취소되었습니다</string>
     <string name="mod_warning">다시 위반하면 커뮤니티 계정이 정지될 수 있습니다.</string>
-    <string name="community_rules">커뮤니티 규칙</string>
+    <string name="community_rules">이용 정책</string>
     <string name="err_banned">커뮤니티 계정이 정지되어 이 작업을 할 수 없습니다</string>
     <string name="err_already_appealed">이 결정에는 이미 이의를 제기했습니다</string>
     <string name="mod_appeal_sent">이의 제기를 보냈습니다</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">개인정보 처리자 및 연락처: %s</string>
     <string name="community_consent_where">데이터 저장 위치: %s</string>
     <string name="community_age_confirm">만 14세 이상(거주 지역에서 더 높은 연령을 정한 경우 그 연령 이상)이거나 부모 또는 보호자의 동의를 받았습니다</string>
+    <string name="mod_name_removed">표시 이름 ‘%s’이(가) 삭제되었습니다</string>
+    <string name="err_taken_down">이 콘텐츠는 게시 중단되어 다시 업로드할 수 없습니다</string>
+    <string name="community_report_name">표시 이름 신고</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

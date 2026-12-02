@@ -51,11 +51,19 @@ data class Library(
 }
 
 /** [byId]: the reporter's GitHub user number (0 in reports from before it was kept); [counts]: towards hiding by itself. */
-data class Report(val library: String, val by: String, val reason: String, val note: String, val at: Long, val byId: Long = 0, val counts: Boolean = true)
+/**
+ * [library]: what is reported, a library's id, or "user:<number>" for a user's display name ([subject]: the name as it
+ * was then).
+ */
+data class Report(val library: String, val by: String, val reason: String, val note: String, val at: Long, val byId: Long = 0, val counts: Boolean = true, val subject: String = "")
+
+/** Something a user did that an admin should know of when looking at the account ([kind] "reupload", "unsafe" or "rate"). */
+data class Incident(val userId: Long, val kind: String, val at: Long)
 
 /** A signed-in user's session; only its hash is kept. */
 /** [seasoned]: the GitHub account was older than a month when signing in (its reports count towards hiding). */
-data class Session(val hash: String, val login: String, val userId: Long, val expires: Long, val seasoned: Boolean = false)
+/** [hosting]: signed in from a data centre's network (only that is kept, never the address). */
+data class Session(val hash: String, val login: String, val userId: Long, val expires: Long, val seasoned: Boolean = false, val hosting: Boolean = false)
 
 /**
  * One way to support a user, shown with their libraries: [kind] "code" (a payment code: [value] is its picture's
@@ -75,6 +83,8 @@ data class Decision(
     val id: String, val kind: String, val userId: Long, val login: String, val library: String, val name: String,
     val rule: String, val note: String, val at: Long, val appeal: String = "", val appealedAt: Long = 0,
     val status: String = "", val answer: String = "", val answeredAt: Long = 0, val gone: Long = 0,
+    /** A library's content when it was taken down (the same bytes are not accepted again while the decision stands). */
+    val sha: String = "",
 ) {
     /** Not reversed: a library stays taken down, an account banned. */
     val standing get() = status != "overturned"
@@ -85,7 +95,11 @@ data class Decision(
  * when empty); [support], ways people can support them, shown with their libraries; [deleteAt], when the account is
  * to be deleted (0: not asked).
  */
-data class Profile(val userId: Long, val login: String, val support: List<SupportEntry> = emptyList(), val deleteAt: Long = 0, val name: String = "")
+data class Profile(
+    val userId: Long, val login: String, val support: List<SupportEntry> = emptyList(), val deleteAt: Long = 0, val name: String = "",
+    /** The name was reported by enough users: not shown until an admin looked at it. */
+    val nameHidden: Boolean = false,
+)
 
 /**
  * Everything the server keeps, in [dir]: state.json (libraries, reports, sessions) written whole and atomically on
@@ -104,6 +118,7 @@ class Store(private val dir: File) {
     private val favorites = HashMap<Long, LinkedHashSet<String>>()
     private val profiles = HashMap<Long, Profile>()
     private val decisions = ArrayList<Decision>()
+    private val incidents = ArrayList<Incident>()
     private val random = SecureRandom()
 
     init {
@@ -242,7 +257,37 @@ class Store(private val dir: File) {
 
     /** The name the user who uploaded [l] chose to be shown by ("" when none: their GitHub user name is shown). */
     @Synchronized
-    fun nameFor(l: Library): String = profiles[l.ownerId]?.name.orEmpty()
+    fun nameFor(l: Library): String = profiles[l.ownerId]?.takeIf { !it.nameHidden }?.name.orEmpty()
+
+    /** The GitHub user number of [login], from their profile or their libraries (0 when unknown). */
+    @Synchronized
+    fun userId(login: String): Long = profiles.values.firstOrNull { it.login.equals(login, ignoreCase = true) }?.userId
+        ?: libraries.values.firstOrNull { it.ownerId != 0L && it.owner.equals(login, ignoreCase = true) }?.ownerId ?: 0L
+
+    /** Notes [kind] about user [userId] (once a day per kind is enough to know). */
+    @Synchronized
+    fun addIncident(userId: Long, kind: String, now: Long = System.currentTimeMillis()) {
+        if (userId == 0L || incidents.any { it.userId == userId && it.kind == kind && now - it.at < 86_400_000 }) return
+        incidents += Incident(userId, kind, now)
+        save()
+    }
+
+    @Synchronized
+    fun incidentsOf(userId: Long, since: Long): List<Incident> = incidents.filter { it.userId == userId && it.at >= since }
+
+    @Synchronized
+    fun pruneIncidents(before: Long) {
+        if (incidents.removeAll { it.at < before }) save()
+    }
+
+    /** Whether content [sha] was taken down by a decision that stands. */
+    @Synchronized
+    fun takenDown(sha: String): Boolean = sha.isNotEmpty() && decisions.any { it.kind == "library" && it.standing && it.sha == sha }
+
+    /** User [userId]'s display names removed (and not reversed) since [since]. */
+    @Synchronized
+    fun nameStrikes(userId: Long, since: Long): Int =
+        if (userId == 0L) 0 else decisions.count { it.kind == "name" && it.userId == userId && it.standing && it.at >= since }
 
     /** The payment code pictures some profile shows (the others can go). */
     @Synchronized
@@ -343,7 +388,9 @@ class Store(private val dir: File) {
         val anonymous = reports.map { if (sameReporter(it, userId, login)) it.copy(by = "", byId = 0) else it }
         reports.clear()
         reports += anonymous
-        decisions.removeAll { it.userId == userId && it.kind == "library" }
+        decisions.removeAll { it.userId == userId && it.kind != "account" }
+        incidents.removeAll { it.userId == userId }
+        reports.removeAll { it.library == "user:$userId" }
         val now = System.currentTimeMillis()
         decisions.replaceAll {
             if (it.userId == userId && it.kind == "account") it.copy(login = "", note = "", appeal = "", answer = "", gone = now) else it
@@ -353,10 +400,10 @@ class Store(private val dir: File) {
 
     /** A new session for [login]; returns the secret (kept only as a hash). */
     @Synchronized
-    fun newSession(login: String, userId: Long, days: Int, seasoned: Boolean = false): Pair<String, Long> {
+    fun newSession(login: String, userId: Long, days: Int, seasoned: Boolean = false, hosting: Boolean = false): Pair<String, Long> {
         val secret = token(32)
         val expires = System.currentTimeMillis() + days * 86_400_000L
-        sessions[hash(secret)] = Session(hash(secret), login, userId, expires, seasoned)
+        sessions[hash(secret)] = Session(hash(secret), login, userId, expires, seasoned, hosting)
         save()
         return secret to expires
     }
@@ -404,9 +451,10 @@ class Store(private val dir: File) {
         val o = linkedMapOf<String, Any?>(
             "version" to 1,
             "libraries" to libraries.values.map(::libraryJson),
-            "reports" to reports.map { mapOf("library" to it.library, "by" to it.by, "byId" to it.byId, "counts" to it.counts, "reason" to it.reason, "note" to it.note, "at" to it.at) },
+            "reports" to reports.map { mapOf("library" to it.library, "by" to it.by, "byId" to it.byId, "counts" to it.counts, "reason" to it.reason, "note" to it.note, "at" to it.at, "subject" to it.subject) },
+            "incidents" to incidents.map { mapOf("user" to it.userId, "kind" to it.kind, "at" to it.at) },
             "sessions" to sessions.values.filter { it.expires > now }
-                .map { mapOf("hash" to it.hash, "login" to it.login, "user" to it.userId, "expires" to it.expires, "seasoned" to it.seasoned) },
+                .map { mapOf("hash" to it.hash, "login" to it.login, "user" to it.userId, "expires" to it.expires, "seasoned" to it.seasoned, "hosting" to it.hosting) },
             "likes" to likes.map { (id, users) -> mapOf("library" to id, "users" to users.sorted()) },
             "favorites" to favorites.map { (user, ids) -> mapOf("user" to user, "libraries" to ids.toList()) },
             "profiles" to profiles.values.map { p ->
@@ -414,11 +462,13 @@ class Store(private val dir: File) {
                     if (p.support.isNotEmpty()) put("support", p.support.map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) })
                     if (p.deleteAt > 0) put("deleteAt", p.deleteAt)
                     if (p.name.isNotEmpty()) put("name", p.name)
+                    if (p.nameHidden) put("nameHidden", true)
                 }
             },
             "decisions" to decisions.map { d ->
                 linkedMapOf<String, Any?>("id" to d.id, "kind" to d.kind, "user" to d.userId, "login" to d.login, "library" to d.library,
                     "name" to d.name, "rule" to d.rule, "note" to d.note, "at" to d.at).apply {
+                    if (d.sha.isNotEmpty()) put("sha", d.sha)
                     if (d.appeal.isNotEmpty()) put("appeal", d.appeal)
                     if (d.appealedAt > 0) put("appealedAt", d.appealedAt)
                     if (d.status.isNotEmpty()) put("status", d.status)
@@ -450,11 +500,15 @@ class Store(private val dir: File) {
         }
         for (v in o.list("reports")) {
             val m = v.asObject() ?: continue
-            reports += Report(m.str("library"), m.str("by"), m.str("reason"), m.str("note"), m.long("at"), m.long("byId"), m["counts"] != false)
+            reports += Report(m.str("library"), m.str("by"), m.str("reason"), m.str("note"), m.long("at"), m.long("byId"), m["counts"] != false, m.str("subject"))
+        }
+        for (v in o.list("incidents")) {
+            val m = v.asObject() ?: continue
+            if (m.long("user") != 0L) incidents += Incident(m.long("user"), m.str("kind"), m.long("at"))
         }
         for (v in o.list("sessions")) {
             val m = v.asObject() ?: continue
-            val s = Session(m.str("hash"), m.str("login"), m.long("user"), m.long("expires"), m["seasoned"] == true)
+            val s = Session(m.str("hash"), m.str("login"), m.long("user"), m.long("expires"), m["seasoned"] == true, m["hosting"] == true)
             if (s.hash.isNotEmpty()) sessions[s.hash] = s
         }
         for (v in o.list("likes")) {
@@ -472,14 +526,14 @@ class Store(private val dir: File) {
             // (A single "tip" link is what 0.6.0's first servers kept: a page named after its host.)
             val support = m.list("support").mapNotNull { e -> e.asObject()?.let { SupportEntry(it.str("kind"), it.str("label"), it.str("value")) } }
                 .ifEmpty { listOfNotNull(m.str("tip").ifEmpty { null }?.let { SupportEntry("page", pageLabel(it), it) }) }
-            val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"))
+            val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"), m["nameHidden"] == true)
             if (p.userId != 0L) profiles[p.userId] = p
         }
         for (v in o.list("decisions")) {
             val m = v.asObject() ?: continue
             val dd = Decision(m.str("id"), m.str("kind"), m.long("user"), m.str("login"), m.str("library"), m.str("name"), m.str("rule"),
-                m.str("note"), m.long("at"), m.str("appeal"), m.long("appealedAt"), m.str("status"), m.str("answer"), m.long("answeredAt"), m.long("gone"))
-            if (dd.id.isNotEmpty() && dd.kind in setOf("library", "account")) decisions += dd
+                m.str("note"), m.long("at"), m.str("appeal"), m.long("appealedAt"), m.str("status"), m.str("answer"), m.long("answeredAt"), m.long("gone"), m.str("sha"))
+            if (dd.id.isNotEmpty() && dd.kind in setOf("library", "account", "name")) decisions += dd
         }
     }
 

@@ -37,6 +37,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val uploads = ConcurrentHashMap<String, MutableList<Long>>()
     private val limiter = RateLimiter()
     private val traffic = DailyBytes()
+    /** Data centres' networks (dataDir/networks.txt, if the operator keeps one): see [Networks]. */
+    private val networks = Networks(File(config.dataDir, "networks.txt"))
     /** The pages' text, in the browser's language (Messages, from tools/i18n). */
     private val messages = Messages.load()
     /** The catalog and library pages for browsers. */
@@ -61,6 +63,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         @Volatile var tries: Int = 0
         @Volatile var failed: String? = null
         @Volatile var seasoned: Boolean = false
+        /** Signed in from a data centre's network (the browser at GitHub's return, or the app taking the session). */
+        @Volatile var hosting: Boolean = false
         /** A web sign-in: its person agreed on the page (what is kept, by whom, where; their age). */
         @Volatile var agreed: Boolean = false
     }
@@ -111,6 +115,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         for (l in store.expired(now)) store.remove(l.id)
         store.pruneDecisions(now - STRIKE_MS, now - BAN_RECORD_MS)
         store.pruneReports(now - REPORT_MS)
+        store.pruneIncidents(now - STRIKE_MS)
         // (Counts older than a day count for nothing: the maps keep only the recent.)
         limiter.prune(now, 86_400_000)
         uploads.values.removeIf { list -> synchronized(list) { list.removeAll { now - it > 86_400_000 }; list.isEmpty() } }
@@ -162,6 +167,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/api/v1/admin/reports" -> adminReports(c)
             m == "GET" && p == "/api/v1/admin/queue" -> adminQueue(c)
             m == "POST" && p.startsWith("/api/v1/admin/users/") -> adminUser(c, p.removePrefix("/api/v1/admin/users/"))
+            m == "POST" && p.startsWith("/api/v1/users/") && p.endsWith("/report") -> reportUser(c, p.removePrefix("/api/v1/users/").removeSuffix("/report"))
             m == "POST" && p.startsWith("/api/v1/admin/decisions/") -> adminDecision(c, p.removePrefix("/api/v1/admin/decisions/"))
             m == "POST" && p.startsWith("/api/v1/decisions/") && p.endsWith("/appeal") ->
                 appeal(c, p.removePrefix("/api/v1/decisions/").removeSuffix("/appeal"))
@@ -239,7 +245,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (!isAdmin(s)) return c.error(404, "not_found")
         val q = queue()
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "srv_admin") + " · " + config.name,
-            web.admin(lang, webViewer(c)!!, q.review, q.appeals, q.accounts, REASONS, ACCOUNT_RULES), webViewer(c)), lang.tag)
+            web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS), webViewer(c)), lang.tag)
     }
 
     /** Deleting one's library on the web: asked on a page of its own first. */
@@ -269,9 +275,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val id = action.substringAfter('/')
             when (action.substringBefore('/')) {
                 "appeal" -> fileAppeal(s, id, f["text"].orEmpty())
-                "admin-ban", "admin-show", "admin-decide", "admin-ban-user" -> {
+                "admin-ban", "admin-show", "admin-decide", "admin-ban-user", "admin-name-remove", "admin-name-show" -> {
                     if (!isAdmin(s)) throw Rejected("not_admin", 403)
                     when (action.substringBefore('/')) {
+                        "admin-name-remove" -> banName(id.toLongOrNull() ?: throw Rejected("not_found", 404), f["rule"].orEmpty(), f["note"].orEmpty())
+                        "admin-name-show" -> showName(id.toLongOrNull() ?: throw Rejected("not_found", 404))
                         "admin-ban" -> banLibrary(id, f["rule"].orEmpty(), f["note"].orEmpty())
                         "admin-show" -> showLibrary(store.get(id) ?: throw Rejected("not_found", 404))
                         "admin-decide" -> decide(id, f["action"].orEmpty(), f["answer"].orEmpty())
@@ -428,7 +436,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (the server's monthly traffic is limited): beyond that, signing in is asked for.
         if (zip && viewer != null) limiter.check("download:" + viewer.userId, 500, 86_400_000)
         if (zip && viewer == null && c.method != "HEAD") {
-            if (!limiter.allows("download-ip:" + c.ip, 100, 86_400_000) || !traffic.take("ip:" + c.ip, f.length(), ANONYMOUS_BYTES_PER_ADDRESS) ||
+            // (A data centre's address, where scrapers run and people rarely sit: a fifth of what others get.)
+            val share = if (networks.hosting(c.ip)) 5 else 1
+            if (!limiter.allows("download-ip:" + c.ip, 100 / share, 86_400_000) || !traffic.take("ip:" + c.ip, f.length(), ANONYMOUS_BYTES_PER_ADDRESS / share) ||
                 !traffic.take("all", f.length(), config.anonymousBytesPerDay)) throw Rejected("signed_out", 401)
         }
         val type = when {
@@ -601,6 +611,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // accounts go to an admin but don't hide a library by themselves.)
             val made = runCatching { java.time.Instant.parse(user.str("created_at")).toEpochMilli() }.getOrNull()
             r.seasoned = made != null && System.currentTimeMillis() - made >= SEASONED_MS
+            r.hosting = networks.hosting(c.ip)
             // The server needed the token for this one request: the whole authorization goes, so nothing of HomeTint
             // stays in the user's GitHub account (and each sign-in asks GitHub again).
             revoke(token)
@@ -616,7 +627,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 logins.remove(r.id)
                 store.profile(userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
                 store.renameOwner(userId, login)
-                val (secret, _) = store.newSession(login, userId, config.sessionDays, r.seasoned)
+                val (secret, _) = store.newSession(login, userId, config.sessionDays, r.seasoned, r.hosting)
                 c.ex.responseHeaders.add("Set-Cookie", "$SESSION_COOKIE=$secret; Path=/; Max-Age=${config.sessionDays * 86_400L}; HttpOnly; SameSite=Lax$secureCookie")
                 c.ex.responseHeaders.add("Location", config.publicUrl + r.next.removePrefix("/"))
                 return c.send(303, null, ByteArray(0))
@@ -675,7 +686,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (Signing in again within the deletion window keeps the account, as the privacy policy says.)
         store.profile(r.userId)?.takeIf { it.deleteAt > 0 }?.let { store.putProfile(it.copy(deleteAt = 0, login = login)) }
         store.renameOwner(r.userId, login)
-        val (secret, expires) = store.newSession(login, r.userId, config.sessionDays, r.seasoned)
+        val (secret, expires) = store.newSession(login, r.userId, config.sessionDays, r.seasoned, r.hosting || networks.hosting(c.ip))
         c.json(200, mapOf("session" to secret, "login" to login, "expires" to expires))
     }
 
@@ -791,7 +802,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "libraries" to mine.sortedByDescending { it.updated }.map { entry(it, withState = true) },
             "liked" to store.likedBy(s.userId), "favorites" to store.favoritesOf(s.userId),
             "deleteAt" to (store.profile(s.userId)?.deleteAt ?: 0L), "deleteDays" to config.deleteAfterDays,
-            "name" to store.profile(s.userId)?.name.orEmpty(),
+            "name" to store.profile(s.userId)?.name.orEmpty(), "nameHidden" to (store.profile(s.userId)?.nameHidden == true),
             // Decisions about them and whether they're banned; "warned": a further violation may cost the account (how
             // many it takes is not said).
             "decisions" to store.decisionsOf(s.userId).filter { it.gone == 0L || it.kind == "account" }.map { decisionJson(it) },
@@ -809,10 +820,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         "id" to d.id, "kind" to d.kind, "rule" to d.rule, "note" to d.note, "at" to d.at,
         "appealUntil" to d.at + APPEAL_MS, "canAppeal" to (d.status.isEmpty() && now <= d.at + APPEAL_MS), "status" to d.status,
     ).apply {
-        if (d.kind == "library") {
-            put("library", d.library)
-            put("name", d.name)
-        }
+        if (d.kind == "library") put("library", d.library)
+        if (d.kind != "account") put("name", d.name)
         if (d.appeal.isNotEmpty()) put("appeal", d.appeal)
         if (d.appealedAt > 0) put("appealedAt", d.appealedAt)
         if (d.answeredAt > 0) {
@@ -849,7 +858,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (rule !in REASONS) throw Rejected("bad_request")
         if (store.libraryBan(id) != null) throw Rejected("already_banned", 409)
         store.addDecision(Decision(store.newId(), "library", l.ownerId, l.owner, id, l.name, rule,
-            Safe.text(note, NOTE_MAX, multiline = true).trim(), System.currentTimeMillis()))
+            Safe.text(note, NOTE_MAX, multiline = true).trim(), System.currentTimeMillis(), sha = l.sha256))
         store.put(l.copy(hidden = true))
         store.clearReports(id)
     }
@@ -882,22 +891,40 @@ class Server(private val config: ServerConfig, private val store: Store) {
             store.put(it.copy(hidden = false))
             store.clearReports(it.id)
         }
+        // (A name given back, unless they chose another meanwhile.)
+        // (A profile with nothing in it is not kept, so there may be none to give the name back to: made again.)
+        if (!d.standing && d.kind == "name") {
+            val p = store.profile(d.userId) ?: Profile(d.userId, d.login)
+            if (p.name.isEmpty()) store.putProfile(p.copy(name = d.name))
+        }
     }
 
     /** What waits for an admin: hidden libraries not yet decided (with their reports), appeals, accounts to look at. */
-    internal class Queue(val review: List<Pair<Library, List<Report>>>, val appeals: List<Decision>, val accounts: List<Pair<Long, String>>)
+    internal class Queue(
+        val review: List<Pair<Library, List<Report>>>, val appeals: List<Decision>,
+        /** User number, user name, what speaks against the account. */
+        val accounts: List<Triple<Long, String, Risk>>,
+        /** Display names reported: user number, user name and the name, its reports. */
+        val names: List<Triple<Long, String, List<Report>>>,
+    )
 
     private fun queue(): Queue {
         val reports = store.reports().groupBy { it.library }
         val review = store.all().filter { it.hidden && store.libraryBan(it.id) == null }.sortedByDescending { it.updated }
             .map { it to reports[it.id].orEmpty() }
         val appeals = store.decisions().filter { it.status == "pending" }
-        // (Accounts with several libraries taken down within a year, for an admin to decide on; how many is not said.)
-        val since = System.currentTimeMillis() - STRIKE_MS
-        val accounts = store.decisions().filter { it.kind == "library" && it.standing && it.at >= since && it.userId > 0 }
-            .groupBy { it.userId }.filter { (uid, ds) -> ds.size >= STRIKES_FOR_REVIEW && !store.banned(uid) }
-            .map { (uid, ds) -> uid to ds.last().login }
-        return Queue(review, appeals, accounts)
+        // Accounts with enough against them (see [risk]; how much is enough is not said to anyone), worst first.
+        val known = LinkedHashMap<Long, String>()
+        store.decisions().filter { it.userId > 0 && it.login.isNotEmpty() }.forEach { known[it.userId] = it.login }
+        store.all().filter { it.ownerId > 0 }.forEach { known[it.ownerId] = it.owner }
+        val accounts = known.filter { (uid, _) -> !store.banned(uid) }.map { (uid, login) -> Triple(uid, login, risk(uid, login)) }
+            .filter { it.third.score >= RISK_FOR_REVIEW }.sortedByDescending { it.third.score }
+        val names = reports.filterKeys { it.startsWith("user:") }.mapNotNull { (key, rs) ->
+            val uid = key.removePrefix("user:").toLongOrNull() ?: return@mapNotNull null
+            val p = store.profile(uid)
+            Triple(uid, (p?.login ?: known[uid].orEmpty()) + " · " + (p?.name?.ifEmpty { null } ?: rs.last().subject), rs)
+        }
+        return Queue(review, appeals, accounts, names)
     }
 
     private fun adminQueue(c: Call) {
@@ -907,15 +934,21 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "review" to q.review.map { (l, rs) -> mapOf("library" to l.id, "name" to l.name, "owner" to l.owner,
                 "reports" to rs.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) }) },
             "appeals" to q.appeals.map { d -> decisionJson(d) + mapOf("user" to d.userId, "login" to d.login) },
-            "accounts" to q.accounts.map { (uid, login) -> mapOf("user" to uid, "login" to login) },
+            "accounts" to q.accounts.map { (uid, login, r) -> mapOf("user" to uid, "login" to login, "risk" to r.score, "reasons" to r.reasons.map { mapOf("key" to it.first, "count" to it.second) }) },
+            "names" to q.names.map { (uid, who, rs) -> mapOf("user" to uid, "who" to who, "reports" to rs.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) }) },
         ))
     }
 
     private fun adminUser(c: Call, userId: String) {
         if (!isAdmin(user(c))) throw Rejected("not_admin", 403)
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
-        if (o.str("action") != "ban") throw Rejected("bad_request")
-        banUser(userId.toLongOrNull() ?: throw Rejected("not_found", 404), o.str("rule"), o.str("note"))
+        val uid = userId.toLongOrNull() ?: throw Rejected("not_found", 404)
+        when (o.str("action")) {
+            "ban" -> banUser(uid, o.str("rule"), o.str("note"))
+            "remove-name" -> banName(uid, o.str("rule"), o.str("note"))
+            "show-name" -> showName(uid)
+            else -> throw Rejected("bad_request")
+        }
         c.send(204, null, ByteArray(0))
     }
 
@@ -969,6 +1002,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
         val p = store.profile(s.userId) ?: Profile(s.userId, s.login)
         val name = if (o.containsKey("name")) Safe.text(o.str("name"), NAME_MAX) else p.name
+        // (Another name is not the one that was reported.)
+        val hidden = p.nameHidden && name == p.name
         val support = if (o.containsKey("support")) {
             val list = o.list("support")
             if (list.size > Support.MAX_ENTRIES) throw Rejected("too_many")
@@ -981,7 +1016,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             p.support.filter { it.kind != "page" } + listOfNotNull(page?.let { SupportEntry("page", Store.pageLabel(it), it) })
         }
         if (support.count { it.kind == "code" } > Support.MAX_CODES) throw Rejected("too_many")
-        store.putProfile(p.copy(login = s.login, support = support, name = name))
+        store.putProfile(p.copy(login = s.login, support = support, name = name, nameHidden = hidden))
         c.json(200, linkedMapOf<String, Any?>("name" to name, "support" to emptyList<Any>()).apply { putSupport(this, support) })
     }
 
@@ -1048,7 +1083,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.json(200, linkedMapOf(
             "server" to config.publicUrl,
             "exported" to System.currentTimeMillis(),
-            "account" to linkedMapOf("login" to s.login, "githubUserId" to s.userId, "githubAccountAtLeast30Days" to s.seasoned),
+            "account" to linkedMapOf("login" to s.login, "githubUserId" to s.userId, "githubAccountAtLeast30Days" to s.seasoned,
+                "signedInFromDataCentre" to s.hosting),
+            "incidents" to store.incidentsOf(s.userId, 0).map { mapOf("kind" to it.kind, "at" to it.at) },
             "profile" to linkedMapOf("name" to p?.name.orEmpty(), "support" to p?.support.orEmpty().map(::supportJson), "deleteAt" to (p?.deleteAt ?: 0L)),
             "libraries" to store.byOwnerId(s.userId, s.login).map { l -> entry(l, withState = true) + mapOf("created" to l.created) },
             "liked" to store.likedBy(s.userId),
@@ -1103,7 +1140,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val stamp = System.currentTimeMillis()
         synchronized(recent) {
             recent.removeAll { it < day }
-            if (recent.size >= config.uploadsPerDay) throw Rejected("rate_limited", 429)
+            if (recent.size >= (if (s.hosting) maxOf(1, config.uploadsPerDay / 2) else config.uploadsPerDay)) {
+                store.addIncident(s.userId, "rate")
+                throw Rejected("rate_limited", 429)
+            }
             recent += stamp
         }
         if (store.files.usableSpace < MIN_FREE_BYTES) throw Rejected("server_full", 507)
@@ -1118,6 +1158,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // (Refused or broken off: it doesn't count for the day. One upload at a time per user, so nothing else
             // took the slot meanwhile; the hourly limit per address still holds.)
             synchronized(recent) { recent.remove(stamp) }
+            if (e is Rejected && e.code == "unsafe_paths") store.addIncident(s.userId, "unsafe")
             throw e
         } finally {
             uploadGate.release()
@@ -1157,6 +1198,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 val seen = if (same.private == private) same else same.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
                 if (seen !== same) store.put(seen)
                 return c.json(200, mapOf("library" to entry(seen, withState = true)))
+            }
+            // (What an admin took down is not accepted again, from anyone, while the decision stands.)
+            if (store.takenDown(sha)) {
+                store.addIncident(s.userId, "reupload")
+                throw Rejected("taken_down", 403)
             }
             val used = store.byOwnerId(s.userId, s.login).filter { it.id != replace?.id }.sumOf { it.size }
             if (used + total > config.quotaBytes) throw Rejected("quota", 413)
@@ -1209,9 +1255,74 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
         val reason = o.str("reason").takeIf { it in REASONS } ?: throw Rejected("bad_request")
         val note = Safe.text(o.str("note"), Limits.DESCRIPTION_MAX, multiline = true)
-        val count = store.report(Report(id, s.login, reason, note, System.currentTimeMillis(), s.userId, s.seasoned))
+        val count = store.report(Report(id, s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s)))
         if (count >= config.hideAfterReports && !l.hidden) store.put(l.copy(hidden = true))
         c.send(204, null, ByteArray(0))
+    }
+
+    /** Whether [s]'s reports count towards hiding by themselves: not from new GitHub accounts, nor from data centres. */
+    private fun counts(s: Session) = s.seasoned && !s.hosting
+
+    /**
+     * Reports the display name of user [login] (someone with libraries in the catalog): enough reports that count hide
+     * the name (their GitHub user name shows instead) until an admin looked at it.
+     */
+    private fun reportUser(c: Call, login: String) {
+        val s = active(user(c))
+        limiter.check("report:" + s.userId, 30, 86_400_000)
+        val userId = store.userId(login).takeIf { it != 0L } ?: throw Rejected("not_found", 404)
+        if (userId == s.userId) throw Rejected("own_library", 403)
+        val p = store.profile(userId)?.takeIf { it.name.isNotEmpty() && !it.nameHidden } ?: throw Rejected("not_found", 404)
+        val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
+        val reason = o.str("reason").takeIf { it in NAME_REASONS } ?: throw Rejected("bad_request")
+        val note = Safe.text(o.str("note"), Limits.DESCRIPTION_MAX, multiline = true)
+        val count = store.report(Report("user:$userId", s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), p.name))
+        if (count >= config.hideAfterReports) store.putProfile(p.copy(nameHidden = true))
+        c.send(204, null, ByteArray(0))
+    }
+
+    /** An admin removes user [userId]'s display name for [rule]: a decision they see and may appeal; they may choose another. */
+    private fun banName(userId: Long, rule: String, note: String) {
+        if (rule !in NAME_REASONS) throw Rejected("bad_request")
+        val p = store.profile(userId)
+        val name = p?.name.orEmpty().ifEmpty { store.reports().lastOrNull { it.library == "user:$userId" }?.subject.orEmpty() }
+        if (name.isEmpty()) throw Rejected("not_found", 404)
+        store.addDecision(Decision(store.newId(), "name", userId, p?.login.orEmpty(), "", name, rule,
+            Safe.text(note, NOTE_MAX, multiline = true).trim(), System.currentTimeMillis()))
+        if (p != null) store.putProfile(p.copy(name = "", nameHidden = false))
+        store.clearReports("user:$userId")
+    }
+
+    /** An admin found nothing wrong with user [userId]'s display name: shown again, its reports done. */
+    private fun showName(userId: Long) {
+        store.profile(userId)?.let { store.putProfile(it.copy(nameHidden = false)) }
+        store.clearReports("user:$userId")
+    }
+
+    /**
+     * What speaks against account [userId], for an admin's eyes only: libraries taken down and names removed within a
+     * year, people whose reports are waiting, content taken down sent again, unsafe files, limits hit, a data centre's
+     * network (the weakest: many honest people sit behind proxies). The sum orders the admin's list; a person decides.
+     */
+    internal class Risk(val score: Int, val reasons: List<Pair<String, Int>>)
+
+    private fun risk(userId: Long, login: String, now: Long = System.currentTimeMillis()): Risk {
+        val since = now - STRIKE_MS
+        val mine = store.byOwnerId(userId, login).map { it.id }.toSet() + "user:$userId"
+        val reporters = store.reports().filter { it.library in mine && it.counts }.map { if (it.byId > 0) "#${it.byId}" else it.by.lowercase() }.distinct().size
+        val incidents = store.incidentsOf(userId, since).groupingBy { it.kind }.eachCount()
+        val hosting = store.sessionsOf(userId).any { it.hosting }
+        val parts = listOf(
+            Triple("srv_risk_takedowns", store.strikes(userId, since), 3),
+            Triple("srv_risk_names", store.nameStrikes(userId, since), 2),
+            Triple("srv_risk_reports", reporters, 1),
+            Triple("srv_risk_reuploads", incidents["reupload"] ?: 0, 2),
+            Triple("srv_risk_unsafe", incidents["unsafe"] ?: 0, 1),
+            Triple("srv_risk_rate", incidents["rate"] ?: 0, 1),
+            Triple("srv_risk_hosting", if (hosting) 1 else 0, 1),
+        ).filter { it.second > 0 }
+        // (Reports waiting count for five people at most: a crowd is no proof.)
+        return Risk(parts.sumOf { (key, n, weight) -> (if (key == "srv_risk_reports") minOf(n, 5) else n) * weight }, parts.map { it.first to it.second })
     }
 
     private fun adminReports(c: Call) {
@@ -1423,8 +1534,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val APPEAL_MS = 30L * 86_400_000
         /** How long a library taken down counts against its uploader. */
         private const val STRIKE_MS = 365L * 86_400_000
-        /** Libraries taken down within [STRIKE_MS] that put an account before an admin (not said to anyone). */
-        private const val STRIKES_FOR_REVIEW = 3
+        /** What a display name is removed for. */
+        private val NAME_REASONS = setOf("inappropriate", "other")
+        /** How much must speak against an account ([risk]) to put it before an admin (not said to anyone). */
+        private const val RISK_FOR_REVIEW = 6
         /** How long an account ban is kept after the account is deleted. */
         private const val BAN_RECORD_MS = 365L * 86_400_000
         private const val APPEAL_MAX = 2000

@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">Iniciar sesión</string>
     <string name="mod_library_banned">Se retiró «%s»</string>
     <string name="mod_account_banned">Tu cuenta de la comunidad ha sido suspendida</string>
-    <string name="mod_rule">Norma incumplida: %s</string>
-    <string name="reason_repeated">Incumplimiento reiterado de las normas de la comunidad</string>
+    <string name="mod_rule">Incumple la política de uso: %s</string>
+    <string name="reason_repeated">Incumplimiento reiterado de la política de uso</string>
     <string name="mod_note">Nota del administrador</string>
     <string name="mod_your_appeal">Tu apelación</string>
     <string name="mod_answer">Respuesta</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">Apelación rechazada; la decisión es definitiva</string>
     <string name="mod_appeal_overturned">Decisión revocada</string>
     <string name="mod_warning">Nuevas infracciones pueden suponer la suspensión de tu cuenta de la comunidad.</string>
-    <string name="community_rules">Normas de la comunidad</string>
+    <string name="community_rules">Política de uso</string>
     <string name="err_banned">Tu cuenta de la comunidad está suspendida, así que no puedes hacerlo</string>
     <string name="err_already_appealed">Esta decisión ya se apeló</string>
     <string name="mod_appeal_sent">Apelación enviada</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">Responsable y contacto: %s</string>
     <string name="community_consent_where">Datos guardados en: %s</string>
     <string name="community_age_confirm">Tengo 14 años o más (o la edad mayor que exija mi país), o mi padre, madre o tutor lo ha aceptado</string>
+    <string name="mod_name_removed">Se eliminó tu nombre visible «%s»</string>
+    <string name="err_taken_down">Este contenido fue retirado y no se puede volver a subir</string>
+    <string name="community_report_name">Denunciar nombre visible</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

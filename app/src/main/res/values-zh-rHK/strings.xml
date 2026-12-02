@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">登入</string>
     <string name="mod_library_banned">「%s」已被下架</string>
     <string name="mod_account_banned">社群帳戶已被停用</string>
-    <string name="mod_rule">違反的規則：%s</string>
-    <string name="reason_repeated">多次違反社群規則</string>
+    <string name="mod_rule">違反使用政策：%s</string>
+    <string name="reason_repeated">多次違反使用政策</string>
     <string name="mod_note">管理員的說明</string>
     <string name="mod_your_appeal">你的申訴</string>
     <string name="mod_answer">審核回覆</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">申訴未通過，此為最終決定</string>
     <string name="mod_appeal_overturned">決定已撤銷</string>
     <string name="mod_warning">再次違規可能導致社群帳戶被停用。</string>
-    <string name="community_rules">社群規則</string>
+    <string name="community_rules">使用政策</string>
     <string name="err_banned">社群帳戶已被停用，無法進行此操作</string>
     <string name="err_already_appealed">這項決定已申訴過</string>
     <string name="mod_appeal_sent">已提交申訴</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">資料使用者及聯絡方式：%s</string>
     <string name="community_consent_where">資料存放地：%s</string>
     <string name="community_age_confirm">我已年滿 14 歲（所在地區規定更高年齡者，已達該年齡），或已取得父母或其他監護人的同意</string>
+    <string name="mod_name_removed">暱稱「%s」已被移除</string>
+    <string name="err_taken_down">這份內容已被下架，無法再次上載</string>
+    <string name="community_report_name">舉報暱稱</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

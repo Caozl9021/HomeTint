@@ -487,8 +487,8 @@
     <string name="community_sign_in_short">Anmelden</string>
     <string name="mod_library_banned">„%s“ wurde entfernt</string>
     <string name="mod_account_banned">Dein Community-Konto wurde gesperrt</string>
-    <string name="mod_rule">Verstoßene Regel: %s</string>
-    <string name="reason_repeated">Wiederholte Verstöße gegen die Community-Regeln</string>
+    <string name="mod_rule">Verstoß gegen die Nutzungsrichtlinie: %s</string>
+    <string name="reason_repeated">Wiederholte Verstöße gegen die Nutzungsrichtlinie</string>
     <string name="mod_note">Hinweis der Administration</string>
     <string name="mod_your_appeal">Dein Einspruch</string>
     <string name="mod_answer">Antwort</string>
@@ -500,7 +500,7 @@
     <string name="mod_appeal_upheld">Einspruch abgelehnt; die Entscheidung ist endgültig</string>
     <string name="mod_appeal_overturned">Entscheidung aufgehoben</string>
     <string name="mod_warning">Weitere Verstöße können zur Sperrung deines Community-Kontos führen.</string>
-    <string name="community_rules">Community-Regeln</string>
+    <string name="community_rules">Nutzungsrichtlinie</string>
     <string name="err_banned">Dein Community-Konto ist gesperrt, daher ist das nicht möglich</string>
     <string name="err_already_appealed">Gegen diese Entscheidung wurde bereits Einspruch eingelegt</string>
     <string name="mod_appeal_sent">Einspruch gesendet</string>
@@ -508,6 +508,9 @@
     <string name="community_consent_who">Verantwortlicher und Kontakt: %s</string>
     <string name="community_consent_where">Daten gespeichert in: %s</string>
     <string name="community_age_confirm">Ich bin mindestens 14 (oder so alt, wie mein Land es verlangt), oder ein Elternteil bzw. Erziehungsberechtigter hat zugestimmt</string>
+    <string name="mod_name_removed">Dein Anzeigename „%s“ wurde entfernt</string>
+    <string name="err_taken_down">Dieser Inhalt wurde entfernt und kann nicht erneut hochgeladen werden</string>
+    <string name="community_report_name">Anzeigenamen melden</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>
