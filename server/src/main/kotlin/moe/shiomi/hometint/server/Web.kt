@@ -152,8 +152,10 @@ internal class Web(
         else """<h2 class="section-title"><a class="title-link" href="${esc(to)}">$text${WebIcons.svg(WebIcons.BACK, cls = "forward")}</a></h2>"""
 
     /** Nothing to show: an icon, what is missing, and (after a search or a filter) a way back to everything ([clear]). */
-    private fun empty(lang: Lang, text: String, clear: String?, icon: String = WebIcons.SEARCH_OFF) =
-        """<div class="empty">${WebIcons.svg(icon)}<p>$text</p>${if (clear == null) "" else """<a class="button tonal" href="${esc(clear)}">${WebIcons.svg(WebIcons.CLOSE)}${lang.t("clear")}</a>"""}</div>"""
+    private fun empty(lang: Lang, text: String, clear: String?, icon: String = WebIcons.SEARCH_OFF, go: Pair<String, String>? = null) =
+        """<div class="empty">${WebIcons.svg(icon)}<p>$text</p>""" +
+            (if (clear == null) "" else """<a class="button tonal" href="${esc(clear)}">${WebIcons.svg(WebIcons.CLOSE)}${lang.t("clear")}</a>""") +
+            (go?.let { (href, label) -> """<a class="button tonal" href="${esc(href)}">$label</a>""" } ?: "") + "</div>"
 
     /** The next part of a long list: a link to the same list showing [next] items. */
     private fun showMore(lang: Lang, href: String) =
@@ -166,6 +168,12 @@ internal class Web(
     private fun script() = """<script src="${esc(base)}web.js?v=${esc(jsVersion)}" defer></script>"""
 
     /** The dark footer on every page: the site, the notice about who owns what, the destinations and the policies. */
+    /** The footer of a focused page (signing in, a step, a policy): its policies and the language, on one line. */
+    private fun slimFooter(lang: Lang) =
+        """<footer class="foot-slim"><nav class="foot-slim-inner" aria-label="${lang.t("community_rules")}"><span>HomeTint</span>""" +
+            """<a href="${esc(base)}rules">${lang.t("community_rules")}</a><a href="${esc(base)}privacy">${lang.t("community_privacy")}</a>""" +
+            """<a href="${esc(base)}language">${lang.t("language")}</a></nav></footer>"""
+
     private fun footer(lang: Lang, viewer: Viewer?) =
         """<footer class="site-foot"><div class="foot-inner"><div class="foot-brand"><a class="brand" href="${esc(base)}">$logo<span>HomeTint</span></a>""" +
             """<p>${lang.t("community_notice")}</p></div><nav class="foot-col" aria-label="${lang.t("community")}">""" +
@@ -251,7 +259,7 @@ $mine$list${if (mine.isEmpty()) "" else "</section>"}
     /** What one keeps (the libraries saved with "keep"), newest first as kept. */
     fun saved(lang: Lang, kept: List<Item>): String = """<main class="page wide">
 <div class="page-head"><h1 class="display">${lang.t("community_kept")}</h1></div>
-${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOKMARK) else cards(lang, kept, showOwner = true)}
+${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOKMARK, base to lang.t("community")) else cards(lang, kept, showOwner = true)}
 </main>"""
 
     /**
@@ -383,8 +391,9 @@ $report
         if (v.banned) return download
         val liked = l.id in v.liked
         val kept = l.id in v.kept
+        val manage = """<a class="button tonal" href="${esc(base)}me">${WebIcons.svg(WebIcons.EDIT)}${lang.t("edit")}</a>"""
         return download +
-            (if (l.ownerId == v.userId) "" else form(v, "like/${l.id}", back, mapOf("on" to if (liked) "0" else "1"),
+            (if (l.ownerId == v.userId) manage else form(v, "like/${l.id}", back, mapOf("on" to if (liked) "0" else "1"),
                 WebIcons.svg(if (liked) WebIcons.FAVORITE_FILL else WebIcons.FAVORITE) + lang.t(if (liked) "community_unlike" else "community_like"), "button tonal", liked)) +
             form(v, "keep/${l.id}", back, mapOf("on" to if (kept) "0" else "1"),
                 WebIcons.svg(if (kept) WebIcons.BOOKMARK_FILL else WebIcons.BOOKMARK) + lang.t(if (kept) "community_unfavorite" else "community_favorite"), "button tonal", kept)
@@ -849,7 +858,7 @@ ${back(lang, from.ifEmpty { "/" })}
             (if (preview == null) "" else """<meta name="description" content="${esc(preview.description)}"><meta property="og:type" content="website">""" +
                 """<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(preview.description)}">""" +
                 (if (preview.image.isEmpty()) "" else """<meta property="og:image" content="${esc(preview.image)}">""")) + "</head>"
-        return """$head<body class="site${if (bare) " single" else ""}">$masthead$body${footer(lang, viewer)}</body></html>"""
+        return """$head<body class="site${if (bare) " single" else ""}">$masthead$body${if (bare) slimFooter(lang) else footer(lang, viewer)}</body></html>"""
     }
 
     companion object {
