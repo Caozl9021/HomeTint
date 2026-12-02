@@ -13,7 +13,7 @@ object Support {
     const val MAX_CODES = 4
     const val LABEL_MAX = 40
     const val ADDRESS_MAX = 200
-    /** Longest payment code text (payment codes are short links; a QR Code at level M holds 2331 bytes at most). */
+    /** Longest payment code text (payment codes are short links; a QR Code at level L, as they are drawn, holds 2953 bytes at most). */
     const val QR_MAX = 1024
 
     enum class Kind(val id: String) {
@@ -44,7 +44,7 @@ object Support {
 
     /**
      * [s] as a payment code's text: one line (spaces allowed, as in a merchant's name inside an EMVCo code; no other blank
-     * or control character), at most [QR_MAX], that a QR Code at level M
+     * or control character), at most [QR_MAX], that a QR Code at level L
      * holds (in UTF-8: no lone surrogate, which would not come back as itself); null if it isn't one.
      */
     fun qr(s: String?): String? = s?.trim()?.takeIf { q ->

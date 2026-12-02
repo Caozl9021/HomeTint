@@ -104,7 +104,7 @@ class QrCodeTest {
         )
         for (text in payloads) {
             val q = QrCode.encode(text)
-            assertEquals(QrCode.Ecl.M, q.ecl)
+            assertEquals(QrCode.Ecl.L, q.ecl)
             assertEquals(17 + 4 * q.version, q.size)
             assertEquals(text, read(q))
             assertEquals(text, scan(q))
@@ -159,8 +159,8 @@ class QrCodeTest {
     fun tooLongIsRefused() {
         val tooLong = "a".repeat(QrCode.MAX_BYTES + 1)
         assertTrue(runCatching { QrCode.encode(tooLong, QrCode.Ecl.L) }.exceptionOrNull() is IllegalArgumentException)
-        assertFalse(QrCode.fits("a".repeat(2332)))
-        assertTrue(QrCode.fits("a".repeat(2331)))
+        assertFalse(QrCode.fits("a".repeat(2332), QrCode.Ecl.M))
+        assertTrue(QrCode.fits("a".repeat(2331), QrCode.Ecl.M))
         assertTrue(QrCode.fits(tooLong.dropLast(1), QrCode.Ecl.L))
     }
 
@@ -181,7 +181,7 @@ class QrCodeTest {
         assertNull(Support.qr("a\uD800b"))
         assertNull(Support.qr("x".repeat(Support.QR_MAX + 1)))
         // (Within the characters but more than a QR Code at level M holds as UTF-8.)
-        assertNull(Support.qr("码".repeat(800)))
+        assertNull(Support.qr("码".repeat(1000)))
         assertEquals("码".repeat(700), Support.qr("码".repeat(700)))
     }
 }

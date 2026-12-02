@@ -10,12 +10,13 @@ object QrSvg {
     const val QUIET = 4
 
     /**
-     * [text] as a QR Code at level M: an `<svg>` whose viewBox counts modules, quiet zone included, with the dark modules
+     * [text] as a QR Code at level L (the lowest: a payment code is kept and shown on screens, rarely damaged, and fewer,
+     * larger modules scan more easily): an `<svg>` whose viewBox counts modules, quiet zone included, with the dark modules
      * one path (each row's runs merged) filled with `currentColor`, so the page's colours decide (the light ones are the
      * page's background: keep it light). [label] names it for screen readers. Null when no QR Code holds the text.
      */
     fun svg(text: String, label: String = ""): String? {
-        val q = runCatching { QrCode.encode(text, QrCode.Ecl.M) }.getOrNull() ?: return null
+        val q = runCatching { QrCode.encode(text, QrCode.Ecl.L) }.getOrNull() ?: return null
         val n = q.size + 2 * QUIET
         val d = StringBuilder()
         for (y in 0 until q.size) {

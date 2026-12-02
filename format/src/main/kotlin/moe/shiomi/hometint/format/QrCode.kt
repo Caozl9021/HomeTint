@@ -184,12 +184,12 @@ class QrCode private constructor(
         val MAX_BYTES: Int get() = capacity(40, Ecl.L)
 
         /** [text] (as UTF-8) in the smallest QR Code that holds it at [ecl]; IllegalArgumentException when none does. */
-        fun encode(text: String, ecl: Ecl = Ecl.M): QrCode = encode(text.toByteArray(Charsets.UTF_8), ecl)
+        fun encode(text: String, ecl: Ecl = Ecl.L): QrCode = encode(text.toByteArray(Charsets.UTF_8), ecl)
 
-        fun encode(data: ByteArray, ecl: Ecl = Ecl.M): QrCode = encode(data, ecl, -1)
+        fun encode(data: ByteArray, ecl: Ecl = Ecl.L): QrCode = encode(data, ecl, -1)
 
         /** Whether a QR Code at [ecl] holds [text] (as UTF-8). */
-        fun fits(text: String, ecl: Ecl = Ecl.M): Boolean = text.toByteArray(Charsets.UTF_8).size <= capacity(40, ecl)
+        fun fits(text: String, ecl: Ecl = Ecl.L): Boolean = text.toByteArray(Charsets.UTF_8).size <= capacity(40, ecl)
 
         /** The most bytes version [version] holds at [ecl], in byte mode. */
         fun capacity(version: Int, ecl: Ecl): Int = (dataCodewords(version, ecl) * 8 - 4 - countBits(version)) / 8

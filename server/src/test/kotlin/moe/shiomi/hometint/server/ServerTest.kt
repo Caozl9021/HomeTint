@@ -1454,7 +1454,7 @@ class ServerTest {
         assertEquals("wxp://f2f0Xyz123", shown["value"])
         assertEquals(null, shown["url"])
         // One line (spaces allowed, no other blank or control character) that a QR Code holds.
-        for (bad in listOf("a\tb", "a\nb", "","x".repeat(1025), "码".repeat(800), "a‮b")) {
+        for (bad in listOf("a\tb", "a\nb", "","x".repeat(1025), "码".repeat(1000), "a‮b")) {
             val r = send("PUT", "api/v1/me/profile", body("support" to listOf(qr + ("value" to bad))), alice)
             assertEquals(bad.take(20), "bad_request", json(r).str("error"))
         }
