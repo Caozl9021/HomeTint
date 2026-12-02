@@ -498,7 +498,7 @@
     <string name="mod_answer">Administrator’s reply</string>
     <string name="mod_appeal">Appeal</string>
     <string name="mod_appeal_hint">Each decision can be appealed once, and the reply is final. Give your reasons; for copyright, you can add a link to proof of permission.</string>
-    <string name="mod_appeal_until">You can appeal once, until %s</string>
+    <string name="mod_appeal_until">If you believe this is a mistake, you can appeal once, until %s</string>
     <string name="mod_appeal_closed">The time to appeal has passed</string>
     <string name="mod_appeal_pending">Appealed, awaiting review</string>
     <string name="mod_appeal_upheld">Appeal rejected; this decision is final</string>
@@ -518,6 +518,7 @@
     <string name="mod_view_reason">See why</string>
     <string name="err_account_deleting">Your account is being deleted; restore it in HomeTint to upload.</string>
     <string name="err_version_not_higher">A new version needs a higher version number than the one in the community.</string>
+    <string name="mod_policy_violation">After a review, we found this to be in violation of our Usage Policy.</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

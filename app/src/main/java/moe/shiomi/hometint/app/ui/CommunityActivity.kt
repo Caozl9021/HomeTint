@@ -286,13 +286,6 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         "overturned" -> stringResource(R.string.mod_appeal_overturned)
         else -> if (d.canAppeal) stringResource(R.string.mod_appeal_until, date(d.appealUntil)) else stringResource(R.string.mod_appeal_closed)
     }
-    fun ruleLabel(rule: String) = when (rule) {
-        "copyright" -> R.string.reason_copyright
-        "inappropriate" -> R.string.reason_inappropriate
-        "broken" -> R.string.reason_broken
-        "repeated" -> R.string.reason_repeated
-        else -> R.string.reason_other
-    }
     // (One's own libraries taken down: labelled so, not "hidden after reports".)
     val takenDown = me?.decisions.orEmpty().filter { it.kind == "library" && it.standing }.map { it.library }.toSet()
     /** As an admin: [e] out of the catalog, with Undo. */
@@ -779,7 +772,9 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 title = { Text(decisionTitle(d)) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space100)) {
-                        Text(stringResource(R.string.mod_rule, stringResource(ruleLabel(d.rule))) + " · " + date(d.at))
+                        // (What happened and against what; which part of the policy is not said, nor how it was found.)
+                        Text(stringResource(R.string.mod_policy_violation))
+                        Text(date(d.at), style = MaterialTheme.typography.bodySmall)
                         val label = MaterialTheme.typography.labelLarge
                         if (d.note.isNotEmpty()) {
                             Text(stringResource(R.string.mod_note), style = label, modifier = Modifier.padding(top = Spacing.Space100))

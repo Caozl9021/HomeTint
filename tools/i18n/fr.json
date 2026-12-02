@@ -551,7 +551,7 @@
   "mod_answer": "Réponse",
   "mod_appeal": "Faire recours",
   "mod_appeal_hint": "Chaque décision ne peut faire l’objet que d’un seul recours, et la réponse est définitive. Indiquez vos raisons ; pour le droit d’auteur, vous pouvez ajouter un lien vers la preuve d’autorisation.",
-  "mod_appeal_until": "Recours possible jusqu’au %s",
+  "mod_appeal_until": "Si vous pensez qu’il s’agit d’une erreur, vous pouvez faire un recours, une seule fois, jusqu’au %s",
   "mod_appeal_closed": "Le délai de recours est écoulé",
   "mod_appeal_pending": "Recours envoyé, en attente d’examen",
   "mod_appeal_upheld": "Recours rejeté ; la décision est définitive",
@@ -594,7 +594,8 @@
   "srv_note_required": "Veuillez écrire une note",
   "mod_view_reason": "Voir le motif",
   "err_account_deleting": "Votre compte est en cours de suppression ; rétablissez-le dans HomeTint pour publier.",
-  "err_version_not_higher": "Une nouvelle version doit avoir un numéro supérieur à celui de la communauté."
+  "err_version_not_higher": "Une nouvelle version doit avoir un numéro supérieur à celui de la communauté.",
+  "mod_policy_violation": "Après examen, nous avons constaté que cela enfreint notre politique d’utilisation."
  },
  "plurals": {
   "custom_count": {

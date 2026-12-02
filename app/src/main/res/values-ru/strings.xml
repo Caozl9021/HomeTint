@@ -494,7 +494,7 @@
     <string name="mod_answer">Ответ</string>
     <string name="mod_appeal">Обжаловать</string>
     <string name="mod_appeal_hint">Каждое решение можно обжаловать один раз, ответ окончательный. Укажите причины; если речь об авторских правах, можно добавить ссылку на подтверждение разрешения.</string>
-    <string name="mod_appeal_until">Обжаловать можно до %s</string>
+    <string name="mod_appeal_until">Если вы считаете это ошибкой, можно один раз обжаловать до %s</string>
     <string name="mod_appeal_closed">Срок обжалования истёк</string>
     <string name="mod_appeal_pending">Апелляция подана, ожидает рассмотрения</string>
     <string name="mod_appeal_upheld">Апелляция отклонена; решение окончательное</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">Посмотреть причину</string>
     <string name="err_account_deleting">Ваш аккаунт удаляется; восстановите его в HomeTint, чтобы загружать.</string>
     <string name="err_version_not_higher">Номер новой версии должен быть больше, чем в сообществе.</string>
+    <string name="mod_policy_violation">После проверки мы установили, что это нарушает наши правила использования.</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

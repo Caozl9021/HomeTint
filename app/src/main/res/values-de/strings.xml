@@ -494,7 +494,7 @@
     <string name="mod_answer">Antwort</string>
     <string name="mod_appeal">Einspruch einlegen</string>
     <string name="mod_appeal_hint">Jede Entscheidung kann einmal angefochten werden, die Antwort ist endgültig. Nenne deine Gründe; bei Urheberrecht kannst du einen Link zum Nachweis der Erlaubnis angeben.</string>
-    <string name="mod_appeal_until">Einspruch bis %s möglich</string>
+    <string name="mod_appeal_until">Wenn du das für einen Fehler hältst, kannst du bis %s einmal Einspruch einlegen</string>
     <string name="mod_appeal_closed">Die Einspruchsfrist ist abgelaufen</string>
     <string name="mod_appeal_pending">Einspruch eingelegt, wird geprüft</string>
     <string name="mod_appeal_upheld">Einspruch abgelehnt; die Entscheidung ist endgültig</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">Grund ansehen</string>
     <string name="err_account_deleting">Dein Konto wird gelöscht; stelle es in HomeTint wieder her, um hochzuladen.</string>
     <string name="err_version_not_higher">Eine neue Version braucht eine höhere Versionsnummer als die in der Community.</string>
+    <string name="mod_policy_violation">Nach einer Prüfung haben wir festgestellt, dass dies gegen unsere Nutzungsrichtlinie verstößt.</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

@@ -551,7 +551,7 @@
   "mod_answer": "Resposta",
   "mod_appeal": "Recorrer",
   "mod_appeal_hint": "Cada decisão pode ter um único recurso, e a resposta é definitiva. Explique seus motivos; em casos de direitos autorais, você pode incluir um link para a prova de permissão.",
-  "mod_appeal_until": "Você pode recorrer até %s",
+  "mod_appeal_until": "Se você acha que foi um engano, pode recorrer uma vez até %s",
   "mod_appeal_closed": "O prazo para recorrer terminou",
   "mod_appeal_pending": "Recurso enviado, aguardando análise",
   "mod_appeal_upheld": "Recurso negado; a decisão é definitiva",
@@ -594,7 +594,8 @@
   "srv_note_required": "Escreva uma observação",
   "mod_view_reason": "Ver o motivo",
   "err_account_deleting": "Sua conta está sendo excluída; restaure-a no HomeTint para enviar.",
-  "err_version_not_higher": "Uma nova versão precisa de um número maior que o da comunidade."
+  "err_version_not_higher": "Uma nova versão precisa de um número maior que o da comunidade.",
+  "mod_policy_violation": "Após uma análise, constatamos que isto viola nossa política de uso."
  },
  "plurals": {
   "custom_count": {

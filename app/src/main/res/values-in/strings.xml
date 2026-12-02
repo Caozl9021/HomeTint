@@ -494,7 +494,7 @@
     <string name="mod_answer">Jawaban</string>
     <string name="mod_appeal">Ajukan banding</string>
     <string name="mod_appeal_hint">Setiap keputusan hanya dapat diajukan banding sekali, dan jawabannya bersifat final. Tuliskan alasan Anda; untuk hak cipta, Anda dapat menambahkan tautan ke bukti izin.</string>
-    <string name="mod_appeal_until">Banding dapat diajukan hingga %s</string>
+    <string name="mod_appeal_until">Jika menurut Anda ini keliru, Anda dapat mengajukan banding satu kali hingga %s</string>
     <string name="mod_appeal_closed">Batas waktu banding telah lewat</string>
     <string name="mod_appeal_pending">Banding diajukan, menunggu peninjauan</string>
     <string name="mod_appeal_upheld">Banding ditolak; keputusan ini final</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">Lihat alasan</string>
     <string name="err_account_deleting">Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.</string>
     <string name="err_version_not_higher">Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.</string>
+    <string name="mod_policy_violation">Setelah peninjauan, kami menilai hal ini melanggar kebijakan penggunaan kami.</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

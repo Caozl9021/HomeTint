@@ -551,7 +551,7 @@
   "mod_answer": "Respuesta",
   "mod_appeal": "Apelar",
   "mod_appeal_hint": "Cada decisión se puede apelar una vez y la respuesta es definitiva. Explica tus motivos; si se trata de derechos de autor, puedes añadir un enlace a la prueba de permiso.",
-  "mod_appeal_until": "Puedes apelar hasta el %s",
+  "mod_appeal_until": "Si crees que es un error, puedes apelar una vez hasta el %s",
   "mod_appeal_closed": "El plazo para apelar ha terminado",
   "mod_appeal_pending": "Apelación enviada, pendiente de revisión",
   "mod_appeal_upheld": "Apelación rechazada; la decisión es definitiva",
@@ -594,7 +594,8 @@
   "srv_note_required": "Escribe una nota",
   "mod_view_reason": "Ver el motivo",
   "err_account_deleting": "Tu cuenta se está eliminando; restáurala en HomeTint para subir.",
-  "err_version_not_higher": "Una versión nueva necesita un número mayor que el de la comunidad."
+  "err_version_not_higher": "Una versión nueva necesita un número mayor que el de la comunidad.",
+  "mod_policy_violation": "Tras una revisión, hemos determinado que esto incumple nuestra política de uso."
  },
  "plurals": {
   "custom_count": {

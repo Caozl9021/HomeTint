@@ -494,7 +494,7 @@
     <string name="mod_answer">Resposta</string>
     <string name="mod_appeal">Recorrer</string>
     <string name="mod_appeal_hint">Cada decisão pode ter um único recurso, e a resposta é definitiva. Explique seus motivos; em casos de direitos autorais, você pode incluir um link para a prova de permissão.</string>
-    <string name="mod_appeal_until">Você pode recorrer até %s</string>
+    <string name="mod_appeal_until">Se você acha que foi um engano, pode recorrer uma vez até %s</string>
     <string name="mod_appeal_closed">O prazo para recorrer terminou</string>
     <string name="mod_appeal_pending">Recurso enviado, aguardando análise</string>
     <string name="mod_appeal_upheld">Recurso negado; a decisão é definitiva</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">Ver o motivo</string>
     <string name="err_account_deleting">Sua conta está sendo excluída; restaure-a no HomeTint para enviar.</string>
     <string name="err_version_not_higher">Uma nova versão precisa de um número maior que o da comunidade.</string>
+    <string name="mod_policy_violation">Após uma análise, constatamos que isto viola nossa política de uso.</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>

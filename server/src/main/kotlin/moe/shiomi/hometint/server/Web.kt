@@ -199,7 +199,8 @@ ${footer(lang)}
             else -> if (n.canAppeal) lang.t("mod_appeal_until").replace("%s", lang.date(n.until)) else lang.t("mod_appeal_closed")
         }
         val sb = StringBuilder("""<section class="notice${if (d.standing) "" else " reversed"}"><h2 class="notice-title">$title</h2>""")
-        sb.append("""<p class="meta">${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}</p>""")
+        // (What happened and against what; which part of the policy is not said, nor how it was found.)
+        sb.append("""<p>${lang.t("mod_policy_violation")}</p><p class="meta">${lang.date(d.at)}</p>""")
         if (d.note.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_note")}</p><p>${lines(d.note)}</p>""")
         if (d.appeal.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_your_appeal")}</p><p>${lines(d.appeal)}</p>""")
         if (d.answeredAt > 0 && d.answer.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_answer")}</p><p>${lines(d.answer)}</p>""")

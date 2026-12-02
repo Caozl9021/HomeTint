@@ -494,7 +494,7 @@
     <string name="mod_answer">Phản hồi</string>
     <string name="mod_appeal">Kháng nghị</string>
     <string name="mod_appeal_hint">Mỗi quyết định chỉ được kháng nghị một lần và phản hồi là quyết định cuối cùng. Hãy nêu lý do; với bản quyền, bạn có thể thêm liên kết đến bằng chứng được cấp phép.</string>
-    <string name="mod_appeal_until">Có thể kháng nghị đến %s</string>
+    <string name="mod_appeal_until">Nếu bạn cho rằng đây là nhầm lẫn, bạn có thể kháng nghị một lần, đến %s</string>
     <string name="mod_appeal_closed">Đã hết hạn kháng nghị</string>
     <string name="mod_appeal_pending">Đã kháng nghị, đang chờ xem xét</string>
     <string name="mod_appeal_upheld">Kháng nghị bị từ chối; đây là quyết định cuối cùng</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">Xem lý do</string>
     <string name="err_account_deleting">Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.</string>
     <string name="err_version_not_higher">Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng.</string>
+    <string name="mod_policy_violation">Sau khi xem xét, chúng tôi xác định điều này vi phạm chính sách sử dụng.</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

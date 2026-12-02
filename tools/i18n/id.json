@@ -551,7 +551,7 @@
   "mod_answer": "Jawaban",
   "mod_appeal": "Ajukan banding",
   "mod_appeal_hint": "Setiap keputusan hanya dapat diajukan banding sekali, dan jawabannya bersifat final. Tuliskan alasan Anda; untuk hak cipta, Anda dapat menambahkan tautan ke bukti izin.",
-  "mod_appeal_until": "Banding dapat diajukan hingga %s",
+  "mod_appeal_until": "Jika menurut Anda ini keliru, Anda dapat mengajukan banding satu kali hingga %s",
   "mod_appeal_closed": "Batas waktu banding telah lewat",
   "mod_appeal_pending": "Banding diajukan, menunggu peninjauan",
   "mod_appeal_upheld": "Banding ditolak; keputusan ini final",
@@ -594,7 +594,8 @@
   "srv_note_required": "Tulis catatan",
   "mod_view_reason": "Lihat alasan",
   "err_account_deleting": "Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.",
-  "err_version_not_higher": "Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas."
+  "err_version_not_higher": "Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.",
+  "mod_policy_violation": "Setelah peninjauan, kami menilai hal ini melanggar kebijakan penggunaan kami."
  },
  "plurals": {
   "custom_count": {

@@ -21,9 +21,9 @@ The following may not be uploaded, published, entered or done; the first four ma
 
 1. Signed-in users can report icon libraries and display names. The person reported is never told who reported them.
 2. A library or display name reported by several users is hidden for the time being (while a name is hidden, the GitHub user name is shown) until an administrator reviews it. Automated processing only hides for the time being; it never takes down, removes or bans by itself.
-3. After review, an administrator either puts it back or confirms that the library is taken down or the name removed. The author sees under My uploads, in the App and on the community web pages, what was acted on and which part of this policy it went against; the administrator may add a note.
+3. After review, an administrator either puts it back or confirms that the library is taken down or the name removed. The author sees under My uploads, in the App and on the community web pages, what was acted on and a notice that it broke this policy; the administrator may add a note.
 4. What was taken down cannot be uploaded again while the decision stands.
-5. Review takes into account, among other things: reports received, how many libraries and display names were confirmed to break this policy, unusual behaviour (such as uploading again what was taken down, uploading unsafe files, or repeatedly reaching the usage limits) and the network a sign-in came from. **The exact conditions, weights and numbers are not published**, so that they cannot be used to evade moderation or to report in bad faith; we say which part of this policy was broken, not how it was found.
+5. Review takes into account, among other things: reports received, how many libraries and display names were confirmed to break this policy, unusual behaviour (such as uploading again what was taken down, uploading unsafe files, or repeatedly reaching the usage limits) and the network a sign-in came from. **The exact conditions, weights and numbers are not published**, so that they cannot be used to evade moderation or to report in bad faith; the notice says that the content or account broke this policy, not which provision or how it was found; you can ask for more when you appeal or through the contact given in this policy.
 
 ## 4. Account bans
 

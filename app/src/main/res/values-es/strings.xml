@@ -494,7 +494,7 @@
     <string name="mod_answer">Respuesta</string>
     <string name="mod_appeal">Apelar</string>
     <string name="mod_appeal_hint">Cada decisión se puede apelar una vez y la respuesta es definitiva. Explica tus motivos; si se trata de derechos de autor, puedes añadir un enlace a la prueba de permiso.</string>
-    <string name="mod_appeal_until">Puedes apelar hasta el %s</string>
+    <string name="mod_appeal_until">Si crees que es un error, puedes apelar una vez hasta el %s</string>
     <string name="mod_appeal_closed">El plazo para apelar ha terminado</string>
     <string name="mod_appeal_pending">Apelación enviada, pendiente de revisión</string>
     <string name="mod_appeal_upheld">Apelación rechazada; la decisión es definitiva</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">Ver el motivo</string>
     <string name="err_account_deleting">Tu cuenta se está eliminando; restáurala en HomeTint para subir.</string>
     <string name="err_version_not_higher">Una versión nueva necesita un número mayor que el de la comunidad.</string>
+    <string name="mod_policy_violation">Tras una revisión, hemos determinado que esto incumple nuestra política de uso.</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

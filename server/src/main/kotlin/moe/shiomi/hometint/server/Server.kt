@@ -859,10 +859,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     /** A decision as its user sees it. */
-    private fun decisionJson(d: Decision, now: Long = System.currentTimeMillis()): Map<String, Any?> = linkedMapOf<String, Any?>(
-        "id" to d.id, "kind" to d.kind, "rule" to d.rule, "note" to d.note, "at" to d.at,
+    /**
+     * [full]: with the part of the policy it was for, for admins and in the user's export of their data; the user's
+     * page is told only that the policy was broken (and what an admin chose to add).
+     */
+    private fun decisionJson(d: Decision, full: Boolean = false, now: Long = System.currentTimeMillis()): Map<String, Any?> = linkedMapOf<String, Any?>(
+        "id" to d.id, "kind" to d.kind, "note" to d.note, "at" to d.at,
         "appealUntil" to d.at + APPEAL_MS, "canAppeal" to (d.status.isEmpty() && now <= d.at + APPEAL_MS), "status" to d.status,
     ).apply {
+        if (full) put("rule", d.rule)
         if (d.kind == "library") put("library", d.library)
         if (d.kind != "account") put("name", d.name)
         if (d.appeal.isNotEmpty()) put("appeal", d.appeal)
@@ -992,8 +997,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val q = queue()
         c.json(200, mapOf(
             "review" to q.review.map(::caseJson), "reported" to q.reported.map(::caseJson),
-            "done" to q.done.map { d -> decisionJson(d) + mapOf("user" to d.userId, "login" to d.login) },
-            "appeals" to q.appeals.map { d -> decisionJson(d) + mapOf("user" to d.userId, "login" to d.login) },
+            "done" to q.done.map { d -> decisionJson(d, full = true) + mapOf("user" to d.userId, "login" to d.login) },
+            "appeals" to q.appeals.map { d -> decisionJson(d, full = true) + mapOf("user" to d.userId, "login" to d.login) },
             "accounts" to q.accounts.map { (uid, login, r) -> mapOf("user" to uid, "login" to login, "risk" to r.score, "reasons" to r.reasons.map { mapOf("key" to it.first, "count" to it.second) }) },
             "names" to q.names.map { (uid, who, rs) -> mapOf("user" to uid, "who" to who, "reports" to rs.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) }) },
         ))
@@ -1155,7 +1160,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "favorites" to store.favoritesOf(s.userId),
             "reports" to store.reportsBy(s.userId, s.login).map { mapOf("library" to it.library, "reason" to it.reason, "note" to it.note, "at" to it.at) },
             "sessions" to store.sessionsOf(s.userId).map { mapOf("expires" to it.expires, "current" to (it.hash == s.hash)) },
-            "decisions" to store.decisionsOf(s.userId).map { decisionJson(it) },
+            "decisions" to store.decisionsOf(s.userId).map { decisionJson(it, full = true) },
         ))
     }
 

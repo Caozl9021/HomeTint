@@ -494,7 +494,7 @@
     <string name="mod_answer">Yanıt</string>
     <string name="mod_appeal">İtiraz et</string>
     <string name="mod_appeal_hint">Her karara yalnızca bir kez itiraz edilebilir ve yanıt kesindir. Gerekçenizi yazın; telif hakkıyla ilgiliyse izni gösteren bir bağlantı ekleyebilirsiniz.</string>
-    <string name="mod_appeal_until">%s tarihine kadar itiraz edebilirsiniz</string>
+    <string name="mod_appeal_until">Bunun bir hata olduğunu düşünüyorsanız %s tarihine kadar bir kez itiraz edebilirsiniz</string>
     <string name="mod_appeal_closed">İtiraz süresi doldu</string>
     <string name="mod_appeal_pending">İtiraz edildi, inceleme bekleniyor</string>
     <string name="mod_appeal_upheld">İtiraz reddedildi; karar kesindir</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">Nedeni gör</string>
     <string name="err_account_deleting">Hesabınız siliniyor; yüklemek için HomeTint\'te geri alın.</string>
     <string name="err_version_not_higher">Yeni sürümün numarası topluluktakinden yüksek olmalı.</string>
+    <string name="mod_policy_violation">İnceleme sonucunda bunun kullanım politikamızı ihlal ettiğini belirledik.</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

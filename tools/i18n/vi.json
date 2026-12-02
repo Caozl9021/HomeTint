@@ -551,7 +551,7 @@
   "mod_answer": "Phản hồi",
   "mod_appeal": "Kháng nghị",
   "mod_appeal_hint": "Mỗi quyết định chỉ được kháng nghị một lần và phản hồi là quyết định cuối cùng. Hãy nêu lý do; với bản quyền, bạn có thể thêm liên kết đến bằng chứng được cấp phép.",
-  "mod_appeal_until": "Có thể kháng nghị đến %s",
+  "mod_appeal_until": "Nếu bạn cho rằng đây là nhầm lẫn, bạn có thể kháng nghị một lần, đến %s",
   "mod_appeal_closed": "Đã hết hạn kháng nghị",
   "mod_appeal_pending": "Đã kháng nghị, đang chờ xem xét",
   "mod_appeal_upheld": "Kháng nghị bị từ chối; đây là quyết định cuối cùng",
@@ -594,7 +594,8 @@
   "srv_note_required": "Vui lòng viết ghi chú",
   "mod_view_reason": "Xem lý do",
   "err_account_deleting": "Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.",
-  "err_version_not_higher": "Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng."
+  "err_version_not_higher": "Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng.",
+  "mod_policy_violation": "Sau khi xem xét, chúng tôi xác định điều này vi phạm chính sách sử dụng."
  },
  "plurals": {
   "custom_count": {

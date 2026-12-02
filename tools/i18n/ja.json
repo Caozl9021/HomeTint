@@ -551,7 +551,7 @@
   "mod_answer": "回答",
   "mod_appeal": "異議申立て",
   "mod_appeal_hint": "異議申立ては各決定につき 1 回限りで、回答が最終的な決定となります。理由を記入してください。著作権に関するものは、許諾を証明するもののリンクを添えられます。",
-  "mod_appeal_until": "%s まで異議申立てができます",
+  "mod_appeal_until": "誤りだと思われる場合は、%s までに 1 回、異議申立てができます",
   "mod_appeal_closed": "異議申立ての期限が過ぎました",
   "mod_appeal_pending": "異議申立て済み。確認待ちです",
   "mod_appeal_upheld": "異議申立ては認められませんでした。これが最終的な決定です",
@@ -594,7 +594,8 @@
   "srv_note_required": "説明を入力してください",
   "mod_view_reason": "理由を見る",
   "err_account_deleting": "アカウントを削除中です。HomeTint で元に戻すとアップロードできます。",
-  "err_version_not_higher": "新しいバージョンはコミュニティのバージョンより大きい番号にしてください。"
+  "err_version_not_higher": "新しいバージョンはコミュニティのバージョンより大きい番号にしてください。",
+  "mod_policy_violation": "確認の結果、利用ポリシーに違反していると判断しました。"
  },
  "plurals": {
   "custom_count": {

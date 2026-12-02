@@ -551,7 +551,7 @@
   "mod_answer": "Administrator’s reply",
   "mod_appeal": "Appeal",
   "mod_appeal_hint": "Each decision can be appealed once, and the reply is final. Give your reasons; for copyright, you can add a link to proof of permission.",
-  "mod_appeal_until": "You can appeal once, until %s",
+  "mod_appeal_until": "If you believe this is a mistake, you can appeal once, until %s",
   "mod_appeal_closed": "The time to appeal has passed",
   "mod_appeal_pending": "Appealed, awaiting review",
   "mod_appeal_upheld": "Appeal rejected; this decision is final",
@@ -594,7 +594,8 @@
   "srv_note_required": "Please write a note",
   "mod_view_reason": "See why",
   "err_account_deleting": "Your account is being deleted; restore it in HomeTint to upload.",
-  "err_version_not_higher": "A new version needs a higher version number than the one in the community."
+  "err_version_not_higher": "A new version needs a higher version number than the one in the community.",
+  "mod_policy_violation": "After a review, we found this to be in violation of our Usage Policy."
  },
  "plurals": {
   "custom_count": {

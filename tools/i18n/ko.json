@@ -551,7 +551,7 @@
   "mod_answer": "답변",
   "mod_appeal": "이의 제기",
   "mod_appeal_hint": "각 결정에 대한 이의 제기는 한 번만 가능하며 답변이 최종 결정입니다. 이유를 적어 주세요. 저작권 관련이면 허락을 증명하는 링크를 첨부할 수 있습니다.",
-  "mod_appeal_until": "%s까지 이의 제기 가능",
+  "mod_appeal_until": "오류라고 생각되면 %s까지 한 번 이의를 제기할 수 있습니다",
   "mod_appeal_closed": "이의 제기 기간이 지났습니다",
   "mod_appeal_pending": "이의 제기됨, 검토 대기 중",
   "mod_appeal_upheld": "이의 제기가 받아들여지지 않았습니다. 최종 결정입니다",
@@ -594,7 +594,8 @@
   "srv_note_required": "설명을 입력하세요",
   "mod_view_reason": "사유 보기",
   "err_account_deleting": "계정이 삭제되는 중입니다. HomeTint에서 복구해야 업로드할 수 있습니다.",
-  "err_version_not_higher": "새 버전의 버전 번호는 커뮤니티의 버전보다 높아야 합니다."
+  "err_version_not_higher": "새 버전의 버전 번호는 커뮤니티의 버전보다 높아야 합니다.",
+  "mod_policy_violation": "검토 결과, 이용 정책을 위반한 것으로 판단했습니다."
  },
  "plurals": {
   "custom_count": {

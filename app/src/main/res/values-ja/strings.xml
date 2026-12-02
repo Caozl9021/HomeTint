@@ -494,7 +494,7 @@
     <string name="mod_answer">回答</string>
     <string name="mod_appeal">異議申立て</string>
     <string name="mod_appeal_hint">異議申立ては各決定につき 1 回限りで、回答が最終的な決定となります。理由を記入してください。著作権に関するものは、許諾を証明するもののリンクを添えられます。</string>
-    <string name="mod_appeal_until">%s まで異議申立てができます</string>
+    <string name="mod_appeal_until">誤りだと思われる場合は、%s までに 1 回、異議申立てができます</string>
     <string name="mod_appeal_closed">異議申立ての期限が過ぎました</string>
     <string name="mod_appeal_pending">異議申立て済み。確認待ちです</string>
     <string name="mod_appeal_upheld">異議申立ては認められませんでした。これが最終的な決定です</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">理由を見る</string>
     <string name="err_account_deleting">アカウントを削除中です。HomeTint で元に戻すとアップロードできます。</string>
     <string name="err_version_not_higher">新しいバージョンはコミュニティのバージョンより大きい番号にしてください。</string>
+    <string name="mod_policy_violation">確認の結果、利用ポリシーに違反していると判断しました。</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

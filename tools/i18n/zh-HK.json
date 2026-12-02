@@ -551,7 +551,7 @@
   "mod_answer": "審核回覆",
   "mod_appeal": "申訴",
   "mod_appeal_hint": "每項決定只可申訴一次，回覆即為最終決定。請寫明理由；涉及版權的，可附上授權證明的連結。",
-  "mod_appeal_until": "可於 %s 前申訴",
+  "mod_appeal_until": "如果你認為這是誤判，可於 %s 前申訴一次",
   "mod_appeal_closed": "申訴期限已過",
   "mod_appeal_pending": "已申訴，等待審核",
   "mod_appeal_upheld": "申訴未通過，此為最終決定",
@@ -594,7 +594,8 @@
   "srv_note_required": "請填寫說明",
   "mod_view_reason": "查看原因",
   "err_account_deleting": "你的帳戶正在刪除中，在 HomeTint 中復原後才能上載。",
-  "err_version_not_higher": "新版本的版本號必須高於社群中的版本。"
+  "err_version_not_higher": "新版本的版本號必須高於社群中的版本。",
+  "mod_policy_violation": "經審核，我們認定這違反了《使用政策》。"
  },
  "plurals": {
   "custom_count": {

@@ -551,7 +551,7 @@
   "mod_answer": "Yanıt",
   "mod_appeal": "İtiraz et",
   "mod_appeal_hint": "Her karara yalnızca bir kez itiraz edilebilir ve yanıt kesindir. Gerekçenizi yazın; telif hakkıyla ilgiliyse izni gösteren bir bağlantı ekleyebilirsiniz.",
-  "mod_appeal_until": "%s tarihine kadar itiraz edebilirsiniz",
+  "mod_appeal_until": "Bunun bir hata olduğunu düşünüyorsanız %s tarihine kadar bir kez itiraz edebilirsiniz",
   "mod_appeal_closed": "İtiraz süresi doldu",
   "mod_appeal_pending": "İtiraz edildi, inceleme bekleniyor",
   "mod_appeal_upheld": "İtiraz reddedildi; karar kesindir",
@@ -594,7 +594,8 @@
   "srv_note_required": "Lütfen bir not yazın",
   "mod_view_reason": "Nedeni gör",
   "err_account_deleting": "Hesabınız siliniyor; yüklemek için HomeTint'te geri alın.",
-  "err_version_not_higher": "Yeni sürümün numarası topluluktakinden yüksek olmalı."
+  "err_version_not_higher": "Yeni sürümün numarası topluluktakinden yüksek olmalı.",
+  "mod_policy_violation": "İnceleme sonucunda bunun kullanım politikamızı ihlal ettiğini belirledik."
  },
  "plurals": {
   "custom_count": {

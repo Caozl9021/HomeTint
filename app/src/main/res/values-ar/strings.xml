@@ -494,7 +494,7 @@
     <string name="mod_answer">الرد</string>
     <string name="mod_appeal">تقديم طعن</string>
     <string name="mod_appeal_hint">يمكن الطعن في كل قرار مرة واحدة فقط، والرد نهائي. اذكر أسبابك؛ وفي حالات حقوق النشر يمكنك إضافة رابط لإثبات الإذن.</string>
-    <string name="mod_appeal_until">يمكنك الطعن حتى %s</string>
+    <string name="mod_appeal_until">إذا كنت ترى أن هذا خطأ، يمكنك الطعن مرة واحدة حتى %s</string>
     <string name="mod_appeal_closed">انتهت مهلة الطعن</string>
     <string name="mod_appeal_pending">تم تقديم الطعن، بانتظار المراجعة</string>
     <string name="mod_appeal_upheld">رُفض الطعن؛ هذا القرار نهائي</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">عرض السبب</string>
     <string name="err_account_deleting">يجري حذف حسابك؛ استعده في HomeTint لتتمكن من الرفع.</string>
     <string name="err_version_not_higher">يجب أن يكون رقم الإصدار الجديد أعلى من الموجود في المجتمع.</string>
+    <string name="mod_policy_violation">بعد المراجعة، تبيّن لنا أن هذا يخالف سياسة الاستخدام.</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

@@ -494,7 +494,7 @@
     <string name="mod_answer">管理员的答复</string>
     <string name="mod_appeal">申诉</string>
     <string name="mod_appeal_hint">每项决定只能申诉一次，答复为最终决定。请写明理由；涉及版权的，可附上授权证明的链接。</string>
-    <string name="mod_appeal_until">可在 %s 前申诉一次</string>
+    <string name="mod_appeal_until">如果你认为这是误判，可在 %s 前申诉一次</string>
     <string name="mod_appeal_closed">申诉期已过</string>
     <string name="mod_appeal_pending">已申诉，等待审核</string>
     <string name="mod_appeal_upheld">申诉未通过，此为最终决定</string>
@@ -514,6 +514,7 @@
     <string name="mod_view_reason">查看原因</string>
     <string name="err_account_deleting">你的账号正在删除中，在 HomeTint 中撤销删除后才能上传。</string>
     <string name="err_version_not_higher">新版本的版本号须高于社区中的版本。</string>
+    <string name="mod_policy_violation">经审核，我们认定这违反了《使用政策》。</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

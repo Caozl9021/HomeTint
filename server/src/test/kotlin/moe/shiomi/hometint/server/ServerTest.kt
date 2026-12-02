@@ -707,7 +707,10 @@ class ServerTest {
         assertEquals(204, admin("libraries/$first", "action" to "ban", "rule" to "copyright", "note" to "Not yours"))
         assertFalse(first in listed())
         val d = decisions().single()
-        assertEquals("library", d["kind"]); assertEquals("copyright", d["rule"]); assertEquals("Not yours", d["note"]); assertEquals(true, d["canAppeal"])
+        assertEquals("library", d["kind"]); assertEquals("Not yours", d["note"]); assertEquals(true, d["canAppeal"])
+        // (The page is told that the policy was broken, not which part: that is in the export of one's data.)
+        assertFalse(d.containsKey("rule"))
+        assertEquals("copyright", (json(send("GET", "api/v1/me/export", session = alice)).list("decisions").single() as Map<*, *>)["rule"])
         assertEquals(true, mine()["warned"]); assertEquals(false, mine()["banned"])
         val id = d["id"] as String
         assertEquals(404, send("POST", "api/v1/decisions/$id/appeal", body("text" to "mine"), bob).statusCode())
@@ -738,7 +741,7 @@ class ServerTest {
         assertEquals(403, send("POST", "api/v1/libraries/x/report", body("reason" to "other"), alice).statusCode())
         assertEquals(200, send("GET", "api/v1/me/export", session = alice).statusCode())
         val ban = decisions().last { it["kind"] == "account" }
-        assertEquals("repeated", ban["rule"])
+        assertFalse(ban.containsKey("rule"))
         assertEquals(204, send("POST", "api/v1/decisions/${ban["id"]}/appeal", body("text" to "Sorry"), alice).statusCode())
         assertEquals(204, admin("decisions/${ban["id"]}", "action" to "uphold", "answer" to "Final"))
         // A banned account deleted and signed into again is still banned (the ban's rule and dates are kept a year).
