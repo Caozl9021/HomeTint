@@ -643,7 +643,11 @@
   "community_third_party": "Üçüncü taraf",
   "community_third_party_title": "Üçüncü taraf kaynak eklensin mi?",
   "community_third_party_body": "Bu kaynağı HomeTint işletmiyor. Senin hakkında neyi sakladığına ve neyi gösterdiğine onu işleten karar verir; HomeTint'in gizlilik politikası ve kullanım politikası orada geçerli değildir.",
-  "repo_linked": "GitHub · %1$s"
+  "repo_linked": "GitHub · %1$s",
+  "repo_authorize": "İzin ver ve bağla",
+  "repo_authorize_body": "Topluluk sunucusu seçilen deponun herkese açık sürümlerini okur ve her yenisini burada yeni bir sürüm olarak yayınlar. GitHub'dan başka bir şey istemez; bağlantıyı kitaplığın menüsünden istediğin zaman kaldırabilirsin.",
+  "repo_none": "GitHub hesabında herkese açık depo yok",
+  "repo_already": "Zaten bağlı"
  },
  "plurals": {
   "custom_count": {

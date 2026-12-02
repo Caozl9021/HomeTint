@@ -561,6 +561,10 @@
     <string name="community_third_party_title">타사 소스를 추가할까요?</string>
     <string name="community_third_party_body">이 소스는 HomeTint가 운영하지 않습니다. 사용자에 대해 무엇을 보관하고 무엇을 보여 줄지는 운영자가 정하며, HomeTint의 개인정보처리방침과 이용 정책은 적용되지 않습니다.</string>
     <string name="repo_linked">GitHub · %1$s</string>
+    <string name="repo_authorize">승인하고 연결</string>
+    <string name="repo_authorize_body">커뮤니티 서버가 선택한 저장소의 공개 릴리스를 읽고, 새 릴리스가 나올 때마다 새 버전으로 게시합니다. GitHub에 다른 권한은 요청하지 않으며, 라이브러리 메뉴에서 언제든 연결을 해제할 수 있습니다.</string>
+    <string name="repo_none">GitHub 계정에 공개 저장소가 없습니다</string>
+    <string name="repo_already">연결됨</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

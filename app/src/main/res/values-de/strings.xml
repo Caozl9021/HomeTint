@@ -561,6 +561,10 @@
     <string name="community_third_party_title">Drittanbieter-Quelle hinzufügen?</string>
     <string name="community_third_party_body">Diese Quelle wird nicht von HomeTint betrieben. Wer sie betreibt, entscheidet, was sie über dich speichert und was sie zeigt; die Datenschutzerklärung und die Nutzungsrichtlinie von HomeTint gelten dort nicht.</string>
     <string name="repo_linked">GitHub · %1$s</string>
+    <string name="repo_authorize">Erlauben und verknüpfen</string>
+    <string name="repo_authorize_body">Der Community-Server liest die öffentlichen Releases des gewählten Repositorys und veröffentlicht jedes neue hier als neue Version. Er verlangt von GitHub nichts weiter; du kannst die Verknüpfung jederzeit im Menü der Bibliothek lösen.</string>
+    <string name="repo_none">Dein GitHub-Konto hat keine öffentlichen Repositorys</string>
+    <string name="repo_already">Bereits verknüpft</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

@@ -234,6 +234,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 follow(c, p.removePrefix("/api/v1/authors/").removeSuffix("/follow"), m == "PUT")
             m == "GET" && p.startsWith("/api/v1/authors/") && p.count { it == '/' } == 4 -> author(c, p.removePrefix("/api/v1/authors/"))
             m == "POST" && p == "/api/v1/repos" -> repoPublish(c)
+            m == "GET" && p == "/api/v1/me/repos" -> myRepos(c)
             m == "PUT" && p.startsWith("/api/v1/libraries/") && p.endsWith("/repo") -> repoLink(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/repo"))
             m == "DELETE" && p.startsWith("/api/v1/libraries/") && p.endsWith("/repo") -> repoUnlink(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/repo"))
             m == "POST" && p.startsWith("/api/v1/libraries/") && p.endsWith("/repo/sync") ->
@@ -1386,6 +1387,25 @@ class Server(private val config: ServerConfig, private val store: Store) {
         return repo
     }
 
+    /**
+     * The signed-in user's own public repositories on GitHub, to choose one to link (as GitHub shows them to anyone: no
+     * permission of theirs is asked for), last pushed first; the library each linked one feeds.
+     */
+    private fun myRepos(c: Call) {
+        val s = active(user(c))
+        if (s.userId <= 0) throw Rejected("not_owner", 403)
+        limiter.check("repos:" + s.userId, 60, 3_600_000)
+        githubCall()
+        val linked = store.repoLinks().associateBy { it.repoId }
+        // (By number too: a user name given up and taken by someone else lists the other person's repositories.)
+        val list = releases.reposOf(s.login).filter { it.ownerId == s.userId && !it.private }
+        c.json(200, mapOf("repos" to list.map { r ->
+            linkedMapOf<String, Any?>("name" to r.name, "pushed" to r.pushed, "fork" to r.fork).apply {
+                linked[r.id]?.let { put("library", it.library) }
+            }
+        }))
+    }
+
     /** `{"repo": "owner/name", "private": false}`: a new library from the repository's latest release, kept up to date from it. */
     private fun repoPublish(c: Call) {
         val s = active(user(c))
@@ -1943,6 +1963,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun mockGithub(c: Call, p: String) {
         when {
+            p.startsWith("/users/") && p.endsWith("/repos") -> {
+                val owner = p.removePrefix("/users/").removeSuffix("/repos")
+                val dirs = File(config.dataDir, "mock-releases/$owner").listFiles()?.filter { it.isDirectory }.orEmpty()
+                if (GithubReleases.parse("$owner/x") == null) return c.error(404, "not_found")
+                c.json(200, dirs.sortedBy { it.name }.map { mockRepoJson("$owner/${it.name}") })
+            }
             p.startsWith("/repos/") -> {
                 val full = GithubReleases.parse(p.removePrefix("/repos/")) ?: return c.error(404, "not_found")
                 if (!File(config.dataDir, "mock-releases/$full").isDirectory) return c.error(404, "not_found")

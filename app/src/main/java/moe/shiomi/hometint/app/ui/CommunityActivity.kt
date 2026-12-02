@@ -920,14 +920,13 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             },
             dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
         )
-        "repo_publish", "repo_link" -> TextInputDialog(
-            title = stringResource(if (dialog == "repo_link") R.string.repo_link else R.string.repo_publish), initial = "",
-            confirm = stringResource(if (dialog == "repo_link") R.string.repo_link else R.string.upload), message = stringResource(R.string.repo_rules),
-            invalid = stringResource(R.string.err_repo_not_found), url = true, check = { Community.repoName(it) }, onDismiss = { dialog = null },
+        // (One of the user's own public repositories, chosen, then authorized: the server reads its releases from then on.)
+        "repo_publish", "repo_link" -> source?.let { src -> RepoPickerDialog(
+            source = src, title = stringResource(if (dialog == "repo_link") R.string.repo_link else R.string.repo_publish), onDismiss = { dialog = null },
         ) { repo ->
             val linking = dialog == "repo_link"
             dialog = null
-            val s = source ?: return@TextInputDialog
+            val s = source ?: return@RepoPickerDialog
             val id = target
             scope.launch {
                 withContext(Dispatchers.IO) {
@@ -937,7 +936,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     reload++
                 }.onFailure(::failed)
             }
-        }
+        } }
         "name" -> TextInputDialog(
             title = stringResource(R.string.community_name), initial = me?.name.orEmpty(), confirm = stringResource(R.string.save),
             // (Emptied: the GitHub user name is shown.)

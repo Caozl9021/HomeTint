@@ -561,6 +561,10 @@
     <string name="community_third_party_title">Добавить сторонний источник?</string>
     <string name="community_third_party_body">HomeTint не управляет этим источником. Что он хранит о вас и что показывает, решает его владелец; политика конфиденциальности и правила использования HomeTint к нему не относятся.</string>
     <string name="repo_linked">GitHub · %1$s</string>
+    <string name="repo_authorize">Разрешить и связать</string>
+    <string name="repo_authorize_body">Сервер сообщества будет читать публичные выпуски выбранного репозитория и публиковать каждый новый здесь как новую версию. Других прав у GitHub он не запрашивает; связь можно разорвать в любой момент в меню библиотеки.</string>
+    <string name="repo_none">В вашем аккаунте GitHub нет публичных репозиториев</string>
+    <string name="repo_already">Уже связан</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

@@ -561,6 +561,10 @@
     <string name="community_third_party_title">要新增第三方來源嗎？</string>
     <string name="community_third_party_body">這個來源並非由 HomeTint 營運。它保存你的哪些資訊、展示哪些內容，由其營運者決定；HomeTint 的隱私權政策和使用政策不適用於它。</string>
     <string name="repo_linked">GitHub · %1$s</string>
+    <string name="repo_authorize">授權並連結</string>
+    <string name="repo_authorize_body">社群伺服器將讀取所選存放庫的公開發行版，每有新發行版就作為新版本發布到社群。它不會向 GitHub 要求其他權限；你可以隨時在圖示庫的選單中取消連結。</string>
+    <string name="repo_none">你的 GitHub 帳號下沒有公開存放庫</string>
+    <string name="repo_already">已連結</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

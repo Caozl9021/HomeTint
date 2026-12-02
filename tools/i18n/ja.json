@@ -643,7 +643,11 @@
   "community_third_party": "サードパーティ",
   "community_third_party_title": "サードパーティのソースを追加しますか？",
   "community_third_party_body": "このソースは HomeTint が運営していません。あなたの何を保存し何を表示するかは運営者が決めます。HomeTint のプライバシーポリシーと利用ポリシーは適用されません。",
-  "repo_linked": "GitHub · %1$s"
+  "repo_linked": "GitHub · %1$s",
+  "repo_authorize": "許可して連携",
+  "repo_authorize_body": "コミュニティサーバーは選んだリポジトリの公開リリースを読み取り、新しいリリースが出るたびに新しいバージョンとして公開します。GitHub にそれ以外の権限は求めません。連携はライブラリのメニューからいつでも解除できます。",
+  "repo_none": "GitHub アカウントに公開リポジトリがありません",
+  "repo_already": "連携済み"
  },
  "plurals": {
   "custom_count": {

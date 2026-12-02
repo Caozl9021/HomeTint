@@ -561,6 +561,10 @@
     <string name="community_third_party_title">Tambahkan sumber pihak ketiga?</string>
     <string name="community_third_party_body">HomeTint tidak mengelola sumber ini. Pengelolanya yang menentukan apa yang disimpan tentang Anda dan apa yang ditampilkan; kebijakan privasi dan kebijakan penggunaan HomeTint tidak berlaku di sana.</string>
     <string name="repo_linked">GitHub · %1$s</string>
+    <string name="repo_authorize">Izinkan dan tautkan</string>
+    <string name="repo_authorize_body">Server komunitas akan membaca rilis publik repositori yang dipilih dan menerbitkan setiap rilis baru di sini sebagai versi baru. Server tidak meminta izin lain dari GitHub, dan Anda dapat melepas tautannya kapan saja dari menu pustaka.</string>
+    <string name="repo_none">Akun GitHub Anda tidak punya repositori publik</string>
+    <string name="repo_already">Sudah ditautkan</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

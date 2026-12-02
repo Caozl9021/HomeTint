@@ -1100,11 +1100,15 @@ class ServerTest {
         File(dir, "mock-releases/alice/private-icons").mkdirs()
         val alice = signIn("alice")
         val bob = signIn("bob")
+        // Her own public repositories to choose from (not someone else's, not private ones).
+        val mineOnGithub = json(send("GET", "api/v1/me/repos", session = alice)).list("repos").map { (it as Map<*, *>)["name"] }
+        assertEquals(listOf("alice/icons"), mineOnGithub)
         val made = send("POST", "api/v1/repos", body("repo" to "alice/icons"), alice)
         assertEquals(201, made.statusCode())
         val lib = json(made).obj("library")!!
         assertEquals("alice/icons", lib.obj("repo")!!.str("name"))
         assertEquals("1.0", entryOf(lib.str("id"))!!["version"])
+        assertEquals(lib.str("id"), (json(send("GET", "api/v1/me/repos", session = alice)).list("repos").single() as Map<*, *>)["library"])
         // Only one's own public repository, linked to one library.
         assertEquals("repo_not_yours", json(send("POST", "api/v1/repos", body("repo" to "alice/icons"), bob)).str("error"))
         assertEquals("repo_not_found", json(send("POST", "api/v1/repos", body("repo" to "alice/missing"), alice)).str("error"))

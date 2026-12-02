@@ -561,6 +561,10 @@
     <string name="community_third_party_title">Thêm nguồn của bên thứ ba?</string>
     <string name="community_third_party_body">HomeTint không vận hành nguồn này. Bên vận hành quyết định lưu gì về bạn và hiển thị gì; chính sách quyền riêng tư và chính sách sử dụng của HomeTint không áp dụng ở đó.</string>
     <string name="repo_linked">GitHub · %1$s</string>
+    <string name="repo_authorize">Cho phép và liên kết</string>
+    <string name="repo_authorize_body">Máy chủ cộng đồng sẽ đọc các bản phát hành công khai của kho đã chọn và đăng mỗi bản mới ở đây thành một phiên bản mới. Máy chủ không xin GitHub quyền nào khác, và bạn có thể hủy liên kết bất cứ lúc nào trong menu của thư viện.</string>
+    <string name="repo_none">Tài khoản GitHub của bạn không có kho công khai nào</string>
+    <string name="repo_already">Đã liên kết</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

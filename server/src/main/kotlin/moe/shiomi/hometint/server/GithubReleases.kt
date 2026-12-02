@@ -28,7 +28,7 @@ import java.util.Base64
  * goes through the same checks as an upload ([Validator]).
  */
 class GithubReleases(private val config: ServerConfig) {
-    class Repo(val id: Long, val name: String, val ownerId: Long, val private: Boolean)
+    class Repo(val id: Long, val name: String, val ownerId: Long, val private: Boolean, val pushed: String = "", val fork: Boolean = false)
     class Asset(val id: Long, val name: String, val size: Long)
     class Release(val id: Long, val tag: String, val asset: Asset?)
 
@@ -51,6 +51,13 @@ class GithubReleases(private val config: ServerConfig) {
 
     /** Repository "owner/name". */
     fun repo(name: String): Repo = repoJson(getJson("repos/$name", null).second ?: throw Rejected("repo_not_found", 404))
+
+    /** The public repositories user [login] owns, last pushed first (up to 100: enough to choose from). */
+    fun reposOf(login: String): List<Repo> {
+        require(OWNER.matches(login))
+        val o = getJson("users/$login/repos?type=owner&sort=pushed&per_page=100", null).second ?: return emptyList()
+        return o.list("items").mapNotNull { it.asObject() }.mapNotNull { runCatching { repoJson(it) }.getOrNull() }
+    }
 
     /** Repository [id] (an id stays when the repository is renamed or moved). */
     fun repo(id: Long): Repo = repoJson(getJson("repositories/$id", null).second ?: throw Rejected("repo_not_found", 404))
@@ -124,7 +131,7 @@ class GithubReleases(private val config: ServerConfig) {
 
     private fun repoJson(o: Map<String, Any?>): Repo {
         val owner = o.obj("owner") ?: throw Rejected("repo_not_found", 404)
-        return Repo(o.long("id"), o.str("full_name").take(140), owner.long("id"), o.bool("private"))
+        return Repo(o.long("id"), o.str("full_name").take(140), owner.long("id"), o.bool("private"), o.str("pushed_at").take(30), o.bool("fork"))
     }
 
     /** GET [path] of the API as JSON (at most [JSON_MAX] bytes): GitHub's ETag and the object, or null for "not modified". */
@@ -139,7 +146,9 @@ class GithubReleases(private val config: ServerConfig) {
                 200 -> {
                     val bytes = moe.shiomi.hometint.format.LibraryZip.readLimited(body, JSON_MAX) ?: throw Rejected("github_unavailable", 502)
                     val tag = r.headers().firstValue("ETag").orElse("").take(200)
-                    tag to (Json.obj(bytes) ?: throw Rejected("github_unavailable", 502))
+                    // (A list, as for a user's repositories, comes back as "items".)
+                    val parsed = runCatching { Json.parse(bytes) }.getOrNull()
+                    tag to ((parsed as? List<*>)?.let { mapOf("items" to it) } ?: parsed.asObject() ?: throw Rejected("github_unavailable", 502))
                 }
                 304 -> (etag ?: "") to null
                 404 -> throw Rejected(if (path.endsWith("/releases/latest")) "no_release" else "repo_not_found", 404)

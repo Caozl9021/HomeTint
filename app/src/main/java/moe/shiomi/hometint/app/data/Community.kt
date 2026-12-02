@@ -485,6 +485,17 @@ object Community {
         return t.takeIf { it.length <= 140 && REPO.matches(it) && !it.endsWith("/.") && !it.endsWith("/..") }
     }
 
+    /** One of the user's own public GitHub repositories: "owner/name", whether it is a fork, the library it feeds (if linked). */
+    data class GithubRepo(val name: String, val fork: Boolean, val library: String?)
+
+    /** The signed-in user's own public GitHub repositories, last pushed first, to choose one to link. */
+    @WorkerThread
+    fun myRepos(ctx: Context, source: String): List<GithubRepo> =
+        authed(ctx, source, "GET", "api/v1/me/repos", null).list("repos").take(100).mapNotNull { it.asObject() }.mapNotNull { r ->
+            val name = r.str("name").takeIf { it.length <= 140 && REPO.matches(it) } ?: return@mapNotNull null
+            GithubRepo(name, r.bool("fork"), r.str("library").takeIf(::isId))
+        }
+
     /** Publishes a new library from GitHub repository [repo]'s latest release, kept up to date from it. */
     @WorkerThread
     fun publishRepo(ctx: Context, source: String, repo: String, private: Boolean): Entry {

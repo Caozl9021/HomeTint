@@ -561,6 +561,10 @@
     <string name="community_third_party_title">Üçüncü taraf kaynak eklensin mi?</string>
     <string name="community_third_party_body">Bu kaynağı HomeTint işletmiyor. Senin hakkında neyi sakladığına ve neyi gösterdiğine onu işleten karar verir; HomeTint\'in gizlilik politikası ve kullanım politikası orada geçerli değildir.</string>
     <string name="repo_linked">GitHub · %1$s</string>
+    <string name="repo_authorize">İzin ver ve bağla</string>
+    <string name="repo_authorize_body">Topluluk sunucusu seçilen deponun herkese açık sürümlerini okur ve her yenisini burada yeni bir sürüm olarak yayınlar. GitHub\'dan başka bir şey istemez; bağlantıyı kitaplığın menüsünden istediğin zaman kaldırabilirsin.</string>
+    <string name="repo_none">GitHub hesabında herkese açık depo yok</string>
+    <string name="repo_already">Zaten bağlı</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

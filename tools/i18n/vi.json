@@ -643,7 +643,11 @@
   "community_third_party": "Bên thứ ba",
   "community_third_party_title": "Thêm nguồn của bên thứ ba?",
   "community_third_party_body": "HomeTint không vận hành nguồn này. Bên vận hành quyết định lưu gì về bạn và hiển thị gì; chính sách quyền riêng tư và chính sách sử dụng của HomeTint không áp dụng ở đó.",
-  "repo_linked": "GitHub · %1$s"
+  "repo_linked": "GitHub · %1$s",
+  "repo_authorize": "Cho phép và liên kết",
+  "repo_authorize_body": "Máy chủ cộng đồng sẽ đọc các bản phát hành công khai của kho đã chọn và đăng mỗi bản mới ở đây thành một phiên bản mới. Máy chủ không xin GitHub quyền nào khác, và bạn có thể hủy liên kết bất cứ lúc nào trong menu của thư viện.",
+  "repo_none": "Tài khoản GitHub của bạn không có kho công khai nào",
+  "repo_already": "Đã liên kết"
  },
  "plurals": {
   "custom_count": {

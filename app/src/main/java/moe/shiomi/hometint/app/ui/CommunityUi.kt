@@ -484,5 +484,66 @@ fun TextInputDialog(
     )
 }
 
+/**
+ * Linking a GitHub repository: the user's own public repositories (as GitHub shows them to anyone; already linked ones
+ * can't be chosen), what linking lets the server do, and what a repository must hold. [onLink] gets "owner/name".
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun RepoPickerDialog(source: String, title: String, onDismiss: () -> Unit, onLink: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val resources = LocalResources.current
+    var attempt by remember { mutableStateOf(0) }
+    val repos by androidx.compose.runtime.produceState<Result<List<Community.GithubRepo>>?>(null, source, attempt) {
+        value = null
+        value = withContext(Dispatchers.IO) { runCatching { Community.myRepos(ctx, source) } }
+    }
+    var choice by rememberSaveable { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space200)) {
+                Text(stringResource(R.string.repo_authorize_body))
+                Text(stringResource(R.string.repo_rules), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val r = repos
+                when {
+                    r == null -> LoadingIndicator(Modifier.size(Spacing.Space300))
+                    r.isFailure -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(communityError(resources, r.exceptionOrNull()!!), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
+                    }
+                    r.getOrThrow().isEmpty() -> Text(stringResource(R.string.repo_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else -> Column(Modifier.selectableGroup()) {
+                        r.getOrThrow().forEach { repo ->
+                            val free = repo.library == null
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
+                                    .selectable(selected = repo.name == choice, enabled = free, role = Role.RadioButton, onClick = { choice = repo.name }),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = repo.name == choice, onClick = null, enabled = free)
+                                Column(Modifier.weight(1f).padding(start = Spacing.Space150)) {
+                                    Text(repo.name, style = MaterialTheme.typography.bodyLarge,
+                                        color = if (free) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
+                                    if (!free) Text(stringResource(R.string.repo_already), style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val c = choice
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = c != null, onClick = { if (c != null) onLink(c) }) {
+                Text(stringResource(R.string.repo_authorize))
+            }
+        },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
 /** Cleaned single-line text up to [max] characters, or null when nothing is left. */
 fun cleanLine(s: String, max: Int): String? = Safe.text(s, max).ifEmpty { null }

@@ -643,7 +643,11 @@
   "community_third_party": "De terceiros",
   "community_third_party_title": "Adicionar uma fonte de terceiros?",
   "community_third_party_body": "O HomeTint não administra esta fonte. Quem a administra decide o que ela guarda sobre você e o que mostra; a política de privacidade e a política de uso do HomeTint não se aplicam lá.",
-  "repo_linked": "GitHub · %1$s"
+  "repo_linked": "GitHub · %1$s",
+  "repo_authorize": "Autorizar e vincular",
+  "repo_authorize_body": "O servidor da comunidade vai ler as versões públicas do repositório escolhido e publicar cada nova aqui como uma nova versão. Ele não pede mais nada ao GitHub, e você pode desvincular a qualquer momento no menu da biblioteca.",
+  "repo_none": "Sua conta do GitHub não tem repositórios públicos",
+  "repo_already": "Já vinculado"
  },
  "plurals": {
   "custom_count": {

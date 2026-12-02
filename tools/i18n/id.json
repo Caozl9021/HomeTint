@@ -643,7 +643,11 @@
   "community_third_party": "Pihak ketiga",
   "community_third_party_title": "Tambahkan sumber pihak ketiga?",
   "community_third_party_body": "HomeTint tidak mengelola sumber ini. Pengelolanya yang menentukan apa yang disimpan tentang Anda dan apa yang ditampilkan; kebijakan privasi dan kebijakan penggunaan HomeTint tidak berlaku di sana.",
-  "repo_linked": "GitHub · %1$s"
+  "repo_linked": "GitHub · %1$s",
+  "repo_authorize": "Izinkan dan tautkan",
+  "repo_authorize_body": "Server komunitas akan membaca rilis publik repositori yang dipilih dan menerbitkan setiap rilis baru di sini sebagai versi baru. Server tidak meminta izin lain dari GitHub, dan Anda dapat melepas tautannya kapan saja dari menu pustaka.",
+  "repo_none": "Akun GitHub Anda tidak punya repositori publik",
+  "repo_already": "Sudah ditautkan"
  },
  "plurals": {
   "custom_count": {

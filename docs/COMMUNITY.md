@@ -76,6 +76,7 @@
 | `GET /api/v1/authors[?q=&sort=&offset=&limit=]` | 否 | 有公开图标库的作者：`login`、`name`、`libraries`、`likes`、`downloads`（总数）、`week`（近 7 天下载）、`followers`、`updated`、`cover`；`sort=popular\|likes\|downloads\|followers\|libraries\|new`，每次最多 100 位，`total` 为总数 |
 | `GET /api/v1/authors/<login>` | 否 | 一位作者：上述各项，加上 `bio`、`contacts`、`support`、`joined`、`entries`（其公开图标库）、`reportable`；登录时 `following` 表示是否已关注 |
 | `PUT` / `DELETE /api/v1/authors/<login>/follow` | 是 | 关注 / 取消关注；返回 `followers`。关注的人只出现在本人的 `/me`（`following`）和导出数据中 |
+| `GET /api/v1/me/repos` | 是 | 本人名下的公开 GitHub 仓库（最近推送的在前，最多 100 个），供选择连接；已连接的带 `library` |
 | `POST /api/v1/repos` | 是 | `{"repo": "owner/name", "private": false}`：从本人的公开 GitHub 仓库最新发行版发布一个新图标库，之后自动更新（见 6.5.5） |
 | `PUT` / `DELETE /api/v1/libraries/<id>/repo` | 是 | `{"repo": "owner/name"}` 把自己的图标库连接到仓库（立即取一次最新发行版）/ 断开 |
 | `POST /api/v1/libraries/<id>/repo/sync` | 是 | 立即检查新发行版；返回 `library` 和 `updated` |
