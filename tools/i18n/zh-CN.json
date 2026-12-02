@@ -653,7 +653,9 @@
   "srv_sort": "排序方式",
   "srv_details": "详情",
   "srv_contacts_hint": "每行一个，最多 4 个：邮箱地址或 https:// 链接",
-  "srv_more_from": "%s 的其他图标库"
+  "srv_more_from": "%s 的其他图标库",
+  "srv_show_more": "显示更多",
+  "srv_page_not_found": "找不到此页面"
  },
  "plurals": {
   "custom_count": {

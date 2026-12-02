@@ -269,6 +269,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 c.ex.responseHeaders.add("Cache-Control", "public, max-age=3600")
                 c.send(200, "text/css; charset=utf-8", webCss)
             }
+            m == "GET" && !p.startsWith("/api/") && !p.startsWith("/files/") && !p.startsWith("/login/") -> {
+                val lang = webLang(c)
+                c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "srv_page_not_found"), webViewer(c)), lang.tag)
+            }
             else -> c.error(404, "not_found")
         }
     }
@@ -314,8 +318,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val down = mine.map { it.lib.id }.filter { store.libraryBan(it) != null }.toSet()
         val repos = mine.mapNotNull { i -> store.repoLink(i.lib.id)?.let { i.lib.id to it } }.toMap()
         c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices, down, repos, ownProfile(s),
-            c.query["done"]?.takeIf { it == "deleted" }), viewer, current = "mine"), lang.tag)
+            c.query["done"]?.takeIf { it == "deleted" }, c.query["uploaded"]?.let { id -> mine.firstOrNull { it.lib.id == id }?.lib?.name }),
+            viewer, current = "mine"), lang.tag)
     }
+
+    /** How many cards a list shows ("n", in steps of [Web.PAGE], at most [SHOWN_MAX]). */
+    private fun shown(c: Call): Int =
+        (c.query["n"]?.toIntOrNull() ?: Web.PAGE).coerceIn(Web.PAGE, SHOWN_MAX).let { it - it % Web.PAGE }
 
     private fun ownProfile(s: Session): Web.OwnProfile {
         val p = store.profile(s.userId)
@@ -455,11 +464,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (set != null) {
             c.ex.responseHeaders.add("Set-Cookie", if (set in messages.tags) "$LANG_COOKIE=$set; Path=/; Max-Age=31536000; SameSite=Lax$secureCookie"
                 else "$LANG_COOKIE=; Path=/; Max-Age=0; SameSite=Lax$secureCookie")
-            return redirect(c, "")
+            // (Back to the page the language was chosen from.)
+            return redirect(c, c.query["from"]?.takeIf { WEB_NEXT.matches(it) }?.removePrefix("/").orEmpty())
         }
         val lang = webLang(c)
+        // (The page this one was opened from, by the Referer this site's pages send to themselves: where to go back to.)
+        val from = c.header("Referer")?.let { runCatching { java.net.URI(it) }.getOrNull() }
+            ?.takeIf { "${it.scheme}://${it.authority}" == publicOrigin }?.path?.removePrefix(URI(config.publicUrl).path.ifEmpty { "/" }.removeSuffix("/"))
+            ?.takeIf { WEB_NEXT.matches(it) }.orEmpty()
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "language") + " · " + config.name,
-            web.languages(lang, messages.tags.sorted(), chosenLang(c) != null), webViewer(c), back = "/"), lang.tag)
+            web.languages(lang, messages.tags.sorted(), chosenLang(c) != null, from), webViewer(c), back = from.ifEmpty { "/" }), lang.tag)
     }
 
     private fun webCatalog(c: Call) {
@@ -467,9 +481,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val lang = webLang(c)
         val sort = c.query["sort"]?.takeIf { it in setOf("new", "likes", "downloads", "name") } ?: "new"
         val q = c.query["q"].orEmpty()
-        val body = web.catalog(lang, webItems(), q, sort, noticeText(lang.tag))
+        val kind = c.query["kind"]?.takeIf { it in setOf("mono", "color") }.orEmpty()
+        val body = web.catalog(lang, webItems(), q, sort, noticeText(lang.tag), kind, shown(c))
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "community") + " · " + config.name, body, webViewer(c), current = "catalog",
-            search = web.catalogSearch(lang, q, sort)), lang.tag)
+            search = web.catalogSearch(lang, q, sort), here = "/"), lang.tag)
     }
 
     private fun webLibrary(c: Call, id: String) {
@@ -480,7 +495,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val item = webItem(l)
         val more = store.byOwnerId(l.ownerId, l.owner).filter { it.id != l.id && listed(it) }.sortedByDescending { it.updated }.take(MORE_FROM).map(::webItem)
         c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, item, viewer, more), viewer, current = "catalog",
-            preview = web.libraryPreview(lang, item), back = "/"), lang.tag)
+            preview = web.libraryPreview(lang, item), back = "/", here = "/library/$id"), lang.tag)
     }
 
     /** An uploader's page: found while they have public libraries. */
@@ -494,7 +509,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val name = items.first().ownerName.ifEmpty { "@" + items.first().lib.owner }
         val author = webAuthor(a)
         c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items, viewer, author), viewer, current = "authors",
-            preview = web.authorPreview(lang, author), back = "/authors"), lang.tag)
+            preview = web.authorPreview(lang, author), back = "/authors", here = "/user/${a.login}"), lang.tag)
     }
 
     /** The authors: searched, ranked ([AUTHOR_SORTS]). */
@@ -503,12 +518,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val lang = webLang(c)
         val sort = c.query["sort"]?.takeIf { it in AUTHOR_SORTS } ?: "popular"
         val q = c.query["q"].orEmpty().take(moe.shiomi.hometint.format.Search.MAX_QUERY)
-        val found = sortAuthors(findAuthors(q), sort).take(AUTHORS_PAGE).map(::webAuthor)
+        val limit = shown(c)
+        val all = sortAuthors(findAuthors(q), sort)
+        // (One more than shown: enough to know there are more.)
+        val found = all.take(limit + 1).map(::webAuthor)
         val viewer = webViewer(c)
         // (Whom the viewer follows, first.)
         val followed = viewer?.following?.takeIf { it.isNotEmpty() }?.let { ids -> authorStats().filter { it.userId in ids }.map(::webAuthor) }.orEmpty()
-        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_authors") + " · " + config.name, web.authors(lang, found, q, sort, followed), viewer,
-            current = "authors", search = web.authorsSearch(lang, q, sort)), lang.tag)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_authors") + " · " + config.name, web.authors(lang, found, q, sort, followed, limit), viewer,
+            current = "authors", search = web.authorsSearch(lang, q, sort), here = "/authors"), lang.tag)
     }
 
     private fun webAuthor(a: AuthorStats): Web.Author {
@@ -2261,6 +2279,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
         /** How many of an uploader's other libraries a library's page lists. */
         private const val MORE_FROM = 6
+
+        /** The most cards a web list shows at once. */
+        private const val SHOWN_MAX = 960
         /** base64url(SHA-256(verifier)), no padding (RFC 7636 S256). */
         private val CHALLENGE = Regex("[A-Za-z0-9_-]{43}")
         private val VERIFIER = Regex("[A-Za-z0-9_-]{43,128}")

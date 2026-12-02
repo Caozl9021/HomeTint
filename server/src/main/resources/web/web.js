@@ -23,9 +23,43 @@
     const d = document.getElementById(b.dataset.dialog);
     const menu = b.closest('details');
     if (menu) menu.open = false;
-    if (d && typeof d.showModal === 'function') d.showModal();
+    if (!d || typeof d.showModal !== 'function') return;
+    d.showModal();
+    // (Closed again: focus goes back to what opened it, or the menu's button when that was a menu item.)
+    d.addEventListener('close', () => (menu ? menu.querySelector('summary') : b).focus(), { once: true });
   }));
   document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+  // ---- snackbars and sharing --------------------------------------------------------------------------------------
+  // (One live region, there from the start, so screen readers announce what is put in it.)
+  const live = document.createElement('div');
+  live.className = 'vh';
+  live.setAttribute('role', 'status');
+  document.body.appendChild(live);
+  /** Says [text] in a snackbar for a few seconds (as the server's own, web.css: gone after its animation). */
+  function snackbar(text) {
+    document.querySelectorAll('.snackbar').forEach((s) => s.remove());
+    const s = document.createElement('div');
+    s.className = 'snackbar';
+    s.setAttribute('aria-hidden', 'true');
+    s.textContent = text;
+    document.body.appendChild(s);
+    live.textContent = text;
+    s.addEventListener('animationend', () => s.remove());
+  }
+  // A page's share button: the system's share sheet where there is one, else its address copied.
+  document.querySelectorAll('[data-share]').forEach((b) => {
+    if (!navigator.share && !(navigator.clipboard && window.isSecureContext)) return;
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      const url = b.dataset.share;
+      if (navigator.share) {
+        navigator.share({ title: document.title, url }).catch(() => { /* closed */ });
+      } else {
+        navigator.clipboard.writeText(url).then(() => snackbar(b.dataset.copied), () => { /* refused */ });
+      }
+    });
+  });
 
   // ---- uploading --------------------------------------------------------------------------------------------------
   const section = document.getElementById('upload');
@@ -72,7 +106,10 @@
     };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
-        location.reload();
+        // (My uploads again, naming what came in.)
+        let id = '';
+        try { id = JSON.parse(xhr.responseText).library.id || ''; } catch (e) { /* none */ }
+        location.replace(id ? 'me?uploaded=' + encodeURIComponent(id) : 'me');
         return;
       }
       bar.hidden = true;

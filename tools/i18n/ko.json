@@ -653,7 +653,9 @@
   "srv_sort": "정렬 기준",
   "srv_details": "세부정보",
   "srv_contacts_hint": "한 줄에 하나씩, 최대 4개: 이메일 주소 또는 https:// 링크",
-  "srv_more_from": "%s의 다른 라이브러리"
+  "srv_more_from": "%s의 다른 라이브러리",
+  "srv_show_more": "더보기",
+  "srv_page_not_found": "페이지를 찾을 수 없습니다"
  },
  "plurals": {
   "custom_count": {

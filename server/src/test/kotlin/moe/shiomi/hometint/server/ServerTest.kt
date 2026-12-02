@@ -1210,4 +1210,29 @@ class ServerTest {
         // The switch carries its check and close icons.
         assertTrue(me.contains("sw-on") && me.contains("sw-off"))
     }
+
+    @Test
+    fun theCatalogFiltersByKindCountsWhatItFoundAndShowsMoreOnAsking() {
+        val alice = signIn("alice")
+        // (A library of Monet icons only, and one with colour icons.)
+        val monoZip = zip(mapOf("hometint-library.json" to Json.write(mapOf("format" to 2, "name" to "Only mono", "license" to "CC0 1.0")).toByteArray(),
+            "com.b/monochrome.png" to png(64)))
+        val mono = json(send("POST", "api/v1/libraries", monoZip, alice, "application/zip")).obj("library")!!.str("id")
+        val colourId = json(send("POST", "api/v1/libraries", library("Has colour"), alice, "application/zip")).obj("library")!!.str("id")
+        val colourOnly = String(send("GET", "?kind=color").body())
+        assertTrue(colourOnly.contains("library/$colourId") && !colourOnly.contains("library/$mono") && colourOnly.contains("class=\"count\""))
+        assertTrue(String(send("GET", "?kind=mono").body()).contains("library/$mono"))
+        // An unknown kind: everything.
+        assertTrue(String(send("GET", "?kind=nope").body()).let { it.contains("library/$mono") && it.contains("library/$colourId") })
+        // "n" is kept to steps of a page and a ceiling.
+        assertEquals(200, send("GET", "?n=-5").statusCode())
+        assertEquals(200, send("GET", "?n=99999999").statusCode())
+        // A page the community doesn't have: a page saying so, with the way back; the API still answers in JSON.
+        val missing = send("GET", "no/such/page")
+        assertEquals(404, missing.statusCode())
+        assertTrue(String(missing.body()).contains("class=\"sheet\""))
+        assertTrue(send("GET", "api/v1/nope").headers().firstValue("Content-Type").orElse("").startsWith("application/json"))
+        // A library's page can be shared (the button is revealed by the script).
+        assertTrue(String(send("GET", "library/$mono").body()).contains("data-share=\"${base}library/$mono\""))
+    }
 }

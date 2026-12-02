@@ -653,7 +653,9 @@
   "srv_sort": "Sắp xếp theo",
   "srv_details": "Chi tiết",
   "srv_contacts_hint": "Mỗi dòng một mục, tối đa 4: địa chỉ email hoặc liên kết https://",
-  "srv_more_from": "Thêm từ %s"
+  "srv_more_from": "Thêm từ %s",
+  "srv_show_more": "Hiện thêm",
+  "srv_page_not_found": "Trang này không tồn tại"
  },
  "plurals": {
   "custom_count": {

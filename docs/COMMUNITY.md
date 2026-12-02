@@ -91,8 +91,8 @@
 
 同一个服务器也给浏览器提供网页，只加载本服务器的样式表、图片和（仅“我的上传”页的）脚本，按浏览器的语言（或语言页的选择）显示：
 
-- `/`：目录，`?q=` 搜索（与应用相同的规则），`?sort=new|likes|downloads|name` 排序；
-- `/authors`：作者列表，`?q=` 搜索，`?sort=popular|likes|downloads|followers|libraries|new` 排序；
+- `/`：目录，`?q=` 搜索（与应用相同的规则），`?sort=new|likes|downloads|name` 排序，`?kind=mono|color` 只看莫奈图标或彩色图标，`?n=` 显示的数量（每次多 48 个，“显示更多”）；
+- `/authors`：作者列表，`?q=` 搜索，`?sort=popular|likes|downloads|followers|libraries|new` 排序，`?n=` 同上；
 - `/library/<id>`：图标库的图片、信息、下载按钮和上传者的打赏方式；
 - `/user/<GitHub 用户名>`：作者的昵称、简介、统计、联系方式、GitHub 账户、打赏方式和公开的图标库；登录后可关注。
 - `/sign-in?next=<本站页面>`：用 GitHub 登录（先显示同意页），然后回到该页面；未登录时点赞、收藏和关注按钮都会先登录。
@@ -101,7 +101,7 @@
 - `/saved`：收藏的图标库；关注的作者显示在 `/authors` 最前面。图标库页列出同一上传者的其他图标库。
 - `/admin`：管理页（见第 6 节）；`/language`：选择网页语言；`/favicon.svg`：网站图标。
 
-网页上的修改都用表单提交，须带有会话的表单令牌，并来自本站（`Origin`）。图标库页和作者页带有链接预览信息（`og:title`、`og:description`、`og:image`）。
+图标库页和作者页可以分享（有系统分享时用系统分享，否则复制链接）。不存在的页面显示“找不到此页面”（接口和文件仍返回 JSON 错误）。登录和切换语言后回到原来的页面。网页上的修改都用表单提交，须带有会话的表单令牌，并来自本站（`Origin`）。图标库页和作者页带有链接预览信息（`og:title`、`og:description`、`og:image`）。
 
 错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`；作者与仓库：`bad_email`、`own_profile`、`repo_not_found`、`repo_not_yours`、`repo_private`、`repo_linked`、`no_release`、`no_library_asset`、`github_unavailable`；地区：`region_unsupported`（HTTP 451）。
 

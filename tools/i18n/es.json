@@ -653,7 +653,9 @@
   "srv_sort": "Ordenar por",
   "srv_details": "Detalles",
   "srv_contacts_hint": "Uno por línea, hasta 4: una dirección de correo o un enlace https://",
-  "srv_more_from": "Más de %s"
+  "srv_more_from": "Más de %s",
+  "srv_show_more": "Mostrar más",
+  "srv_page_not_found": "Esta página no existe"
  },
  "plurals": {
   "custom_count": {

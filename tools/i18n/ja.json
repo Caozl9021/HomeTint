@@ -653,7 +653,9 @@
   "srv_sort": "並べ替え",
   "srv_details": "詳細",
   "srv_contacts_hint": "1 行に 1 つ、4 つまで：メールアドレスまたは https:// のリンク",
-  "srv_more_from": "%s のその他のライブラリ"
+  "srv_more_from": "%s のその他のライブラリ",
+  "srv_show_more": "さらに表示",
+  "srv_page_not_found": "このページは存在しません"
  },
  "plurals": {
   "custom_count": {

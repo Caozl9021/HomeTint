@@ -653,7 +653,9 @@
   "srv_sort": "Sırala",
   "srv_details": "Ayrıntılar",
   "srv_contacts_hint": "Her satıra bir tane, en fazla 4: e-posta adresi veya https:// bağlantısı",
-  "srv_more_from": "%s kullanıcısının diğer kitaplıkları"
+  "srv_more_from": "%s kullanıcısının diğer kitaplıkları",
+  "srv_show_more": "Daha fazla göster",
+  "srv_page_not_found": "Bu sayfa yok"
  },
  "plurals": {
   "custom_count": {

@@ -78,7 +78,10 @@ internal class Web(
     class OwnProfile(val name: String, val bio: String, val contacts: List<Contact>, val deleteAt: Long, val deleteDays: Int)
 
     /** The search a page's app bar holds: where it goes, what was asked, its placeholder, other fields kept. */
-    class SearchBox(val action: String, val q: String, val placeholder: String, val keep: Map<String, String> = emptyMap())
+    class SearchBox(val action: String, val q: String, val placeholder: String, val keep: Map<String, String> = emptyMap(), val clearLabel: String = "") {
+        /** The same list without the search. */
+        val clear: String get() = action + if (keep.isEmpty()) "" else "?" + keep.entries.joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, Charsets.UTF_8) }
+    }
 
     /** How a page shows when its link is shared: a line about it and its picture (an absolute address). */
     class Preview(val description: String, val image: String)
@@ -101,24 +104,25 @@ internal class Web(
     private fun form(v: Viewer, action: String, back: String, fields: Map<String, String>, button: String, cls: String = "button tonal", pressed: Boolean? = null): String =
         """<form method="post" action="${esc(base)}web/${esc(action)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(back)}">""" +
             fields.entries.joinToString("") { (k, value) -> """<input type="hidden" name="${esc(k)}" value="${esc(value)}">""" } +
-            """<button class="$cls" type="submit"${if (cls == "mi") " role=\"menuitem\"" else ""}${if (pressed != null) " aria-pressed=\"$pressed\"" else ""}>$button</button></form>"""
+            """<button class="$cls" type="submit"${if (pressed != null) " aria-pressed=\"$pressed\"" else ""}>$button</button></form>"""
 
     /** The search bar (SearchBarTokens: 56 high, full corner, body large, leading icon), in the app bar. */
     private fun searchBar(s: SearchBox) =
         """<form class="search" role="search" action="${esc(s.action)}" method="get"><label class="search-bar">${WebIcons.svg(WebIcons.SEARCH)}""" +
-            """<input type="search" name="q" value="${esc(s.q)}" placeholder="${s.placeholder}" aria-label="${s.placeholder}" maxlength="${Search.MAX_QUERY}" enterkeyhint="search"></label>""" +
+            """<input type="search" name="q" value="${esc(s.q)}" placeholder="${s.placeholder}" aria-label="${s.placeholder}" maxlength="${Search.MAX_QUERY}" enterkeyhint="search">""" +
+            (if (s.q.isEmpty()) "" else """<a class="icon-button search-clear" href="${esc(s.clear)}" aria-label="${s.clearLabel}" title="${s.clearLabel}">${WebIcons.svg(WebIcons.CLOSE)}</a>""") + "</label>" +
             s.keep.entries.joinToString("") { (k, v) -> """<input type="hidden" name="${esc(k)}" value="${esc(v)}">""" } + "</form>"
 
     /**
-     * The order of a list, as an exposed dropdown menu: an outlined field naming the order chosen, opening a menu of the
-     * others (links: no script needed). [options]: address, name, chosen.
+     * The order of a list: a chip naming the order chosen, with a trailing arrow, opening a menu of the orders (links: no
+     * script needed), at the start of the list's chip row (as the Play Store app's). [options]: address, name, chosen.
      */
     private fun sortMenu(lang: Lang, options: List<Triple<String, String, Boolean>>): String {
         val current = options.firstOrNull { it.third }?.second ?: options.first().second
-        return """<details class="menu-anchor dropdown"><summary class="field-select" aria-haspopup="menu"><span class="field-label">${lang.t("srv_sort")}</span>""" +
-            """<span class="field-value">$current</span>${WebIcons.svg(WebIcons.EXPAND)}</summary><div class="menu" role="menu">""" +
+        return """<details class="menu-anchor sort"><summary class="chip menu-chip"><span class="vh">${lang.t("srv_sort")}</span>""" +
+            """<span>$current</span>${WebIcons.svg(WebIcons.EXPAND)}</summary><div class="menu">""" +
             options.joinToString("") { (href, label, on) ->
-                """<a class="mi" role="menuitemradio" aria-checked="$on" href="${esc(href)}">${if (on) WebIcons.svg(WebIcons.CHECK) else "<span class=\"icon\"></span>"}<span>$label</span></a>"""
+                """<a class="mi" href="${esc(href)}"${if (on) " aria-current=\"true\"" else ""}>${if (on) WebIcons.svg(WebIcons.CHECK) else "<span class=\"icon\"></span>"}<span>$label</span></a>"""
             } + "</div></details>"
     }
 
@@ -138,15 +142,25 @@ internal class Web(
 
     /** A switch with the handle's check (on) and close (off) icons, as the app's (SwitchTokens: icon handle 24, icons 16). */
     private fun switch(name: String) =
-        """<span class="switch-box"><input class="switch" type="checkbox" name="$name">${WebIcons.svg(WebIcons.CHECK, cls = "sw-on")}${WebIcons.svg(WebIcons.CLOSE, cls = "sw-off")}</span>"""
+        """<span class="switch-box"><input class="switch" type="checkbox" role="switch" name="$name">${WebIcons.svg(WebIcons.CHECK, cls = "sw-on")}${WebIcons.svg(WebIcons.CLOSE, cls = "sw-off")}</span>"""
 
     /** A section title; [to]: a page with all of it, reached from the title and its arrow (as Google Play's). */
     private fun sectionTitle(text: String, to: String? = null) = if (to == null) """<h2 class="section-title">$text</h2>"""
         else """<h2 class="section-title"><a class="title-link" href="${esc(to)}">$text${WebIcons.svg(WebIcons.BACK, cls = "forward")}</a></h2>"""
 
-    /** Nothing to show: said, and (after a search) a way back to everything ([clear]). */
-    private fun empty(lang: Lang, text: String, clear: String?) =
-        """<div class="empty"><p>$text</p>${if (clear == null) "" else """<a class="button tonal" href="${esc(clear)}">${WebIcons.svg(WebIcons.CLOSE)}${lang.t("clear")}</a>"""}</div>"""
+    /** Nothing to show: an icon, what is missing, and (after a search or a filter) a way back to everything ([clear]). */
+    private fun empty(lang: Lang, text: String, clear: String?, icon: String = WebIcons.SEARCH_OFF) =
+        """<div class="empty">${WebIcons.svg(icon)}<p>$text</p>${if (clear == null) "" else """<a class="button tonal" href="${esc(clear)}">${WebIcons.svg(WebIcons.CLOSE)}${lang.t("clear")}</a>"""}</div>"""
+
+    /** The next part of a long list: a link to the same list showing [next] items. */
+    private fun showMore(lang: Lang, href: String) =
+        """<div class="more"><a class="button tonal" href="${esc(href)}">${WebIcons.svg(WebIcons.EXPAND)}${lang.t("srv_show_more")}</a></div>"""
+
+    /** Sharing the page: the system's share sheet, or its address copied (web.js reveals the button where it can do either). */
+    private fun share(lang: Lang, path: String) =
+        """<button class="button tonal" type="button" data-share="${esc(publicUrl + path.removePrefix("/"))}" data-copied="${lang.t("copied")}" hidden>${WebIcons.svg(WebIcons.SHARE)}${lang.t("share")}</button>"""
+
+    private fun script() = """<script src="${esc(base)}web.js?v=${esc(jsVersion)}" defer></script>"""
 
     private fun footer(lang: Lang) =
         """<footer class="foot"><p>${lang.t("community_notice")}</p><nav class="foot-links"><a href="${esc(base)}rules">${lang.t("community_rules")}</a>""" +
@@ -156,14 +170,18 @@ internal class Web(
 
     /** The catalog's search, for the app bar. */
     fun catalogSearch(lang: Lang, query: String, sort: String) =
-        SearchBox(base, query.take(Search.MAX_QUERY), lang.t("community_search"), if (sort != "new") mapOf("sort" to sort) else emptyMap())
+        SearchBox(base, query.take(Search.MAX_QUERY), lang.t("community_search"), if (sort != "new") mapOf("sort" to sort) else emptyMap(), lang.t("clear"))
 
-    /** The catalog: [query] searched for (as the app searches), sorted by [sort] ("new", "likes", "downloads" or "name"). */
-    fun catalog(lang: Lang, all: List<Item>, query: String, sort: String, notice: String? = null): String {
+    /**
+     * The catalog: [query] searched for (as the app searches), sorted by [sort] ("new", "likes", "downloads" or "name"),
+     * of one [kind] ("mono", "color"; empty: both); the first [limit] of them.
+     */
+    fun catalog(lang: Lang, all: List<Item>, query: String, sort: String, notice: String? = null, kind: String = "", limit: Int = PAGE): String {
         val terms = Search.terms(query)
         val found = all.filter { i ->
-            terms.isEmpty() || Search.matches(terms, Search.haystack(listOf(i.lib.name, i.lib.description, i.lib.author, "@" + i.lib.owner, i.ownerName, i.lib.license) +
-                i.lib.translations.values.flatMap { listOf(it.name, it.description) }))
+            (terms.isEmpty() || Search.matches(terms, Search.haystack(listOf(i.lib.name, i.lib.description, i.lib.author, "@" + i.lib.owner, i.ownerName, i.lib.license) +
+                i.lib.translations.values.flatMap { listOf(it.name, it.description) }))) &&
+                (kind != "mono" || i.lib.mono > 0) && (kind != "color" || i.lib.color > 0)
         }
         val collator = Collator.getInstance(lang.locale)
         val sorted = when (sort) {
@@ -173,18 +191,27 @@ internal class Web(
             else -> found.sortedByDescending { it.lib.updated }
         }
         val q = query.take(Search.MAX_QUERY)
-        fun link(s: String): String {
-            val params = listOfNotNull("sort=$s".takeIf { s != "new" }, q.takeIf { it.isNotEmpty() }?.let { "q=" + enc(it) })
+        fun link(s: String = sort, k: String = kind, n: Int = 0, withQuery: Boolean = true): String {
+            val params = listOfNotNull("sort=$s".takeIf { s != "new" }, "kind=$k".takeIf { k.isNotEmpty() },
+                q.takeIf { it.isNotEmpty() && withQuery }?.let { "q=" + enc(it) }, "n=$n".takeIf { n > 0 })
             return if (params.isEmpty()) base else base + "?" + params.joinToString("&")
         }
         val order = sortMenu(lang, listOf("new" to "community_sort_new", "likes" to "community_sort_likes", "downloads" to "community_sort_downloads",
-            "name" to "community_sort_name").map { (key, label) -> Triple(link(key), lang.t(label), key == sort) })
+            "name" to "community_sort_name").map { (key, label) -> Triple(link(s = key), lang.t(label), key == sort) })
+        // (Monet icons or colour icons: the app's two kinds; filter chips, one chosen at a time.)
+        val kinds = listOf("" to "filter_all", "mono" to "section_mono", "color" to "section_color").joinToString("") { (key, label) ->
+            val on = key == kind
+            """<a class="chip filter" href="${esc(link(k = key))}"${if (on) " aria-current=\"true\"" else ""}>${if (on) WebIcons.svg(WebIcons.CHECK) else ""}${lang.t(label)}</a>"""
+        }
+        val searching = q.isNotEmpty() || kind.isNotEmpty()
         val list = if (sorted.isEmpty()) empty(lang, lang.t(if (all.isEmpty()) "community_empty" else "no_matching_libraries"),
-                if (q.isEmpty()) null else base + if (sort != "new") "?sort=$sort" else "")
-            else cards(lang, sorted, showOwner = true)
+                if (!searching) null else link(k = "", withQuery = false), if (all.isEmpty()) WebIcons.GRID else WebIcons.SEARCH_OFF)
+            else cards(lang, sorted.take(limit), showOwner = true) + if (sorted.size > limit) showMore(lang, link(n = limit + PAGE)) else ""
         return """<main class="page wide searchable">
-<div class="page-head"><h1 class="title">${lang.t("community")}</h1>$order</div>
+<h1 class="title">${lang.t("community")}</h1>
 ${if (notice != null) """<p class="banner" role="note">${esc(notice).replace("\n", "<br>")}</p>""" else ""}
+<div class="chips" role="toolbar" aria-label="${lang.t("srv_sort")}">$order<span class="chip-gap" aria-hidden="true"></span>$kinds</div>
+${if (searching && sorted.isNotEmpty()) """<p class="count" role="status">${lang.p("library_count", sorted.size)}</p>""" else ""}
 $list
 ${footer(lang)}
 </main>"""
@@ -192,26 +219,27 @@ ${footer(lang)}
 
     /** The authors' search, for the app bar. */
     fun authorsSearch(lang: Lang, query: String, sort: String) =
-        SearchBox(base + "authors", query.take(Search.MAX_QUERY), lang.t("community_authors_search"), if (sort != "popular") mapOf("sort" to sort) else emptyMap())
+        SearchBox(base + "authors", query.take(Search.MAX_QUERY), lang.t("community_authors_search"), if (sort != "popular") mapOf("sort" to sort) else emptyMap(), lang.t("clear"))
 
     /** The authors: [query] searched for in their names, ranked by [sort]; whom the viewer follows first ([followed]). */
-    fun authors(lang: Lang, found: List<Author>, query: String, sort: String, followed: List<Author> = emptyList()): String {
+    fun authors(lang: Lang, found: List<Author>, query: String, sort: String, followed: List<Author> = emptyList(), limit: Int = PAGE): String {
         val q = query.take(Search.MAX_QUERY)
-        fun link(s: String): String {
-            val params = listOfNotNull("sort=$s".takeIf { s != "popular" }, q.takeIf { it.isNotEmpty() }?.let { "q=" + enc(it) })
+        fun link(s: String, n: Int = 0): String {
+            val params = listOfNotNull("sort=$s".takeIf { s != "popular" }, q.takeIf { it.isNotEmpty() }?.let { "q=" + enc(it) }, "n=$n".takeIf { n > 0 })
             return base + "authors" + if (params.isEmpty()) "" else "?" + params.joinToString("&")
         }
         val order = sortMenu(lang, listOf("popular" to "community_sort_popular", "likes" to "community_sort_likes", "downloads" to "community_sort_downloads",
             "followers" to "community_sort_followers", "libraries" to "community_sort_libraries", "new" to "community_sort_new")
             .map { (key, label) -> Triple(link(key), lang.t(label), key == sort) })
         val list = if (found.isEmpty()) empty(lang, lang.t("no_matching_authors"), if (q.isEmpty()) null else base + "authors" + (if (sort != "popular") "?sort=$sort" else ""))
-            else people(lang, found)
+            else people(lang, found.take(limit)) + if (found.size > limit) showMore(lang, link(sort, limit + PAGE)) else ""
         // (Whom one follows, above everyone, while not searching.)
         val mine = if (followed.isEmpty() || q.isNotEmpty()) "" else
             """<section class="block first">${sectionTitle(lang.t("community_following"))}${people(lang, followed)}</section>""" +
                 """<section class="block">${sectionTitle(lang.t("community_authors"))}"""
         return """<main class="page wide searchable">
-<div class="page-head"><h1 class="title">${lang.t("community_authors")}</h1>$order</div>
+<h1 class="title">${lang.t("community_authors")}</h1>
+<div class="chips" role="toolbar" aria-label="${lang.t("srv_sort")}">$order</div>
 $mine$list${if (mine.isEmpty()) "" else "</section>"}
 ${footer(lang)}
 </main>"""
@@ -220,7 +248,7 @@ ${footer(lang)}
     /** What one keeps (the libraries saved with "keep"), newest first as kept. */
     fun saved(lang: Lang, kept: List<Item>): String = """<main class="page wide">
 <h1 class="title">${lang.t("community_kept")}</h1>
-${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null) else cards(lang, kept, showOwner = true)}
+${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOKMARK) else cards(lang, kept, showOwner = true)}
 ${footer(lang)}
 </main>"""
 
@@ -313,7 +341,7 @@ ${footer(lang)}
 ${back(lang, "/")}
 <header class="hero">${cover(l, "cover large")}<div class="hero-text"><h1 class="title">$name</h1>
 <p class="byline"><a href="${esc(base)}user/${esc(l.owner)}">${esc(who(i))}</a></p></div>
-<div class="hero-actions">${actions(lang, i, viewer)}</div></header>
+<div class="hero-actions">${actions(lang, i, viewer)}${share(lang, "/library/" + l.id)}</div></header>
 $figures
 <p class="hint">${lang.t("srv_import_hint")}</p>
 <div class="columns${if (side.isEmpty()) "" else " with-side"}"><div class="primary">
@@ -324,7 +352,7 @@ ${support(lang, i.support)}
 $report
 </div>$side</div>
 ${footer(lang)}
-</main>"""
+</main>${script()}"""
     }
 
     /** The library's icons as the server keeps them (up to four, besides its cover), larger: Monet ones on their plate. */
@@ -361,7 +389,7 @@ ${footer(lang)}
 
     /** Reporting, folded away until asked for: why ([reasons]) and a note. */
     private fun reportForm(lang: Lang, v: Viewer, action: String, back: String, label: String, reasons: List<String>): String =
-        """<details class="disclosure report"><summary class="button text">${WebIcons.svg(WebIcons.ERROR)}$label</summary>
+        """<details class="disclosure report"><summary class="button text">${WebIcons.svg(WebIcons.ERROR)}$label${WebIcons.svg(WebIcons.EXPAND, cls = "disclosure-arrow")}</summary>
 <form class="stack" method="post" action="${esc(base)}web/${esc(action)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(back)}">
 ${select("reason", lang.t("community_report_reason"), reasons.map { it to lang.t("reason_$it") })}
 ${textArea("note", lang.t("community_report_note"), 2, 500)}
@@ -391,7 +419,7 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
             val on = author.userId in viewer.following
             form(viewer, "follow/$login", "/user/$login", mapOf("on" to if (on) "0" else "1"),
                 WebIcons.svg(if (on) WebIcons.CHECK else WebIcons.PERSON_ADD) + lang.t(if (on) "community_unfollow" else "community_follow"),
-                if (on) "button tonal" else "button", on)
+                "button tonal", on)
         }
         val contacts = author.contacts.joinToString("") { c ->
             val href = if (c.kind == "email") "mailto:" + c.value else c.value
@@ -407,7 +435,7 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
         return """<main class="page">
 ${back(lang, "/authors")}
 <header class="hero person-hero">${avatar(author.shown, "avatar large")}<div class="hero-text"><h1 class="title">$title</h1>
-${if (first.ownerName.isEmpty()) "" else "<p class=\"byline\">@${esc(login)}</p>"}</div>${if (follow.isNotEmpty()) "<div class=\"hero-actions\">$follow</div>" else ""}</header>
+${if (first.ownerName.isEmpty()) "" else "<p class=\"byline\">@${esc(login)}</p>"}</div><div class="hero-actions">$follow${share(lang, "/user/$login")}</div></header>
 $figures
 ${if (author.bio.isNotEmpty()) "<p class=\"about lead\">${lines(author.bio)}</p>" else ""}
 <section class="block">${sectionTitle(lang.t("libraries"))}
@@ -416,7 +444,7 @@ ${if (rows.isNotEmpty()) "<section class=\"block\">${sectionTitle(lang.t("commun
 ${support(lang, first.support)}
 $report
 ${footer(lang)}
-</main>"""
+</main>${script()}"""
     }
 
     /** How to support an uploader: pages open, addresses can be selected and copied, codes are shown to scan. */
@@ -559,7 +587,7 @@ ${back(lang, "/account")}
         }
         // What admins did, newest first (a year is kept).
         if (audit.isNotEmpty()) {
-            sb.append("""<details class="disclosure"><summary class="button text">${lang.t("srv_admin_audit")}</summary><ul class="reports">""")
+            sb.append("""<details class="disclosure"><summary class="button text">${lang.t("srv_admin_audit")}${WebIcons.svg(WebIcons.EXPAND, cls = "disclosure-arrow")}</summary><ul class="reports">""")
             audit.forEach { a -> sb.append("<li>${esc(java.time.Instant.ofEpochMilli(a.at).toString().take(16).replace('T', ' '))} UTC · #${a.admin} · ${esc(a.action)} · ${esc(a.target)}</li>") }
             sb.append("</ul></details>")
         }
@@ -580,7 +608,8 @@ ${back(lang, "/account")}
      * [done]: what the last change did, said in a snackbar ("deleted").
      */
     fun me(lang: Lang, v: Viewer, mine: List<Item>, privateDays: Int, notices: List<Notice> = emptyList(), down: Set<String> = emptySet(),
-           repos: Map<String, RepoLink> = emptyMap(), profile: OwnProfile = OwnProfile(v.name, "", emptyList(), 0, 14), done: String? = null): String {
+           repos: Map<String, RepoLink> = emptyMap(), profile: OwnProfile = OwnProfile(v.name, "", emptyList(), 0, 14), done: String? = null,
+           uploaded: String? = null): String {
         // (Dialogs go at the end of the page, outside the lists: one to publish from a repository, one per library to link one.)
         val dialogs = StringBuilder()
         val rows = mine.joinToString("") { mineRow(lang, v, it, it.lib.id in down, repos[it.lib.id], dialogs) }
@@ -589,16 +618,15 @@ ${back(lang, "/account")}
             """<section class="block upload" id="upload" data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-checking="${lang.t("upload_checking")}" data-sending="${lang.t("uploading")}">
 ${sectionTitle(lang.t("upload"))}
 <ul class="seg">
-<li><label class="li">${WebIcons.svg(WebIcons.UPLOAD)}<span class="body"><span class="headline">${lang.t("srv_upload_library")}</span></span><input type="file" accept=".zip,application/zip" hidden></label></li>
+<li><label class="li">${WebIcons.svg(WebIcons.UPLOAD)}<span class="body"><span class="headline">${lang.t("srv_upload_library")}</span></span><input class="vh" type="file" accept=".zip,application/zip"></label></li>
 <li><label class="li">${WebIcons.svg(WebIcons.HIDE)}<span class="body"><span class="headline">${lang.t("upload_private")}</span><span class="supporting">${lang.p("upload_private_summary", privateDays)}</span></span>${switch("private")}</label></li>
 <li><button class="li" type="button" data-dialog="repo-publish">${WebIcons.svg(WebIcons.REPO)}<span class="body"><span class="headline">${lang.t("repo_publish")}</span></span></button></li>
 </ul>
-<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="${lang.t("uploading")}" hidden><span class="active"></span><span class="track"></span><span class="stop"></span></div>
-<p class="hint status" role="status"></p>
+<div class="upload-state"><p class="status" role="status"></p><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="${lang.t("uploading")}" hidden><span class="active"></span><span class="track"></span><span class="stop"></span></div></div>
 <p class="hint">${lang.t("upload_rules")} <a href="${esc(base)}rules">${lang.t("community_rules")}</a></p>
 </section>"""
         }
-        val list = if (mine.isEmpty()) """<p class="hint">${lang.t("community_empty")}</p>""" else """<ul class="seg">$rows</ul>"""
+        val list = if (mine.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.UPLOAD) else """<ul class="seg">$rows</ul>"""
         return """<main class="page narrow">
 <h1 class="title">${lang.t("community_mine")}</h1>
 ${deleting(lang, v, profile, "/me")}
@@ -608,8 +636,12 @@ $upload
 $list</section>
 ${footer(lang)}
 </main>
-${if (done == "deleted") """<div class="snackbar" role="status">${lang.t("community_deleted")}</div>""" else ""}
-$dialogs<script src="${esc(base)}web.js?v=${esc(jsVersion)}" defer></script>"""
+${when {
+            done == "deleted" -> """<div class="snackbar" role="status">${lang.t("community_deleted")}</div>"""
+            uploaded != null -> """<div class="snackbar" role="status">${lang.t("uploaded", uploaded)}</div>"""
+            else -> ""
+        }}
+$dialogs${script()}"""
     }
 
     /**
@@ -618,8 +650,9 @@ $dialogs<script src="${esc(base)}web.js?v=${esc(jsVersion)}" defer></script>"""
      */
     private fun mineRow(lang: Lang, v: Viewer, i: Item, taken: Boolean, repo: RepoLink?, dialogs: StringBuilder): String {
         val l = i.lib
-        val name = if (!l.private && !l.hidden && !v.banned && !taken) """<a class="headline" href="${esc(base)}library/${esc(l.id)}">${esc(l.name)}</a>"""
-            else """<span class="headline">${esc(l.name)}</span>"""
+        // (While others can see it, the row's picture and text open its page.)
+        val open = !l.private && !l.hidden && !v.banned && !taken
+        val name = """<span class="headline">${esc(l.name)}</span>"""
         val line = listOfNotNull(l.version.takeIf { it.isNotEmpty() }?.let { lang.t("version_value", it) }, lang.p("community_likes", i.likes),
             lang.p("community_downloads", i.downloads)).joinToString(" · ")
         val tags = buildList {
@@ -632,7 +665,7 @@ $dialogs<script src="${esc(base)}web.js?v=${esc(jsVersion)}" defer></script>"""
         }.joinToString("") { (cls, text) -> """<span class="tag${if (cls.isEmpty()) "" else " $cls"}">$text</span>""" }
         val items = StringBuilder()
         if (!v.banned) {
-            items.append("""<label class="mi" role="menuitem">${WebIcons.svg(WebIcons.UPLOAD)}<span>${lang.t("srv_upload_new_version")}</span><input type="file" accept=".zip,application/zip" data-replace="${esc(l.id)}" hidden></label>""")
+            items.append("""<label class="mi">${WebIcons.svg(WebIcons.UPLOAD)}<span>${lang.t("srv_upload_new_version")}</span><input class="vh" type="file" accept=".zip,application/zip" data-replace="${esc(l.id)}"></label>""")
             if (!taken) {
                 items.append(form(v, "visibility/${l.id}", "/me", mapOf("private" to if (l.private) "0" else "1"),
                     WebIcons.svg(if (l.private) WebIcons.PUBLIC else WebIcons.HIDE) + "<span>" + lang.t(if (l.private) "mine_make_public" else "mine_make_private") + "</span>", "mi"))
@@ -640,15 +673,16 @@ $dialogs<script src="${esc(base)}web.js?v=${esc(jsVersion)}" defer></script>"""
                     items.append(form(v, "repo-sync/${l.id}", "/me", emptyMap(), WebIcons.svg(WebIcons.SYNC) + "<span>" + lang.t("repo_check") + "</span>", "mi"))
                     items.append(form(v, "repo-unlink/${l.id}", "/me", emptyMap(), WebIcons.svg(WebIcons.CHAIN) + "<span>" + lang.t("repo_unlink") + "</span>", "mi"))
                 } else {
-                    items.append("""<button class="mi" type="button" role="menuitem" data-dialog="repo-${esc(l.id)}">${WebIcons.svg(WebIcons.CHAIN)}<span>${lang.t("repo_link")}</span></button>""")
+                    items.append("""<button class="mi" type="button" data-dialog="repo-${esc(l.id)}">${WebIcons.svg(WebIcons.CHAIN)}<span>${lang.t("repo_link")}</span></button>""")
                     dialogs.append(repoDialog(lang, v, "repo-${l.id}", "repo-link/${l.id}", lang.t("repo_link"), private = false))
                 }
             }
         }
-        items.append("""<a class="mi danger" role="menuitem" href="${esc(base)}me/delete/${esc(l.id)}">${WebIcons.svg(WebIcons.DELETE)}<span>${lang.t("delete")}</span></a>""")
+        items.append("""<a class="mi danger" href="${esc(base)}me/delete/${esc(l.id)}">${WebIcons.svg(WebIcons.DELETE)}<span>${lang.t("delete")}</span></a>""")
         val more = lang.t("more_choices")
-        return """<li><div class="li two">${cover(l, "cover")}<span class="body">$name<span class="supporting">$line</span>${if (tags.isEmpty()) "" else "<span class=\"labels\">$tags</span>"}</span>""" +
-            """<details class="menu-anchor"><summary class="icon-button" aria-label="$more" title="$more">${WebIcons.svg(WebIcons.MORE)}</summary><div class="menu" role="menu">$items</div></details></div></li>"""
+        val main = """${cover(l, "cover")}<span class="body">$name<span class="supporting">$line</span>${if (tags.isEmpty()) "" else "<span class=\"labels\">$tags</span>"}</span>"""
+        return """<li><div class="li two">${if (open) """<a class="li-main" href="${esc(base)}library/${esc(l.id)}">$main</a>""" else """<span class="li-main">$main</span>"""}""" +
+            """<details class="menu-anchor"><summary class="icon-button" aria-label="$more" title="$more">${WebIcons.svg(WebIcons.MORE)}</summary><div class="menu">$items</div></details></div></li>"""
     }
 
     /** Linking a GitHub repository (to library or a new one): what it lets the server do, what a repository must hold, its name. */
@@ -693,7 +727,7 @@ ${deleting(lang, v, p, "/account")}
 <li>$signOut</li>$leave</ul></section>
 ${footer(lang)}
 </main>
-${profileDialog(lang, v, p)}<script src="${esc(base)}web.js?v=${esc(jsVersion)}" defer></script>"""
+${profileDialog(lang, v, p)}${script()}"""
     }
 
     /** Editing one's name, about text and contacts (one per line), as the app's profile page; public on the author page. */
@@ -720,16 +754,16 @@ ${profileDialog(lang, v, p)}<script src="${esc(base)}web.js?v=${esc(jsVersion)}"
 </section></main>"""
 
     /** The pages' language: following the browser, or one chosen (each named in its own language). */
-    fun languages(lang: Lang, tags: List<String>, chosen: Boolean): String {
+    fun languages(lang: Lang, tags: List<String>, chosen: Boolean, from: String = ""): String {
         val rows = (listOf("auto") + tags).joinToString("") { t ->
             val name = if (t == "auto") lang.t("srv_language_auto")
                 else esc(OWN_NAMES[t] ?: Locale.forLanguageTag(t).let { l -> l.getDisplayName(l).replaceFirstChar { it.titlecase(l) } })
             val current = if (t == "auto") !chosen else chosen && t == lang.tag
             val mark = if (current) WebIcons.svg(WebIcons.CHECK) else "<span class=\"icon\"></span>"
-            """<li><a class="li" href="${esc(base)}language?set=${esc(t)}"${if (current) " aria-current=\"true\"" else ""}>$mark<span class="body"><span class="headline" lang="${if (t == "auto") esc(lang.tag) else esc(t)}">$name</span></span></a></li>"""
+            """<li><a class="li" href="${esc(base)}language?set=${esc(t)}${if (from.isEmpty()) "" else "&amp;from=" + esc(enc(from))}"${if (current) " aria-current=\"true\"" else ""}>$mark<span class="body"><span class="headline" lang="${if (t == "auto") esc(lang.tag) else esc(t)}">$name</span></span></a></li>"""
         }
         return """<main class="page narrow">
-${back(lang, "/")}
+${back(lang, from.ifEmpty { "/" })}
 <h1 class="title">${lang.t("language")}</h1>
 <ul class="seg languages">$rows</ul>
 </main>"""
@@ -779,11 +813,11 @@ ${back(lang, "/")}
         val label = lang.t("community_account")
         val signOut = form(v, "../sign-out", "/", emptyMap(), WebIcons.svg(WebIcons.LOGOUT) + "<span>" + lang.t("community_sign_out") + "</span>", "mi")
         return """<details class="menu-anchor account-menu"><summary class="account" aria-label="$label" title="${esc(v.shown)}">${avatar(v.shown, "avatar small")}</summary>""" +
-            """<div class="menu" role="menu"><div class="menu-head">${avatar(v.shown)}<span class="menu-head-text"><span class="menu-head-name">${esc(v.shown)}</span>${if (v.name.isEmpty()) "" else "<span class=\"menu-head-sub\">@${esc(v.login)}</span>"}</span></div>""" +
-            """<a class="mi" role="menuitem" href="${esc(base)}saved">${WebIcons.svg(WebIcons.BOOKMARK)}<span>${lang.t("community_kept")}</span></a>""" +
-            """<a class="mi" role="menuitem" href="${esc(base)}account">${WebIcons.svg(WebIcons.ACCOUNT)}<span>$label</span></a>""" +
-            (if (!v.admin) "" else """<a class="mi" role="menuitem" href="${esc(base)}admin">${WebIcons.svg(WebIcons.GAVEL)}<span>${lang.t("srv_admin")}</span></a>""") +
-            """<a class="mi" role="menuitem" href="${esc(base)}language">${WebIcons.svg(WebIcons.LANGUAGE)}<span>${lang.t("language")}</span></a>$signOut</div></details>"""
+            """<div class="menu"><div class="menu-head">${avatar(v.shown)}<span class="menu-head-text"><span class="menu-head-name">${esc(v.shown)}</span>${if (v.name.isEmpty()) "" else "<span class=\"menu-head-sub\">@${esc(v.login)}</span>"}</span></div><div class="menu-divider" role="separator"></div>""" +
+            """<a class="mi" href="${esc(base)}saved">${WebIcons.svg(WebIcons.BOOKMARK)}<span>${lang.t("community_kept")}</span></a>""" +
+            """<a class="mi" href="${esc(base)}account">${WebIcons.svg(WebIcons.ACCOUNT)}<span>$label</span></a>""" +
+            (if (!v.admin) "" else """<a class="mi" href="${esc(base)}admin">${WebIcons.svg(WebIcons.GAVEL)}<span>${lang.t("srv_admin")}</span></a>""") +
+            """<a class="mi" href="${esc(base)}language">${WebIcons.svg(WebIcons.LANGUAGE)}<span>${lang.t("language")}</span></a>$signOut</div></details>"""
     }
 
     /**
@@ -792,11 +826,12 @@ ${back(lang, "/")}
      * the policies) the destinations with [current] selected.
      */
     fun page(lang: Lang, title: String, body: String, viewer: Viewer? = null, bare: Boolean = false, current: String = "", preview: Preview? = null,
-             search: SearchBox? = null, back: String? = null): String {
+             search: SearchBox? = null, back: String? = null, here: String = ""): String {
         val language = """<a class="icon-button language" href="${esc(base)}language" aria-label="${lang.t("language")}" title="${lang.t("language")}">${WebIcons.svg(WebIcons.LANGUAGE)}</a>"""
         val account = when {
             bare -> ""
-            viewer == null -> """<a class="button signin" href="${esc(base)}sign-in">${lang.t("community_sign_in_short")}</a>"""
+            // (Signing in comes back to the page it was asked from.)
+            viewer == null -> """<a class="button signin" href="${esc(base)}sign-in${if (here.isEmpty()) "" else "?next=" + esc(here)}">${lang.t("community_sign_in_short")}</a>"""
             else -> accountMenu(lang, viewer)
         }
         val classes = listOfNotNull("appbar", "has-search".takeIf { search != null }, "has-back".takeIf { back != null }).joinToString(" ")
@@ -817,6 +852,9 @@ ${back(lang, "/")}
     }
 
     companion object {
+        /** How many cards a list shows at first, and how many more each "show more" adds. */
+        const val PAGE = 48
+
         /** The site's icon: HomeTint's mark on its plate (the scheme's primary container), light or dark as the system. */
         const val FAVICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><style>rect{fill:#d5e3ff}path{fill:#234776}@media (prefers-color-scheme:dark){rect{fill:#234776}path{fill:#d5e3ff}}</style><rect width="108" height="108" rx="30"/><path fill-rule="evenodd" d="M40,34 H45 A6,6 0 0 1 51,40 V45 A6,6 0 0 1 45,51 H40 A6,6 0 0 1 34,45 V40 A6,6 0 0 1 40,34 Z M40,36.5 H45 A3.5,3.5 0 0 1 48.5,40 V45 A3.5,3.5 0 0 1 45,48.5 H40 A3.5,3.5 0 0 1 36.5,45 V40 A3.5,3.5 0 0 1 40,36.5 Z M63,34 H68 A6,6 0 0 1 74,40 V45 A6,6 0 0 1 68,51 H63 A6,6 0 0 1 57,45 V40 A6,6 0 0 1 63,34 Z M40,57 H45 A6,6 0 0 1 51,63 V68 A6,6 0 0 1 45,74 H40 A6,6 0 0 1 34,68 V63 A6,6 0 0 1 40,57 Z M63,57 H68 A6,6 0 0 1 74,63 V68 A6,6 0 0 1 68,74 H63 A6,6 0 0 1 57,68 V63 A6,6 0 0 1 63,57 Z"/></svg>"""
 

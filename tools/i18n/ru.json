@@ -653,7 +653,9 @@
   "srv_sort": "Сортировка",
   "srv_details": "Подробности",
   "srv_contacts_hint": "По одному в строке, до 4: адрес эл. почты или ссылка https://",
-  "srv_more_from": "Ещё от %s"
+  "srv_more_from": "Ещё от %s",
+  "srv_show_more": "Показать ещё",
+  "srv_page_not_found": "Такой страницы нет"
  },
  "plurals": {
   "custom_count": {
