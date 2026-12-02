@@ -79,6 +79,9 @@ unlike English's, or plural forms Android doesn't use for it.
 - `community_deleting`: %1$s is a date: the account is deleted for good then (it can be taken back until then).
 - `community_consent_*`: shown once before the first sign-in at a server (a legal consent: keep the meaning exact).
 - `community_hidden`: a library hidden after reports, waiting for a maintainer.
+- `community_avatar_github`, `community_avatar_custom`, `community_avatar_none`: which profile picture is shown (the one
+  from GitHub, the one the user uploaded, none): buttons in one row, keep them short. `community_avatar_locked`: shown
+  under the row title "Profile picture".
 - `upload_rules`: shown before uploading (legal meaning: keep it exact).
 - `srv_login_time`: %1$s is a time like 14:05.
 - `srv_signed_in`: %1$s is "@login" in bold.

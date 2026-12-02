@@ -44,6 +44,10 @@ JetBrains Java Annotations
   https://github.com/JetBrains/java-annotations
   Copyright JetBrains s.r.o. Apache License 2.0.
 
+ZXing core (reads the QR Code in a payment code picture)
+  https://github.com/zxing/zxing
+  Copyright ZXing authors. Apache License 2.0.
+
 Guava listenablefuture (empty placeholder artifact)
   https://github.com/google/guava
   Copyright The Guava Authors. Apache License 2.0.

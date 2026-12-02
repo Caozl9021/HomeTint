@@ -122,6 +122,8 @@ object Community {
         val downloads: Long = 0,
         /** The GitHub repository it is published from (in its uploader's own list only). */
         val repo: Repo? = null,
+        /** Its uploader's picture, as shown to others ([avatar]); null: their initial is shown. */
+        val ownerAvatar: String? = null,
     ) {
         /** Who uploaded it, as shown: the name they chose, else "@" and their GitHub user name. */
         val who: String? get() = ownerName ?: owner?.let { "@$it" }
@@ -139,13 +141,34 @@ object Community {
     /** A way to reach an author: [kind] "email" or "link"; [label] names it ("" : the address, or the page's host). */
     data class Contact(val kind: String, val label: String, val value: String)
 
-    /** An author in the authors' list: their counts, and their newest library's cover. */
+    /** An author in the authors' list: their counts, their newest library's cover, their picture ([avatar]; null: none shown). */
     data class Author(
         val login: String, val name: String?, val github: Boolean, val libraries: Int, val likes: Int, val downloads: Long,
-        val week: Int, val followers: Int, val updated: Long, val cover: String?, val coverKind: String,
+        val week: Int, val followers: Int, val updated: Long, val cover: String?, val coverKind: String, val avatar: String? = null,
     ) {
         val who: String get() = name ?: "@$login"
     }
+
+    /**
+     * The signed-in user's profile picture (docs/COMMUNITY.md): [shown] to others (null: none, their initial instead);
+     * [choice] "github", "custom" or "none"; the server's copy of their [github] picture and the one they uploaded
+     * ([custom]); [locked]: an administrator removed it (no picture, no upload, until allowed again); [hidden] after
+     * reports until an administrator looks. Pictures are ids: see [avatar].
+     */
+    data class Avatar(
+        val shown: String? = null, val choice: String = "github", val github: String? = null, val custom: String? = null,
+        val locked: Boolean = false, val hidden: Boolean = false,
+    ) {
+        /** The picture they chose, as they see it themselves (shown to others unless [locked] or [hidden]). */
+        val chosen: String? get() = if (locked) null else when (choice) {
+            "custom" -> custom
+            "none" -> null
+            else -> github
+        }
+    }
+
+    /** The choices of picture a user has ([Avatar.choice]). */
+    val AVATAR_CHOICES = listOf("github", "custom", "none")
 
     /** An author's page: [author], their bio and contacts, whether the user follows them, their libraries. */
     class AuthorPage(
@@ -217,6 +240,7 @@ object Community {
         val following: Set<String> = emptySet(),
         /** The version of the server's policies in force ("" from servers before versions). */
         val policies: String = "",
+        val avatar: Avatar = Avatar(),
     )
 
     /** Where an upload is: making the zip ([progress] over its pictures), sending it, then waiting for the server's checks. */
@@ -398,6 +422,7 @@ object Community {
                 val name = r.str("name").takeIf { it.length <= 140 && REPO.matches(it) } ?: return@let null
                 Repo(name, Safe.text(r.str("tag"), 100), r.long("checked").coerceAtLeast(0), r.str("error").takeIf { it.length <= 40 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' } }.orEmpty())
             },
+            ownerAvatar = avatarId(source, e.str("ownerAvatar")),
         )
     }
 
@@ -415,7 +440,7 @@ object Community {
     /** An email address as the server takes it (plain ASCII), or null. */
     fun email(s: String): String? = s.trim().removePrefix("mailto:").takeIf { it.length <= 254 && EMAIL.matches(it) && !it.contains("..") }
 
-    private fun author(source: String, o: Map<String, Any?>?): Author? {
+    internal fun author(source: String, o: Map<String, Any?>?): Author? {
         if (o == null) return null
         val login = o.str("login").takeIf { LOGIN.matches(it) } ?: return null
         return Author(
@@ -425,6 +450,7 @@ object Community {
             followers = o.int("followers").coerceAtLeast(0), updated = o.long("updated").coerceAtLeast(0),
             cover = fileUrl(source, o.str("cover").ifEmpty { null }),
             coverKind = o.str("coverKind").takeIf { it in setOf("cover", "color", "mono") } ?: "color",
+            avatar = avatarId(source, o.str("avatar")),
         )
     }
 
@@ -543,6 +569,7 @@ object Community {
                 PackSupport.Kind.CODE -> m.str("value").takeIf { SHA256.matches(it) }
                 PackSupport.Kind.ADDRESS -> Support.address(m.str("value"))
                 PackSupport.Kind.PAGE -> Safe.https(m.str("value"))?.takeIf { it.length <= LINK_MAX }
+                PackSupport.Kind.QR -> Support.qr(m.str("value"))
             } ?: return@mapNotNull null
             PackSupport.Entry(kind, label, value)
         }
@@ -613,6 +640,69 @@ object Community {
         }
         return Libraries.decodeSampled(f.readBytes(), max)
     }
+
+    /** Where profile picture [id] is at [source] (named by its SHA-256, docs/COMMUNITY.md §4). */
+    fun avatarUrl(source: String, id: String): String = source + "files/avatar-$id.png"
+
+    private val AVATAR_PATH = Regex(".*/files/avatar-([0-9a-f]{64})\\.png")
+
+    /**
+     * A profile picture's address as a server gives it, as the picture's id (its SHA-256), or null: only an address a
+     * catalog may name ([fileUrl]) of an avatar file. Only the id is kept: the picture is always fetched from the source
+     * in use ([avatarUrl]) and checked against it.
+     */
+    internal fun avatarId(source: String, s: String?): String? {
+        val url = fileUrl(source, s) ?: return null
+        val path = runCatching { URL(url).path }.getOrNull() ?: return null
+        return AVATAR_PATH.matchEntire(path)?.groupValues?.get(1)
+    }
+
+    /** The profile picture fields of an answer about the user themselves ("me", and the answers to changing it). */
+    internal fun avatarOf(source: String, o: Map<String, Any?>): Avatar = Avatar(
+        shown = avatarId(source, o.str("avatar")),
+        choice = o.str("avatarChoice").takeIf { it in AVATAR_CHOICES } ?: "github",
+        github = avatarId(source, o.str("githubAvatar")),
+        custom = avatarId(source, o.str("customAvatar")),
+        locked = o.bool("avatarLocked"),
+        hidden = o.bool("avatarHidden"),
+    )
+
+    /**
+     * Profile picture [id]'s file from [source]: downloaded once (its SHA-256 must be its id: the very picture the
+     * server drew) and kept a week after it was last used; null if it can't be had.
+     */
+    @WorkerThread
+    private fun avatarFile(ctx: Context, source: String, id: String): File? {
+        if (!SHA256.matches(id)) return null
+        val f = File(dir(ctx), "avatar-$id.png")
+        if (f.isFile) return f.also { it.setLastModified(System.currentTimeMillis()) }
+        val bytes = runCatching {
+            val c = open(source, avatarUrl(source, id))
+            try {
+                if (c.responseCode == HttpURLConnection.HTTP_OK) c.inputStream.use { LibraryZip.readLimited(it, MAX_PREVIEW_BYTES) } else null
+            } finally {
+                c.disconnect()
+            }
+        }.getOrNull() ?: return null
+        if (hex(MessageDigest.getInstance("SHA-256").digest(bytes)) != id) return null
+        val tmp = File(f.path + ".tmp")
+        tmp.writeBytes(bytes)
+        return f.takeIf { tmp.renameTo(it) }
+    }
+
+    /** Profile picture [id] from [source], [px] square (its middle square, if it isn't one); null if it can't be had. */
+    @WorkerThread
+    fun avatar(ctx: Context, source: String, id: String, px: Int): Bitmap? {
+        val f = avatarFile(ctx, source, id) ?: return null
+        val b = Libraries.decodeSampled(f.readBytes(), px) ?: return null
+        val (x, y, side) = AvatarPicture.middleSquare(b.width, b.height)
+        val square = if (side == b.width && side == b.height) b else Bitmap.createBitmap(b, x, y, side, side)
+        return if (side == px) square else square.scale(px, px)
+    }
+
+    /** Profile picture [id]'s PNG as the server keeps it (to upload it again: Undo after deleting it); null if it can't be had. */
+    @WorkerThread
+    fun avatarBytes(ctx: Context, source: String, id: String): ByteArray? = avatarFile(ctx, source, id)?.readBytes()
 
     /** A file the catalog names: https anywhere (a server may use a CDN), or on the source itself; else null. */
     private fun fileUrl(source: String, s: String?): String? {
@@ -832,6 +922,7 @@ object Community {
             bio = Safe.text(o.str("bio"), BIO_MAX, multiline = true),
             contacts = o.list("contacts").take(CONTACTS_MAX).mapNotNull { contact(it.asObject()) },
             following = o.list("following").filterIsInstance<String>().filter { LOGIN.matches(it) }.map { it.lowercase() }.toSet(),
+            avatar = avatarOf(source, o),
         )
     }
 
@@ -900,6 +991,24 @@ object Community {
         val o = authed(ctx, source, "PUT", "api/v1/me/profile", Json.write(mapOf("name" to Safe.text(name, NAME_MAX))).toByteArray())
         return Safe.text(o.str("name"), NAME_MAX)
     }
+
+    /** Chooses the user's picture: [choice] one of [AVATAR_CHOICES] ("custom" needs an uploaded one); as the server now has it. */
+    @WorkerThread
+    fun setAvatar(ctx: Context, source: String, choice: String): Avatar {
+        require(choice in AVATAR_CHOICES)
+        return avatarOf(source, authed(ctx, source, "PUT", "api/v1/me/profile", Json.write(mapOf("avatar" to choice)).toByteArray()))
+    }
+
+    /** Uploads [png] (a square of 64..512 px, at most 1 MB: [AvatarPicture]) as the user's picture, which it then is. */
+    @WorkerThread
+    fun uploadAvatar(ctx: Context, source: String, png: ByteArray): Avatar {
+        require(png.size <= AvatarPicture.MAX_BYTES)
+        return avatarOf(source, authed(ctx, source, "POST", "api/v1/me/avatar", Body(png, "image/png")))
+    }
+
+    /** Deletes the picture the user uploaded (their GitHub one is shown instead if the uploaded one was). */
+    @WorkerThread
+    fun deleteAvatar(ctx: Context, source: String): Avatar = avatarOf(source, authed(ctx, source, "DELETE", "api/v1/me/avatar", null))
 
     /** Sends a payment code picture (at most [CODE_SIDE] px a side, as a PNG); its id at the server. */
     @WorkerThread

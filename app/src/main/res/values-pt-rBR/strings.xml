@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">Conteúdo inadequado</string>
     <string name="reason_broken">Não funciona</string>
     <string name="reason_other">Outro</string>
+    <string name="reason_avatar">Foto do perfil inadequada</string>
     <string name="upload_title">Enviar para a comunidade</string>
     <string name="upload_settings">Configurações de envio</string>
     <string name="upload">Enviar</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">Adicionar e-mail</string>
     <string name="community_contact_add_link">Adicionar link</string>
     <string name="community_contacts_public">Qualquer pessoa pode ver sua apresentação e seus contatos na sua página de autor.</string>
+    <string name="community_avatar">Foto do perfil</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">Enviada</string>
+    <string name="community_avatar_none">Nenhuma</string>
+    <string name="community_avatar_upload">Enviar uma imagem</string>
+    <string name="community_avatar_uploaded">Imagem enviada</string>
+    <string name="community_avatar_removed">Imagem removida</string>
+    <string name="community_avatar_locked">Removida por um administrador</string>
+    <string name="err_avatar_locked">Um administrador removeu sua foto do perfil</string>
     <string name="community_report_profile">Denunciar perfil</string>
     <string name="err_bad_email">Digite um endereço de e-mail</string>
     <string name="err_region_unsupported">A comunidade não está disponível no seu país ou região.</string>

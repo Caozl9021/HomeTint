@@ -69,6 +69,12 @@ class PackSupportTest {
         assertNull(PackSupport.clean(ctx, Entry(Kind.CODE, "x", id)))
         PackSupport.codeFile(ctx, id).apply { parentFile!!.mkdirs(); writeBytes(byteArrayOf(1)) }
         assertEquals(id, PackSupport.clean(ctx, Entry(Kind.CODE, "x", id))!!.value)
+        // Codes kept as text: one line (spaces allowed), within the limit, no file needed.
+        assertEquals("https://qr.alipay.com/abc", PackSupport.clean(ctx, Entry(Kind.QR, "Alipay", " https://qr.alipay.com/abc "))!!.value)
+        assertEquals("00020101 Fulano de Tal", PackSupport.clean(null, Entry(Kind.QR, "Pix", "00020101 Fulano de Tal"))!!.value)
+        for (bad in listOf("", "  ", "a\nb", "a\tb", "‮abc", "a​b", "x".repeat(1025))) {
+            assertNull(bad, PackSupport.clean(null, Entry(Kind.QR, "x", bad)))
+        }
     }
 
     /** A records file written by hand (or by an older, buggy HomeTint) can't put anything unchecked into a pack. */
@@ -92,5 +98,19 @@ class PackSupportTest {
         assertEquals(Entry(Kind.ADDRESS, "USDT", "T1"), r.support.first())
         assertEquals(PackSupport.MAX_ENTRIES, r.support.size)
         assert(r.support.all { it.kind == Kind.ADDRESS })
+    }
+
+    /** A code kept as text survives the records file, in its place; a bad one does not. */
+    @Test
+    fun qrEntriesAreKept() {
+        val sup = JSONArray()
+            .put(JSONObject().put("k", "qr").put("l", "WeChat").put("v", "wxp://f2f0abc"))
+            .put(JSONObject().put("k", "qr").put("l", "Bad").put("v", "two\nlines"))
+            .put(JSONObject().put("k", "page").put("l", "Ko-fi").put("v", "https://ko-fi.com/x"))
+        val pack = JSONObject().put("pkg", IconPackExport.PACKAGE_PREFIX + "p02").put("name", "Pack").put("sup", sup)
+        File(ctx.filesDir, "icon_packs.json").writeText(JSONObject().put("packs", JSONArray().put(pack)).toString())
+        assertEquals(listOf(Entry(Kind.QR, "WeChat", "wxp://f2f0abc"), Entry(Kind.PAGE, "Ko-fi", "https://ko-fi.com/x")),
+            IconPackExport.records(ctx).single().support)
+        assertEquals(Kind.QR, Kind.of("qr"))
     }
 }

@@ -64,7 +64,7 @@ class ImportPreviewActivity : ComposeActivity() {
             return
         }
         ImportPreviewScreen(ActivityNav(this), uri, intent.getStringExtra(EXTRA_NAME).orEmpty(), intent.getStringExtra(EXTRA_COMMUNITY),
-            intent.getStringExtra(EXTRA_OWNER), intent.getStringExtra(EXTRA_OWNER_NAME)) {
+            intent.getStringExtra(EXTRA_OWNER), intent.getStringExtra(EXTRA_OWNER_NAME), intent.getStringExtra(EXTRA_OWNER_AVATAR)) {
             installing = true
             finish()
         }
@@ -81,17 +81,21 @@ class ImportPreviewActivity : ComposeActivity() {
         const val EXTRA_COMMUNITY = "community"
         const val EXTRA_OWNER = "owner"
         const val EXTRA_OWNER_NAME = "owner_name"
+        const val EXTRA_OWNER_AVATAR = "owner_avatar"
 
         /**
          * [community]: the community catalog entry the zip was downloaded for; [owner] who uploaded it (a GitHub user
-         * name), shown as [ownerName].
+         * name), shown as [ownerName] with their picture [ownerAvatar] (its id at the current source).
          */
-        fun open(ctx: Context, uri: Uri, fallbackName: String, community: String? = null, owner: String? = null, ownerName: String? = null) =
-            ctx.startActivity(intent(ctx, uri, fallbackName, community, owner, ownerName))
+        fun open(ctx: Context, uri: Uri, fallbackName: String, community: String? = null, owner: String? = null, ownerName: String? = null,
+                 ownerAvatar: String? = null) =
+            ctx.startActivity(intent(ctx, uri, fallbackName, community, owner, ownerName, ownerAvatar))
 
-        fun intent(ctx: Context, uri: Uri, fallbackName: String, community: String? = null, owner: String? = null, ownerName: String? = null): Intent =
+        fun intent(ctx: Context, uri: Uri, fallbackName: String, community: String? = null, owner: String? = null, ownerName: String? = null,
+                   ownerAvatar: String? = null): Intent =
             Intent(ctx, ImportPreviewActivity::class.java).setData(uri).putExtra(EXTRA_NAME, fallbackName)
                 .putExtra(EXTRA_COMMUNITY, community).putExtra(EXTRA_OWNER, owner).putExtra(EXTRA_OWNER_NAME, ownerName)
+                .putExtra(EXTRA_OWNER_AVATAR, ownerAvatar)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }
@@ -124,7 +128,7 @@ private object Inspections {
 
 @Composable
 fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: String?, owner: String? = null, ownerName: String? = null,
-                        installed: () -> Unit) {
+                        ownerAvatar: String? = null, installed: () -> Unit) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val result by produceState<Result<Libraries.Inspection>?>(null, uri) {
@@ -251,9 +255,15 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
         // From the community: who uploaded it, a way to their page (their other libraries, how to support them).
         val uploader = owner?.takeIf { community != null }
         if (uploader != null) group(null, 1, id = "uploader") { _, shapes ->
-            NavItem(R.drawable.ic_account_circle, stringResource(R.string.community_uploader), ownerName ?: "@$uploader", shapes) {
-                CommunityFeature.author(ctx, uploader)
-            }
+            val who = ownerName ?: "@$uploader"
+            SegmentedListItem(
+                verticalAlignment = listItemAlignment(),
+                onClick = { CommunityFeature.author(ctx, uploader) },
+                shapes = shapes,
+                colors = segmentedColors(),
+                leadingContent = { CommunityAvatar(who, ownerAvatar, LIST_AVATAR) },
+                supportingContent = { Text(who) },
+            ) { Text(stringResource(R.string.community_uploader)) }
         }
         val count = rows.size + (if (homepage != null) 1 else 0) + 1
         group(null, count, id = "info") { i, shapes ->

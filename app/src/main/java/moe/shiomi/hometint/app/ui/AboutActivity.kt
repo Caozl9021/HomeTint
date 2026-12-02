@@ -137,6 +137,7 @@ val COMPONENTS = listOf(
     Component("JSpecify 1.0.0", "The JSpecify Authors"),
     Component("JetBrains Java Annotations 23.0.0", "JetBrains s.r.o."),
     Component("Guava listenablefuture 1.0 (empty placeholder)", "The Guava Authors"),
+    Component("ZXing core 3.5.3", "ZXing authors"),
 )
 
 /** The author's public contact (the privacy policy's), for word on translations. */

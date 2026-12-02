@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">不当内容</string>
     <string name="reason_broken">无法使用</string>
     <string name="reason_other">其他</string>
+    <string name="reason_avatar">头像不当</string>
     <string name="upload_title">上传到社区</string>
     <string name="upload_settings">上传设置</string>
     <string name="upload">上传</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">添加邮箱</string>
     <string name="community_contact_add_link">添加链接</string>
     <string name="community_contacts_public">所有人都能在你的作者主页看到简介和联系方式。</string>
+    <string name="community_avatar">头像</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">已上传</string>
+    <string name="community_avatar_none">不显示</string>
+    <string name="community_avatar_upload">上传图片</string>
+    <string name="community_avatar_uploaded">已上传的头像</string>
+    <string name="community_avatar_removed">已删除上传的头像</string>
+    <string name="community_avatar_locked">已被管理员移除</string>
+    <string name="err_avatar_locked">你的头像已被管理员移除</string>
     <string name="community_report_profile">举报作者资料</string>
     <string name="err_bad_email">请输入邮箱地址</string>
     <string name="err_region_unsupported">社区在你所在的国家或地区不可用。</string>

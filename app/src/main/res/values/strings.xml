@@ -329,6 +329,7 @@
     <string name="reason_inappropriate">Inappropriate content</string>
     <string name="reason_broken">Doesn\'t work</string>
     <string name="reason_other">Other</string>
+    <string name="reason_avatar">Inappropriate profile picture</string>
     <string name="upload_title">Upload to community</string>
     <string name="upload_settings">Upload settings</string>
     <string name="upload">Upload</string>
@@ -543,6 +544,15 @@
     <string name="community_contact_add_email">Add email</string>
     <string name="community_contact_add_link">Add link</string>
     <string name="community_contacts_public">Everyone can see your about text and contacts on your author page.</string>
+    <string name="community_avatar">Profile picture</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">Uploaded</string>
+    <string name="community_avatar_none">None</string>
+    <string name="community_avatar_upload">Upload a picture</string>
+    <string name="community_avatar_uploaded">Uploaded picture</string>
+    <string name="community_avatar_removed">Picture removed</string>
+    <string name="community_avatar_locked">Removed by an administrator</string>
+    <string name="err_avatar_locked">An administrator removed your profile picture</string>
     <string name="community_report_profile">Report profile</string>
     <string name="err_bad_email">Enter an email address</string>
     <string name="err_region_unsupported">The community isn\'t available in your country or region.</string>

@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">Неприемлемый контент</string>
     <string name="reason_broken">Не работает</string>
     <string name="reason_other">Другое</string>
+    <string name="reason_avatar">Неприемлемое фото профиля</string>
     <string name="upload_title">Загрузить в сообщество</string>
     <string name="upload_settings">Параметры загрузки</string>
     <string name="upload">Загрузить</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">Добавить эл. почту</string>
     <string name="community_contact_add_link">Добавить ссылку</string>
     <string name="community_contacts_public">Ваш рассказ о себе и контакты видны всем на вашей странице автора.</string>
+    <string name="community_avatar">Фото профиля</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">Загруженное</string>
+    <string name="community_avatar_none">Нет</string>
+    <string name="community_avatar_upload">Загрузить изображение</string>
+    <string name="community_avatar_uploaded">Загруженное изображение</string>
+    <string name="community_avatar_removed">Изображение удалено</string>
+    <string name="community_avatar_locked">Удалено администратором</string>
+    <string name="err_avatar_locked">Администратор удалил ваше фото профиля</string>
     <string name="community_report_profile">Пожаловаться на профиль</string>
     <string name="err_bad_email">Введите адрес эл. почты</string>
     <string name="err_region_unsupported">Сообщество недоступно в вашей стране или регионе.</string>

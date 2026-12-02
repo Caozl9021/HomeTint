@@ -15,7 +15,8 @@ import moe.shiomi.hometint.format.Support
  * What a pack's author may add to its page, both optional: ways to support them ([Entry]: a payment code, an address
  * on a chain, a sponsor page) and an e-mail address that takes icon requests. Everything is checked as typed in and
  * again when read back (the pack shows it to whoever installs it): plain single-line text within limits, https pages
- * only, payment codes decoded and stored as PNGs of our own.
+ * only, payment codes kept as the text of their QR Code when it can be read ([Kind.QR]), else decoded and stored as
+ * PNGs of our own.
  */
 object PackSupport {
     const val MAX_ENTRIES = Support.MAX_ENTRIES
@@ -36,7 +37,9 @@ object PackSupport {
         /** An address on a chain ([Entry.label] names the chain and coin). */
         ADDRESS("address"),
         /** A sponsor or donation page (https). */
-        PAGE("page");
+        PAGE("page"),
+        /** A payment code kept as its QR Code's text ([Entry.value]), drawn again wherever it is shown ([QrPictures]). */
+        QR("qr");
 
         companion object {
             fun of(id: String?) = entries.firstOrNull { it.id == id }
@@ -64,15 +67,33 @@ object PackSupport {
             Kind.CODE -> e.value.takeIf { CODE_ID.matches(it) && (ctx == null || codeFile(ctx, it).isFile) }
             Kind.ADDRESS -> address(e.value)
             Kind.PAGE -> Safe.https(e.value)
+            Kind.QR -> Support.qr(e.value)
         } ?: return null
         return Entry(e.kind, label, value)
     }
 
     fun codeFile(ctx: Context, id: String): File = File(ctx.filesDir, "pack_support/$id.png")
 
-    /** Stores the picture at [uri] as a payment code: decoded within limits and written as our own PNG; its id, or null. */
+    /** A payment code picked from the photo picker: the text of the one QR Code in it, or else the picture, stored. */
+    sealed interface Picked {
+        data class Text(val text: String) : Picked
+        data class Picture(val id: String) : Picked
+    }
+
+    /**
+     * The payment code at [uri]: as its QR Code's text when the picture holds exactly one that [Support.qr] takes
+     * (nothing of the picture is kept then), else stored as a picture ([saveCode]); null if it isn't a picture.
+     */
     @WorkerThread
-    fun saveCode(ctx: Context, uri: Uri): String? {
+    fun pickCode(ctx: Context, uri: Uri): Picked? {
+        val bitmap = readCode(ctx, uri) ?: return null
+        Support.qr(QrPictures.single(bitmap))?.let { return Picked.Text(it) }
+        return Picked.Picture(saveCode(ctx, bitmap))
+    }
+
+    /** The picture at [uri], decoded within limits (at most about [CODE_SIDE] px a side); null if it isn't one. */
+    @WorkerThread
+    private fun readCode(ctx: Context, uri: Uri): android.graphics.Bitmap? {
         val bytes = ctx.contentResolver.openInputStream(uri)?.use { input ->
             val out = ByteArrayOutputStream()
             val buf = ByteArray(64 * 1024)
@@ -84,7 +105,12 @@ object PackSupport {
             }
             out.toByteArray()
         } ?: return null
-        val bitmap = Libraries.decodeSampled(bytes, CODE_SIDE) ?: return null
+        return Libraries.decodeSampled(bytes, CODE_SIDE)
+    }
+
+    /** Stores [bitmap] as a payment code, written as our own PNG; its id. */
+    @WorkerThread
+    private fun saveCode(ctx: Context, bitmap: android.graphics.Bitmap): String {
         val png = Store.png(bitmap)
         val id = "q" + MessageDigest.getInstance("SHA-1").digest(png).joinToString("") { "%02x".format(it) }
         val f = codeFile(ctx, id)

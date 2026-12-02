@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">不當內容</string>
     <string name="reason_broken">無法使用</string>
     <string name="reason_other">其他</string>
+    <string name="reason_avatar">頭像不當</string>
     <string name="upload_title">上載至社群</string>
     <string name="upload_settings">上載設定</string>
     <string name="upload">上載</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">新增電郵</string>
     <string name="community_contact_add_link">新增連結</string>
     <string name="community_contacts_public">所有人都能在你的作者主頁看到簡介和聯絡方式。</string>
+    <string name="community_avatar">頭像</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">已上載</string>
+    <string name="community_avatar_none">不顯示</string>
+    <string name="community_avatar_upload">上載圖片</string>
+    <string name="community_avatar_uploaded">已上載的頭像</string>
+    <string name="community_avatar_removed">已刪除上載的頭像</string>
+    <string name="community_avatar_locked">已被管理員移除</string>
+    <string name="err_avatar_locked">你的頭像已被管理員移除</string>
     <string name="community_report_profile">舉報作者資料</string>
     <string name="err_bad_email">請輸入電郵地址</string>
     <string name="err_region_unsupported">社群在你所在的國家或地區無法使用。</string>

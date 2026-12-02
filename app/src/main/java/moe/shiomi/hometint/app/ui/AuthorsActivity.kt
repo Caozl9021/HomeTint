@@ -35,7 +35,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
@@ -58,9 +57,6 @@ private val AUTHOR_SORTS = listOf(
     "libraries" to R.string.community_sort_libraries,
     "new" to R.string.community_sort_new,
 )
-
-/** m3 Lists: a leading avatar is 40 dp (md.comp.list.list-item.leading-avatar.size). */
-private val AVATAR = 40.dp
 
 @Composable
 fun AuthorsScreen(nav: Nav) {
@@ -97,7 +93,7 @@ fun AuthorsScreen(nav: Nav) {
             onClick = { CommunityFeature.author(ctx, a.login) },
             shapes = shapes,
             colors = segmentedColors(),
-            leadingContent = { Monogram(a.who, AVATAR) },
+            leadingContent = { CommunityAvatar(a.who, a.avatar, LIST_AVATAR, source = source) },
             supportingContent = { Text((listOfNotNull(a.name?.let { "@" + a.login }) + counts).joinToString(" · ")) },
         ) { Text(a.who) }
     }

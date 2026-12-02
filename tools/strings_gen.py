@@ -70,7 +70,11 @@ SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "s
           "community_mine", "community_sign_out", "upload", "uploading", "upload_checking", "upload_private", "mine_make_public",
           "mine_make_private", "mine_private_until", "community_hidden", "community_delete_title", "community_delete_body", "delete",
           "err_signed_out", "err_no_license", "err_incomplete", "import_no_icons", "unsafe_zip", "import_failed", "err_too_large",
-          "err_quota", "err_rate_limited", "err_duplicate", "err_not_owner", "err_not_found", "err_server"}
+          "err_quota", "err_rate_limited", "err_duplicate", "err_not_owner", "err_not_found", "err_server",
+          # Profile pictures on the web pages (one's own, and the admin page's reported ones).
+          "srv_avatar", "srv_avatar_github", "srv_avatar_custom", "srv_avatar_none", "srv_avatar_upload", "srv_avatar_delete",
+          "srv_avatar_hint", "srv_avatar_locked", "srv_avatar_hidden", "srv_avatar_bad_image", "srv_admin_avatars",
+          "srv_admin_remove_avatar", "srv_admin_allow_avatar", "srv_admin_avatar_locked", "srv_admin_avatar_replaced"}
 SERVER_PLURALS = {"community_delete_account_body", "community_likes", "mono_count", "color_count", "upload_private_summary", "library_count", "community_downloads", "community_followers"}
 SERVER_ONLY = {k for k in SERVER if k.startswith("srv_")}
 SERVER_JSON = os.path.join(SRC, "..", "..", "server", "src", "main", "resources", "messages.json")

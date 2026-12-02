@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">Konten tidak pantas</string>
     <string name="reason_broken">Tidak berfungsi</string>
     <string name="reason_other">Lainnya</string>
+    <string name="reason_avatar">Foto profil tidak pantas</string>
     <string name="upload_title">Unggah ke komunitas</string>
     <string name="upload_settings">Setelan unggahan</string>
     <string name="upload">Unggah</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">Tambahkan email</string>
     <string name="community_contact_add_link">Tambahkan tautan</string>
     <string name="community_contacts_public">Semua orang dapat melihat teks tentang Anda dan kontak di halaman pembuat Anda.</string>
+    <string name="community_avatar">Foto profil</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">Diunggah</string>
+    <string name="community_avatar_none">Tidak ada</string>
+    <string name="community_avatar_upload">Unggah gambar</string>
+    <string name="community_avatar_uploaded">Gambar yang diunggah</string>
+    <string name="community_avatar_removed">Gambar dihapus</string>
+    <string name="community_avatar_locked">Dihapus oleh pengelola</string>
+    <string name="err_avatar_locked">Pengelola telah menghapus foto profil Anda</string>
     <string name="community_report_profile">Laporkan profil</string>
     <string name="err_bad_email">Masukkan alamat email</string>
     <string name="err_region_unsupported">Komunitas tidak tersedia di negara atau wilayah Anda.</string>

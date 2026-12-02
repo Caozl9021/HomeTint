@@ -55,6 +55,9 @@ internal object IconPackBuild {
     /** What Lawnchair lists themed-icon sources by (Lawnicons' filter). */
     internal const val THEMED_ICON_ACTION = "app.lawnchair.icons.THEMED_ICON"
 
+    /** About how large a payment code kept as text is drawn for a pack (px a side, quiet zone included). */
+    private const val QR_PNG_SIDE = 512
+
     /**
      * An app's icon's name in the pack (after "ht_"): [prefix] ("a_" a Monet icon, "c_" a colour icon), the package of
      * [target] ("pkg" or "pkg/Activity") and, for an activity, a short hash of its class. Each app has its own, so names
@@ -321,10 +324,14 @@ internal object IconPackBuild {
         val support = r.support.mapNotNull { PackSupport.clean(ctx, it) }.take(PackSupport.MAX_ENTRIES)
         if (support.isNotEmpty()) table.integer("hometint_support_count", support.size)
         support.forEachIndexed { i, s ->
-            table.string("hometint_support_" + i + "_kind", s.kind.id)
+            // (A code kept as text goes in as the picture the template shows for a code: drawn here, black on white.)
+            table.string("hometint_support_" + i + "_kind", if (s.kind == PackSupport.Kind.QR) PackSupport.Kind.CODE.id else s.kind.id)
             table.string("hometint_support_" + i + "_label", s.label)
-            if (s.kind == PackSupport.Kind.CODE) png("support_$i", PackSupport.codeFile(ctx, s.value).readBytes())
-            else table.string("hometint_support_" + i + "_value", s.value)
+            when (s.kind) {
+                PackSupport.Kind.CODE -> png("support_$i", PackSupport.codeFile(ctx, s.value).readBytes())
+                PackSupport.Kind.QR -> png("support_$i", QrPictures.png(s.value, QR_PNG_SIDE))
+                else -> table.string("hometint_support_" + i + "_value", s.value)
+            }
         }
         // The same details where icon-pack dashboards (CandyBar) keep them, for tools that read those.
         table.string("theme_title", r.name)

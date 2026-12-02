@@ -187,8 +187,9 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     var keptOnly by rememberSaveable { mutableStateOf(false) }
     // Only the libraries of authors the user follows.
     var followingOnly by rememberSaveable { mutableStateOf(false) }
-    // An author's page: their libraries (for the dialogs and sheets about one of them).
+    // An author's page: their libraries (for the dialogs and sheets about one of them), whether they show a picture.
     var authorEntries by remember { mutableStateOf(emptyList<Community.Entry>()) }
+    var authorHasPicture by remember { mutableStateOf(false) }
     // A source being added that HomeTint doesn't run: asked about first.
     var pendingSource by rememberSaveable { mutableStateOf<String?>(null) }
     fun like(e: Community.Entry, on: Boolean) {
@@ -271,7 +272,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 }
             }
             downloading = null
-            r.onSuccess { f -> ImportPreviewActivity.open(ctx, Community.uriOf(ctx, f), e.title(locale), e.id, e.owner, e.ownerName) }.onFailure {
+            r.onSuccess { f -> ImportPreviewActivity.open(ctx, Community.uriOf(ctx, f), e.title(locale), e.id, e.owner, e.ownerName, e.ownerAvatar) }.onFailure {
                 // (Signed out beyond what the server gives without an account: signing in goes on.)
                 if (login == null && (it as? Community.ApiException)?.code == "signed_out") signInAsked() else failed(it)
             }
@@ -507,7 +508,10 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             value = source?.let { s -> withContext(Dispatchers.IO) { runCatching { Community.author(ctx, s, owner) } } }
         }
         val p = page?.getOrNull()
-        LaunchedEffect(p) { authorEntries = p?.entries.orEmpty() }
+        LaunchedEffect(p) {
+            authorEntries = p?.entries.orEmpty()
+            authorHasPicture = p?.author?.avatar != null
+        }
         // As the user sets it (shown at once; the server's count follows).
         var following by remember(p) { mutableStateOf(p?.following == true) }
         var followers by remember(p) { mutableIntStateOf(p?.author?.followers ?: 0) }
@@ -549,7 +553,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space150)) {
                             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space200)) {
-                                Monogram(a.who, Spacing.Space700, MaterialTheme.typography.titleLarge)
+                                CommunityAvatar(a.who, a.avatar, Spacing.Space700, MaterialTheme.typography.titleLarge, source = s)
                                 Text(listOf(
                                     pluralStringResource(R.plurals.library_count, a.libraries, a.libraries),
                                     pluralStringResource(R.plurals.community_likes, a.likes, a.likes),
@@ -718,14 +722,29 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             }
         }
         if (login != null) {
+            // Who they are shown as, their picture and name, in a group of its own (a picture is wider than an icon: the
+            // other rows' text would not line up with it).
+            val identity = account != null && !account.banned
+            if (account != null && identity) group(accountHeader, 1, id = "me_name") { _, shapes ->
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = { dialog = "name" },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = { CommunityAvatar(account.name.ifEmpty { "@$login" }, account.avatar.chosen, LIST_AVATAR, source = source) },
+                    supportingContent = {
+                        Text((account.name.ifEmpty { null } ?: "@$login") + if (account.nameHidden) " · " + stringResource(R.string.community_hidden) else "")
+                    },
+                ) { Text(stringResource(R.string.community_name)) }
+            }
             val rows = buildList {
                 if (account != null && account.deleteAt > 0) add("deleting")
                 if (account != null) {
-                    if (!account.banned) { add("name"); add("profile"); add("support"); add("repo") }
+                    if (!account.banned) { add("profile"); add("support"); add("repo") }
                     add("export")
                 }
             }
-            group(accountHeader, rows.size, key = { rows[it] }, id = "me") { i, shapes ->
+            group(if (identity) null else accountHeader, rows.size, key = { rows[it] }, id = "me") { i, shapes ->
                 when (rows[i]) {
                     "deleting" -> SegmentedListItem(
                         verticalAlignment = listItemAlignment(),
@@ -738,10 +757,6 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     ) {
                         Text(stringResource(R.string.community_deleting, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(account!!.deleteAt))),
                             color = MaterialTheme.colorScheme.error)
-                    }
-                    "name" -> NavItem(R.drawable.ic_account_circle, stringResource(R.string.community_name),
-                        (account?.name?.ifEmpty { null } ?: "@$login") + if (account?.nameHidden == true) " · " + stringResource(R.string.community_hidden) else "", shapes) {
-                        dialog = "name"
                     }
                     "profile" -> NavItem(R.drawable.ic_edit, stringResource(R.string.community_profile),
                         listOfNotNull(account?.bio?.lineSequence()?.firstOrNull()?.ifEmpty { null },
@@ -1027,7 +1042,12 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             },
             dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
         )
-        "report_name" -> ReportDialog(title = stringResource(R.string.community_report_profile), reasons = setOf("inappropriate", "other"), onDismiss = { dialog = null }) { reason, note ->
+        // (Their picture can be reported while they show one.)
+        "report_name" -> ReportDialog(
+            title = stringResource(R.string.community_report_profile),
+            reasons = PROFILE_REPORT_REASONS.filter { it.first != "avatar" || authorHasPicture },
+            onDismiss = { dialog = null },
+        ) { reason, note ->
             dialog = null
             val s = source ?: return@ReportDialog
             val who = owner ?: return@ReportDialog

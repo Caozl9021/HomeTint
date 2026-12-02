@@ -4,9 +4,13 @@
 
 package moe.shiomi.hometint.app.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -41,13 +45,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.CommunityFeature
+import moe.shiomi.hometint.app.data.AvatarPicture
 import moe.shiomi.hometint.app.data.Community
 import moe.shiomi.hometint.format.Safe
 
 /**
- * What the signed-in user says about themselves on their author page: a few lines about them, and how people can reach
- * them about their libraries (email addresses, pages). Every change is saved at the server at once; removing a
- * contact can be undone.
+ * What the signed-in user shows of themselves on their author page: their picture (GitHub's, one they upload, or none),
+ * a few lines about them, and how people can reach them about their libraries (email addresses, pages). Every change
+ * is saved at the server at once; removing a contact or the uploaded picture can be undone.
  */
 class CommunityProfileActivity : ComposeActivity() {
     @Composable
@@ -71,6 +76,11 @@ fun CommunityProfileScreen(nav: Nav) {
     var contacts by remember { mutableStateOf<List<Community.Contact>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    // Their picture as the server has it, and how they are shown (their initial when there is no picture).
+    var avatar by remember { mutableStateOf<Community.Avatar?>(null) }
+    var shown by remember { mutableStateOf("") }
+    // A picture being uploaded, chosen or deleted.
+    var avatarBusy by remember { mutableStateOf(false) }
     // The dialog open: "bio", "email" or "link"; the contact it edits (-1: a new one).
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var editingAt by rememberSaveable { mutableIntStateOf(-1) }
@@ -80,6 +90,8 @@ fun CommunityProfileScreen(nav: Nav) {
             .onSuccess {
                 bio = it.bio
                 contacts = it.contacts
+                avatar = it.avatar
+                shown = it.name.ifEmpty { "@" + it.login }
             }
             .onFailure { if (it is Community.ApiException && it.code == "signed_out") nav.back?.invoke() else failed = true }
     }
@@ -115,12 +127,149 @@ fun CommunityProfileScreen(nav: Nav) {
         }
     }
 
+    fun avatarFailed(e: Throwable) {
+        if (e is Community.ApiException && e.code == "signed_out") {
+            nav.back?.invoke()
+            return
+        }
+        message(communityError(resources, e))
+        // (Removed by an administrator meanwhile: the page shows it.)
+        if (e is Community.ApiException && e.code == "avatar_locked") reload++
+    }
+
+    /** Shows [choice] at once, then sets it at the server (put back if refused). */
+    fun chooseAvatar(choice: String) {
+        val before = avatar ?: return
+        if (avatarBusy || choice == before.choice) return
+        avatar = before.copy(choice = choice)
+        avatarBusy = true
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { Community.setAvatar(ctx, source, choice) } }
+            avatarBusy = false
+            r.onSuccess { avatar = it }.onFailure {
+                avatar = before
+                avatarFailed(it)
+            }
+        }
+    }
+
+    // A picture from the system's photo picker: its middle square, made ready here (AvatarPicture), then uploaded.
+    val pickAvatar = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null || avatarBusy) return@rememberLauncherForActivityResult
+        avatarBusy = true
+        scope.launch {
+            val png = withContext(Dispatchers.IO) { runCatching { AvatarPicture.prepare(ctx, uri) }.getOrNull() }
+            if (png == null) {
+                avatarBusy = false
+                message(resources.getString(R.string.support_image_failed))
+                return@launch
+            }
+            val r = withContext(Dispatchers.IO) { runCatching { Community.uploadAvatar(ctx, source, png) } }
+            avatarBusy = false
+            r.onSuccess { avatar = it }.onFailure(::avatarFailed)
+        }
+    }
+    fun pickPicture() {
+        if (!avatarBusy) pickAvatar.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    /**
+     * Deletes the uploaded picture at once, with Undo (m3 Lists and Snackbar: a removal taken back from its snackbar):
+     * the server's own copy is kept here until then, to be uploaded again (and chosen again, if it was).
+     */
+    fun removeAvatar() {
+        val before = avatar ?: return
+        val id = before.custom ?: return
+        if (avatarBusy) return
+        avatarBusy = true
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    val kept = Community.avatarBytes(ctx, source, id)
+                    Community.deleteAvatar(ctx, source) to kept
+                }
+            }
+            avatarBusy = false
+            r.onSuccess { (now, kept) ->
+                avatar = now
+                snackbar.currentSnackbarData?.dismiss()
+                val a = snackbar.showSnackbar(resources.getString(R.string.community_avatar_removed),
+                    actionLabel = kept?.let { resources.getString(R.string.undo) }, withDismissAction = kept == null, duration = SnackbarDuration.Long)
+                if (a != SnackbarResult.ActionPerformed || kept == null) return@onSuccess
+                avatarBusy = true
+                val back = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val up = Community.uploadAvatar(ctx, source, kept)
+                        if (before.choice != up.choice) Community.setAvatar(ctx, source, before.choice) else up
+                    }
+                }
+                avatarBusy = false
+                back.onSuccess { avatar = it }.onFailure(::avatarFailed)
+            }.onFailure(::avatarFailed)
+        }
+    }
+
     val contactsHeader = stringResource(R.string.community_contacts)
     Page(title = stringResource(R.string.community_profile), onBack = nav.back, snackbar = snackbar) {
         val b = bio
         val list = contacts
         when {
             b != null && list != null -> {
+                // The picture: which one is shown (the choice, the picture beside it), then the uploaded one (tapped:
+                // another one picked; its button: deleted, with Undo) or a way to upload one. Removed by an administrator:
+                // said, with nothing to do.
+                val a = avatar
+                if (a != null) group(null, if (a.locked) 1 else 2, id = "avatar") { i, shapes ->
+                    val title = stringResource(R.string.community_avatar)
+                    when {
+                        a.locked -> SegmentedListItem(
+                            verticalAlignment = listItemAlignment(),
+                            shapes = shapes,
+                            colors = segmentedColors(),
+                            leadingContent = { Monogram(shown, LIST_AVATAR) },
+                            supportingContent = { Text(stringResource(R.string.community_avatar_locked)) },
+                        ) { Text(title) }
+                        i == 0 -> ChoiceRow(
+                            title = title,
+                            shapes = shapes,
+                            options = listOfNotNull(
+                                "github" to stringResource(R.string.community_avatar_github),
+                                a.custom?.let { "custom" to stringResource(R.string.community_avatar_custom) },
+                                "none" to stringResource(R.string.community_avatar_none),
+                            ),
+                            selected = a.choice,
+                            // (Others see their initial until an administrator looks.)
+                            supporting = stringResource(R.string.community_hidden).takeIf { a.hidden && a.chosen != null },
+                            leading = { CommunityAvatar(shown, a.chosen, LIST_AVATAR, source = source) },
+                            onSelect = ::chooseAvatar,
+                        )
+                        else -> {
+                            val custom = a.custom
+                            SegmentedListItem(
+                                verticalAlignment = listItemAlignment(),
+                                onClick = ::pickPicture,
+                                enabled = !avatarBusy,
+                                shapes = shapes,
+                                colors = segmentedColors(),
+                                leadingContent = {
+                                    // (Its icon in a slot as wide as the pictures in this group, so the texts line up.)
+                                    if (custom != null) CommunityAvatar(shown, custom, LIST_AVATAR, source = source)
+                                    else Box(Modifier.size(LIST_AVATAR), contentAlignment = Alignment.Center) { IconRes(R.drawable.ic_add) }
+                                },
+                                trailingContent = {
+                                    if (avatarBusy) {
+                                        val busy = stringResource(R.string.loading)
+                                        LoadingIndicator(Modifier.size(Spacing.Space300).semantics { contentDescription = busy })
+                                    } else if (custom != null) {
+                                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = ::removeAvatar) {
+                                            Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete))
+                                        }
+                                    }
+                                },
+                            ) { Text(stringResource(if (custom != null) R.string.community_avatar_uploaded else R.string.community_avatar_upload)) }
+                        }
+                    }
+                }
                 group(null, 1, id = "bio") { _, shapes ->
                     NavItem(R.drawable.ic_edit, stringResource(R.string.community_bio), b.ifEmpty { stringResource(R.string.not_set) }, shapes) { dialog = "bio" }
                 }

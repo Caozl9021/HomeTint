@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">不適切なコンテンツ</string>
     <string name="reason_broken">正しく動作しない</string>
     <string name="reason_other">その他</string>
+    <string name="reason_avatar">不適切なプロフィール画像</string>
     <string name="upload_title">コミュニティにアップロード</string>
     <string name="upload_settings">アップロードの設定</string>
     <string name="upload">アップロード</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">メールを追加</string>
     <string name="community_contact_add_link">リンクを追加</string>
     <string name="community_contacts_public">自己紹介と連絡先は作者のページで誰でも見られます。</string>
+    <string name="community_avatar">プロフィール画像</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">アップロード済み</string>
+    <string name="community_avatar_none">なし</string>
+    <string name="community_avatar_upload">画像をアップロード</string>
+    <string name="community_avatar_uploaded">アップロードした画像</string>
+    <string name="community_avatar_removed">アップロードした画像を削除しました</string>
+    <string name="community_avatar_locked">管理者により削除されました</string>
+    <string name="err_avatar_locked">プロフィール画像は管理者により削除されています</string>
     <string name="community_report_profile">プロフィールを報告</string>
     <string name="err_bad_email">メールアドレスを入力してください</string>
     <string name="err_region_unsupported">お住まいの国や地域ではコミュニティを利用できません。</string>

@@ -21,6 +21,7 @@ import androidx.annotation.WorkerThread
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -63,9 +64,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -78,6 +81,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.data.PackSupport
+import moe.shiomi.hometint.app.data.QrPictures
 import moe.shiomi.hometint.format.Safe
 import moe.shiomi.hometint.format.Support
 
@@ -88,13 +92,14 @@ import moe.shiomi.hometint.format.Support
 
 @Composable
 internal fun supportKindName(kind: PackSupport.Kind): String = stringResource(when (kind) {
-    PackSupport.Kind.CODE -> R.string.support_kind_code
+    // (Kept as a picture or as its QR Code's text: a payment code either way.)
+    PackSupport.Kind.CODE, PackSupport.Kind.QR -> R.string.support_kind_code
     PackSupport.Kind.ADDRESS -> R.string.support_kind_address
     PackSupport.Kind.PAGE -> R.string.support_kind_page
 })
 
 internal fun supportIcon(kind: PackSupport.Kind): Int = when (kind) {
-    PackSupport.Kind.CODE -> R.drawable.ic_qr_code
+    PackSupport.Kind.CODE, PackSupport.Kind.QR -> R.drawable.ic_qr_code
     PackSupport.Kind.ADDRESS -> R.drawable.ic_content_copy
     PackSupport.Kind.PAGE -> R.drawable.ic_language
 }
@@ -133,6 +138,7 @@ internal fun LazyListScope.supportGroup(
                 verticalAlignment = listItemAlignment(),
                 leadingContent = { IconRes(supportIcon(e.kind)) },
                 supportingContent = {
+                    // (A code kept as text: its text, as an address shows its address; plain text, not a link.)
                     Text(if (e.kind == PackSupport.Kind.CODE) supportKindName(e.kind) else e.value, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 },
                 trailingContent = {
@@ -147,18 +153,23 @@ internal fun LazyListScope.supportGroup(
     }
 }
 
-/** The kind of a new entry; payment codes only while there are fewer than [Support.MAX_CODES]. */
+/**
+ * The kind of a new entry; payment codes only while fewer than [Support.MAX_CODES] are kept as pictures. (A code kept as
+ * text is not a kind to choose: a picked code becomes one when its QR Code can be read.)
+ */
 @Composable
 internal fun SupportKindDialog(support: List<PackSupport.Entry>, onDismiss: () -> Unit, onPick: (PackSupport.Kind) -> Unit) {
     val codes = support.count { it.kind == PackSupport.Kind.CODE }
-    val kinds = PackSupport.Kind.entries.filter { it != PackSupport.Kind.CODE || codes < Support.MAX_CODES }.map { it to supportKindName(it) }
+    val kinds = PackSupport.Kind.entries.filter { it != PackSupport.Kind.QR && (it != PackSupport.Kind.CODE || codes < Support.MAX_CODES) }
+        .map { it to supportKindName(it) }
     ChoiceDialog(stringResource(R.string.support_add), kinds, null, stringResource(R.string.add), onDismiss = onDismiss, onSelect = onPick)
 }
 
 /**
- * One way to support the author, as typed in: its name, and the payment code (a picture from the photo picker, stored
- * as HomeTint's own PNG), the address or the https page. Saved once complete and changed. [image] draws a code this
- * device doesn't hold (one at a community server); the others are read from where [PackSupport.saveCode] put them.
+ * One way to support the author, as typed in: its name, and the payment code (a picture from the photo picker: kept as
+ * its QR Code's text when one can be read, drawn again from it; else stored as HomeTint's own PNG), the address or the
+ * https page. Saved once complete and changed. [image] draws a code picture this device doesn't hold (one at a community
+ * server); the others are read from where [PackSupport.pickCode] put them.
  */
 @Composable
 internal fun SupportDialog(
@@ -170,15 +181,31 @@ internal fun SupportDialog(
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    // (A payment code is one kind to the user, kept as a picture or as its QR Code's text.)
+    val isCode = kind == PackSupport.Kind.CODE || kind == PackSupport.Kind.QR
     val label = rememberTextFieldState(initial?.label.orEmpty())
-    val field = rememberTextFieldState(if (kind == PackSupport.Kind.CODE) "" else initial?.value.orEmpty())
-    var code by rememberSaveable { mutableStateOf(initial?.value?.takeIf { kind == PackSupport.Kind.CODE }) }
+    val field = rememberTextFieldState(if (isCode) "" else initial?.value.orEmpty())
+    var code by rememberSaveable { mutableStateOf(initial?.takeIf { it.kind == PackSupport.Kind.CODE }?.value) }
+    var qr by rememberSaveable { mutableStateOf(initial?.takeIf { it.kind == PackSupport.Kind.QR }?.value) }
+    var reading by remember { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
-            val id = withContext(Dispatchers.IO) { runCatching { PackSupport.saveCode(ctx, uri) }.getOrNull() }
-            failed = id == null
-            if (id != null) code = id
+            reading = true
+            val picked = withContext(Dispatchers.IO) { runCatching { PackSupport.pickCode(ctx, uri) }.getOrNull() }
+            reading = false
+            failed = picked == null
+            when (picked) {
+                is PackSupport.Picked.Text -> {
+                    qr = picked.text
+                    code = null
+                }
+                is PackSupport.Picked.Picture -> {
+                    code = picked.id
+                    qr = null
+                }
+                null -> Unit
+            }
         }
     }
     val preview by produceState<ImageBitmap?>(null, code) {
@@ -192,12 +219,13 @@ internal fun SupportDialog(
     val name = PackSupport.label(label.text.toString())
     val raw = field.text.toString().trim()
     val checked = when (kind) {
-        PackSupport.Kind.CODE -> code
+        PackSupport.Kind.CODE, PackSupport.Kind.QR -> qr ?: code
         PackSupport.Kind.ADDRESS -> PackSupport.address(raw)
         PackSupport.Kind.PAGE -> Safe.https(raw)
     }
-    val entry = checked?.takeIf { name.isNotEmpty() }?.let { PackSupport.Entry(kind, name, it) }
-    val bad = kind != PackSupport.Kind.CODE && raw.isNotEmpty() && checked == null
+    val entryKind = if (!isCode) kind else if (qr != null) PackSupport.Kind.QR else PackSupport.Kind.CODE
+    val entry = checked?.takeIf { name.isNotEmpty() }?.let { PackSupport.Entry(entryKind, name, it) }
+    val bad = !isCode && raw.isNotEmpty() && checked == null
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
@@ -213,14 +241,19 @@ internal fun SupportDialog(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
-                if (kind == PackSupport.Kind.CODE) {
+                if (isCode) {
                     // (The picture small beside its button, as the pack's page shows it in the row: a large one pushed the
-                    // dialog's buttons under the keyboard.)
+                    // dialog's buttons under the keyboard. A code read as text is drawn again from it.)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Space200)) {
-                        preview?.let { Image(it, contentDescription = name.ifEmpty { null }, modifier = Modifier.size(Spacing.Space700)) }
-                        FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = {
+                        val text = qr
+                        when {
+                            reading -> Box(Modifier.size(Spacing.Space700), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                            text != null -> QrImage(text, name.ifEmpty { null }, Modifier.size(Spacing.Space700))
+                            else -> preview?.let { Image(it, contentDescription = name.ifEmpty { null }, modifier = Modifier.size(Spacing.Space700)) }
+                        }
+                        FilledTonalButton(shapes = ButtonDefaults.shapes(), enabled = !reading, onClick = {
                             pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        }) { Text(stringResource(if (code == null) R.string.support_pick_image else R.string.support_change_image)) }
+                        }) { Text(stringResource(if (code == null && qr == null) R.string.support_pick_image else R.string.support_change_image)) }
                     }
                     if (failed) Text(stringResource(R.string.support_image_failed), color = MaterialTheme.colorScheme.error)
                 } else {
@@ -239,7 +272,7 @@ internal fun SupportDialog(
             }
         },
         confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), enabled = entry != null && entry != initial, onClick = { entry?.let(onSave) }) {
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = entry != null && entry != initial && !reading, onClick = { entry?.let(onSave) }) {
                 Text(stringResource(R.string.save))
             }
         },
@@ -250,7 +283,8 @@ internal fun SupportDialog(
 /**
  * Someone's ways to be supported, for others, in a bottom sheet (m3 Bottom sheets: supplementary content), as a list
  * group: a page opens in the browser, an address is copied, a code opens large with a way to save it (a code on this
- * very phone can only be scanned from the gallery). [image] draws a code by its value.
+ * very phone can only be scanned from the gallery). [image] draws a code picture by its value; a code kept as text is
+ * drawn from it ([QrImage]).
  */
 @Composable
 internal fun SupportEntriesSheet(
@@ -280,7 +314,11 @@ internal fun SupportEntriesSheet(
     val e = showing?.let(entries::getOrNull)
     if (e != null) {
         val scope = rememberCoroutineScope()
-        val picture by produceState<Bitmap?>(null, e.value) { value = withContext(Dispatchers.IO) { runCatching { image(e.value) }.getOrNull() } }
+        val qr = e.kind == PackSupport.Kind.QR
+        // (What is saved: a code kept as text drawn large enough to print.)
+        val picture by produceState<Bitmap?>(null, e.value) {
+            value = withContext(Dispatchers.IO) { runCatching { if (qr) QrPictures.bitmap(e.value, QR_SAVE_SIDE) else image(e.value) }.getOrNull() }
+        }
         val saved = stringResource(R.string.image_saved)
         val failed = stringResource(R.string.support_image_failed)
         AlertDialog(
@@ -289,7 +327,8 @@ internal fun SupportEntriesSheet(
             text = {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
                     val p = picture
-                    if (p != null) Image(p.asImageBitmap(), contentDescription = e.label, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+                    if (qr) QrImage(e.value, e.label, Modifier.fillMaxWidth())
+                    else if (p != null) Image(p.asImageBitmap(), contentDescription = e.label, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
                     else LoadingIndicator()
                 }
             },
@@ -316,7 +355,7 @@ private fun SupportEntryItem(e: PackSupport.Entry, shapes: ListItemShapes, messa
         PackSupport.Kind.PAGE -> NavItem(R.drawable.ic_volunteer_activism, e.label, e.value.toUri().host, shapes) {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, e.value.toUri())) }
         }
-        PackSupport.Kind.CODE -> NavItem(R.drawable.ic_qr_code, e.label, null, shapes, onClick = showCode)
+        PackSupport.Kind.CODE, PackSupport.Kind.QR -> NavItem(R.drawable.ic_qr_code, e.label, null, shapes, onClick = showCode)
         PackSupport.Kind.ADDRESS -> SegmentedListItem(
             onClick = {
                 ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(e.label, e.value))
@@ -329,6 +368,27 @@ private fun SupportEntryItem(e: PackSupport.Entry, shapes: ListItemShapes, messa
             // (An address is one long word: its middle gives way, both ends stay readable to compare.)
             supportingContent = { Text(e.value, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
         ) { Text(e.label) }
+    }
+}
+
+/** About how large a code kept as text is drawn to be saved (px a side, quiet zone included). */
+private const val QR_SAVE_SIDE = 1024
+
+/**
+ * A payment code kept as text, drawn as a QR Code ([QrPictures]: level L, square modules, the quiet zone): black on
+ * white in both themes, as scanners read best, whole pixels a module, as large as fits a square of [modifier]'s width.
+ * [label] names it for screen readers (the text itself is not shown as a link).
+ */
+@Composable
+internal fun QrImage(text: String, label: String?, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
+        val px = constraints.maxWidth
+        val picture by produceState<ImageBitmap?>(null, text, px) {
+            value = withContext(Dispatchers.Default) { runCatching { QrPictures.bitmap(text, px).asImageBitmap() }.getOrNull() }
+        }
+        val p = picture ?: return@BoxWithConstraints
+        // (At its own size, never smoothed: every module stays sharp.)
+        Image(p, contentDescription = label, filterQuality = FilterQuality.None, modifier = Modifier.size(with(LocalDensity.current) { p.width.toDp() }))
     }
 }
 

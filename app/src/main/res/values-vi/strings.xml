@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">Nội dung không phù hợp</string>
     <string name="reason_broken">Không hoạt động</string>
     <string name="reason_other">Khác</string>
+    <string name="reason_avatar">Ảnh hồ sơ không phù hợp</string>
     <string name="upload_title">Tải lên cộng đồng</string>
     <string name="upload_settings">Cài đặt tải lên</string>
     <string name="upload">Tải lên</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">Thêm email</string>
     <string name="community_contact_add_link">Thêm liên kết</string>
     <string name="community_contacts_public">Mọi người đều thấy phần giới thiệu và thông tin liên hệ trên trang tác giả của bạn.</string>
+    <string name="community_avatar">Ảnh hồ sơ</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">Đã tải lên</string>
+    <string name="community_avatar_none">Không có</string>
+    <string name="community_avatar_upload">Tải ảnh lên</string>
+    <string name="community_avatar_uploaded">Ảnh đã tải lên</string>
+    <string name="community_avatar_removed">Đã xóa ảnh</string>
+    <string name="community_avatar_locked">Đã bị người quản lý gỡ bỏ</string>
+    <string name="err_avatar_locked">Người quản lý đã gỡ ảnh hồ sơ của bạn</string>
     <string name="community_report_profile">Báo cáo hồ sơ</string>
     <string name="err_bad_email">Hãy nhập địa chỉ email</string>
     <string name="err_region_unsupported">Cộng đồng không khả dụng ở quốc gia hoặc khu vực của bạn.</string>

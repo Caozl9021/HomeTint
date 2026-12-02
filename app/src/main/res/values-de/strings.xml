@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">Unangemessene Inhalte</string>
     <string name="reason_broken">Funktioniert nicht</string>
     <string name="reason_other">Sonstiges</string>
+    <string name="reason_avatar">Unangemessenes Profilbild</string>
     <string name="upload_title">In die Community hochladen</string>
     <string name="upload_settings">Upload-Einstellungen</string>
     <string name="upload">Hochladen</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">E-Mail hinzufügen</string>
     <string name="community_contact_add_link">Link hinzufügen</string>
     <string name="community_contacts_public">Deine Vorstellung und deine Kontakte sind auf deiner Autorenseite für alle sichtbar.</string>
+    <string name="community_avatar">Profilbild</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">Hochgeladen</string>
+    <string name="community_avatar_none">Keins</string>
+    <string name="community_avatar_upload">Bild hochladen</string>
+    <string name="community_avatar_uploaded">Hochgeladenes Bild</string>
+    <string name="community_avatar_removed">Bild entfernt</string>
+    <string name="community_avatar_locked">Von einem Administrator entfernt</string>
+    <string name="err_avatar_locked">Ein Administrator hat dein Profilbild entfernt</string>
     <string name="community_report_profile">Profil melden</string>
     <string name="err_bad_email">Gib eine E-Mail-Adresse ein</string>
     <string name="err_region_unsupported">Die Community ist in deinem Land oder deiner Region nicht verfügbar.</string>

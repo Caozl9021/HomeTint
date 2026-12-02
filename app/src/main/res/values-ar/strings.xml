@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">محتوى غير لائق</string>
     <string name="reason_broken">لا تعمل</string>
     <string name="reason_other">سبب آخر</string>
+    <string name="reason_avatar">صورة ملف شخصي غير لائقة</string>
     <string name="upload_title">الرفع إلى المجتمع</string>
     <string name="upload_settings">إعدادات الرفع</string>
     <string name="upload">رفع</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">إضافة بريد إلكتروني</string>
     <string name="community_contact_add_link">إضافة رابط</string>
     <string name="community_contacts_public">يمكن للجميع رؤية نبذتك ووسائل التواصل في صفحتك كمؤلف.</string>
+    <string name="community_avatar">صورة الملف الشخصي</string>
+    <string name="community_avatar_github">صورة GitHub</string>
+    <string name="community_avatar_custom">المرفوعة</string>
+    <string name="community_avatar_none">بدون صورة</string>
+    <string name="community_avatar_upload">رفع صورة</string>
+    <string name="community_avatar_uploaded">الصورة المرفوعة</string>
+    <string name="community_avatar_removed">تمت إزالة الصورة</string>
+    <string name="community_avatar_locked">أزالها أحد المشرفين</string>
+    <string name="err_avatar_locked">أزال أحد المشرفين صورة ملفك الشخصي</string>
     <string name="community_report_profile">الإبلاغ عن الملف الشخصي</string>
     <string name="err_bad_email">أدخل عنوان بريد إلكتروني</string>
     <string name="err_region_unsupported">المجتمع غير متاح في بلدك أو منطقتك.</string>

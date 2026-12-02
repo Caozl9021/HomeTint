@@ -61,7 +61,8 @@ import moe.shiomi.hometint.R
 
 /**
  * A setting with one choice among a few: its title (and what it means, when that needs saying) in a list item, the
- * choices under it as a connected button group. The same row as NavTint's.
+ * choices under it as a connected button group. The same row as NavTint's. [leading]: the list item's leading content
+ * (what the choice makes, when it shows: a picture).
  */
 @Composable
 fun <T> ChoiceRow(
@@ -70,12 +71,14 @@ fun <T> ChoiceRow(
     options: List<Pair<T, String>>,
     selected: T,
     supporting: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     onSelect: (T) -> Unit,
 ) {
     SegmentedListItem(
         verticalAlignment = listItemAlignment(),
         shapes = shapes,
         colors = segmentedColors(),
+        leadingContent = leading,
         supportingContent = {
             Column {
                 if (supporting != null) Text(supporting)

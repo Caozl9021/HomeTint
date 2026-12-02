@@ -146,6 +146,9 @@ dependencies {
     implementation(project(":format"))
     // Writing and signing exported icon packs (binary XML, resource table, APK signature v2).
     implementation(project(":apk"))
+    // Reading the QR Code in a payment code picture, so the code is kept as its text (Apache-2.0). Reading only: codes
+    // are drawn by :format's own QrCode.
+    implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
     // The real org.json for unit tests (android.jar only has empty stand-ins there); never part of the app.
     testImplementation("org.json:json:20250517")

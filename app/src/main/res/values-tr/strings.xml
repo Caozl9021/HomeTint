@@ -325,6 +325,7 @@
     <string name="reason_inappropriate">Uygunsuz içerik</string>
     <string name="reason_broken">Çalışmıyor</string>
     <string name="reason_other">Diğer</string>
+    <string name="reason_avatar">Uygunsuz profil resmi</string>
     <string name="upload_title">Topluluğa yükle</string>
     <string name="upload_settings">Yükleme ayarları</string>
     <string name="upload">Karşıya yükle</string>
@@ -539,6 +540,15 @@
     <string name="community_contact_add_email">E-posta ekle</string>
     <string name="community_contact_add_link">Bağlantı ekle</string>
     <string name="community_contacts_public">Hakkında metnin ve iletişim bilgilerin yazar sayfanda herkese görünür.</string>
+    <string name="community_avatar">Profil resmi</string>
+    <string name="community_avatar_github">GitHub</string>
+    <string name="community_avatar_custom">Yüklenen</string>
+    <string name="community_avatar_none">Yok</string>
+    <string name="community_avatar_upload">Resim yükle</string>
+    <string name="community_avatar_uploaded">Yüklenen resim</string>
+    <string name="community_avatar_removed">Resim kaldırıldı</string>
+    <string name="community_avatar_locked">Bir yönetici tarafından kaldırıldı</string>
+    <string name="err_avatar_locked">Profil resminiz bir yönetici tarafından kaldırıldı</string>
     <string name="community_report_profile">Profili bildir</string>
     <string name="err_bad_email">Bir e-posta adresi girin</string>
     <string name="err_region_unsupported">Topluluk, ülkende veya bölgende kullanılamıyor.</string>

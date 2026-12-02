@@ -3,6 +3,7 @@
 package moe.shiomi.hometint.app.ui
 
 import android.content.Intent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,8 +46,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -58,7 +69,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.net.toUri
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.data.Community
+import moe.shiomi.hometint.app.data.Previews
 import moe.shiomi.hometint.format.Safe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -102,6 +115,7 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "no_library_asset" -> R.string.err_no_library_asset
             "github_unavailable" -> R.string.err_github_unavailable
             "bad_email" -> R.string.err_bad_email
+            "avatar_locked" -> R.string.err_avatar_locked
             else -> R.string.err_server
         }
         else -> R.string.community_unavailable
@@ -376,12 +390,24 @@ val REPORT_REASONS = listOf(
     "other" to R.string.reason_other,
 )
 
+/** Reasons an author's profile can be reported for: its texts, its picture (only while one is shown), anything else. */
+val PROFILE_REPORT_REASONS = listOf(
+    "inappropriate" to R.string.reason_inappropriate,
+    "avatar" to R.string.reason_avatar,
+    "other" to R.string.reason_other,
+)
+
 /**
  * Reporting a library: the reason (radio buttons, as a single-choice dialog), and details in the reporter's own words
  * (several lines; needed for "Other", which says nothing by itself).
  */
 @Composable
-fun ReportDialog(title: String? = null, reasons: Set<String>? = null, onDismiss: () -> Unit, onReport: (reason: String, note: String) -> Unit) {
+fun ReportDialog(
+    title: String? = null,
+    reasons: List<Pair<String, Int>> = REPORT_REASONS,
+    onDismiss: () -> Unit,
+    onReport: (reason: String, note: String) -> Unit,
+) {
     var reason by rememberSaveable { mutableStateOf<String?>(null) }
     val note = rememberTextFieldState()
     val text = Safe.text(note.text.toString(), moe.shiomi.hometint.format.Limits.DESCRIPTION_MAX, multiline = true)
@@ -392,7 +418,7 @@ fun ReportDialog(title: String? = null, reasons: Set<String>? = null, onDismiss:
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Column(Modifier.selectableGroup()) {
-                    REPORT_REASONS.filter { reasons == null || it.first in reasons }.forEach { (code, label) ->
+                    reasons.forEach { (code, label) ->
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
                                 .selectable(selected = reason == code, role = Role.RadioButton, onClick = { reason = code }),
@@ -543,6 +569,35 @@ fun RepoPickerDialog(source: String, title: String, onDismiss: () -> Unit, onLin
         },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
+}
+
+/** m3 Lists: a leading avatar is 40 dp (md.comp.list.list-item.leading-avatar.size). */
+val LIST_AVATAR = 40.dp
+
+/**
+ * A community user's picture ([avatar]: its id, from [source], the current one if not given), [size] square in a
+ * circle; their [Monogram] while it loads, when it can't be had, or when they show none. Decorative, as the monogram:
+ * their name is said next to it. Nothing is fetched while the community is switched off.
+ */
+@Composable
+fun CommunityAvatar(shown: String, avatar: String?, size: Dp, style: TextStyle = MaterialTheme.typography.titleMedium, source: String? = null) {
+    val ctx = LocalContext.current
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val current = remember(source) { if (source == null && CommunityFeature.enabled) Community.current(ctx) else null }
+    val src = source ?: current
+    fun key(id: String) = "avatar:$id:$px"
+    val picture by produceState(avatar?.let { Previews.cached(key(it)) }?.asImageBitmap(), avatar, px, src) {
+        if (avatar == null || src == null || !CommunityFeature.enabled) {
+            value = null
+            return@produceState
+        }
+        value = withContext(Dispatchers.IO) { Previews.load(key(avatar)) { Community.avatar(ctx.applicationContext, src, avatar, px) }?.asImageBitmap() }
+    }
+    val p = picture
+    if (p != null) {
+        Image(p, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size).clip(CircleShape).clearAndSetSemantics {})
+    } else Monogram(shown, size, style)
 }
 
 /** Cleaned single-line text up to [max] characters, or null when nothing is left. */
