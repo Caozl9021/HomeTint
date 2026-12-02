@@ -54,12 +54,19 @@ Browsing and downloading public icon libraries requires no sign-in, and the Comm
 | Likes | The libraries you like | Counting each library's likes | Totals only, never who liked |
 | Saved libraries | The libraries you keep | For you to see | No |
 | Ways to support | Labels with web links, blockchain addresses or payment code images | Shown with your libraries and on your author page | Yes |
-| Reports | The library or display name reported (and the name as it was then), reason and details | Handling infringing or abusive content | No |
+| About text and contacts | The text you write about yourself; e-mail addresses and web links you choose to give | Shown on your author page, so people can reach you about your libraries | Yes |
+| Following | The authors you follow | Letting you see the libraries of the authors you follow | Only each author's number of followers is public, not who follows them |
+| Publishing from GitHub | The name and number of the GitHub repository you link, the release last taken, when it was checked, why taking it failed | Taking the library from the repository's latest release and publishing it as a new version, at intervals | No |
+| Reports | The library or author profile reported (and its text as it was then), reason and details | Handling infringing or abusive content | No |
 | Unusual behaviour | The dates on which you uploaded again what was taken down, uploaded a library containing unsafe files, or reached the upload limit | Preventing abuse; for an administrator reviewing an account | No |
 | Account deletion | Scheduled deletion time | Deleting your account when it is due | No |
 | Decisions and appeals | Decisions about your libraries, display name or account (the part of the Usage Policy broken, the administrator's note, the date; the hash of content taken down), your appeal and its answer | Enforcing the Usage Policy; handling appeals; keeping content that was taken down from being uploaded again | No |
 
-**We do not collect: passwords, GitHub access tokens (used once at sign-in to read your user name and user number, after which the authorisation is revoked), e-mail addresses, device identifiers, location data, contacts or any sensitive personal information. We do not keep IP addresses: an address is used in memory only, for the rate limits below and to tell the kind of network by comparing it with a public list of data-centre address ranges; the result is only "yes" or "no".**
+**We do not collect: passwords, GitHub access tokens (used once at sign-in to read your user name and user number, after which the authorisation is revoked), e-mail addresses (unless you add one as a public contact), device identifiers, location data, contacts or any sensitive personal information. We do not keep IP addresses: an address is used in memory only, for the rate limits below and to tell the kind of network by comparing it with a public list of data-centre address ranges; the result is only "yes" or "no".**
+
+Downloads are counted as totals only. So that one person downloading a library several times in a day counts once, the server keeps in memory which libraries were downloaded that day and by whom: a signed-in user by user number, otherwise a one-way hash of the network address (keyed with a key made anew each day). These records are never written to disk and are cleared the next day.
+
+To apply the service-area limits in the Usage Policy, the server looks up your IP address's country or region in an address table kept on the server itself. The lookup happens in memory only and its result is not kept. The table is DB-IP's "IP to Country Lite" (used under CC BY 4.0).
 
 To prevent abuse, the Community Service counts requests per source in memory for short periods to apply rate limits; the counts are never written to disk and are cleared when the service restarts. The server's firewall briefly limits how often one network address may connect; an address over the limit is blocked for ten minutes, and this too is kept in memory only. The reverse proxy in front of the server keeps no access logs, and its operational log does not record visitors' IP addresses or request headers.
 
@@ -67,7 +74,7 @@ To prevent abuse, the Community Service counts requests per source in memory for
 
 ## 4. Legal bases
 
-1. **Performance of a contract** (PIPL Art. 13(1)(2); GDPR Art. 6(1)(b); LGPD Art. 7(V); Taiwan PDPA Art. 19(1)(ii)): providing your account, uploads, likes, saved libraries, display name and ways to support.
+1. **Performance of a contract** (PIPL Art. 13(1)(2); GDPR Art. 6(1)(b); LGPD Art. 7(V); Taiwan PDPA Art. 19(1)(ii)): providing your account, uploads, likes, saved libraries, follows, display name, about text, contacts, ways to support and publishing from GitHub.
 2. **Legitimate interests** (GDPR Art. 6(1)(f)): preventing abuse, handling reports and keeping the service secure.
 3. **Consent**: only for the cross-border transfer described in section 7 and where the law requires separate consent. You may withdraw consent by deleting your account; withdrawal does not affect the lawfulness of processing carried out before it.
 
@@ -83,7 +90,7 @@ The Community Service uses two strictly necessary cookies: ht_login, only while 
 2. **Sharing**: we do not share, sell or rent your personal information, and do not use it for advertising or profiling.
 3. **Transfer**: if personal information must be transferred because of a merger, division or dissolution, we will inform you of the recipient's name and contact details and require it to continue to meet the obligations of this Policy; a recipient changing the purposes or means of processing must obtain your consent again.
 4. **Disclosure**: apart from the information you publish yourself (section 3), we disclose personal information only where required by law or by a competent authority acting lawfully.
-5. **Third-party services**: when you sign in with GitHub, GitHub processes your information under its own privacy statement; the Community Service requests no scopes and reads only your user name and user number. The services that ways to support point to (such as Ko-fi, GitHub Sponsors, 爱发电, WeChat Pay or Alipay) are the responsibility of their operators; neither the App nor the Community Service handles any money or sees any payment information.
+5. **Third-party services**: when you sign in with GitHub, GitHub processes your information under its own privacy statement; the Community Service requests no scopes and reads only your user name and user number. The services that ways to support point to (such as Ko-fi, GitHub Sponsors, 爱发电, WeChat Pay or Alipay) are the responsibility of their operators; neither the App nor the Community Service handles any money or sees any payment information. Once you link a GitHub repository, the server reads that repository's public information and latest release through GitHub's public interface, as the Community Service itself (not with your GitHub authorisation).
 
 ## 7. Location of storage and cross-border transfer
 
@@ -98,7 +105,7 @@ The Community Service uses two strictly necessary cookies: ht_login, only while 
 
 Personal information is kept only for the shortest period necessary for its purposes:
 
-1. Account information, display name, libraries, likes, saved libraries and ways to support: until you delete them or your account.
+1. Account information, display name, about text, contacts, libraries, likes, saved libraries, authors followed, ways to support and linked GitHub repositories: until you delete them or your account.
 2. Libraries set to "only you": at most {privateDays} days from upload or from being made private; they are then deleted automatically.
 3. Payment code images no longer used by any way to support: deleted after one day.
 4. Session credentials: at most 90 days; deleted immediately on sign-out.

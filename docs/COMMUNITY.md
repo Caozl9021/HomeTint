@@ -61,7 +61,7 @@
 | `POST /api/v1/login/<request>/redeem` | 否 | 浏览器带回的 `code` 和开始时的 `verifier`：都对才返回 `session`、`login`、`expires`（只返回一次，错 5 次作废） |
 | `POST /api/v1/logout` | 是 | 注销当前会话 |
 | `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏和仅自己可见的，带 `private`、`expires`）、已用空间、限额、`liked`、`favorites`、`support`、`deleteAt`、`deleteDays`、`privateDays` |
-| `PUT /api/v1/me/profile` | 是 | 每个键只在发送时修改：`{"name": "…"}` 设置显示的昵称（最多 40 个字符，空：显示 GitHub 用户名）；`{"support": [{"kind": "code\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号。旧版应用发送的 `{"tip": "https://…"}` 只替换其中的网页 |
+| `PUT /api/v1/me/profile` | 是 | 每个键只在发送时修改：`{"name": "…"}` 设置显示的昵称（最多 40 个字符，空：显示 GitHub 用户名）；`{"bio": "…"}` 个人简介（最多 300 个字符、6 行）；`{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` 联系方式（最多 4 个；`link` 须为 https，`email` 为普通 ASCII 地址），都公开显示在作者页上；`{"support": [{"kind": "code\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号。旧版应用发送的 `{"tip": "https://…"}` 只替换其中的网页 |
 | `POST /api/v1/me/codes` | 是 | 上传一张收款码（请求体为 PNG）；返回 `id`（重新绘制后的 SHA-256）和 `url` |
 | `GET /api/v1/me/export` | 是 | 导出服务器保存的本人全部数据（JSON，不含任何凭证） |
 | `DELETE /api/v1/me` | 是 | 删除账户：立即隐藏、其他会话失效，`deleteAfterDays` 天后彻底删除；返回 `deleteAt` |
@@ -73,24 +73,31 @@
 | `PUT /api/v1/libraries/<id>/visibility` | 是 | `{"private": true\|false}` 改变自己图标库的可见范围；返回 `library` |
 | `DELETE /api/v1/libraries/<id>` | 是 | 删除自己的图标库（管理员可删除任何图标库） |
 | `POST /api/v1/libraries/<id>/report` | 是 | 举报：`{"reason": "copyright\|inappropriate\|broken\|other", "note": "…"}` |
+| `GET /api/v1/authors[?q=&sort=&offset=&limit=]` | 否 | 有公开图标库的作者：`login`、`name`、`libraries`、`likes`、`downloads`（总数）、`week`（近 7 天下载）、`followers`、`updated`、`cover`；`sort=popular\|likes\|downloads\|followers\|libraries\|new`，每次最多 100 位，`total` 为总数 |
+| `GET /api/v1/authors/<login>` | 否 | 一位作者：上述各项，加上 `bio`、`contacts`、`support`、`joined`、`entries`（其公开图标库）、`reportable`；登录时 `following` 表示是否已关注 |
+| `PUT` / `DELETE /api/v1/authors/<login>/follow` | 是 | 关注 / 取消关注；返回 `followers`。关注的人只出现在本人的 `/me`（`following`）和导出数据中 |
+| `POST /api/v1/repos` | 是 | `{"repo": "owner/name", "private": false}`：从本人的公开 GitHub 仓库最新发行版发布一个新图标库，之后自动更新（见 6.5.5） |
+| `PUT` / `DELETE /api/v1/libraries/<id>/repo` | 是 | `{"repo": "owner/name"}` 把自己的图标库连接到仓库（立即取一次最新发行版）/ 断开 |
+| `POST /api/v1/libraries/<id>/repo/sync` | 是 | 立即检查新发行版；返回 `library` 和 `updated` |
 | `GET /api/v1/admin/reports` | 管理员 | 举报列表 |
 | `POST /api/v1/admin/libraries/<id>` | 管理员 | `{"action": "hide\|show\|delete"}` |
 
 登录凭证放在请求头 `Authorization: Bearer <session>` 中。
 
-目录条目还带有：`previewKinds`（与 `previews` 一一对应：`cover`、`color` 或 `mono`，莫奈图标是透明底上的白色图形，应按主题着色）、`ownerName`（上传者设置的昵称）、`github`（为 `false` 时是运营者添加的本地账户，没有对应的 GitHub 用户）。
+目录条目还带有：`downloads`（下载总数，同一人一天只计一次，不计上传者本人）、`previewKinds`（与 `previews` 一一对应：`cover`、`color` 或 `mono`，莫奈图标是透明底上的白色图形，应按主题着色）、`ownerName`（上传者设置的昵称）、`github`（为 `false` 时是运营者添加的本地账户，没有对应的 GitHub 用户）。
 
 ### 4.1 网页
 
 同一个服务器也给浏览器提供只读的网页，不使用脚本，只加载本服务器的样式表和图片，按浏览器的语言显示：
 
-- `/`：目录，`?q=` 搜索（与应用相同的规则），`?sort=new|likes|name` 排序；
+- `/`：目录，`?q=` 搜索（与应用相同的规则），`?sort=new|likes|downloads|name` 排序；
+- `/authors`：作者列表，`?q=` 搜索，`?sort=popular|likes|downloads|followers|libraries|new` 排序；
 - `/library/<id>`：图标库的图片、信息、下载按钮和上传者的打赏方式；
-- `/user/<GitHub 用户名>`：上传者的昵称、GitHub 账户、打赏方式和公开的图标库。
+- `/user/<GitHub 用户名>`：作者的昵称、简介、统计、联系方式、GitHub 账户、打赏方式和公开的图标库；登录后可关注。
 
 上传、点赞和举报只能在应用中进行：上传前由应用检查和压缩图标库。
 
-错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`。
+错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`；作者与仓库：`bad_email`、`own_profile`、`repo_not_found`、`repo_not_yours`、`repo_private`、`repo_linked`、`no_release`、`no_library_asset`、`github_unavailable`；地区：`region_unsupported`（HTTP 451）。
 
 ## 5. 目录格式
 
@@ -205,6 +212,28 @@ icons.example.org {
 - 在“需要关注的账号”里作为权重最低的一项参考。
 
 服务器只在内存中用 IP 地址做这一判断，保存下来的只有会话上的“是/否”标记（[PRIVACY.md](PRIVACY.md) 第三条）。没有这个文件时不做任何区分。列表需要运营者自行维护和定期更新；很多正常用户使用代理，所以它不能作为封禁依据。
+
+### 6.5.3 审核参数（私有）
+
+审核时各项因素的权重、进入管理页的分数、未登录下载限额、数据中心网络的折算比例、管理员登录的有效时长等数字，代码里只有占位的默认值。正式服务器在仓库之外放一个文件（例如 `/etc/hometint/moderation.properties`，权限与 `community.properties` 相同），并在配置中写 `moderationFile=` 指向它；键名见 `server/src/main/kotlin/moe/shiomi/hometint/server/Moderation.kt`。《使用政策》承诺这些数字不公开：不要把这个文件提交到任何仓库，也不要在文档或截图中写出其中的值。
+
+### 6.5.4 地区限制（可选）
+
+需要在某些国家或地区停止提供服务时：
+
+1. 在 `dataDir` 中放一个 `geoip.csv`：每行 `起始地址,结束地址,国家代码`（IPv4 和 IPv6 均可，例如 DB-IP 免费的 “IP to Country Lite” CSV，CC BY 4.0，须注明来源；服务器在拒绝访问的页面上写有 “IP Geolocation by DB-IP”）。文件更新后一分钟内自动重新读取。
+2. 在配置中写 `blockedCountries=XX,YY`（ISO 3166-1 两位代码），重启服务器。
+
+来自这些地区的访问只能打开 `/privacy`、`/rules`、`/language` 和 `GET /api/v1/info`（其中 `available` 为 `false`，应用据此提示）；其他接口返回 451 `region_unsupported`，网页显示“社区在你所在的国家或地区不可用”。IP 地址只在内存中查询，查询结果不保存。没有 `geoip.csv`、或地址不在表中时不拦截任何人。`server-setup/update-geoip.sh` 可以下载并替换这个文件（需要时由运营者手动运行或加入定时任务）。
+
+### 6.5.5 从 GitHub 仓库发布
+
+作者可以把图标库放在自己的 GitHub 公开仓库里，由服务器从最新发行版获取：
+
+- 发行版须附带图标库 `.zip`；有多个 `.zip` 时，图标库文件以 `.hometint.zip` 结尾。草稿和预发行版不算。
+- 只接受仓库所有者本人（按 GitHub 用户编号）的公开仓库，组织名下的仓库不行；一个仓库只能连接一个图标库。
+- 服务器以 OAuth 应用的身份（client id 和 secret，不使用任何用户的令牌）请求 `api.github.com`，下载时只跟随到 GitHub 的文件域名（`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`github-releases.githubusercontent.com`），只用 HTTPS，大小不超过 `maxZipMB`，并带超时。取到的文件与上传走同样的检查，计入每日上传次数和空间限额，新版本号须更高。
+- 每约 6 小时检查一次，用 `ETag` 询问，未变化的发行版不计入 GitHub 的请求限额。仓库改为私有、转给他人或删除后停止获取；图标库被下架、账号被封禁或正在删除时不获取。最近一次失败的原因保存在连接上，只有作者本人能看到。
 
 ### 6.6 隐私合规清单
 
