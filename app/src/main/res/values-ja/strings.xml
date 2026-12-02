@@ -515,6 +515,12 @@
     <string name="err_account_deleting">アカウントを削除中です。HomeTint で元に戻すとアップロードできます。</string>
     <string name="err_version_not_higher">新しいバージョンはコミュニティのバージョンより大きい番号にしてください。</string>
     <string name="mod_policy_violation">確認の結果、利用ポリシーに違反していると判断しました。</string>
+    <string name="community_consent_terms">「同意してログイン」をタップすると、%1$sと%2$sを読み、同意したものとみなされます。</string>
+    <string name="community_policies_updated">ポリシーを更新しました</string>
+    <string name="community_policies_updated_body">このサーバーの%1$sと%2$sが更新されました。コミュニティ機能を引き続き使うには、内容を読んで同意してください。</string>
+    <string name="community_policies_agree">同意する</string>
+    <string name="community_policies_decline">同意せずにログアウト</string>
+    <string name="err_admin_reauth">管理操作には 24 時間以内のログインが必要です。ログアウトしてから再度ログインしてください。</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

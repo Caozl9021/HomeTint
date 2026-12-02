@@ -515,6 +515,12 @@
     <string name="err_account_deleting">你的帳戶正在刪除中，在 HomeTint 中復原後才能上載。</string>
     <string name="err_version_not_higher">新版本的版本號必須高於社群中的版本。</string>
     <string name="mod_policy_violation">經審核，我們認定這違反了《使用政策》。</string>
+    <string name="community_consent_terms">點按「同意並登入」，即表示你已閱讀並同意%1$s和%2$s。</string>
+    <string name="community_policies_updated">政策已更新</string>
+    <string name="community_policies_updated_body">此伺服器的%1$s和%2$s已更新。如要繼續使用社群功能，請閱讀並同意更新後的內容。</string>
+    <string name="community_policies_agree">同意</string>
+    <string name="community_policies_decline">不同意並登出</string>
+    <string name="err_admin_reauth">管理操作需要 24 小時內登入過。請登出後重新登入。</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

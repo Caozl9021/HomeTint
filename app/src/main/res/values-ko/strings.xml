@@ -515,6 +515,12 @@
     <string name="err_account_deleting">계정이 삭제되는 중입니다. HomeTint에서 복구해야 업로드할 수 있습니다.</string>
     <string name="err_version_not_higher">새 버전의 버전 번호는 커뮤니티의 버전보다 높아야 합니다.</string>
     <string name="mod_policy_violation">검토 결과, 이용 정책을 위반한 것으로 판단했습니다.</string>
+    <string name="community_consent_terms">‘동의하고 로그인’을 누르면 %1$s 및 %2$s을(를) 읽고 동의한 것으로 간주됩니다.</string>
+    <string name="community_policies_updated">정책이 업데이트되었습니다</string>
+    <string name="community_policies_updated_body">이 서버의 %1$s 및 %2$s이(가) 업데이트되었습니다. 커뮤니티 기능을 계속 사용하려면 읽고 동의해 주세요.</string>
+    <string name="community_policies_agree">동의</string>
+    <string name="community_policies_decline">동의하지 않고 로그아웃</string>
+    <string name="err_admin_reauth">관리 작업은 24시간 이내에 로그인해야 합니다. 로그아웃한 뒤 다시 로그인하세요.</string>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

@@ -515,6 +515,12 @@
     <string name="err_account_deleting">Ваш аккаунт удаляется; восстановите его в HomeTint, чтобы загружать.</string>
     <string name="err_version_not_higher">Номер новой версии должен быть больше, чем в сообществе.</string>
     <string name="mod_policy_violation">После проверки мы установили, что это нарушает наши правила использования.</string>
+    <string name="community_consent_terms">Нажимая «Принять и войти», вы подтверждаете, что прочитали и принимаете %1$s и %2$s.</string>
+    <string name="community_policies_updated">Правила обновлены</string>
+    <string name="community_policies_updated_body">%1$s и %2$s этого сервера обновлены. Чтобы продолжить пользоваться функциями сообщества, прочитайте и примите их.</string>
+    <string name="community_policies_agree">Принять</string>
+    <string name="community_policies_decline">Отказаться и выйти</string>
+    <string name="err_admin_reauth">Для действий администратора нужен вход не позднее 24 часов назад. Выйдите и войдите снова.</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

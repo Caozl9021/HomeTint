@@ -154,6 +154,10 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         message(communityError(resources, e))
     }
     val signIn = rememberSignIn(source, onError = ::failed) { reload++ }
+    // Signed in, and the policies changed since they were agreed to: asked again (declining signs out).
+    val policies = me?.policies.orEmpty()
+    var policiesAsked by rememberSaveable(source, policies) { mutableStateOf(false) }
+    val policiesDue = login != null && source != null && policies.isNotEmpty() && !policiesAsked && !Community.consented(ctx, source, policies)
     // (The first time at a source, signing in asks first: rememberSignIn.)
     fun signInAsked() = signIn.start()
     // (Opened to sign in: once, unless already signed in.)
@@ -730,6 +734,26 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             image = { id -> withContext(Dispatchers.IO) { Community.code(ctx, supportSource, id) } },
             onDismiss = { supporting = null },
             message = { message(it) },
+        )
+    }
+    if (policiesDue && dialog == null) source?.let { s ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
+            title = { Text(stringResource(R.string.community_policies_updated)) },
+            text = { PolicyLinks(s, R.string.community_policies_updated_body) },
+            confirmButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    Community.consent(ctx, s, policies)
+                    policiesAsked = true
+                }) { Text(stringResource(R.string.community_policies_agree)) }
+            },
+            dismissButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    policiesAsked = true
+                    signOut.start()
+                }) { Text(stringResource(R.string.community_policies_decline)) }
+            },
         )
     }
     when (dialog) {

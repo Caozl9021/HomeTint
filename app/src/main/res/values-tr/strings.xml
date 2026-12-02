@@ -515,6 +515,12 @@
     <string name="err_account_deleting">Hesabınız siliniyor; yüklemek için HomeTint\'te geri alın.</string>
     <string name="err_version_not_higher">Yeni sürümün numarası topluluktakinden yüksek olmalı.</string>
     <string name="mod_policy_violation">İnceleme sonucunda bunun kullanım politikamızı ihlal ettiğini belirledik.</string>
+    <string name="community_consent_terms">“Kabul et ve giriş yap”a dokunarak %1$s ve %2$s metinlerini okuduğunuzu ve kabul ettiğinizi onaylarsınız.</string>
+    <string name="community_policies_updated">Politikalar güncellendi</string>
+    <string name="community_policies_updated_body">Bu sunucunun %1$s ve %2$s metinleri güncellendi. Topluluk özelliklerini kullanmaya devam etmek için lütfen okuyup kabul edin.</string>
+    <string name="community_policies_agree">Kabul et</string>
+    <string name="community_policies_decline">Reddet ve çıkış yap</string>
+    <string name="err_admin_reauth">Yönetici işlemleri son 24 saat içinde giriş yapmış olmayı gerektirir. Çıkış yapıp yeniden giriş yapın.</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

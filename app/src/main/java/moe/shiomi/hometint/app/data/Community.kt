@@ -134,7 +134,8 @@ object Community {
     class Catalog(val name: String, val entries: List<Entry>, val stale: Boolean, val newer: Boolean, val privacy: String? = null, val notice: String? = null)
 
     /** Who runs a server and where it keeps data (a country code), told before signing in. */
-    class Info(val operator: String, val contact: String, val location: String)
+    /** [policies]: the version of its policies in force ("" from servers before versions). */
+    class Info(val operator: String, val contact: String, val location: String, val policies: String = "")
 
     /** [source]'s [Info]; null from servers before it. Thrown when it can't be reached. */
     @WorkerThread
@@ -146,7 +147,7 @@ object Community {
             throw e
         }
         return Info(Safe.text(o.str("operator"), NAME_MAX), Safe.text(o.str("contact"), 200),
-            o.str("location").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty())
+            o.str("location").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty(), version(o.str("policies")))
     }
 
     /** Reports the display name of [login] (see [report]). */
@@ -184,6 +185,8 @@ object Community {
         val decisions: List<Decision> = emptyList(), val banned: Boolean = false, val warned: Boolean = false,
         /** Their display name was reported by enough people: not shown to others until an admin looked. */
         val nameHidden: Boolean = false,
+        /** The version of the server's policies in force ("" from servers before versions). */
+        val policies: String = "",
     )
 
     /** Where an upload is: making the zip ([progress] over its pictures), sending it, then waiting for the server's checks. */
@@ -661,9 +664,12 @@ object Community {
             privateDays = o.int("privateDays").takeIf { it in 1..365 } ?: 7,
             name = Safe.text(o.str("name"), NAME_MAX),
             decisions = o.list("decisions").take(200).mapNotNull { decision(it.asObject()) }.distinctBy { it.id },
-            banned = o.bool("banned"), warned = o.bool("warned"), nameHidden = o.bool("nameHidden"),
+            banned = o.bool("banned"), warned = o.bool("warned"), nameHidden = o.bool("nameHidden"), policies = version(o.str("policies")),
         )
     }
+
+    /** A policies version as servers give it (a date or a short label), or "". */
+    private fun version(s: String) = s.takeIf { it.length <= 32 && it.matches(Regex("[0-9A-Za-z._-]+")) }.orEmpty()
 
     private val RULES = setOf("copyright", "inappropriate", "broken", "other", "repeated")
     private val STATUSES = setOf("", "pending", "upheld", "overturned")
@@ -755,9 +761,20 @@ object Community {
     }
 
     /** The user agreed to [source]'s privacy terms before signing in there (asked once per source). */
-    fun consented(ctx: Context, source: String): Boolean = prefs(ctx).getLong("consent:" + key(source), 0) > 0
+    /**
+     * Whether the user agreed at [source] to its policies in [version] ("" for servers before versions: agreed at all).
+     * An agreement to an older version doesn't count: people agree again after a change.
+     */
+    fun consented(ctx: Context, source: String, version: String = ""): Boolean {
+        val p = prefs(ctx)
+        if (p.getLong("consent:" + key(source), 0) <= 0) return false
+        return version.isEmpty() || p.getString("consentVersion:" + key(source), "") == version
+    }
 
-    fun consent(ctx: Context, source: String) = prefs(ctx).edit { putLong("consent:" + key(source), System.currentTimeMillis()) }
+    fun consent(ctx: Context, source: String, version: String = "") = prefs(ctx).edit {
+        putLong("consent:" + key(source), System.currentTimeMillis())
+        putString("consentVersion:" + key(source), version)
+    }
 
     /**
      * Uploads [lib] (as the zip HomeTint exports) to [source], replacing the user's own library [replace] if given.

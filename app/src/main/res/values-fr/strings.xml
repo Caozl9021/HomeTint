@@ -515,6 +515,12 @@
     <string name="err_account_deleting">Votre compte est en cours de suppression ; rétablissez-le dans HomeTint pour publier.</string>
     <string name="err_version_not_higher">Une nouvelle version doit avoir un numéro supérieur à celui de la communauté.</string>
     <string name="mod_policy_violation">Après examen, nous avons constaté que cela enfreint notre politique d’utilisation.</string>
+    <string name="community_consent_terms">En appuyant sur « Accepter et se connecter », vous confirmez avoir lu et accepté la %1$s et la %2$s.</string>
+    <string name="community_policies_updated">Politiques mises à jour</string>
+    <string name="community_policies_updated_body">La %1$s et la %2$s de ce serveur ont été mises à jour. Pour continuer à utiliser les fonctions de la communauté, veuillez les lire et les accepter.</string>
+    <string name="community_policies_agree">Accepter</string>
+    <string name="community_policies_decline">Refuser et se déconnecter</string>
+    <string name="err_admin_reauth">Les actions d’administration exigent une connexion de moins de 24 heures. Déconnectez-vous puis reconnectez-vous.</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

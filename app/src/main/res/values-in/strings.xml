@@ -515,6 +515,12 @@
     <string name="err_account_deleting">Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.</string>
     <string name="err_version_not_higher">Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.</string>
     <string name="mod_policy_violation">Setelah peninjauan, kami menilai hal ini melanggar kebijakan penggunaan kami.</string>
+    <string name="community_consent_terms">Dengan mengetuk “Setuju dan masuk”, Anda menyatakan telah membaca dan menyetujui %1$s dan %2$s.</string>
+    <string name="community_policies_updated">Kebijakan diperbarui</string>
+    <string name="community_policies_updated_body">%1$s dan %2$s server ini telah diperbarui. Untuk terus menggunakan fitur komunitas, harap baca dan setujui.</string>
+    <string name="community_policies_agree">Setuju</string>
+    <string name="community_policies_decline">Tolak dan keluar</string>
+    <string name="err_admin_reauth">Tindakan admin memerlukan login dalam 24 jam terakhir. Keluar lalu masuk lagi.</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

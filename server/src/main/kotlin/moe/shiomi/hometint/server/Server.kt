@@ -117,6 +117,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         store.pruneDecisions(now - STRIKE_MS, now - BAN_RECORD_MS)
         store.pruneReports(now - REPORT_MS)
         store.pruneIncidents(now - STRIKE_MS)
+        store.pruneAudit(now - STRIKE_MS)
         store.pruneWithdrawn(now - STRIKE_MS)
         // (Counts older than a day count for nothing: the maps keep only the recent.)
         limiter.prune(now, 86_400_000)
@@ -245,10 +246,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun webAdmin(c: Call) {
         val lang = webLang(c)
         val s = webSession(c) ?: return redirect(c, "sign-in?next=/admin")
+        // (An admin whose sign-in is older than a day signs in again first; others: not found.)
+        if (adminAccount(s) && !isAdmin(s)) return redirect(c, "sign-in?next=/admin")
         if (!isAdmin(s)) return c.error(404, "not_found")
         val q = queue()
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "srv_admin") + " · " + config.name,
-            web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS), webViewer(c)), lang.tag)
+            web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS, store.auditLog()), webViewer(c)), lang.tag)
     }
 
     /** Deleting one's library on the web: asked on a page of its own first. */
@@ -280,7 +283,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
             when (action.substringBefore('/')) {
                 "appeal" -> fileAppeal(s, id, f["text"].orEmpty())
                 "admin-ban", "admin-show", "admin-decide", "admin-ban-user", "admin-name-remove", "admin-name-show" -> {
-                    if (!isAdmin(s)) throw Rejected("not_admin", 403)
+                    if (!isAdmin(s)) throw Rejected(if (adminAccount(s)) "admin_reauth" else "not_admin", 403)
+                    val what = action.substringBefore('/') + if (action.startsWith("admin-decide")) ":" + f["action"].orEmpty() else ""
+                    audited(s, what, id)
                     when (action.substringBefore('/')) {
                         "admin-name-remove" -> banName(id.toLongOrNull() ?: throw Rejected("not_found", 404), f["rule"].orEmpty(), f["note"].orEmpty())
                         "admin-name-show" -> showName(id.toLongOrNull() ?: throw Rejected("not_found", 404))
@@ -564,7 +569,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             """<h1>${esc(t("community_consent_title"))}</h1>
             <p>${esc(t("community_consent_body"))}</p>
             <p>${esc(t("community_consent_who").replace("%s", who))}<br>${esc(t("community_consent_where").replace("%s", country(language).ifEmpty { "—" }))}</p>
-            <p><a href="${esc(config.publicUrl)}privacy">${esc(t("community_privacy"))}</a> · <a href="${esc(config.publicUrl)}rules">${esc(t("community_rules"))}</a></p>
+            <p>${esc(t("community_consent_terms")).replace("%1${'$'}s", "<a href=\"${esc(config.publicUrl)}rules\">${esc(t("community_rules"))}</a>").replace("%2${'$'}s", "<a href=\"${esc(config.publicUrl)}privacy\">${esc(t("community_privacy"))}</a>")}</p>
             <form method="post" action="${esc(config.publicUrl)}login/${esc(r.id)}/agree">
             <p><label><input type="checkbox" name="age" value="1" required> ${esc(t("community_age_confirm"))}</label></p>
             <p><button type="submit">${esc(t("community_consent_agree"))}</button></p></form>"""
@@ -586,7 +591,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** What the app shows before signing in: this server's name, who runs it and how to reach them, where data is kept. */
     private fun info(c: Call) {
         c.json(200, linkedMapOf("name" to config.name, "operator" to config.operator, "contact" to config.contact,
-            "location" to config.location, "privacy" to config.publicUrl + "privacy", "rules" to config.publicUrl + "rules"))
+            "location" to config.location, "privacy" to config.publicUrl + "privacy", "rules" to config.publicUrl + "rules",
+            "policies" to POLICIES_VERSION))
     }
 
     /**
@@ -826,9 +832,20 @@ class Server(private val config: ServerConfig, private val store: Store) {
         return s
     }
 
-    private fun isAdmin(s: Session) = config.admins.any { a ->
+    /** [s]'s user is one of this server's admins (by GitHub user number; names only in the development mock). */
+    private fun adminAccount(s: Session) = config.admins.any { a ->
         a.toLongOrNull()?.let { it == s.userId } ?: (config.mockGithub && a.equals(s.login, ignoreCase = true))
     }
+
+    /**
+     * Admin powers: an admin's account, signed in within [ADMIN_FRESH_MS]. A session taken from an admin's phone or
+     * browser is worth little for long; signing in again (GitHub confirms it is them) gives the powers back.
+     */
+    private fun isAdmin(s: Session) = adminAccount(s) && System.currentTimeMillis() - s.created <= ADMIN_FRESH_MS
+
+    /** Notes what admin [s] did (the audit log on /admin). */
+    private fun audited(s: Session, action: String, target: String) =
+        store.audit(AdminAction(System.currentTimeMillis(), s.userId, action, target.take(80)))
 
     /**
      * Whether [s]'s user uploaded [l]: by GitHub user number (a user name can be given up and taken by someone else);
@@ -850,6 +867,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // many it takes is not said).
             "decisions" to store.decisionsOf(s.userId).filter { it.gone == 0L || it.kind == "account" }.map { decisionJson(it) },
             "banned" to store.banned(s.userId),
+            // (Agreed to before a change: the app asks again.)
+            "policies" to POLICIES_VERSION,
             "warned" to (!store.banned(s.userId) && store.strikes(s.userId, System.currentTimeMillis() - STRIKE_MS) > 0),
         ).apply {
             // (Always there, an empty list too: the app can tell "none" from a server without support entries.)
@@ -993,7 +1012,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     private fun adminQueue(c: Call) {
-        if (!isAdmin(user(c))) throw Rejected("not_admin", 403)
+        admin(user(c))
         val q = queue()
         c.json(200, mapOf(
             "review" to q.review.map(::caseJson), "reported" to q.reported.map(::caseJson),
@@ -1007,10 +1026,17 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun caseJson(k: Case) = mapOf("library" to k.lib.id, "name" to k.lib.name, "owner" to k.lib.owner,
         "reports" to k.reports.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) })
 
+    /** [s] with admin powers now, or refused (an admin's stale session is told to sign in again). */
+    private fun admin(s: Session): Session {
+        if (!isAdmin(s)) throw Rejected(if (adminAccount(s)) "admin_reauth" else "not_admin", 403)
+        return s
+    }
+
     private fun adminUser(c: Call, userId: String) {
-        if (!isAdmin(user(c))) throw Rejected("not_admin", 403)
+        val s = admin(user(c))
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
         val uid = userId.toLongOrNull() ?: throw Rejected("not_found", 404)
+        audited(s, "user:" + o.str("action"), userId)
         when (o.str("action")) {
             "ban" -> banUser(uid, o.str("rule"), o.str("note"))
             "remove-name" -> banName(uid, o.str("rule"), o.str("note"))
@@ -1021,8 +1047,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     private fun adminDecision(c: Call, id: String) {
-        if (!isAdmin(user(c))) throw Rejected("not_admin", 403)
+        val s = admin(user(c))
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
+        audited(s, "decision:" + o.str("action"), id)
         decide(id, o.str("action"), o.str("answer"))
         c.send(204, null, ByteArray(0))
     }
@@ -1320,6 +1347,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun deleteLibrary(s: Session, id: String) {
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         if (!owns(s, l) && !isAdmin(s)) throw Rejected("not_owner", 403)
+        if (!owns(s, l)) audited(s, "library:delete", id)
         // (Hidden and not decided yet, deleted by its uploader: remembered, so sending it again doesn't clear the case.)
         if (owns(s, l) && l.hidden && store.libraryBan(id) == null) store.withdraw(l.sha256)
         store.remove(id)
@@ -1417,18 +1445,17 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     private fun adminReports(c: Call) {
-        val s = user(c)
-        if (!isAdmin(s)) throw Rejected("not_admin", 403)
+        admin(user(c))
         c.json(200, mapOf("reports" to store.reports().map {
             mapOf("library" to it.library, "name" to store.get(it.library)?.name, "by" to it.by, "reason" to it.reason, "note" to it.note, "at" to it.at)
         }))
     }
 
     private fun adminAction(c: Call, id: String) {
-        val s = user(c)
-        if (!isAdmin(s)) throw Rejected("not_admin", 403)
+        val s = admin(user(c))
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
+        audited(s, "library:" + o.str("action"), id)
         when (o.str("action")) {
             "hide" -> store.update(id) { it.copy(hidden = true) }
             "show" -> showLibrary(l)
@@ -1620,9 +1647,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
             .encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)))
         private const val USER_AGENT = "HomeTint-Community-Server"
         private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
+        /**
+         * The privacy policy's and the Usage Policy's version (their "last updated" date): raised with every change
+         * that people must agree to again (docs/PRIVACY*.md, docs/RULES*.md).
+         */
+        const val POLICIES_VERSION = "2026-12-02"
         private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
         /** Rules an account is banned for: those a library breaks, or breaking them again and again. */
         private val ACCOUNT_RULES = REASONS + "repeated"
+        /** How long after signing in an admin's session has admin powers. */
+        private const val ADMIN_FRESH_MS = 24L * 3_600_000
         /** How long after a decision it may be appealed. */
         private const val APPEAL_MS = 30L * 86_400_000
         /** How long a library taken down counts against its uploader. */

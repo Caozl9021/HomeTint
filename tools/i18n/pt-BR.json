@@ -595,7 +595,14 @@
   "mod_view_reason": "Ver o motivo",
   "err_account_deleting": "Sua conta está sendo excluída; restaure-a no HomeTint para enviar.",
   "err_version_not_higher": "Uma nova versão precisa de um número maior que o da comunidade.",
-  "mod_policy_violation": "Após uma análise, constatamos que isto viola nossa política de uso."
+  "mod_policy_violation": "Após uma análise, constatamos que isto viola nossa política de uso.",
+  "community_consent_terms": "Ao tocar em “Concordar e entrar”, você confirma que leu e concorda com a %1$s e a %2$s.",
+  "community_policies_updated": "Políticas atualizadas",
+  "community_policies_updated_body": "A %1$s e a %2$s deste servidor foram atualizadas. Para continuar usando os recursos da comunidade, leia e concorde com elas.",
+  "community_policies_agree": "Concordar",
+  "community_policies_decline": "Recusar e sair",
+  "err_admin_reauth": "Ações de administração exigem um login nas últimas 24 horas. Saia e entre de novo.",
+  "srv_admin_audit": "Ações de administração"
  },
  "plurals": {
   "custom_count": {

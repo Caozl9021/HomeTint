@@ -595,7 +595,14 @@
   "mod_view_reason": "Voir le motif",
   "err_account_deleting": "Votre compte est en cours de suppression ; rétablissez-le dans HomeTint pour publier.",
   "err_version_not_higher": "Une nouvelle version doit avoir un numéro supérieur à celui de la communauté.",
-  "mod_policy_violation": "Après examen, nous avons constaté que cela enfreint notre politique d’utilisation."
+  "mod_policy_violation": "Après examen, nous avons constaté que cela enfreint notre politique d’utilisation.",
+  "community_consent_terms": "En appuyant sur « Accepter et se connecter », vous confirmez avoir lu et accepté la %1$s et la %2$s.",
+  "community_policies_updated": "Politiques mises à jour",
+  "community_policies_updated_body": "La %1$s et la %2$s de ce serveur ont été mises à jour. Pour continuer à utiliser les fonctions de la communauté, veuillez les lire et les accepter.",
+  "community_policies_agree": "Accepter",
+  "community_policies_decline": "Refuser et se déconnecter",
+  "err_admin_reauth": "Les actions d’administration exigent une connexion de moins de 24 heures. Déconnectez-vous puis reconnectez-vous.",
+  "srv_admin_audit": "Actions d’administration"
  },
  "plurals": {
   "custom_count": {

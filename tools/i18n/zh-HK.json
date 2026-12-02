@@ -595,7 +595,14 @@
   "mod_view_reason": "查看原因",
   "err_account_deleting": "你的帳戶正在刪除中，在 HomeTint 中復原後才能上載。",
   "err_version_not_higher": "新版本的版本號必須高於社群中的版本。",
-  "mod_policy_violation": "經審核，我們認定這違反了《使用政策》。"
+  "mod_policy_violation": "經審核，我們認定這違反了《使用政策》。",
+  "community_consent_terms": "點按「同意並登入」，即表示你已閱讀並同意%1$s和%2$s。",
+  "community_policies_updated": "政策已更新",
+  "community_policies_updated_body": "此伺服器的%1$s和%2$s已更新。如要繼續使用社群功能，請閱讀並同意更新後的內容。",
+  "community_policies_agree": "同意",
+  "community_policies_decline": "不同意並登出",
+  "err_admin_reauth": "管理操作需要 24 小時內登入過。請登出後重新登入。",
+  "srv_admin_audit": "管理操作紀錄"
  },
  "plurals": {
   "custom_count": {

@@ -515,6 +515,12 @@
     <string name="err_account_deleting">يجري حذف حسابك؛ استعده في HomeTint لتتمكن من الرفع.</string>
     <string name="err_version_not_higher">يجب أن يكون رقم الإصدار الجديد أعلى من الموجود في المجتمع.</string>
     <string name="mod_policy_violation">بعد المراجعة، تبيّن لنا أن هذا يخالف سياسة الاستخدام.</string>
+    <string name="community_consent_terms">بالنقر على «الموافقة وتسجيل الدخول» تؤكد أنك قرأت %1$s و%2$s وتوافق عليهما.</string>
+    <string name="community_policies_updated">تم تحديث السياسات</string>
+    <string name="community_policies_updated_body">تم تحديث %1$s و%2$s لهذا الخادم. لمواصلة استخدام ميزات المجتمع، يرجى قراءتهما والموافقة عليهما.</string>
+    <string name="community_policies_agree">موافق</string>
+    <string name="community_policies_decline">الرفض وتسجيل الخروج</string>
+    <string name="err_admin_reauth">تتطلب إجراءات الإدارة تسجيل دخول خلال آخر 24 ساعة. سجّل الخروج ثم سجّل الدخول مجددًا.</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

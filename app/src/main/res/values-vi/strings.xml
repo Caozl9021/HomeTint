@@ -515,6 +515,12 @@
     <string name="err_account_deleting">Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.</string>
     <string name="err_version_not_higher">Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng.</string>
     <string name="mod_policy_violation">Sau khi xem xét, chúng tôi xác định điều này vi phạm chính sách sử dụng.</string>
+    <string name="community_consent_terms">Khi nhấn “Đồng ý và đăng nhập”, bạn xác nhận đã đọc và đồng ý với %1$s và %2$s.</string>
+    <string name="community_policies_updated">Đã cập nhật chính sách</string>
+    <string name="community_policies_updated_body">%1$s và %2$s của máy chủ này đã được cập nhật. Để tiếp tục dùng các tính năng cộng đồng, vui lòng đọc và đồng ý.</string>
+    <string name="community_policies_agree">Đồng ý</string>
+    <string name="community_policies_decline">Không đồng ý và đăng xuất</string>
+    <string name="err_admin_reauth">Thao tác quản trị cần đăng nhập trong vòng 24 giờ. Hãy đăng xuất rồi đăng nhập lại.</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

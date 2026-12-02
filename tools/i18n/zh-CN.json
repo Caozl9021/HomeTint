@@ -595,7 +595,14 @@
   "mod_view_reason": "查看原因",
   "err_account_deleting": "你的账号正在删除中，在 HomeTint 中撤销删除后才能上传。",
   "err_version_not_higher": "新版本的版本号须高于社区中的版本。",
-  "mod_policy_violation": "经审核，我们认定这违反了《使用政策》。"
+  "mod_policy_violation": "经审核，我们认定这违反了《使用政策》。",
+  "community_consent_terms": "点按“同意并登录”，即表示你已阅读并同意%1$s和%2$s。",
+  "community_policies_updated": "政策已更新",
+  "community_policies_updated_body": "此服务器的%1$s和%2$s已更新。要继续使用社区功能，请阅读并同意更新后的内容。",
+  "community_policies_agree": "同意",
+  "community_policies_decline": "不同意并退出登录",
+  "err_admin_reauth": "管理操作需要 24 小时内登录过。请退出后重新登录。",
+  "srv_admin_audit": "管理操作记录"
  },
  "plurals": {
   "custom_count": {

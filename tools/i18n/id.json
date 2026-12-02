@@ -595,7 +595,14 @@
   "mod_view_reason": "Lihat alasan",
   "err_account_deleting": "Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.",
   "err_version_not_higher": "Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.",
-  "mod_policy_violation": "Setelah peninjauan, kami menilai hal ini melanggar kebijakan penggunaan kami."
+  "mod_policy_violation": "Setelah peninjauan, kami menilai hal ini melanggar kebijakan penggunaan kami.",
+  "community_consent_terms": "Dengan mengetuk “Setuju dan masuk”, Anda menyatakan telah membaca dan menyetujui %1$s dan %2$s.",
+  "community_policies_updated": "Kebijakan diperbarui",
+  "community_policies_updated_body": "%1$s dan %2$s server ini telah diperbarui. Untuk terus menggunakan fitur komunitas, harap baca dan setujui.",
+  "community_policies_agree": "Setuju",
+  "community_policies_decline": "Tolak dan keluar",
+  "err_admin_reauth": "Tindakan admin memerlukan login dalam 24 jam terakhir. Keluar lalu masuk lagi.",
+  "srv_admin_audit": "Tindakan admin"
  },
  "plurals": {
   "custom_count": {

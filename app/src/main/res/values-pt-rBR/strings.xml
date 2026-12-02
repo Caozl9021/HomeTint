@@ -515,6 +515,12 @@
     <string name="err_account_deleting">Sua conta está sendo excluída; restaure-a no HomeTint para enviar.</string>
     <string name="err_version_not_higher">Uma nova versão precisa de um número maior que o da comunidade.</string>
     <string name="mod_policy_violation">Após uma análise, constatamos que isto viola nossa política de uso.</string>
+    <string name="community_consent_terms">Ao tocar em “Concordar e entrar”, você confirma que leu e concorda com a %1$s e a %2$s.</string>
+    <string name="community_policies_updated">Políticas atualizadas</string>
+    <string name="community_policies_updated_body">A %1$s e a %2$s deste servidor foram atualizadas. Para continuar usando os recursos da comunidade, leia e concorde com elas.</string>
+    <string name="community_policies_agree">Concordar</string>
+    <string name="community_policies_decline">Recusar e sair</string>
+    <string name="err_admin_reauth">Ações de administração exigem um login nas últimas 24 horas. Saia e entre de novo.</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>

@@ -90,6 +90,7 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "account_deleting" -> R.string.err_account_deleting
             "version_not_higher" -> R.string.err_version_not_higher
             "taken_down" -> R.string.err_taken_down
+            "admin_reauth" -> R.string.err_admin_reauth
             "already_appealed" -> R.string.err_already_appealed
             "appeal_closed" -> R.string.mod_appeal_closed
             else -> R.string.err_server
@@ -180,8 +181,11 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
             delay(interval)
             val r = withContext(Dispatchers.IO) { runCatching { Community.pollLogin(source, req) } }
             r.onFailure {
+                // (Not reached: while the browser is in front the system may cut this app off the network (ColorOS
+                // does). The sign-in goes on in the browser and comes back by its link: asked again later, nothing said.)
+                if (it !is Community.ApiException) return@onFailure
                 // (Gone after the code was traded: the result comes through loginResults.)
-                if ((it as? Community.ApiException)?.code == "expired" && Community.login(ctx, source) != null) return@LaunchedEffect
+                if (it.code == "expired" && Community.login(ctx, source) != null) return@LaunchedEffect
                 request = null
                 onError(it)
                 return@LaunchedEffect
@@ -207,21 +211,22 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
             }
         }.start()
     }
-    if (asking && source != null) ConsentDialog(source, onDismiss = { asking = false }) {
+    if (asking && source != null) ConsentDialog(source, onDismiss = { asking = false }) { version ->
         asking = false
-        Community.consent(ctx, source)
+        Community.consent(ctx, source, version)
         begin()
     }
-    return SignIn(waiting = req != null || starting) {
+    return SignIn(waiting = req != null || starting || asking) {
         if (source == null || starting || request != null) return@SignIn
-        if (Community.consented(ctx, source)) begin() else asking = true
+        // (The dialog asks the server which version is in force; agreed to it already, the sign-in goes straight on.)
+        asking = true
     }
 }
 
 /** Asked before the first sign-in at [source]: what it keeps and where, with a link to its privacy policy. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ConsentDialog(source: String, onDismiss: () -> Unit, onAgree: () -> Unit) {
+fun ConsentDialog(source: String, signIn: Boolean = true, onDismiss: () -> Unit, onAgree: (version: String) -> Unit) {
     val ctx = LocalContext.current
     // Who runs the server and where it keeps data, as it says itself (PIPL Art. 39); the age asked (docs/PRIVACY.md 第十一条).
     var attempt by remember { mutableStateOf(0) }
@@ -231,6 +236,10 @@ private fun ConsentDialog(source: String, onDismiss: () -> Unit, onAgree: () -> 
     }
     val info = asked?.getOrNull()
     var adult by rememberSaveable { mutableStateOf(false) }
+    // (Agreed to this version already: nothing to ask.)
+    val already = asked?.isSuccess == true && Community.consented(ctx, source, info?.policies.orEmpty())
+    LaunchedEffect(already) { if (already && signIn) onAgree(info?.policies.orEmpty()) }
+    if ((already && signIn) || asked == null) return
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.community_consent_title)) },
@@ -256,17 +265,7 @@ private fun ConsentDialog(source: String, onDismiss: () -> Unit, onAgree: () -> 
                 }
                 val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
                     color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
-                val policy = stringResource(R.string.community_privacy)
-                val rules = stringResource(R.string.community_rules)
-                Text(androidx.compose.ui.text.buildAnnotatedString {
-                    withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("privacy", link) {
-                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (source.trimEnd('/') + "/privacy").toUri())) }
-                    }) { append(policy) }
-                    append(" · ")
-                    withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("rules", link) {
-                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (source.trimEnd('/') + "/rules").toUri())) }
-                    }) { append(rules) }
-                })
+                PolicyLinks(source, R.string.community_consent_terms)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = Spacing.Space600)
                         .toggleable(value = adult, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { adult = it }),
@@ -278,10 +277,39 @@ private fun ConsentDialog(source: String, onDismiss: () -> Unit, onAgree: () -> 
             }
         },
         confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), enabled = adult && asked?.isSuccess == true, onClick = onAgree) { Text(stringResource(R.string.community_consent_agree)) }
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = adult && asked?.isSuccess == true, onClick = { onAgree(info?.policies.orEmpty()) }) {
+                Text(stringResource(if (signIn) R.string.community_consent_agree else R.string.community_policies_agree))
+            }
         },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
+}
+
+/**
+ * [text] with the Usage Policy and the privacy policy of [source] as links in it (%1$s and %2$s), opened in the
+ * browser.
+ */
+@Composable
+fun PolicyLinks(source: String, text: Int) {
+    val ctx = LocalContext.current
+    val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
+        color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+    val rules = stringResource(R.string.community_rules)
+    val policy = stringResource(R.string.community_privacy)
+    val whole = stringResource(text, "\u0001", "\u0002")
+    Text(androidx.compose.ui.text.buildAnnotatedString {
+        for (part in whole.split(Regex("(?=[\u0001\u0002])|(?<=[\u0001\u0002])"))) {
+            when (part) {
+                "\u0001" -> withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("rules", link) {
+                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (source.trimEnd('/') + "/rules").toUri())) }
+                }) { append(rules) }
+                "\u0002" -> withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("privacy", link) {
+                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (source.trimEnd('/') + "/privacy").toUri())) }
+                }) { append(policy) }
+                else -> append(part)
+            }
+        }
+    })
 }
 
 /** Choosing the source: one row per source (the added ones can be removed), and adding one by its address. */

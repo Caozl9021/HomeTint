@@ -595,7 +595,14 @@
   "mod_view_reason": "Nedeni gör",
   "err_account_deleting": "Hesabınız siliniyor; yüklemek için HomeTint'te geri alın.",
   "err_version_not_higher": "Yeni sürümün numarası topluluktakinden yüksek olmalı.",
-  "mod_policy_violation": "İnceleme sonucunda bunun kullanım politikamızı ihlal ettiğini belirledik."
+  "mod_policy_violation": "İnceleme sonucunda bunun kullanım politikamızı ihlal ettiğini belirledik.",
+  "community_consent_terms": "“Kabul et ve giriş yap”a dokunarak %1$s ve %2$s metinlerini okuduğunuzu ve kabul ettiğinizi onaylarsınız.",
+  "community_policies_updated": "Politikalar güncellendi",
+  "community_policies_updated_body": "Bu sunucunun %1$s ve %2$s metinleri güncellendi. Topluluk özelliklerini kullanmaya devam etmek için lütfen okuyup kabul edin.",
+  "community_policies_agree": "Kabul et",
+  "community_policies_decline": "Reddet ve çıkış yap",
+  "err_admin_reauth": "Yönetici işlemleri son 24 saat içinde giriş yapmış olmayı gerektirir. Çıkış yapıp yeniden giriş yapın.",
+  "srv_admin_audit": "Yönetici işlemleri"
  },
  "plurals": {
   "custom_count": {

@@ -595,7 +595,14 @@
   "mod_view_reason": "See why",
   "err_account_deleting": "Your account is being deleted; restore it in HomeTint to upload.",
   "err_version_not_higher": "A new version needs a higher version number than the one in the community.",
-  "mod_policy_violation": "After a review, we found this to be in violation of our Usage Policy."
+  "mod_policy_violation": "After a review, we found this to be in violation of our Usage Policy.",
+  "community_consent_terms": "By tapping “Agree and sign in” you confirm that you have read and agree to the %1$s and the %2$s.",
+  "community_policies_updated": "Policies updated",
+  "community_policies_updated_body": "The %1$s and the %2$s of this server have been updated. To keep using the community features, please read and agree to them.",
+  "community_policies_agree": "Agree",
+  "community_policies_decline": "Decline and sign out",
+  "err_admin_reauth": "Admin actions need a sign-in from the last 24 hours. Sign out and sign in again.",
+  "srv_admin_audit": "Admin actions"
  },
  "plurals": {
   "custom_count": {

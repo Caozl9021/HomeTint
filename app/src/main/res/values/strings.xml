@@ -519,6 +519,12 @@
     <string name="err_account_deleting">Your account is being deleted; restore it in HomeTint to upload.</string>
     <string name="err_version_not_higher">A new version needs a higher version number than the one in the community.</string>
     <string name="mod_policy_violation">After a review, we found this to be in violation of our Usage Policy.</string>
+    <string name="community_consent_terms">By tapping “Agree and sign in” you confirm that you have read and agree to the %1$s and the %2$s.</string>
+    <string name="community_policies_updated">Policies updated</string>
+    <string name="community_policies_updated_body">The %1$s and the %2$s of this server have been updated. To keep using the community features, please read and agree to them.</string>
+    <string name="community_policies_agree">Agree</string>
+    <string name="community_policies_decline">Decline and sign out</string>
+    <string name="err_admin_reauth">Admin actions need a sign-in from the last 24 hours. Sign out and sign in again.</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

@@ -218,7 +218,8 @@ ${footer(lang)}
      * Moderation, for admins: hidden libraries not decided yet (their reports; take down or put back), appeals (uphold
      * or reverse, with an answer), accounts with repeated take-downs (ban). [rules] / [accountRules]: what may be named.
      */
-    fun admin(lang: Lang, v: Viewer, q: Server.Queue, rules: Collection<String>, accountRules: Collection<String>, nameRules: Collection<String>): String {
+    fun admin(lang: Lang, v: Viewer, q: Server.Queue, rules: Collection<String>, accountRules: Collection<String>, nameRules: Collection<String>,
+              audit: List<AdminAction> = emptyList()): String {
         val review = q.review
         val appeals = q.appeals
         val accounts = q.accounts
@@ -304,6 +305,12 @@ ${footer(lang)}
                 sb.append(post("admin-name-show/$uid", "", """<button class="button text" type="submit">${lang.t("srv_admin_restore")}</button>"""))
                 sb.append("</section>")
             }
+        }
+        // What admins did, newest first (a year is kept).
+        if (audit.isNotEmpty()) {
+            sb.append("""<details class="report"><summary>${lang.t("srv_admin_audit")}</summary><ul class="reports">""")
+            audit.forEach { a -> sb.append("<li>${esc(java.time.Instant.ofEpochMilli(a.at).toString().take(16).replace('T', ' '))} UTC · #${a.admin} · ${esc(a.action)} · ${esc(a.target)}</li>") }
+            sb.append("</ul></details>")
         }
         sb.append("</main>")
         return sb.toString()
@@ -467,6 +474,7 @@ ${footer(lang)}
             "bad_token", "bad_origin", "already_banned", "not_pending" -> "srv_try_again"
             "banned" -> "err_banned"
             "note_required" -> "srv_note_required"
+            "admin_reauth" -> "err_admin_reauth"
             "taken_down" -> "err_taken_down"
             "already_appealed" -> "err_already_appealed"
             "appeal_closed" -> "mod_appeal_closed"

@@ -595,7 +595,14 @@
   "mod_view_reason": "Grund ansehen",
   "err_account_deleting": "Dein Konto wird gelöscht; stelle es in HomeTint wieder her, um hochzuladen.",
   "err_version_not_higher": "Eine neue Version braucht eine höhere Versionsnummer als die in der Community.",
-  "mod_policy_violation": "Nach einer Prüfung haben wir festgestellt, dass dies gegen unsere Nutzungsrichtlinie verstößt."
+  "mod_policy_violation": "Nach einer Prüfung haben wir festgestellt, dass dies gegen unsere Nutzungsrichtlinie verstößt.",
+  "community_consent_terms": "Mit „Zustimmen und anmelden“ bestätigst du, dass du die %1$s und die %2$s gelesen hast und ihnen zustimmst.",
+  "community_policies_updated": "Richtlinien aktualisiert",
+  "community_policies_updated_body": "Die %1$s und die %2$s dieses Servers wurden aktualisiert. Um die Community-Funktionen weiter zu nutzen, lies sie bitte und stimme zu.",
+  "community_policies_agree": "Zustimmen",
+  "community_policies_decline": "Ablehnen und abmelden",
+  "err_admin_reauth": "Admin-Aktionen erfordern eine Anmeldung in den letzten 24 Stunden. Melde dich ab und wieder an.",
+  "srv_admin_audit": "Admin-Aktionen"
  },
  "plurals": {
   "custom_count": {

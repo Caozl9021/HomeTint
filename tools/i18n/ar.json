@@ -595,7 +595,14 @@
   "mod_view_reason": "عرض السبب",
   "err_account_deleting": "يجري حذف حسابك؛ استعده في HomeTint لتتمكن من الرفع.",
   "err_version_not_higher": "يجب أن يكون رقم الإصدار الجديد أعلى من الموجود في المجتمع.",
-  "mod_policy_violation": "بعد المراجعة، تبيّن لنا أن هذا يخالف سياسة الاستخدام."
+  "mod_policy_violation": "بعد المراجعة، تبيّن لنا أن هذا يخالف سياسة الاستخدام.",
+  "community_consent_terms": "بالنقر على «الموافقة وتسجيل الدخول» تؤكد أنك قرأت %1$s و%2$s وتوافق عليهما.",
+  "community_policies_updated": "تم تحديث السياسات",
+  "community_policies_updated_body": "تم تحديث %1$s و%2$s لهذا الخادم. لمواصلة استخدام ميزات المجتمع، يرجى قراءتهما والموافقة عليهما.",
+  "community_policies_agree": "موافق",
+  "community_policies_decline": "الرفض وتسجيل الخروج",
+  "err_admin_reauth": "تتطلب إجراءات الإدارة تسجيل دخول خلال آخر 24 ساعة. سجّل الخروج ثم سجّل الدخول مجددًا.",
+  "srv_admin_audit": "إجراءات الإدارة"
  },
  "plurals": {
   "custom_count": {

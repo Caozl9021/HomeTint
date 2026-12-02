@@ -62,8 +62,11 @@ data class Incident(val userId: Long, val kind: String, val at: Long)
 
 /** A signed-in user's session; only its hash is kept. */
 /** [seasoned]: the GitHub account was older than a month when signing in (its reports count towards hiding). */
-/** [hosting]: signed in from a data centre's network (only that is kept, never the address). */
-data class Session(val hash: String, val login: String, val userId: Long, val expires: Long, val seasoned: Boolean = false, val hosting: Boolean = false)
+/** [hosting]: signed in from a data centre's network (only that is kept, never the address); [created]: when. */
+data class Session(val hash: String, val login: String, val userId: Long, val expires: Long, val seasoned: Boolean = false, val hosting: Boolean = false, val created: Long = 0)
+
+/** What an admin did, kept a year: [admin] (their user number), [action], on [target] (a library, decision or user). */
+data class AdminAction(val at: Long, val admin: Long, val action: String, val target: String)
 
 /**
  * One way to support a user, shown with their libraries: [kind] "code" (a payment code: [value] is its picture's
@@ -120,6 +123,7 @@ class Store(private val dir: File) {
     private val profiles = HashMap<Long, Profile>()
     private val decisions = ArrayList<Decision>()
     private val incidents = ArrayList<Incident>()
+    private val audit = ArrayList<AdminAction>()
     /** Content deleted by its uploader while hidden (SHA-256 -> when). */
     private val withdrawn = HashMap<String, Long>()
     private val random = SecureRandom()
@@ -354,6 +358,21 @@ class Store(private val dir: File) {
     fun userId(login: String): Long = profiles.values.firstOrNull { it.login.equals(login, ignoreCase = true) }?.userId
         ?: libraries.values.firstOrNull { it.ownerId != 0L && it.owner.equals(login, ignoreCase = true) }?.ownerId ?: 0L
 
+    @Synchronized
+    fun audit(a: AdminAction) {
+        audit += a
+        save()
+    }
+
+    /** The latest [n] admin actions, newest first. */
+    @Synchronized
+    fun auditLog(n: Int = 50): List<AdminAction> = audit.takeLast(n).reversed()
+
+    @Synchronized
+    fun pruneAudit(before: Long) {
+        if (audit.removeAll { it.at < before }) save()
+    }
+
     /** Notes [kind] about user [userId] (once a day per kind is enough to know). */
     @Synchronized
     fun addIncident(userId: Long, kind: String, now: Long = System.currentTimeMillis()) {
@@ -500,7 +519,7 @@ class Store(private val dir: File) {
     fun newSession(login: String, userId: Long, days: Int, seasoned: Boolean = false, hosting: Boolean = false): Pair<String, Long> {
         val secret = token(32)
         val expires = System.currentTimeMillis() + days * 86_400_000L
-        sessions[hash(secret)] = Session(hash(secret), login, userId, expires, seasoned, hosting)
+        sessions[hash(secret)] = Session(hash(secret), login, userId, expires, seasoned, hosting, System.currentTimeMillis())
         save()
         return secret to expires
     }
@@ -552,7 +571,8 @@ class Store(private val dir: File) {
             "incidents" to incidents.map { mapOf("user" to it.userId, "kind" to it.kind, "at" to it.at) },
             "withdrawn" to withdrawn.map { (sha, at) -> mapOf("sha" to sha, "at" to at) },
             "sessions" to sessions.values.filter { it.expires > now }
-                .map { mapOf("hash" to it.hash, "login" to it.login, "user" to it.userId, "expires" to it.expires, "seasoned" to it.seasoned, "hosting" to it.hosting) },
+                .map { mapOf("hash" to it.hash, "login" to it.login, "user" to it.userId, "expires" to it.expires, "seasoned" to it.seasoned, "hosting" to it.hosting, "created" to it.created) },
+            "audit" to audit.map { mapOf("at" to it.at, "admin" to it.admin, "action" to it.action, "target" to it.target) },
             "likes" to likes.map { (id, users) -> mapOf("library" to id, "users" to users.sorted()) },
             "favorites" to favorites.map { (user, ids) -> mapOf("user" to user, "libraries" to ids.toList()) },
             "profiles" to profiles.values.map { p ->
@@ -606,6 +626,10 @@ class Store(private val dir: File) {
             val m = v.asObject() ?: continue
             reports += Report(m.str("library"), m.str("by"), m.str("reason"), m.str("note"), m.long("at"), m.long("byId"), m["counts"] != false, m.str("subject"))
         }
+        for (v in o.list("audit")) {
+            val m = v.asObject() ?: continue
+            audit += AdminAction(m.long("at"), m.long("admin"), m.str("action"), m.str("target"))
+        }
         for (v in o.list("withdrawn")) {
             val m = v.asObject() ?: continue
             if (m.str("sha").isNotEmpty()) withdrawn[m.str("sha")] = m.long("at")
@@ -616,7 +640,7 @@ class Store(private val dir: File) {
         }
         for (v in o.list("sessions")) {
             val m = v.asObject() ?: continue
-            val s = Session(m.str("hash"), m.str("login"), m.long("user"), m.long("expires"), m["seasoned"] == true, m["hosting"] == true)
+            val s = Session(m.str("hash"), m.str("login"), m.long("user"), m.long("expires"), m["seasoned"] == true, m["hosting"] == true, m.long("created"))
             if (s.hash.isNotEmpty()) sessions[s.hash] = s
         }
         for (v in o.list("likes")) {
