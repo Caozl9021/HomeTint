@@ -451,8 +451,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (zip && viewer != null) limiter.check("download:" + viewer.userId, 500, 86_400_000)
         if (zip && viewer == null && c.method != "HEAD") {
             // (A data centre's address, where scrapers run and people rarely sit: a fifth of what others get.)
-            val share = if (networks.hosting(c.ip)) 5 else 1
-            if (!limiter.allows("download-ip:" + c.ip, 100 / share, 86_400_000) || !traffic.take("ip:" + c.ip, f.length(), ANONYMOUS_BYTES_PER_ADDRESS / share) ||
+            val share = if (networks.hosting(c.ip)) config.moderation.hostingShare else 1
+            if (!limiter.allows("download-ip:" + c.ip, maxOf(1, config.moderation.anonymousDownloadsPerDay / share), 86_400_000) ||
+                !traffic.take("ip:" + c.ip, f.length(), (config.moderation.anonymousMbPerDay.toLong() shl 20) / share) ||
                 !traffic.take("all", f.length(), config.anonymousBytesPerDay)) {
                 if (c.header("Accept").orEmpty().contains("text/html")) return redirect(c, "sign-in")
                 throw Rejected("signed_out", 401)
@@ -657,7 +658,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // (Only whether the GitHub account is older than a month is kept, not when it was made: reports from new
             // accounts go to an admin but don't hide a library by themselves.)
             val made = runCatching { java.time.Instant.parse(user.str("created_at")).toEpochMilli() }.getOrNull()
-            r.seasoned = made != null && System.currentTimeMillis() - made >= SEASONED_MS
+            r.seasoned = made != null && System.currentTimeMillis() - made >= config.moderation.seasonedDays * 86_400_000L
             r.hosting = networks.hosting(c.ip)
             // The server needed the token for this one request: the whole authorization goes, so nothing of HomeTint
             // stays in the user's GitHub account (and each sign-in asks GitHub again).
@@ -841,7 +842,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * Admin powers: an admin's account, signed in within [ADMIN_FRESH_MS]. A session taken from an admin's phone or
      * browser is worth little for long; signing in again (GitHub confirms it is them) gives the powers back.
      */
-    private fun isAdmin(s: Session) = adminAccount(s) && System.currentTimeMillis() - s.created <= ADMIN_FRESH_MS
+    private fun isAdmin(s: Session) = adminAccount(s) && System.currentTimeMillis() - s.created <= config.moderation.adminFreshHours * 3_600_000L
 
     /** Notes what admin [s] did (the audit log on /admin). */
     private fun audited(s: Session, action: String, target: String) =
@@ -1002,7 +1003,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         store.decisions().filter { it.userId > 0 && it.login.isNotEmpty() }.forEach { known[it.userId] = it.login }
         store.all().filter { it.ownerId > 0 }.forEach { known[it.ownerId] = it.owner }
         val accounts = known.filter { (uid, _) -> !store.banned(uid) }.map { (uid, login) -> Triple(uid, login, risk(uid, login)) }
-            .filter { it.third.score >= RISK_FOR_REVIEW }.sortedByDescending { it.third.score }
+            .filter { it.third.score >= config.moderation.reviewAt }.sortedByDescending { it.third.score }
         val names = reports.filterKeys { it.startsWith("user:") }.mapNotNull { (key, rs) ->
             val uid = key.removePrefix("user:").toLongOrNull() ?: return@mapNotNull null
             val p = store.profile(uid)
@@ -1431,17 +1432,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val reporters = store.reports().filter { it.library in mine && it.counts }.map { if (it.byId > 0) "#${it.byId}" else it.by.lowercase() }.distinct().size
         val incidents = store.incidentsOf(userId, since).groupingBy { it.kind }.eachCount()
         val hosting = store.sessionsOf(userId).any { it.hosting }
+        val m = config.moderation
         val parts = listOf(
-            Triple("srv_risk_takedowns", store.strikes(userId, since), 3),
-            Triple("srv_risk_names", store.nameStrikes(userId, since), 2),
-            Triple("srv_risk_reports", reporters, 1),
-            Triple("srv_risk_reuploads", incidents["reupload"] ?: 0, 2),
-            Triple("srv_risk_unsafe", incidents["unsafe"] ?: 0, 1),
-            Triple("srv_risk_rate", incidents["rate"] ?: 0, 1),
-            Triple("srv_risk_hosting", if (hosting) 1 else 0, 1),
+            Triple("srv_risk_takedowns", store.strikes(userId, since), m.weightTakedowns),
+            Triple("srv_risk_names", store.nameStrikes(userId, since), m.weightNames),
+            Triple("srv_risk_reports", reporters, m.weightReports),
+            Triple("srv_risk_reuploads", incidents["reupload"] ?: 0, m.weightReuploads),
+            Triple("srv_risk_unsafe", incidents["unsafe"] ?: 0, m.weightUnsafe),
+            Triple("srv_risk_rate", incidents["rate"] ?: 0, m.weightRate),
+            Triple("srv_risk_hosting", if (hosting) 1 else 0, m.weightHosting),
         ).filter { it.second > 0 }
-        // (Reports waiting count for five people at most: a crowd is no proof.)
-        return Risk(parts.sumOf { (key, n, weight) -> (if (key == "srv_risk_reports") minOf(n, 5) else n) * weight }, parts.map { it.first to it.second })
+        // (Reporters waiting count up to a cap: a crowd is no proof.)
+        return Risk(parts.sumOf { (key, n, weight) -> (if (key == "srv_risk_reports") minOf(n, m.reportsCap) else n) * weight }, parts.map { it.first to it.second })
     }
 
     private fun adminReports(c: Call) {
@@ -1655,26 +1657,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
         /** Rules an account is banned for: those a library breaks, or breaking them again and again. */
         private val ACCOUNT_RULES = REASONS + "repeated"
-        /** How long after signing in an admin's session has admin powers. */
-        private const val ADMIN_FRESH_MS = 24L * 3_600_000
         /** How long after a decision it may be appealed. */
         private const val APPEAL_MS = 30L * 86_400_000
         /** How long a library taken down counts against its uploader. */
         private const val STRIKE_MS = 365L * 86_400_000
         /** What a display name is removed for. */
         private val NAME_REASONS = setOf("inappropriate", "other")
-        /** How much must speak against an account ([risk]) to put it before an admin (not said to anyone). */
-        private const val RISK_FOR_REVIEW = 6
         /** How long an account ban is kept after the account is deleted. */
         private const val BAN_RECORD_MS = 365L * 86_400_000
         private const val APPEAL_MAX = 2000
         /** Longest a report nobody dealt with is kept. */
         private const val REPORT_MS = 365L * 86_400_000
         private const val NOTE_MAX = 1000
-        /** A GitHub account this old has reports that count towards hiding a library by themselves. */
-        private const val SEASONED_MS = 30L * 86_400_000
-        /** Library bytes a day to one address while signed out. */
-        private const val ANONYMOUS_BYTES_PER_ADDRESS = 1L shl 30
         /** Uploads received side by side, in all. */
         private const val UPLOADS_AT_ONCE = 4
         /** Free space an upload leaves at least (beyond it the server takes no more). */

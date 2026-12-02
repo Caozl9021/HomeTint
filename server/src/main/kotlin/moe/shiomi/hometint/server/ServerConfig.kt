@@ -44,6 +44,8 @@ data class ServerConfig(
     val contact: String = "",
     /** Where the data is kept: a country code ("JP"), told before signing in. */
     val location: String = "",
+    /** The moderation numbers ([Moderation]), from a file of the server's own (not published). */
+    val moderation: Moderation = Moderation(),
 ) {
     val githubBase: String get() = if (mockGithub) publicUrl + "mock/github" else "https://github.com"
     val githubApi: String get() = if (mockGithub) publicUrl + "mock/github" else "https://api.github.com"
@@ -92,6 +94,7 @@ data class ServerConfig(
                 operator = s("operator", ""),
                 contact = s("contact", ""),
                 location = s("location", "").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty(),
+                moderation = Moderation.load(p.getProperty("moderationFile")?.trim()?.takeIf { it.isNotEmpty() }?.let(::File)),
             )
         }
     }

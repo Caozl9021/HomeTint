@@ -944,4 +944,34 @@ class ServerTest {
         File(dir, "state.json.bak").writeText("also broken")
         assertTrue(runCatching { Store(dir) }.isFailure)
     }
+
+    @Test
+    fun moderationNumbersComeFromTheServersOwnFileAndAdminPowersNeedAFreshSignIn() {
+        val NL = System.lineSeparator()
+        val f = File(dir, "moderation.properties").apply { writeText("reviewAt=2" + NL + "weightTakedowns=7" + NL + "adminFreshHours=0" + NL + "hostingShare=0" + NL + "bad=x" + NL) }
+        val m = Moderation.load(f)
+        assertEquals(2, m.reviewAt); assertEquals(7, m.weightTakedowns); assertEquals(0, m.adminFreshHours)
+        // (Out of range: kept sensible.)
+        assertEquals(1, m.hostingShare)
+        assertEquals(Moderation(), Moderation.load(File(dir, "missing.properties")))
+        // An admin whose sign-in is older than the allowed hours keeps the account but not the powers.
+        server.stop()
+        val port = ServerSocket(0).use { it.localPort }
+        val url = "http://127.0.0.1:$port/"
+        val strict = Server(ServerConfig(port = port, dataDir = dir, publicUrl = url, mockGithub = true, admins = setOf("admin"),
+            moderation = Moderation(adminFreshHours = 0)), Store(dir))
+        strict.start()
+        try {
+            base = url
+            val admin = signIn("admin")
+            Thread.sleep(5)
+            val queue = send("GET", "api/v1/admin/queue", session = admin)
+            assertEquals(403, queue.statusCode())
+            assertEquals("admin_reauth", json(queue).str("error"))
+            assertEquals(false, json(send("GET", "api/v1/me", session = admin))["admin"])
+        } finally {
+            strict.stop()
+        }
+        server = Server(ServerConfig(port = port, dataDir = dir, publicUrl = url, mockGithub = true, admins = setOf("admin")), Store(dir)).also { it.start() }
+    }
 }
