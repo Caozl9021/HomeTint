@@ -189,7 +189,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun route(c: Call) {
         val p = c.path
-        val m = c.method
+        // (HEAD is GET without the body: the same answer, its headers only; send() leaves the body out.)
+        val m = if (c.method == "HEAD") "GET" else c.method
         // (Where the service is not offered: the policies only, and the server's description saying so.)
         if (regions.blocked.isNotEmpty() && !regionFree(m, p) && regions.blocks(c.ip)) return regionBlocked(c)
         when {
@@ -2196,6 +2197,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
         fun send(status: Int, type: String?, body: ByteArray) {
             if (type != null) ex.responseHeaders.add("Content-Type", type)
+            // (A HEAD request gets the headers, with the length the body would have, and no body: HttpServer refuses one.)
+            if (method == "HEAD") {
+                if (body.isNotEmpty()) ex.responseHeaders.set("Content-Length", body.size.toString())
+                ex.sendResponseHeaders(status, -1)
+                return
+            }
             ex.sendResponseHeaders(status, if (body.isEmpty()) -1 else body.size.toLong())
             if (body.isNotEmpty()) ex.responseBody.write(body)
         }

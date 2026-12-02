@@ -124,6 +124,21 @@ class ServerTest {
     }
 
     @Test
+    fun headIsGetWithoutTheBody() {
+        // Pages, the stylesheet, the API and missing pages answer HEAD as GET: the same status and length, no body.
+        for ((path, status) in listOf("" to 200, "web.css" to 200, "privacy" to 200, "api/v1/catalog" to 200, "nope" to 404, "api/v1/nope" to 404)) {
+            val get = send("GET", path)
+            val head = send("HEAD", path)
+            assertEquals(path, status, get.statusCode())
+            assertEquals(path, status, head.statusCode())
+            assertEquals(path, 0, head.body().size)
+            assertEquals(path, get.body().size.toString(), head.headers().firstValue("Content-Length").orElse(""))
+        }
+        // The server keeps answering afterwards.
+        assertEquals(200, send("GET", "").statusCode())
+    }
+
+    @Test
     fun aSignInLinkPassedOnCantTakeTheAccount() {
         // An app from before the rework (no secret) is told to update.
         assertEquals("update_required", json(send("POST", "api/v1/login", ByteArray(0))).str("error"))
