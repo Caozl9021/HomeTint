@@ -5,7 +5,7 @@ Last updated: 2 December 2026
 
 ## 1. Scope
 
-These rules apply to the icon libraries, display names, ways to support and reports on the community server you are visiting ({server}). Community servers run by others set their own rules. These rules are also published in Chinese and Japanese, with the same content.
+These rules apply to the icon libraries, display names, ways to support and reports on the community server you are visiting ({server}). Community servers run by others set their own rules. These rules are also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
 
 ## 2. What is not allowed
 

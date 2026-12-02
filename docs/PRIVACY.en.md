@@ -6,9 +6,9 @@ Effective: 2 December 2026
 
 ## Introduction
 
-This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. It has been prepared in accordance with the EU and UK General Data Protection Regulation (GDPR), the Personal Information Protection Law of the People's Republic of China (PIPL) and the national standard GB/T 35273-2020, the California Consumer Privacy Act as amended by the California Privacy Rights Act (CCPA/CPRA), the Brazilian General Data Protection Law (LGPD), the Japanese Act on the Protection of Personal Information (APPI), the Canadian Personal Information Protection and Electronic Documents Act (PIPEDA), the Korean Personal Information Protection Act (PIPA) and the Australian Privacy Act 1988. Where these laws differ, the strictest requirement is applied, and the same protections apply to all users. This Policy is also published in Chinese and Japanese, with the same content.
+This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. It has been prepared in accordance with the EU and UK General Data Protection Regulation (GDPR), the Personal Information Protection Law of the People's Republic of China (PIPL) and the national standard GB/T 35273-2020, the California Consumer Privacy Act as amended by the California Privacy Rights Act (CCPA/CPRA), the Brazilian General Data Protection Law (LGPD), the Japanese Act on the Protection of Personal Information (APPI), the Canadian Personal Information Protection and Electronic Documents Act (PIPEDA), the Korean Personal Information Protection Act (PIPA), the Australian Privacy Act 1988, the Hong Kong Personal Data (Privacy) Ordinance, the Macao Personal Data Protection Act and the Taiwan Personal Data Protection Act. Where these laws differ, the strictest requirement is applied, and the same protections apply to all users. This Policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
 
-Please read this Policy carefully before using the App or the Community Service. Provisions of particular importance to your rights are marked in **bold**.
+This Policy covers both editions of the App, the LSPosed edition (moe.shiomi.hometint) and the no-root edition (moe.shiomi.hometint.noroot); they process information in the same way, and only the LSPosed edition has the features below that need root access or LSPosed. Please read this Policy carefully before using the App or the Community Service. Provisions of particular importance to your rights are marked in **bold**.
 
 ## Controller
 
@@ -23,7 +23,7 @@ The controller of the official community server (https://icons.shiomi.moe/) is æ
 ## 1. Definitions
 
 1. **Personal information**: any information relating to an identified or identifiable natural person, excluding anonymised information.
-2. **Sensitive personal information**: personal information whose leakage or misuse may easily harm a person's dignity or the security of their person or property. Neither the App nor the Community Service processes sensitive personal information.
+2. **Sensitive personal information**: personal information whose leakage or misuse may easily harm a person's dignity or the security of their person or property. Neither the App nor the Community Service processes sensitive personal information (including the special categories of personal data under the Taiwan Personal Data Protection Act).
 3. **Icon library**: a collection of images, with its descriptive information, made or downloaded by a user to replace app icons.
 4. **Ways to support**: links to web pages, blockchain addresses or payment code images that a user chooses to publish so that others may pay or sponsor them.
 
@@ -33,15 +33,16 @@ The App does not collect or transmit any personal information and contains no an
 
 1. The App stores your settings, icon libraries, icon images and backups in its private storage, or in the folder you choose for automatic backups.
 2. To generate icons, the App reads the names and icons of the apps installed on the device.
-3. Features requiring root access (restarting the launcher, colour icons in system screens, moving settings from another launcher) run only when you use them, and read or write only the files they require.
-4. Searches of community icon libraries are performed on the device; your search terms are not sent to any server.
-5. When the About page is opened, the App retrieves the author's avatar from GitHub (github.com and avatars.githubusercontent.com) and caches it on the device, at most once a week. The request contains none of your personal information; as with any website, GitHub can see your IP address and the App's version string (User-Agent).
+3. Features requiring root access (restarting the launcher, colour icons in system screens, moving settings from another launcher; LSPosed edition only) run only when you use them, and read or write only the files they require. The LSPosed edition's module runs in the launcher's process only to replace the icons on the home screen; it reads or sends nothing else from the launcher.
+4. When you make an icon pack, the App builds the pack app on the device and asks the system to install it after you confirm; the pack's signing key stays on the device, and you choose where to save it when exporting.
+5. Searches of community icon libraries are performed on the device; your search terms are not sent to any server.
+6. When the About page is opened, the App retrieves the author's avatar from GitHub (github.com and avatars.githubusercontent.com) and caches it on the device, at most once a week. The request contains none of your personal information; as with any website, GitHub can see your IP address and the App's version string (User-Agent).
 
 You may switch off community libraries under Settings â€º General. The App then connects to no community server.
 
 ## 3. Personal information processed by the Community Service
 
-Browsing and downloading public icon libraries requires no sign-in, and the Community Service does not identify visitors; liking, keeping, uploading and reporting require signing in with a GitHub account. To prevent abuse, while you are signed out the server counts the day's downloads and bytes per network address in memory only, never on disk, and forgets them the next day; beyond the limit you are asked to sign in. Only after you sign in does the Community Service process the personal information listed below. Processing is lawful, fair, necessary and limited to the minimum required for the stated purposes.
+Browsing and downloading public icon libraries requires no sign-in, and the Community Service does not identify visitors; liking, keeping, uploading and reporting require signing in with a GitHub account. To prevent abuse, while you are signed out the server counts the day's downloads and bytes per network address in memory only, never on disk, and forgets them the next day; beyond the limit you are asked to sign in. Giving your GitHub account information is necessary only for the features that need signing in; not signing in does not affect browsing or downloading public libraries. Only after you sign in does the Community Service process the personal information listed below. Processing is lawful, fair, necessary and limited to the minimum required for the stated purposes.
 
 | Function | Personal information | Purpose | Public |
 |---|---|---|---|
@@ -59,13 +60,13 @@ Browsing and downloading public icon libraries requires no sign-in, and the Comm
 
 **We do not collect: passwords, GitHub access tokens (used once at sign-in to read your user name and user number, after which the authorisation is revoked), e-mail addresses, IP addresses, device identifiers, location data, contacts or any sensitive personal information.**
 
-To prevent abuse, the Community Service counts requests per source in memory for short periods to apply rate limits; the counts are never written to disk and are cleared when the service restarts. The reverse proxy in front of the server keeps no access logs, and its operational log does not record visitors' IP addresses or request headers.
+To prevent abuse, the Community Service counts requests per source in memory for short periods to apply rate limits; the counts are never written to disk and are cleared when the service restarts. The server's firewall briefly limits how often one network address may connect; an address over the limit is blocked for ten minutes, and this too is kept in memory only. The reverse proxy in front of the server keeps no access logs, and its operational log does not record visitors' IP addresses or request headers.
 
 **Payment code images usually show the payee's account name and are published. Only add what you agree to make public, and do not put personal information you do not want published in a library's name, description or images.**
 
 ## 4. Legal bases
 
-1. **Performance of a contract** (PIPL Art. 13(1)(2); GDPR Art. 6(1)(b); LGPD Art. 7(V)): providing your account, uploads, likes, saved libraries, display name and ways to support.
+1. **Performance of a contract** (PIPL Art. 13(1)(2); GDPR Art. 6(1)(b); LGPD Art. 7(V); Taiwan PDPA Art. 19(1)(ii)): providing your account, uploads, likes, saved libraries, display name and ways to support.
 2. **Legitimate interests** (GDPR Art. 6(1)(f)): preventing abuse, handling reports and keeping the service secure.
 3. **Consent**: only for the cross-border transfer described in section 7 and where the law requires separate consent. You may withdraw consent by deleting your account; withdrawal does not affect the lawfulness of processing carried out before it.
 
@@ -88,7 +89,7 @@ The Community Service uses two strictly necessary cookies: ht_login, only while 
 **The official community server stores data in Osaka, Japan. If you use the Community Service from mainland China or any other country or region, your personal information is transferred to Japan for processing.**
 
 1. Users in Japan: personal information is stored in Japan.
-2. Users in mainland China: under PIPL Art. 39, before your first sign-in we inform you, in a separate notice, of the overseas recipient's name and contact details, the purposes and means of processing, the categories of personal information and how to exercise your rights, and obtain your separate consent. The overseas recipient is the controller named at the beginning of this Policy.
+2. Users in mainland China: under PIPL Art. 39, before your first sign-in we inform you, in a separate dialog (in the App) or page (on the community web pages), of the overseas recipient's name and contact details, where the data is kept, the purposes and means of processing, the categories of personal information and how to exercise your rights, and obtain your separate consent. The overseas recipient is the controller named at the beginning of this Policy. Users in Hong Kong, Macao, Taiwan and elsewhere see the same notice before their first sign-in and are asked to agree.
 3. Users in the European Economic Area and the United Kingdom: the European Commission has adopted an adequacy decision for Japan.
 4. Users elsewhere: we ensure that your personal information receives in Japan a level of protection no lower than that described in this Policy.
 
@@ -100,7 +101,7 @@ Personal information is kept only for the shortest period necessary for its purp
 2. Libraries set to "only you": at most {privateDays} days from upload or from being made private; they are then deleted automatically.
 3. Payment code images no longer used by any way to support: deleted after one day.
 4. Session credentials: at most 90 days; deleted immediately on sign-out.
-5. Reports: deleted when the reported content has been dealt with or deleted.
+5. Reports: deleted when the reported content has been dealt with or deleted, and kept for one year at most.
 6. Decisions and appeals: about a library, kept until a year after the decision and the library's deletion; an account ban is kept while it lasts, and after the account is deleted only the rule and dates are kept, for one year.
 7. **Account deletion: once you request it, your libraries leave the catalogue at once and your sign-ins on other devices end; after {deleteDays} days all information relating to your account (including library files, display name, likes, saved libraries, ways to support with payment code images, and sessions) is permanently deleted. Reports you submitted are kept so that the reported content can still be dealt with, but no longer name your account. Until then you may cancel the deletion in the App; signing in again also cancels it.**
 8. Operator backups are kept for at most 30 days and then overwritten.
@@ -128,15 +129,15 @@ Wherever you are, you have the following rights:
 4. **Withdrawal of consent, restriction and objection**: exercised by deleting your account or contacting the controller.
 5. **Explanation**: you may ask us to explain the processing rules described in this Policy.
 6. **Non-discrimination** (CCPA): you will not be denied service for exercising your rights.
-7. **Complaint**: you may lodge a complaint with your data protection authority, such as the Cyberspace Administration in China, the Personal Information Protection Commission in Japan, a supervisory authority in the EU, the UK Information Commissioner's Office or Brazil's ANPD.
+7. **Complaint**: you may lodge a complaint with your data protection authority, such as the Cyberspace Administration in China, the Office of the Privacy Commissioner for Personal Data in Hong Kong, the Office for Personal Data Protection in Macao, the authority for personal data protection in Taiwan, the Personal Information Protection Commission in Japan, a supervisory authority in the EU, the UK Information Commissioner's Office or Brazil's ANPD.
 
-Requests that cannot be completed in the App may be made through the contact details in this Policy. We will reply within fifteen working days of receiving a request and verifying your identity, and in any case within thirty days. To verify your identity, we may ask you to act while signed in or to demonstrate control of the GitHub account concerned. **Exercising these rights is free of charge.**
+Requests that cannot be completed in the App may be made through the contact details in this Policy. We will reply within fifteen days of receiving a request and verifying your identity; if a request is complex and more time is needed, we will tell you why, and extend by no more than fifteen days. To verify your identity, we may ask you to act while signed in or to demonstrate control of the GitHub account concerned. **Exercising these rights is free of charge.**
 
 **California residents**: in the past twelve months we have not sold or "shared" (for cross-context behavioural advertising) any personal information and will not do so; we do not process sensitive personal information.
 
 ## 11. Minors
 
-Community accounts are not intended for children under fourteen, or the higher age of digital consent (at most sixteen) where local law sets one. Users below that age may use them only with the consent and guidance of a parent or guardian. GitHub, used for sign-in, sets its own age requirements.
+Community accounts are not intended for children under fourteen, or the higher age of digital consent (at most sixteen) where local law sets one. Users below that age may use them only with the consent and guidance of a parent or guardian. At your first sign-in, we ask you to confirm that you are of that age or have the consent of a parent or guardian; we do not collect your date of birth or age. GitHub, used for sign-in, sets its own age requirements.
 
 If we learn that we have collected a minor's personal information without prior parental consent, we will delete it as soon as possible. Parents and guardians may contact us through the details in this Policy.
 

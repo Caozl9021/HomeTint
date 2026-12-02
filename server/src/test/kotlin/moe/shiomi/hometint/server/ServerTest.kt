@@ -668,6 +668,8 @@ class ServerTest {
         assertTrue(ja.contains("HomeTint プライバシーポリシー") && !ja.contains("{contact}") && ja.contains("privacy?lang=en"))
         assertTrue(en.contains("HomeTint Privacy Policy") && !en.contains("HomeTint 个人信息保护政策"))
         assertTrue(String(send("GET", "privacy?lang=ja", language = "en").body()).contains("HomeTint プライバシーポリシー"))
+        for (l in listOf("zh-TW", "zh-HK")) assertTrue(String(send("GET", "privacy", language = l).body()).contains("HomeTint 隱私政策"))
+        assertTrue(String(send("GET", "rules", language = "zh-HK").body()).contains("HomeTint 社群規則"))
     }
 
     /** The status a request line gets, sent as it is. */

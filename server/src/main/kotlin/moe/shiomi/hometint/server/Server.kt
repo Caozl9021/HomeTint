@@ -1072,6 +1072,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.ex.responseHeaders.add("Vary", "Accept-Language, Cookie")
         val language = chosenLang(c) ?: messages.pick(c.header("Accept-Language"))
         val pick = c.query["lang"]?.takeIf { it in docs } ?: when {
+            language.startsWith("zh") && (language.contains("Hant") || language.substringAfter('-').uppercase() in setOf("TW", "HK", "MO")) -> "zh-Hant"
             language.startsWith("zh") -> "zh"
             language.startsWith("ja") -> "ja"
             else -> "en"
@@ -1389,13 +1390,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val LANG_COOKIE = "ht_lang"
         /** The privacy policy's versions: its resource and its name in its own language. */
         private val POLICIES = linkedMapOf(
-            "zh" to ("privacy/PRIVACY.md" to "中文"),
+            "zh" to ("privacy/PRIVACY.md" to "简体中文"),
+            "zh-Hant" to ("privacy/PRIVACY.zh-Hant.md" to "繁體中文"),
             "en" to ("privacy/PRIVACY.en.md" to "English"),
             "ja" to ("privacy/PRIVACY.ja.md" to "日本語"),
         )
         /** The community rules' versions (docs/RULES*.md). */
         private val RULES_DOCS = linkedMapOf(
-            "zh" to ("privacy/RULES.md" to "中文"),
+            "zh" to ("privacy/RULES.md" to "简体中文"),
+            "zh-Hant" to ("privacy/RULES.zh-Hant.md" to "繁體中文"),
             "en" to ("privacy/RULES.en.md" to "English"),
             "ja" to ("privacy/RULES.ja.md" to "日本語"),
         )
