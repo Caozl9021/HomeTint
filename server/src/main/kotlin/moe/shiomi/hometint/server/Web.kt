@@ -818,7 +818,7 @@ ${profileDialog(lang, v, p)}${avatarDialog(lang, v, p)}${script()}"""
             else -> ""
         }
         val upload = if (p.avatarLocked || p.deleteAt > 0) "" else
-            """<div class="avatar-upload" data-avatar-upload data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-sending="${lang.t("uploading")}">""" +
+            """<div class="avatar-upload" data-avatar-upload data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-bad-image="${lang.t("srv_avatar_bad_image")}" data-sending="${lang.t("uploading")}">""" +
                 """<label class="button tonal">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("srv_avatar_upload")}<input class="vh" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>""" +
                 """<p class="hint">${lang.t("srv_avatar_hint")}</p><p class="status" role="status"></p></div>"""
         // (Deleting the uploaded one: its own form, outside the choice's.)

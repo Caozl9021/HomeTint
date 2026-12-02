@@ -79,8 +79,15 @@
       input.value = '';
       if (!file) return;
       said.textContent = avatar.dataset.sending;
+      // (A file the browser can't read as a picture is the picture's fault, not the server's.)
+      let picture;
       try {
-        const picture = await createImageBitmap(file);
+        picture = await createImageBitmap(file);
+      } catch (e) {
+        said.textContent = avatar.dataset.badImage;
+        return;
+      }
+      try {
         const side = Math.min(picture.width, picture.height);
         const x = (picture.width - side) / 2;
         const y = (picture.height - side) / 2;
