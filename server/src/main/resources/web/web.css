@@ -4,7 +4,9 @@
    below the bar under it; libraries as cards in a grid; detail pages as a header with figures, then sections.
    Colours: the Material 3 scheme of seed #7092C6 (tonal spot, contrast 0; material-color-utilities, as the author's
    homepage's seed), light and dark as the system says. Sizes: Material 3 tokens (androidx compose material3 tokens,
-   named where used). Page: surface container; content on surface-bright cards and segmented lists. */
+   named where used), and where Google's pages set one of their own, theirs as measured on the Google Account's pages
+   (segmented list rows, the settings column, status labels). Page: surface container; content on surface-bright cards
+   and segmented lists. */
 :root {
   color-scheme: light dark;
   --primary: #3d5f90;
@@ -146,19 +148,24 @@ img { display: block; }
 /* ---- Pages: window margins 16 (compact), 24 (medium and up); a readable column for detail pages. ---- */
 .page { max-width: 1040px; margin: 0 auto; padding: 8px 16px 24px; }
 .page.wide { max-width: 1280px; }
-.page.narrow { max-width: 720px; }
+.page.narrow { max-width: 640px; }
+@media (min-width: 600px) { .page.narrow { max-width: 656px; } }
 @media (min-width: 600px) { .page { padding: 8px 24px 32px; } }
 
 /* Page title: headline medium (28/36) on phones, headline large (32/40) from 600 px. */
-.title { margin: 16px 0 24px; font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; overflow-wrap: anywhere; }
-@media (min-width: 600px) { .title { margin-top: 24px; font-size: 32px; line-height: 40px; } }
+/* Page title: headline medium emphasized (28/36 medium), as the Google Account's pages. */
+.title { margin: 16px 0 24px; font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
 /* Section title: title large (22/28). */
-.section-title { margin: 0 0 16px; font-size: 22px; line-height: 28px; font-weight: 400; letter-spacing: 0; }
+.section-title { margin: 0 0 16px; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: 0; }
+/* In a settings column: title medium (16/24 medium) 8 in from the list, as the Google Account's section headers. */
+.narrow .section-title { margin: 0 0 12px; padding: 0 8px; font-size: 16px; line-height: 24px; letter-spacing: calc(.15px * var(--tr)); }
+.narrow .block { margin-top: 32px; }
+.narrow .block > .hint { padding: 0 8px; }
 .block { margin: 40px 0 0; }
 .hint { margin: 0 0 16px; color: var(--on-surface-variant); }
 .hint.status:empty { display: none; }
 .empty { margin: 64px 0; text-align: center; color: var(--on-surface-variant); font-size: 16px; line-height: 24px; }
-.about { margin: 0; padding: 16px; border-radius: 16px; background: var(--surface-bright); font-size: 16px; line-height: 24px; letter-spacing: calc(.5px * var(--tr)); overflow-wrap: anywhere; }
+.about { margin: 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); font-size: 16px; line-height: 24px; letter-spacing: calc(.5px * var(--tr)); overflow-wrap: anywhere; }
 .about.lead { margin: 0 0 8px; }
 .banner { margin: 0 0 24px; padding: 16px; border-radius: 16px; background: var(--secondary-container); color: var(--on-secondary-container); }
 
@@ -177,7 +184,7 @@ img { display: block; }
 .search { flex: 1 1 320px; max-width: 720px; margin: 0; }
 .search-bar {
   display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 16px;
-  border-radius: 28px; background: var(--surface-container-highest); color: var(--on-surface); cursor: text;
+  border-radius: 28px; background: var(--surface-bright); color: var(--on-surface); cursor: text;
 }
 .search-bar input {
   flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--on-surface);
@@ -262,6 +269,7 @@ img { display: block; }
 .hero > .cover.grid4 { gap: 6px; border-radius: 0; }
 .hero-text { grid-area: text; min-width: 0; }
 .hero .title { margin: 0; }
+@media (min-width: 600px) { .hero .title { font-size: 32px; line-height: 40px; } }
 .byline { margin: 4px 0 0; color: var(--on-surface-variant); font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: calc(.15px * var(--tr)); overflow-wrap: anywhere; }
 .byline a { color: var(--primary); text-decoration: none; }
 .byline a:hover { text-decoration: underline; }
@@ -280,7 +288,7 @@ img { display: block; }
 .stat-label { color: var(--on-surface-variant); white-space: nowrap; }
 
 /* Details: name (title small, on surface variant) over value (body large), in columns, on a card. */
-.facts-grid { margin: 0; padding: 16px; border-radius: 16px; background: var(--surface-bright); display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px 24px; }
+.facts-grid { margin: 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px 24px; }
 @media (min-width: 600px) { .facts-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
 .facts-grid dt { color: var(--on-surface-variant); font-weight: 500; letter-spacing: calc(.1px * var(--tr)); }
 .facts-grid dd { margin: 4px 0 0; font-size: 16px; line-height: 24px; letter-spacing: calc(.5px * var(--tr)); overflow-wrap: anywhere; }
@@ -336,17 +344,18 @@ summary.icon-button::-webkit-details-marker { display: none; }
 }
 .chip:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
 
-/* ---- Segmented list (ListTokens; Expressive: items 16 leading/trailing, 10 top/bottom, 56 / 72 high, 2 apart,
-   corners 16 outside and 4 inside; leading icons 20, 12 to the text; headline body large, supporting body medium). ---- */
+/* ---- Segmented list, as the Google Account's pages (measured): items 2 apart, corners 20 outside (large increased)
+   and 4 inside, 12 top/bottom and 16 leading/trailing, at least 56 high; the 24 icon in a 40 box, 12 to the text;
+   headline title medium (16/24 medium), supporting body medium on surface variant. ---- */
 .seg { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .seg > li { position: relative; background: var(--surface-bright); border-radius: 4px; }
-.seg > li:first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
-.seg > li:last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+.seg > li:first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+.seg > li:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
 .seg > li:has(.menu-anchor[open]) { z-index: 2; }
 .seg form { margin: 0; }
 .li {
   display: flex; align-items: center; gap: 12px; width: 100%;
-  min-height: 56px; padding: 10px 16px; margin: 0;
+  min-height: 56px; padding: 12px 16px; margin: 0;
   border: 0; border-radius: inherit; background: none;
   color: inherit; font: inherit; letter-spacing: inherit; text-align: start; text-decoration: none;
 }
@@ -355,9 +364,9 @@ a.li, label.li, button.li { cursor: pointer; }
 a.li:hover, label.li:hover, button.li:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
 a.li:active, label.li:active, button.li:active { background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
 .li:focus-visible { outline: 3px solid var(--secondary); outline-offset: -3px; }
-.li > .icon { width: 20px; height: 20px; color: var(--on-surface-variant); }
+.li > .icon { width: 24px; height: 24px; margin: 0 8px; color: var(--on-surface-variant); }
 .li .body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.li .headline { font-size: 16px; line-height: 24px; letter-spacing: calc(.5px * var(--tr)); color: var(--on-surface); overflow-wrap: anywhere; text-decoration: none; }
+.li .headline { font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: calc(.15px * var(--tr)); color: var(--on-surface); overflow-wrap: anywhere; text-decoration: none; }
 a.headline:hover { text-decoration: underline; }
 .li .supporting { color: var(--on-surface-variant); overflow-wrap: anywhere; }
 .li .cover { width: 56px; height: 56px; }
@@ -367,8 +376,8 @@ a.headline:hover { text-decoration: underline; }
 .li.code img { width: min(240px, 100%); height: auto; aspect-ratio: 1; margin-top: 8px; border-radius: 12px; background: #fff; }
 .languages .li[aria-current] .headline, .languages .li[aria-current] .icon { color: var(--primary); }
 
-/* Status labels under a row (as the app's): label medium on a container, corner 8. */
-.tag { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 8px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: calc(.5px * var(--tr)); background: var(--secondary-container); color: var(--on-secondary-container); }
+/* Status labels under a row (as the Google Account's): 24 high pills, label large on a container. */
+.tag { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 12px; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: calc(.1px * var(--tr)); background: var(--secondary-container); color: var(--on-secondary-container); }
 .tag.error { background: var(--error-container); color: var(--on-error-container); }
 .tag.tertiary { background: var(--tertiary-container); color: var(--on-tertiary-container); }
 
@@ -484,7 +493,7 @@ dialog.dialog::backdrop { background: rgb(0 0 0 / .32); }
 
 /* ---- Notices (a decision, an appeal; a case for the admins): cards; a standing decision's icon in the error colour. ---- */
 .notices { display: grid; gap: 8px; margin: 0 0 8px; }
-.notice { padding: 16px; margin: 0 0 8px; border-radius: 16px; background: var(--surface-bright); --field-bg: var(--surface-bright); }
+.notice { padding: 16px; margin: 0 0 8px; border-radius: 20px; background: var(--surface-bright); --field-bg: var(--surface-bright); }
 .notice-head { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; }
 .notice-head .icon { color: var(--error); }
 .notice.reversed .notice-head .icon { color: var(--on-surface-variant); }
@@ -506,7 +515,7 @@ main > .section-title { margin-top: 32px; }
 .disclosure { margin: 32px 0 0; }
 .disclosure > summary { list-style: none; width: fit-content; }
 .disclosure > summary::-webkit-details-marker { display: none; }
-.disclosure[open] > .stack, .disclosure[open] > .reports { margin: 8px 0 0; padding: 16px; border-radius: 16px; background: var(--surface-bright); --field-bg: var(--surface-bright); }
+.disclosure[open] > .stack, .disclosure[open] > .reports { margin: 8px 0 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); --field-bg: var(--surface-bright); }
 .disclosure[open] > .reports { padding-inline-start: 36px; }
 
 /* ---- A step of its own (signing in, a refusal) as a card (corner 28, as the sign-in pages of Google's accounts),

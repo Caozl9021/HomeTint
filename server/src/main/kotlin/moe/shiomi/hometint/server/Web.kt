@@ -455,7 +455,7 @@ ${back(lang, "/me")}
         // (Their author page exists while others can see one of their libraries.)
         val profile = if (v.banned || mine.none { !it.lib.private && !it.lib.hidden && it.lib.id !in down }) "" else
             """<li><a class="li" href="${esc(base)}user/${esc(v.login)}">${WebIcons.svg(WebIcons.ACCOUNT)}<span class="body"><span class="headline">${esc(v.shown)}</span>${if (v.name.isEmpty()) "" else "<span class=\"supporting\">@${esc(v.login)}</span>"}</span></a></li>"""
-        return """<main class="page">
+        return """<main class="page narrow">
 <header class="hero person-hero">${avatar(v.shown, "avatar large")}<div class="hero-text"><h1 class="title">${lang.t("community_mine")}</h1>
 <p class="byline">${lang.t("community_signed_in_as", v.login)}</p></div></header>
 ${if (notices.isEmpty()) "" else "<div class=\"notices\">" + notices.joinToString("") { notice(lang, v, it) } + "</div>"}
