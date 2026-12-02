@@ -651,7 +651,8 @@
   "srv_stat_likes": "Curtidas",
   "srv_stat_followers": "Seguidores",
   "srv_sort": "Ordenar por",
-  "srv_details": "Detalhes"
+  "srv_details": "Detalhes",
+  "srv_contacts_hint": "Um por linha, até 4: um endereço de e-mail ou um link https://"
  },
  "plurals": {
   "custom_count": {

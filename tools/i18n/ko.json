@@ -651,7 +651,8 @@
   "srv_stat_likes": "좋아요",
   "srv_stat_followers": "팔로워",
   "srv_sort": "정렬 기준",
-  "srv_details": "세부정보"
+  "srv_details": "세부정보",
+  "srv_contacts_hint": "한 줄에 하나씩, 최대 4개: 이메일 주소 또는 https:// 링크"
  },
  "plurals": {
   "custom_count": {

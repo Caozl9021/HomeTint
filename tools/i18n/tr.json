@@ -651,7 +651,8 @@
   "srv_stat_likes": "Beğeni",
   "srv_stat_followers": "Takipçi",
   "srv_sort": "Sırala",
-  "srv_details": "Ayrıntılar"
+  "srv_details": "Ayrıntılar",
+  "srv_contacts_hint": "Her satıra bir tane, en fazla 4: e-posta adresi veya https:// bağlantısı"
  },
  "plurals": {
   "custom_count": {

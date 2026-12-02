@@ -651,7 +651,8 @@
   "srv_stat_likes": "いいね",
   "srv_stat_followers": "フォロワー",
   "srv_sort": "並べ替え",
-  "srv_details": "詳細"
+  "srv_details": "詳細",
+  "srv_contacts_hint": "1 行に 1 つ、4 つまで：メールアドレスまたは https:// のリンク"
  },
  "plurals": {
   "custom_count": {

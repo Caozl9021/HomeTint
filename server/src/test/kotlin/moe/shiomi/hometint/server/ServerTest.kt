@@ -1129,4 +1129,52 @@ class ServerTest {
         assertEquals(204, send("DELETE", path, null, alice).statusCode())
         assertEquals(null, (json(send("GET", "api/v1/me", session = alice)).list("libraries").single() as Map<*, *>)["repo"])
     }
+
+    @Test
+    fun onTheWebOnesProfileDataAndAccountAreManagedToo() {
+        val alice = webSignIn("alice")
+        val token = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(String(send("GET", "me", cookie = alice).body()))!!.groupValues[1]
+        // The profile: a name, about text, contacts one per line (an https link, else an email address).
+        assertEquals(303, post("web/profile", mapOf("token" to token, "name" to "Alice A", "bio" to "Icons\nmostly",
+            "contacts" to "alice@example.com\n https://alice.example/ \n"), alice).statusCode())
+        val me = json(send("GET", "api/v1/me", session = signIn("alice")))
+        assertEquals("Alice A", me.str("name"))
+        assertEquals("Icons\nmostly", me.str("bio"))
+        assertEquals(listOf("email" to "alice@example.com", "link" to "https://alice.example/"),
+            me.list("contacts").map { it as Map<*, *> }.map { it["kind"] to it["value"] })
+        // Not an address, or too many: refused, nothing changed.
+        assertEquals(400, post("web/profile", mapOf("token" to token, "contacts" to "not an address"), alice).statusCode())
+        assertEquals(400, post("web/profile", mapOf("token" to token, "contacts" to (1..5).joinToString("\n") { "a$it@example.com" }), alice).statusCode())
+        assertEquals("Alice A", json(send("GET", "api/v1/me", session = signIn("alice"))).str("name"))
+        assertEquals(403, post("web/profile", mapOf("name" to "Mallory"), alice).statusCode())
+        // One's data as a file (signed out: signing in first).
+        val export = send("GET", "me/export", cookie = alice)
+        assertEquals(200, export.statusCode())
+        assertTrue(export.headers().firstValue("Content-Disposition").orElse("").startsWith("attachment"))
+        assertEquals("alice", json(export).obj("account")!!.str("login"))
+        assertEquals(303, send("GET", "me/export").statusCode())
+        // Deleting the account: asked on a page first; then My uploads says when, uploads no more, and it can be taken back.
+        assertTrue(String(send("GET", "me/delete-account", cookie = alice).body()).contains("web/delete-account"))
+        assertEquals(303, post("web/delete-account", mapOf("token" to token), alice).statusCode())
+        val deleting = String(send("GET", "me", cookie = alice).body())
+        assertTrue(deleting.contains("web/restore-account") && !deleting.contains("id=\"upload\""))
+        assertEquals(303, post("web/restore-account", mapOf("token" to token), alice).statusCode())
+        assertTrue(String(send("GET", "me", cookie = alice).body()).contains("id=\"upload\""))
+        // Not found: said, with the way to the catalog; the site's icon.
+        val missing = send("GET", "library/nope")
+        assertEquals(404, missing.statusCode())
+        assertTrue(String(missing.body()).contains("class=\"sheet\""))
+        assertEquals("image/svg+xml", send("GET", "favicon.svg").headers().firstValue("Content-Type").orElse(""))
+    }
+
+    @Test
+    fun visitorsAreOfferedLikingKeepingAndFollowingAsSigningIn() {
+        val alice = signIn("alice")
+        val id = json(send("POST", "api/v1/libraries", library("Shown"), alice, "application/zip")).obj("library")!!.str("id")
+        val page = String(send("GET", "library/$id").body())
+        assertTrue(page.contains("sign-in?next=/library/$id") && !page.contains("web/like/"))
+        // A link shared: its picture and a line about it.
+        assertTrue(page.contains("property=\"og:title\""))
+        assertTrue(String(send("GET", "user/alice").body()).contains("sign-in?next=/user/alice"))
+    }
 }

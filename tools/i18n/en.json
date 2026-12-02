@@ -651,7 +651,8 @@
   "srv_stat_likes": "Likes",
   "srv_stat_followers": "Followers",
   "srv_sort": "Sort by",
-  "srv_details": "Details"
+  "srv_details": "Details",
+  "srv_contacts_hint": "One per line, up to 4: an email address or an https:// link"
  },
  "plurals": {
   "custom_count": {

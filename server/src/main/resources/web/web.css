@@ -21,6 +21,7 @@
   --tertiary-container: #f7d8ff;
   --on-tertiary-container: #553f5d;
   --error: #ba1a1a;
+  --on-error: #ffffff;
   --error-container: #ffdad6;
   --on-error-container: #93000a;
   --surface: #f9f9ff;
@@ -55,6 +56,7 @@
     --tertiary-container: #553f5d;
     --on-tertiary-container: #f7d8ff;
     --error: #ffb4ab;
+    --on-error: #690005;
     --error-container: #93000a;
     --on-error-container: #ffdad6;
     --surface: #111318;
@@ -165,6 +167,7 @@ img { display: block; }
 .hint { margin: 0 0 16px; color: var(--on-surface-variant); }
 .hint.status:empty { display: none; }
 .empty { margin: 64px 0; text-align: center; color: var(--on-surface-variant); font-size: 16px; line-height: 24px; }
+.empty p { margin: 0 0 16px; }
 .about { margin: 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); font-size: 16px; line-height: 24px; letter-spacing: calc(.5px * var(--tr)); overflow-wrap: anywhere; }
 .about.lead { margin: 0 0 8px; }
 .banner { margin: 0 0 24px; padding: 16px; border-radius: 16px; background: var(--secondary-container); color: var(--on-secondary-container); }
@@ -229,6 +232,8 @@ img { display: block; }
 .card:hover { background: color-mix(in srgb, var(--on-surface) 8%, var(--surface-bright)); }
 .card:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
 .art { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 12px; background: var(--surface-container-low); }
+/* (The tile two tones below the card in both themes: surface container low under surface bright in light, highest in dark.) */
+@media (prefers-color-scheme: dark) { .art { background: var(--surface-container-highest); } }
 .art .cover { width: 62%; height: auto; aspect-ratio: 1; }
 .card-text { display: flex; flex-direction: column; min-width: 0; padding: 0 4px; }
 .card-title { font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: calc(.15px * var(--tr)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -287,6 +292,12 @@ img { display: block; }
 .stat-value { font-size: 22px; line-height: 28px; font-weight: 500; white-space: nowrap; }
 .stat-label { color: var(--on-surface-variant); white-space: nowrap; }
 
+/* A library's icons, larger, on a card (Monet ones on their plate). */
+.previews { list-style: none; margin: 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 16px; }
+.previews li { display: grid; place-items: center; aspect-ratio: 1; }
+.previews img, .previews .mono { width: 100%; height: 100%; max-width: 96px; max-height: 96px; object-fit: contain; }
+@media (min-width: 600px) { .previews { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 24px; } }
+
 /* Details: name (title small, on surface variant) over value (body large), in columns, on a card. */
 .facts-grid { margin: 0; padding: 16px; border-radius: 20px; background: var(--surface-bright); display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px 24px; }
 @media (min-width: 600px) { .facts-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
@@ -319,6 +330,9 @@ img { display: block; }
 .button.outlined { background: none; color: var(--on-surface-variant); border: 1px solid var(--outline-variant); padding: 0 15px; }
 .button.text { background: none; color: var(--primary); padding: 0 12px; }
 .button.text:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+/* Destructive confirmation (deleting the account): the filled button in the error colour role. */
+.button.danger { background: var(--error); color: var(--on-error); }
+.button.danger:hover { background: color-mix(in srgb, var(--on-error) 8%, var(--error)); }
 .row-actions, .sheet-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .row-actions form, .hero-actions form, .sheet-actions form { display: contents; }
 
@@ -375,6 +389,7 @@ a.headline:hover { text-decoration: underline; }
 .li.code { align-items: flex-start; }
 .li.code img { width: min(240px, 100%); height: auto; aspect-ratio: 1; margin-top: 8px; border-radius: 12px; background: #fff; }
 .languages .li[aria-current] .headline, .languages .li[aria-current] .icon { color: var(--primary); }
+.li.danger > .icon, .li.danger .headline { color: var(--error); }
 
 /* Status labels under a row (as the Google Account's): 24 high pills, label large on a container. */
 .tag { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 12px; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: calc(.1px * var(--tr)); background: var(--secondary-container); color: var(--on-secondary-container); }
@@ -462,6 +477,9 @@ a.headline:hover { text-decoration: underline; }
 .outlined :is(input, textarea, select):focus + span { color: var(--primary); }
 .outlined.select .icon { position: absolute; inset-inline-end: 12px; top: 16px; pointer-events: none; color: var(--on-surface-variant); }
 .stack { display: grid; gap: 16px; margin: 12px 0 0; }
+/* A text field's supporting text (body small, on surface variant, 16 in, 4 below the field). */
+.supporting-text { margin: 4px 0 0; padding: 0 16px; color: var(--on-surface-variant); font-size: 12px; line-height: 16px; letter-spacing: calc(.4px * var(--tr)); }
+.dialog .stack { margin: 0; }
 
 /* ---- Dialog (DialogTokens: 280–560 wide, corner 28, 24 padding, surface container high, headline small, body
    medium on surface variant; text-button actions at the end). ---- */
@@ -490,6 +508,8 @@ dialog.dialog::backdrop { background: rgb(0 0 0 / .32); }
 @keyframes progress-slide { from { left: -40%; } to { left: 100%; } }
 .upload .seg + .progress + .hint, .upload .progress + .hint { margin-top: 16px; }
 .upload .hint { margin-top: 16px; }
+/* A zip dragged over the page: the upload list shows where it goes (a 2 primary outline, as a focused field). */
+.upload.dropping .seg { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 24px; }
 
 /* ---- Notices (a decision, an appeal; a case for the admins): cards; a standing decision's icon in the error colour. ---- */
 .notices { display: grid; gap: 8px; margin: 0 0 8px; }

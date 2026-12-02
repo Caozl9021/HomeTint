@@ -61,7 +61,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val webCss: ByteArray = Server::class.java.classLoader.getResourceAsStream("web/web.css")?.use { it.readBytes() } ?: ByteArray(0)
     private val webJs: ByteArray = Server::class.java.classLoader.getResourceAsStream("web/web.js")?.use { it.readBytes() } ?: ByteArray(0)
     // (The stylesheet's address names its content: a new one is fetched as soon as it changes, though cached an hour.)
-    private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" }, sha256(webCss).take(12), sha256(webJs).take(12))
+    private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" }, sha256(webCss).take(12), sha256(webJs).take(12), config.publicUrl)
     private lateinit var server: HttpServer
 
     /**
@@ -249,6 +249,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "POST" && p == "/sign-out" -> webSignOut(c)
             m == "GET" && p == "/me" -> webMe(c)
             m == "GET" && p.startsWith("/me/delete/") -> webDeleteAsk(c, p.removePrefix("/me/delete/"))
+            m == "GET" && p == "/me/export" -> webExport(c)
+            m == "GET" && p == "/me/delete-account" -> webDeleteAccountAsk(c)
+            m == "GET" && p == "/favicon.svg" -> {
+                c.ex.responseHeaders.add("Cache-Control", "public, max-age=86400")
+                c.send(200, "image/svg+xml", Web.FAVICON.toByteArray())
+            }
             m == "POST" && p == "/web/upload" -> webUpload(c)
             m == "POST" && p.startsWith("/web/") -> webAction(c, p.removePrefix("/web/"))
             m == "GET" && p == "/web.js" -> {
@@ -305,7 +311,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val viewer = webViewer(c)!!
         val down = mine.map { it.lib.id }.filter { store.libraryBan(it) != null }.toSet()
         val repos = mine.mapNotNull { i -> store.repoLink(i.lib.id)?.let { i.lib.id to it } }.toMap()
-        c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices, down, repos), viewer, current = "mine"), lang.tag)
+        val kept = store.favoritesOf(s.userId).mapNotNull { store.get(it)?.takeIf(::listed) }.map(::webItem)
+        val followed = store.following(s.userId).toSet().let { ids -> authorStats().filter { it.userId in ids }.map(::webAuthor) }
+        val p = store.profile(s.userId)
+        val profile = Web.OwnProfile(p?.name.orEmpty(), p?.bio.orEmpty(), p?.contacts.orEmpty(), p?.deleteAt ?: 0L, config.deleteAfterDays)
+        c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices, down, repos, kept, followed, profile),
+            viewer, current = "mine"), lang.tag)
     }
 
     /** Moderation on the web, for admins (others: not found). */
@@ -378,6 +389,20 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "keep" -> setFavorite(s, id, f["on"] == "1")
                 "visibility" -> setVisibility(s, id, f["private"] == "1")
                 "delete" -> deleteLibrary(s, id)
+                "profile" -> {
+                    // (One field for the contacts, one per line: an https link, else an email address; the label one
+                    // gave a contact in the app is kept while the contact stays.)
+                    val was = store.profile(s.userId)?.contacts.orEmpty()
+                    val lines = f["contacts"].orEmpty().lines().map { it.trim() }.filter { it.isNotEmpty() }
+                    if (lines.size > CONTACTS_MAX) throw Rejected("too_many")
+                    val contacts = lines.map { v ->
+                        val kind = if (v.startsWith("https://", ignoreCase = true) || v.startsWith("http://", ignoreCase = true)) "link" else "email"
+                        mapOf("kind" to kind, "value" to v, "label" to (was.firstOrNull { it.kind == kind && it.value.equals(v, ignoreCase = true) }?.label ?: ""))
+                    }
+                    updateProfile(active(s), mapOf("name" to f["name"].orEmpty(), "bio" to f["bio"].orEmpty(), "contacts" to contacts))
+                }
+                "delete-account" -> scheduleDeletion(s)
+                "restore-account" -> store.profile(s.userId)?.let { store.putProfile(it.copy(deleteAt = 0)) }
                 else -> throw Rejected("not_found", 404)
             }
             val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/me"
@@ -426,10 +451,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun webLibrary(c: Call, id: String) {
         limiter.check("web:" + c.ip, 600, 60_000)
         val lang = webLang(c)
-        val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, config.name,
-            "<main class=\"page narrow\"><h1 class=\"title\">404</h1><p class=\"empty\">${esc(messages.text(lang.tag, "no_matching_libraries"))}</p></main>"), lang.tag)
         val viewer = webViewer(c)
-        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, webItem(l), viewer), viewer, current = "catalog"), lang.tag)
+        val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "err_not_found"), viewer, current = "catalog"), lang.tag)
+        val item = webItem(l)
+        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, item, viewer), viewer, current = "catalog", preview = web.libraryPreview(lang, item)), lang.tag)
     }
 
     /** An uploader's page: found while they have public libraries. */
@@ -438,11 +463,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val lang = webLang(c)
         val a = authorStats().firstOrNull { it.login.equals(login, ignoreCase = true) }
         val items = a?.libraries.orEmpty().map(::webItem)
-        if (a == null || items.isEmpty()) return c.webHtml(404, web.page(lang, config.name,
-            "<main class=\"page narrow\"><h1 class=\"title\">404</h1><p class=\"empty\">${esc(messages.text(lang.tag, "no_matching_libraries"))}</p></main>"), lang.tag)
-        val name = items.first().ownerName.ifEmpty { "@" + items.first().lib.owner }
         val viewer = webViewer(c)
-        c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items, viewer, webAuthor(a)), viewer, current = "authors"), lang.tag)
+        if (a == null || items.isEmpty()) return c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "no_matching_authors"), viewer, current = "authors"), lang.tag)
+        val name = items.first().ownerName.ifEmpty { "@" + items.first().lib.owner }
+        val author = webAuthor(a)
+        c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items, viewer, author), viewer, current = "authors",
+            preview = web.authorPreview(lang, author)), lang.tag)
     }
 
     /** The authors: searched, ranked ([AUTHOR_SORTS]). */
@@ -1207,8 +1233,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
      */
     private fun profile(c: Call) {
         val s = active(user(c))
-        limiter.check("profile:" + s.userId, 200, 86_400_000)
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
+        val p = updateProfile(s, o)
+        c.json(200, linkedMapOf<String, Any?>("name" to p.name, "bio" to p.bio, "contacts" to p.contacts.map(::contactJson), "support" to emptyList<Any>()).apply { putSupport(this, p.support) })
+    }
+
+    /** [profile]'s change, from the API's JSON or the web's form ([o]: the keys sent); the profile as it is now. */
+    private fun updateProfile(s: Session, o: Map<String, Any?>): Profile {
+        limiter.check("profile:" + s.userId, 200, 86_400_000)
         val p = store.profile(s.userId) ?: Profile(s.userId, s.login)
         val name = if (o.containsKey("name")) Safe.text(o.str("name"), NAME_MAX) else p.name
         // (Another name is not the one that was reported.)
@@ -1235,7 +1267,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (The text reported, changed: shown again, and may be reported again.)
         val next = p.copy(login = s.login, support = support, name = name, bio = bio, contacts = contacts)
         store.putProfile(next.copy(nameHidden = p.nameHidden && next.text == p.text))
-        c.json(200, linkedMapOf<String, Any?>("name" to name, "bio" to bio, "contacts" to contacts.map(::contactJson), "support" to emptyList<Any>()).apply { putSupport(this, support) })
+        return next
     }
 
     /** A way to reach the user as they gave it: an email address, or an https page. */
@@ -1603,12 +1635,32 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * sessions end at once; this session stays so the app can take it back (restore), and signing in again does too.
      */
     private fun deleteAccount(c: Call) {
-        val s = user(c)
+        c.json(200, mapOf("deleteAt" to scheduleDeletion(user(c))))
+    }
+
+    /** [deleteAccount] for session [s]: when the account goes. */
+    private fun scheduleDeletion(s: Session): Long {
         val at = System.currentTimeMillis() + config.deleteAfterDays * 86_400_000L
         val p = store.profile(s.userId) ?: Profile(s.userId, s.login)
         store.putProfile(p.copy(login = s.login, deleteAt = at))
         store.endSessionsOf(s.userId, keep = s.hash)
-        c.json(200, mapOf("deleteAt" to at))
+        return at
+    }
+
+    /** Deleting one's account on the web: asked on a page of its own first. */
+    private fun webDeleteAccountAsk(c: Call) {
+        val lang = webLang(c)
+        webSession(c) ?: return redirect(c, "sign-in?next=/me")
+        val viewer = webViewer(c)!!
+        c.webHtml(200, web.page(lang, config.name, web.deleteAccountAsk(lang, viewer, config.deleteAfterDays), viewer, current = "mine"), lang.tag)
+    }
+
+    /** One's data on the web, as the app's export: a JSON file. */
+    private fun webExport(c: Call) {
+        val s = webSession(c) ?: return redirect(c, "sign-in?next=/me")
+        limiter.check("export:" + s.userId, 10, 86_400_000)
+        c.ex.responseHeaders.add("Content-Disposition", "attachment; filename=\"hometint-community-${s.login}.json\"")
+        c.json(200, exportData(s))
     }
 
     private fun restoreAccount(c: Call) {
@@ -1621,9 +1673,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun export(c: Call) {
         val s = user(c)
         limiter.check("export:" + s.userId, 10, 86_400_000)
-        val p = store.profile(s.userId)
         c.ex.responseHeaders.add("Content-Disposition", "attachment; filename=\"hometint-community-${s.login}.json\"")
-        c.json(200, linkedMapOf(
+        c.json(200, exportData(s))
+    }
+
+    private fun exportData(s: Session): Map<String, Any?> {
+        val p = store.profile(s.userId)
+        return linkedMapOf(
             "server" to config.publicUrl,
             "exported" to System.currentTimeMillis(),
             "account" to linkedMapOf("login" to s.login, "githubUserId" to s.userId, "githubAccountAtLeast30Days" to s.seasoned,
@@ -1639,7 +1695,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "reports" to store.reportsBy(s.userId, s.login).map { mapOf("library" to it.library, "reason" to it.reason, "note" to it.note, "at" to it.at) },
             "sessions" to store.sessionsOf(s.userId).map { mapOf("expires" to it.expires, "current" to (it.hash == s.hash)) },
             "decisions" to store.decisionsOf(s.userId).map { decisionJson(it, full = true) },
-        ))
+        )
     }
 
     // ---- the privacy page ------------------------------------------------------------------------------------------
@@ -2231,7 +2287,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * export, deleting their account and libraries, unlinking a repository, appealing).
          */
         private val REGION_FREE = setOf("/privacy", "/rules", "/web.css", "/web.js", "/api/v1/info", "/language", "/sign-in", "/sign-out", "/me",
-            "/login/callback")
+            "/login/callback", "/favicon.svg", "/me/export", "/me/delete-account", "/web/delete-account", "/web/restore-account", "/web/profile")
 
         private fun regionFree(m: String, p: String): Boolean = p in REGION_FREE ||
             (m == "GET" && p in setOf("/api/v1/me", "/api/v1/me/export")) ||

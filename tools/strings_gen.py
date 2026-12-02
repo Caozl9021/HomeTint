@@ -60,7 +60,7 @@ TEMPLATE_ONLY = {"pack_manage", "pack_summary", "pack_about", "pack_made_with", 
 SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "srv_cancelled", "srv_signed_in", "srv_open_app", "srv_other_browser",
           "srv_not_confirmed", "community_privacy", "more_choices", "repo_linked", "community_signed_in_as", "community_account", "repo_authorize", "repo_authorize_body", "community_authors", "community_authors_search", "no_matching_authors", "community_sort_popular", "community_sort_downloads", "community_sort_followers", "community_sort_libraries", "community_follow", "community_unfollow", "community_contacts", "community_contact_email", "community_report_profile", "err_region_unsupported", "srv_downloads", "repo_publish", "repo_link", "repo_unlink", "repo_check", "repo_name", "repo_rules", "err_repo_not_found", "err_repo_not_yours", "err_repo_private", "err_repo_linked", "err_no_release", "err_no_library_asset", "err_github_unavailable", "err_bad_email", "community_source_invalid",
           # The catalog and library pages in a browser.
-          "srv_import_hint", "srv_updated", "srv_size", "srv_icons", "srv_uploader", "srv_details", "srv_stat_likes", "srv_stat_followers", "srv_sort",
+          "srv_import_hint", "srv_updated", "srv_size", "srv_icons", "srv_uploader", "srv_contacts_hint", "community_kept", "community_name", "community_following", "community_profile", "community_bio", "community_contacts_public", "clear", "save", "undo", "community_author_page", "community_export", "community_delete_account", "community_delete_account_title", "community_deleting", "err_not_found", "srv_details", "srv_stat_likes", "srv_stat_followers", "srv_sort",
           "community", "community_search", "community_sort_new", "community_sort_likes", "community_sort_name", "libraries",
           "library_author", "library_license", "library_description", "library_homepage", "library_version", "version_value", "download",
           "community_notice", "no_matching_libraries", "community_empty", "community_tip", "back",
@@ -71,7 +71,7 @@ SERVER = {"srv_login_intro", "srv_login_time", "srv_continue", "srv_expired", "s
           "mine_make_private", "mine_private_until", "community_hidden", "community_delete_title", "community_delete_body", "delete",
           "err_signed_out", "err_no_license", "err_incomplete", "import_no_icons", "unsafe_zip", "import_failed", "err_too_large",
           "err_quota", "err_rate_limited", "err_duplicate", "err_not_owner", "err_not_found", "err_server"}
-SERVER_PLURALS = {"community_likes", "mono_count", "color_count", "upload_private_summary", "library_count", "community_downloads", "community_followers"}
+SERVER_PLURALS = {"community_delete_account_body", "community_likes", "mono_count", "color_count", "upload_private_summary", "library_count", "community_downloads", "community_followers"}
 SERVER_ONLY = {k for k in SERVER if k.startswith("srv_")}
 SERVER_JSON = os.path.join(SRC, "..", "..", "server", "src", "main", "resources", "messages.json")
 

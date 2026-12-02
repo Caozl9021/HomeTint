@@ -651,7 +651,8 @@
   "srv_stat_likes": "Нравится",
   "srv_stat_followers": "Подписчики",
   "srv_sort": "Сортировка",
-  "srv_details": "Подробности"
+  "srv_details": "Подробности",
+  "srv_contacts_hint": "По одному в строке, до 4: адрес эл. почты или ссылка https://"
  },
  "plurals": {
   "custom_count": {

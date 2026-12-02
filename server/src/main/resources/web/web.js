@@ -87,6 +87,33 @@
     xhr.send(file);
   }
 
+  // A library zip dropped anywhere on the page goes up as a new library (the list shows where while one is dragged).
+  let depth = 0;
+  const carriesFile = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  document.addEventListener('dragenter', (e) => {
+    if (!carriesFile(e)) return;
+    depth++;
+    section.classList.add('dropping');
+  });
+  document.addEventListener('dragleave', (e) => {
+    if (!carriesFile(e)) return;
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) section.classList.remove('dropping');
+  });
+  document.addEventListener('dragover', (e) => {
+    if (!carriesFile(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  document.addEventListener('drop', (e) => {
+    if (!carriesFile(e)) return;
+    e.preventDefault();
+    depth = 0;
+    section.classList.remove('dropping');
+    const file = Array.from(e.dataTransfer.files).find((f) => /\.zip$/i.test(f.name) || f.type === 'application/zip');
+    if (file) send(file, null);
+  });
+
   document.querySelectorAll('input[type="file"]').forEach((input) => {
     input.addEventListener('change', () => {
       const menu = input.closest('details');

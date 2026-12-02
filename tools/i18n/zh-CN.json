@@ -651,7 +651,8 @@
   "srv_stat_likes": "赞",
   "srv_stat_followers": "关注者",
   "srv_sort": "排序方式",
-  "srv_details": "详情"
+  "srv_details": "详情",
+  "srv_contacts_hint": "每行一个，最多 4 个：邮箱地址或 https:// 链接"
  },
  "plurals": {
   "custom_count": {

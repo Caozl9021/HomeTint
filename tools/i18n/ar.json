@@ -651,7 +651,8 @@
   "srv_stat_likes": "الإعجابات",
   "srv_stat_followers": "المتابعون",
   "srv_sort": "الترتيب حسب",
-  "srv_details": "التفاصيل"
+  "srv_details": "التفاصيل",
+  "srv_contacts_hint": "واحد في كل سطر، حتى 4: عنوان بريد إلكتروني أو رابط https://"
  },
  "plurals": {
   "custom_count": {

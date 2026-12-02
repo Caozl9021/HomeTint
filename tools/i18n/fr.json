@@ -651,7 +651,8 @@
   "srv_stat_likes": "J'aime",
   "srv_stat_followers": "Abonnés",
   "srv_sort": "Trier par",
-  "srv_details": "Détails"
+  "srv_details": "Détails",
+  "srv_contacts_hint": "Une par ligne, 4 au maximum : une adresse e-mail ou un lien https://"
  },
  "plurals": {
   "custom_count": {
