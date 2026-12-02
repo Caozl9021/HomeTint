@@ -51,6 +51,11 @@ data class ServerConfig(
      * ([Regions]; needs dataDir/geoip.csv).
      */
     val blockedCountries: Set<String> = emptySet(),
+    /**
+     * Addresses of the reverse proxy in front of the server when it isn't on this machine (a container's gateway,
+     * say): their X-Forwarded-For is taken as the client's. The loopback address always is.
+     */
+    val trustedProxies: Set<String> = emptySet(),
 ) {
     val githubBase: String get() = if (mockGithub) publicUrl + "mock/github" else "https://github.com"
     val githubApi: String get() = if (mockGithub) publicUrl + "mock/github" else "https://api.github.com"
@@ -101,6 +106,7 @@ data class ServerConfig(
                 location = s("location", "").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty(),
                 moderation = Moderation.load(p.getProperty("moderationFile")?.trim()?.takeIf { it.isNotEmpty() }?.let(::File)),
                 blockedCountries = s("blockedCountries", "").split(',').map { it.trim().uppercase() }.filter { it.matches(Regex("[A-Z]{2}")) }.toSet(),
+                trustedProxies = s("trustedProxies", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
             )
         }
     }

@@ -625,35 +625,37 @@ class Server(private val config: ServerConfig, private val store: Store) {
         .firstOrNull { it.startsWith("$LOGIN_COOKIE=") }?.substringAfter('=')?.takeIf { it.length in 16..100 }
 
     private fun loginPage(c: Call, id: String) {
-        val r = live(id) ?: return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
+        val r = live(id) ?: return c.page(410, config.name) { t -> stepDone(t, "srv_expired") }
         // The first browser to open the page holds the sign-in; another one (a link passed on) is refused.
         val held = r.browser
         if (held == null) {
             // (A web sign-in is held by its browser from the start.)
-            if (r.web) return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
+            if (r.web) return c.page(409, config.name) { t -> stepDone(t, "srv_other_browser") }
             val nonce = store.token(24)
             synchronized(r) {
                 if (r.browser == null) r.browser = sha256(nonce.toByteArray())
             }
-            if (r.browser != sha256(nonce.toByteArray())) return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
+            if (r.browser != sha256(nonce.toByteArray())) return c.page(409, config.name) { t -> stepDone(t, "srv_other_browser") }
             val secure = if (config.publicUrl.startsWith("https://")) "; Secure" else ""
             c.ex.responseHeaders.add("Set-Cookie", "$LOGIN_COOKIE=$nonce; Path=/login; Max-Age=${LOGIN_MS / 1000}; HttpOnly; SameSite=Lax$secure")
         } else if (browserCookie(c)?.let { sha256(it.toByteArray()) } != held) {
-            return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
+            return c.page(409, config.name) { t -> stepDone(t, "srv_other_browser") }
         }
         // A web sign-in asks first, on this page, as the app does in its dialog (PIPL Art. 39: a separate consent).
         if (r.web && !r.agreed) return consentPage(c, r)
         val authorize = authorizeUrl(r)
         val time = java.time.Instant.ofEpochMilli(r.created).toString().substring(11, 16)
-        c.page(200, "HomeTint") { t ->
-            """
-            <h1>${esc(config.name)}</h1>
+        c.page(200, config.name) { t ->
+            """<h1>${esc(t("srv_sign_in"))}</h1>
             <p>${esc(t("srv_login_intro"))} <a href="${esc(config.publicUrl)}privacy">${esc(t("community_privacy"))}</a></p>
-            <p>${esc(t("srv_login_time").replace("%1${'$'}s", time))}</p>
-            <p><a class="button" href="${esc(authorize)}">${esc(t("srv_continue"))}</a></p>
-            """.trimIndent()
+            <p class="facts">${esc(config.name)}<br>${esc(t("srv_login_time").replace("%1${'$'}s", time))}</p>
+            <div class="sheet-actions"><a class="button" href="${esc(authorize)}">${esc(t("srv_continue"))}</a></div>"""
         }
     }
+
+    /** A sign-in step that ends here: what happened, as the heading, and the way to the community's pages. */
+    private fun stepDone(t: (String) -> String, key: String) =
+        """<h1>${esc(t(key))}</h1><div class="sheet-actions"><a class="button tonal" href="${esc(config.publicUrl)}">${esc(t("community"))}</a></div>"""
 
     private fun authorizeUrl(r: LoginRequest) = config.githubBase + "/login/oauth/authorize?" + form(
         "client_id" to config.githubClientId.ifEmpty { "mock" },
@@ -669,23 +671,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** What a web sign-in is told before it goes on: what is kept and why, by whom, where; agreeing and the age asked. */
     private fun consentPage(c: Call, r: LoginRequest, status: Int = 200) {
         val language = chosenLang(c) ?: messages.pick(c.header("Accept-Language"))
-        c.page(status, "HomeTint") { t ->
+        c.page(status, config.name) { t ->
             val who = listOf(config.operator, config.contact).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "—" }
             """<h1>${esc(t("community_consent_title"))}</h1>
             <p>${esc(t("community_consent_body"))}</p>
-            <p>${esc(t("community_consent_who").replace("%s", who))}<br>${esc(t("community_consent_where").replace("%s", country(language).ifEmpty { "—" }))}</p>
+            <p class="facts">${esc(t("community_consent_who").replace("%s", who))}<br>${esc(t("community_consent_where").replace("%s", country(language).ifEmpty { "—" }))}</p>
             <p>${esc(t("community_consent_terms")).replace("%1${'$'}s", "<a href=\"${esc(config.publicUrl)}rules\">${esc(t("community_rules"))}</a>").replace("%2${'$'}s", "<a href=\"${esc(config.publicUrl)}privacy\">${esc(t("community_privacy"))}</a>")}</p>
             <form method="post" action="${esc(config.publicUrl)}login/${esc(r.id)}/agree">
-            <p><label><input type="checkbox" name="age" value="1" required> ${esc(t("community_age_confirm"))}</label></p>
-            <p><button type="submit">${esc(t("community_consent_agree"))}</button></p></form>"""
+            <label class="check-row"><input class="checkbox" type="checkbox" name="age" value="1" required><span>${esc(t("community_age_confirm"))}</span></label>
+            <div class="sheet-actions"><a class="button text" href="${esc(config.publicUrl)}">${esc(t("srv_cancel"))}</a><button class="button" type="submit">${esc(t("community_consent_agree"))}</button></div></form>"""
         }
     }
 
     /** A web sign-in agreed: on to GitHub (only from the browser holding it, with the age confirmed). */
     private fun loginAgree(c: Call, id: String) {
-        val r = live(id) ?: return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
+        val r = live(id) ?: return c.page(410, config.name) { t -> stepDone(t, "srv_expired") }
         if (!r.web || r.browser == null || browserCookie(c)?.let { sha256(it.toByteArray()) } != r.browser) {
-            return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
+            return c.page(409, config.name) { t -> stepDone(t, "srv_other_browser") }
         }
         if (parseForm(String(c.body(1024)))["age"] != "1") return consentPage(c, r, 400)
         r.agreed = true
@@ -734,18 +736,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun loginCallback(c: Call) {
         val q = c.query
-        val r = live(q["state"].orEmpty()) ?: return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
+        val r = live(q["state"].orEmpty()) ?: return c.page(410, config.name) { t -> stepDone(t, "srv_expired") }
         // Only the browser that opened this sign-in's page may finish it.
         val held = r.browser
         if (held == null || browserCookie(c)?.let { sha256(it.toByteArray()) } != held) {
-            return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_other_browser"))}</p>" }
+            return c.page(409, config.name) { t -> stepDone(t, "srv_other_browser") }
         }
-        if (r.login != null) return c.page(410, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
-        if (r.web && !r.agreed) return c.page(409, "HomeTint") { t -> "<p>${esc(t("srv_expired"))}</p>" }
+        if (r.login != null) return c.page(410, config.name) { t -> stepDone(t, "srv_expired") }
+        if (r.web && !r.agreed) return c.page(409, config.name) { t -> stepDone(t, "srv_expired") }
         val code = q["code"]
         if (code.isNullOrEmpty()) {
             r.failed = "denied"
-            return c.page(400, "HomeTint") { t -> "<p>${esc(t("srv_cancelled"))}</p>" }
+            return c.page(400, config.name) { t -> stepDone(t, "srv_cancelled") }
         }
         try {
             val token = Json.obj(post(config.githubBase + "/login/oauth/access_token", form(
@@ -787,14 +789,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
             val back = r.app + ":/community-login?" + form("request" to r.id, "code" to one)
             // (The text is escaped first; the login, escaped too, goes in as bold markup.)
-            c.page(200, "HomeTint") { t ->
+            c.page(200, config.name) { t ->
                 """<meta http-equiv="refresh" content="0;url=${esc(back)}">""" +
-                    "<p>" + esc(t("srv_signed_in")).replace("%1${'$'}s", "<b>@${esc(login)}</b>") + "</p>" +
-                    """<p><a class="button" href="${esc(back)}">${esc(t("srv_open_app"))}</a></p>"""
+                    "<h1>" + esc(t("srv_signed_in")).replace("%1${'$'}s", "@${esc(login)}") + "</h1>" +
+                    """<div class="sheet-actions"><a class="button" href="${esc(back)}">${esc(t("srv_open_app"))}</a></div>"""
             }
         } catch (e: IOException) {
             r.failed = "github"
-            c.page(502, "HomeTint") { t -> "<p>${esc(t("srv_not_confirmed"))}</p>" }
+            c.page(502, config.name) { t -> stepDone(t, "srv_not_confirmed") }
         }
     }
 
@@ -1663,10 +1665,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val filled = text.replace("{operator}", config.operator.ifEmpty { "—" }).replace("{contact}", config.contact.ifEmpty { "—" })
             .replace("{server}", config.publicUrl).replace("{deleteDays}", config.deleteAfterDays.toString())
             .replace("{privateDays}", config.privateDays.toString()).replace("{appealDays}", (APPEAL_MS / 86_400_000).toString())
-        val others = docs.filterKeys { it != pick }.entries.joinToString(" · ") { (tag, v) ->
-            """<a href="${esc(config.publicUrl)}$path?lang=$tag" lang="$tag" hreflang="$tag">${v.second}</a>"""
+        val others = docs.filterKeys { it != pick }.entries.joinToString("") { (tag, v) ->
+            """<a class="chip" href="${esc(config.publicUrl)}$path?lang=$tag" lang="$tag" hreflang="$tag">${v.second}</a>"""
         }
-        c.page(200, messages.text(language, titleKey)) { "<p>$others</p><div lang=\"$pick\">" + Markdown.toHtml(filled) + "</div>" }
+        c.page(200, messages.text(language, titleKey)) { "<nav class=\"doc-langs\">$others</nav><div lang=\"$pick\">" + Markdown.toHtml(filled) + "</div>" }
     }
 
     private fun upload(c: Call, s: Session = user(c), keepVisibility: Boolean = false) {
@@ -2072,7 +2074,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
          */
         val ip: String get() {
             val remote = ex.remoteAddress.address
-            if (remote.isLoopbackAddress) {
+            if (remote.isLoopbackAddress || remote.hostAddress in config.trustedProxies) {
                 header("X-Forwarded-For")?.substringAfterLast(',')?.trim()?.takeIf { it.length in 2..45 && it.all { ch -> ch.isLetterOrDigit() || ch == '.' || ch == ':' } }
                     ?.let { return it }
             }
@@ -2108,15 +2110,21 @@ class Server(private val config: ServerConfig, private val store: Store) {
         fun page(status: Int, title: String, body: ((String) -> String) -> String) {
             val language = chosenLang(this) ?: messages.pick(header("Accept-Language"))
             ex.responseHeaders.add("Vary", "Accept-Language, Cookie")
-            ex.responseHeaders.add("Content-Language", language)
-            html(status, title, body { key -> messages.text(language, key) }, language)
+            val lang = web.Lang(language)
+            val inner = body { key -> messages.text(language, key) }
+            // (A sheet on the page, as the other pages are made; its form may go on to GitHub, the page is never cached.)
+            webHtml(status, web.page(lang, title, """<main class="page narrow"><section class="sheet">$inner</section></main>""", bare = true), language,
+                formTo = githubOrigin, noStore = true)
         }
 
+        /** GitHub's origin (or the stand-in's), where a sign-in's form goes on to. */
+        private val githubOrigin: String get() = runCatching { java.net.URI(config.githubBase).let { "${it.scheme}://${it.authority}" } }.getOrDefault("")
+
         /** A page of [Web]: its own stylesheet only, pictures from this server, no script. */
-        fun webHtml(status: Int, page: String, language: String) {
+        fun webHtml(status: Int, page: String, language: String, formTo: String = "", noStore: Boolean = false) {
             ex.responseHeaders.add("Content-Security-Policy",
-                "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
-            ex.responseHeaders.add("Cache-Control", "no-cache")
+                "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'${if (formTo.isEmpty()) "" else " $formTo"}; base-uri 'none'; frame-ancestors 'none'")
+            ex.responseHeaders.add("Cache-Control", if (noStore) "no-store" else "no-cache")
             // ("same-origin": nothing about the page goes to other sites, and forms posted to this one say where they
             // come from. With "no-referrer" browsers send "Origin: null", which webChange refuses.)
             ex.responseHeaders.add("Referrer-Policy", "same-origin")

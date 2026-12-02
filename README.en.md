@@ -98,7 +98,8 @@ JDK 17+ and the Android SDK (compileSdk 37.2: `platforms/android-37.2`).
 The APKs go to `dist/`: `HomeTint-v<version>.apk` (LSPosed edition) and `HomeTint-v<version>-noroot.apk` (no-root
 edition), both from the same code (Gradle flavours `lsposed` and `noroot`).
 `./gradlew :format:test :server:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest` runs the unit tests; `./gradlew :server:serverJar` builds
-the community server (see [the community notes](docs/COMMUNITY.md)).
+the community server; add `-Phometint.serverOnly=true` where there is no Android SDK (see
+[hosting a community server](docs/SELF_HOSTING.md), Chinese, and [the community notes](docs/COMMUNITY.md)).
 
 UI text: one file per language in `tools/i18n/<language>.json` (`en.json` is the source, `NOTES.md` is for translators, shared
 terms are in `tools/i18n/GLOSSARY.md`). Edit them and run `python tools/strings_gen.py`: it checks for missing

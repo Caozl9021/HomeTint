@@ -13,7 +13,8 @@ object Markdown {
         val para = StringBuilder()
         var table = false
         fun flushPara() {
-            if (para.isNotEmpty()) out.append("<p>").append(inline(para.toString().trim())).append("</p>\n")
+            // (A line break in a paragraph stays one: the policies' date lines, say. Their paragraphs are one line each.)
+            if (para.isNotEmpty()) out.append("<p>").append(para.toString().trim().lines().joinToString("<br>") { inline(it.trim()) }).append("</p>\n")
             para.setLength(0)
         }
         fun closeList() {
@@ -54,7 +55,7 @@ object Markdown {
                     val i = out.lastIndexOf("</li>")
                     if (i >= 0) out.insert(i, " " + inline(t))
                 }
-                else -> { closeList(); closeTable(); para.append(t).append(' ') }
+                else -> { closeList(); closeTable(); para.append(t).append('\n') }
             }
         }
         flushPara(); closeList(); closeTable()

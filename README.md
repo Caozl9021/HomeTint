@@ -17,7 +17,7 @@
 - **莫奈图标位置**：仅主屏幕（默认），或跟随系统的主题图标开关。
 - **制作与分享图标库**：从应用当前的图标新建图标库（可只含莫奈图标、只含彩色图标或两者都有，填写名称、作者、简介；已自定义的应用默认勾选），通过系统分享或导出为 zip；对方导入前先预览，按包名自动匹配。也可以把已安装的图标包转换为图标库（仅供个人使用）。自己制作图标库请看 [图标库制作指南](docs/CREATING_LIBRARIES.md)，完整规则见 [格式规范](docs/LIBRARY_FORMAT.md)。
 - **导出为图标包**：把 HomeTint 当前的图标做成一个图标包应用，在手机上生成、安装，支持图标包的桌面（Lawnchair、Nova、Kvaesitso 等）不需要 root 也能使用；图标变化后自动更新。图标包有自己的 Material 3 Expressive 页面：图标预览、作者等信息、使用说明（创建时可选显示哪些，或只用一个小对话框），并能自己隐藏桌面图标。
-- **社区图标库**：在应用内浏览、下载他人分享的图标库，用 GitHub 账号登录后一键上传自己的图标库；可添加多个社区服务器作为来源。服务器可以自建，见 [社区说明](docs/COMMUNITY.md)。不需要时可以在设置中关闭。
+- **社区图标库**：在应用内浏览、下载他人分享的图标库，用 GitHub 账号登录后一键上传自己的图标库；可添加多个社区服务器作为来源。服务器可以自建，见 [自建社区服务器](docs/SELF_HOSTING.md) 和 [社区说明](docs/COMMUNITY.md)。不需要时可以在设置中关闭。
 - **即时生效**：设置通过 LSPosed 远程配置下发，桌面原地刷新图标，无需重启，设置应用本身不需要 root。
 - **崩溃保护**：桌面连续崩溃时模块自动停用，在设置应用里一键重新启用。
 - **设置界面**：Jetpack Compose Material 3 Expressive 官方组件，莫奈取色，取色模式可选系统 / Material 2021 / 2025 / 2026，支持配色风格、深浅色、隐藏桌面图标（从 LSPosed 打开）；平板和展开的折叠屏上分为两栏（系统分栏，沿铰链分开，可拖动分隔条调整宽度或收成一栏）；支持键盘、鼠标右键、拖放导入，旋转或调整窗口时保留状态；适配 TalkBack 等无障碍功能。
@@ -53,7 +53,7 @@ LSPosed 版的安装步骤（支持新版 Xposed API 102 的框架都可以，�
 ./gradlew distApk
 ```
 
-产物在 `dist/`：`HomeTint-v<版本>.apk`（LSPosed 版）和 `HomeTint-v<版本>-noroot.apk`（免 root 版），两者来自同一份代码（Gradle 的 `lsposed` 和 `noroot` 两个 flavor）。`./gradlew :format:test :server:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest` 运行单元测试；`./gradlew :server:serverJar` 构建社区服务器（见 [社区说明](docs/COMMUNITY.md)）。
+产物在 `dist/`：`HomeTint-v<版本>.apk`（LSPosed 版）和 `HomeTint-v<版本>-noroot.apk`（免 root 版），两者来自同一份代码（Gradle 的 `lsposed` 和 `noroot` 两个 flavor）。`./gradlew :format:test :server:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest` 运行单元测试；`./gradlew :server:serverJar` 构建社区服务器；没有 Android SDK 时加 `-Phometint.serverOnly=true`（见 [自建社区服务器](docs/SELF_HOSTING.md)）。
 
 界面文字：每种语言一个文件，在 `tools/i18n/<语言>.json`（`en.json` 是原文，`NOTES.md` 写给译者，共用术语在 `tools/i18n/GLOSSARY.md`）；改完运行 `python tools/strings_gen.py`，它会检查缺失的条目、占位符和复数形式，再生成 `strings.xml`（包括图标包模板和社区服务器的页面文字），这些生成的文件不要直接改。
 

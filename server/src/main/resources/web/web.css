@@ -9,9 +9,12 @@
   --on-primary: #ffffff;
   --primary-container: #d6e3fb;
   --on-primary-container: #0f1c33;
+  --secondary: #586276;
   --secondary-container: #dbe2f0;
   --on-secondary-container: #2c3546;
+  --surface-container-low: #f3f3fa;
   --surface-container: #ededf4;
+  --surface-container-highest: #e1e2e9;
   --surface-container-high: #e7e8ee;
   --surface-bright: #fbfbff;
   --on-surface: #191c20;
@@ -23,9 +26,12 @@
   --on-primary: oklch(0.99 0.01 var(--h));
   --primary-container: oklch(0.91 0.05 var(--h));
   --on-primary-container: oklch(0.25 0.06 var(--h));
+  --secondary: oklch(0.50 0.035 var(--h));
   --secondary-container: oklch(0.91 0.025 var(--h));
   --on-secondary-container: oklch(0.31 0.03 var(--h));
+  --surface-container-low: oklch(0.96 0.008 var(--h));
   --surface-container: oklch(0.94 0.01 var(--h));
+  --surface-container-highest: oklch(0.90 0.014 var(--h));
   --surface-container-high: oklch(0.92 0.012 var(--h));
   --surface-bright: oklch(0.985 0.005 var(--h));
   --on-surface: oklch(0.22 0.01 var(--h));
@@ -39,9 +45,12 @@
     --on-primary: #18305a;
     --primary-container: #324a76;
     --on-primary-container: #d6e3fb;
+    --secondary: #bfc6dc;
     --secondary-container: #3e4758;
     --on-secondary-container: #dbe2f0;
+    --surface-container-low: #191c20;
     --surface-container: #1d2024;
+    --surface-container-highest: #32353a;
     --surface-container-high: #272a2f;
     --surface-bright: #2f3236;
     --on-surface: #e2e2e9;
@@ -53,9 +62,12 @@
     --on-primary: oklch(0.29 0.07 var(--h));
     --primary-container: oklch(0.40 0.075 var(--h));
     --on-primary-container: oklch(0.91 0.05 var(--h));
+    --secondary: oklch(0.82 0.03 var(--h));
     --secondary-container: oklch(0.38 0.03 var(--h));
     --on-secondary-container: oklch(0.91 0.025 var(--h));
+    --surface-container-low: oklch(0.195 0.01 var(--h));
     --surface-container: oklch(0.215 0.01 var(--h));
+    --surface-container-highest: oklch(0.31 0.014 var(--h));
     --surface-container-high: oklch(0.26 0.012 var(--h));
     --surface-bright: oklch(0.30 0.012 var(--h));
     --on-surface: oklch(0.92 0.008 var(--h));
@@ -311,3 +323,162 @@ a.row[aria-current] .label { color: var(--primary); }
 .field input.text { width: 100%; box-sizing: border-box; height: 56px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 4px; background: transparent; color: var(--on-surface); font: inherit; font-size: 16px; }
 .field input.text:focus { outline: 2px solid var(--primary); outline-offset: -2px; border-color: transparent; }
 .row-actions + .report { margin: 8px 0 0; }
+
+/* ---- Material 3 components, sized by their tokens (androidx compose material3 tokens: ListTokens, SwitchTokens,
+   CheckboxTokens, MenuTokens, ButtonSmallTokens, IconButtonSmallTokens, LinearProgressIndicatorTokens; m3 dialogs). ---- */
+[hidden] { display: none !important; }
+
+/* Segmented list: items 16 leading/trailing, 10 top/bottom, 56 / 72 high, 2 apart; corners 16 outside, 4 inside;
+   leading icons 20 (Expressive), 12 to the text; headline body large, supporting body medium. */
+.seg { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.seg > li { position: relative; background: var(--surface-bright); border-radius: 4px; }
+.seg > li:first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+.seg > li:last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+.seg > li:has(.menu-anchor[open]) { z-index: 2; }
+.seg form { margin: 0; }
+.li {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 56px; padding: 10px 16px; margin: 0;
+  border: 0; border-radius: inherit; background: none;
+  color: inherit; font: inherit; letter-spacing: inherit; text-align: start; text-decoration: none;
+}
+.li.two { min-height: 72px; }
+a.li, label.li, button.li { cursor: pointer; }
+a.li:hover, label.li:hover, button.li:hover { background: color-mix(in oklab, var(--on-surface) 8%, transparent); }
+a.li:active, label.li:active, button.li:active { background: color-mix(in oklab, var(--on-surface) 10%, transparent); }
+.li:focus-visible { outline: 3px solid var(--secondary); outline-offset: -3px; }
+.li > .icon { width: 20px; height: 20px; color: var(--on-surface-variant); }
+.li .body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.li .headline { font-size: 16px; line-height: 24px; letter-spacing: .5px; color: var(--on-surface); overflow-wrap: anywhere; text-decoration: none; }
+a.headline:hover { text-decoration: underline; }
+.li .supporting { font-size: 14px; line-height: 20px; letter-spacing: .25px; color: var(--on-surface-variant); overflow-wrap: anywhere; }
+.li .cover { width: 56px; height: 56px; }
+.li .labels { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.li.danger > .icon, .li.danger .headline { color: var(--error); }
+
+/* Small status labels under a row (as the app's): label medium on a container, corner 8. */
+.tag { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border-radius: 8px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .5px; background: var(--secondary-container); color: var(--on-secondary-container); }
+.tag.error { background: color-mix(in oklab, var(--error) 16%, var(--surface-bright)); color: var(--error); }
+.tag.tertiary { background: var(--primary-container); color: var(--on-primary-container); }
+
+/* Switch: track 52 x 32 with a 2 outline; handle 16 (off), 24 (on), 28 (pressed); off = surface container highest and
+   outline, on = primary with an on-primary handle. */
+.switch {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none;
+  width: 52px; height: 32px; margin: 0; border-radius: 16px;
+  border: 2px solid var(--outline); background: var(--surface-container-highest); cursor: pointer;
+}
+.switch::before {
+  content: ""; position: absolute; top: 50%; left: 6px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--outline); transform: translateY(-50%);
+}
+.switch:hover::before { background: var(--on-surface-variant); }
+.switch:active::before { left: 0; width: 28px; height: 28px; background: var(--on-surface-variant); }
+.switch:checked { border-color: var(--primary); background: var(--primary); }
+.switch:checked::before { left: 22px; width: 24px; height: 24px; background: var(--on-primary); }
+.switch:checked:hover::before, .switch:checked:active::before { background: var(--primary-container); }
+.switch:checked:active::before { left: 20px; width: 28px; height: 28px; }
+.switch:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .switch, .switch::before { transition: left .25s cubic-bezier(.34, 1.4, .64, 1), width .2s, height .2s, background-color .15s, border-color .15s; }
+}
+
+/* Checkbox: 18 box, 2 outline (on surface variant), corner 2; checked = primary with an on-primary check; 40 state layer. */
+.checkbox {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none;
+  width: 18px; height: 18px; margin: 11px; border: 2px solid var(--on-surface-variant); border-radius: 2px;
+  background: transparent; cursor: pointer; display: grid; place-content: center;
+}
+.checkbox::before { content: ""; position: absolute; inset: -13px; border-radius: 50%; }
+.checkbox:hover::before { background: color-mix(in oklab, var(--on-surface) 8%, transparent); }
+.checkbox:checked { border-color: var(--primary); background: var(--primary); }
+.checkbox:checked::after { content: ""; width: 10px; height: 5px; border: solid var(--on-primary); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.checkbox:focus-visible { outline: 3px solid var(--secondary); outline-offset: 9px; }
+.check-row { display: flex; align-items: center; gap: 4px; margin: 8px 0 0 -11px; cursor: pointer; }
+
+/* Icon button: 40 container, 24 icon, round; pressed corner 8. */
+button.icon-button, summary.icon-button { border: 0; padding: 0; background: none; cursor: pointer; list-style: none; flex: none; }
+summary.icon-button::-webkit-details-marker { display: none; }
+.icon-button:active { border-radius: 8px; }
+.icon-button:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.menu-anchor[open] > summary.icon-button { background: color-mix(in oklab, var(--on-surface-variant) 10%, transparent); }
+
+/* Menu: surface container, corner 4, elevation 2; items 48 high, 12 in from the sides, 24 icons, label large. */
+.menu-anchor { position: relative; flex: none; }
+.menu {
+  position: absolute; z-index: 5; top: 44px; inset-inline-end: 0;
+  min-width: 112px; width: max-content; max-width: 280px; padding: 8px 0;
+  border-radius: 4px; background: var(--surface-container);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 2px 6px 2px rgb(0 0 0 / .15);
+}
+.menu form { margin: 0; }
+.mi {
+  display: flex; align-items: center; gap: 12px; width: 100%; height: 48px; padding: 0 12px;
+  border: 0; background: none; color: var(--on-surface); cursor: pointer; text-align: start; text-decoration: none;
+  font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; white-space: nowrap;
+}
+.mi .icon { color: var(--on-surface-variant); }
+.mi:hover { background: color-mix(in oklab, var(--on-surface) 8%, transparent); }
+.mi:focus-visible { outline: 3px solid var(--secondary); outline-offset: -3px; }
+.mi.danger, .mi.danger .icon { color: var(--error); }
+
+/* Dialog: 280 to 560 wide, corner 28, 24 padding, surface container high; headline small, body medium; text-button actions. */
+dialog.dialog {
+  width: min(560px, calc(100vw - 48px)); padding: 24px; border: 0;
+  border-radius: 28px; background: var(--surface-container-high); color: var(--on-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .3), 0 4px 8px 3px rgb(0 0 0 / .15);
+}
+dialog.dialog::backdrop { background: rgb(0 0 0 / .32); }
+.dialog h2 { margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: 400; letter-spacing: 0; }
+.dialog p { margin: 0 0 16px; font-size: 14px; line-height: 20px; letter-spacing: .25px; color: var(--on-surface-variant); }
+.dialog form { margin: 0; }
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+
+/* Outlined text field: 56 high, corner 4, 1 outline (2 primary when focused); the label sits in the outline once filled. */
+.outlined { position: relative; display: block; margin: 8px 0 0; --field-bg: var(--surface-container-high); }
+.outlined input {
+  width: 100%; height: 56px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 4px;
+  background: transparent; color: var(--on-surface); font: inherit; font-size: 16px; letter-spacing: .5px;
+}
+.outlined input:hover { border-color: var(--on-surface); }
+.outlined input:focus { outline: 0; border: 2px solid var(--primary); padding: 0 15px; }
+.outlined span {
+  position: absolute; left: 12px; top: 16px; padding: 0 4px; pointer-events: none;
+  background: var(--field-bg); color: var(--on-surface-variant); font-size: 16px; line-height: 24px; letter-spacing: .5px;
+  transition: top .15s, font-size .15s, line-height .15s;
+}
+.outlined input:focus + span, .outlined input:not(:placeholder-shown) + span { top: -8px; font-size: 12px; line-height: 16px; }
+.outlined input:focus + span { color: var(--primary); }
+
+/* Linear progress (Expressive): 4 high, primary on a secondary container track, 4 apart, a 4 stop dot at the end. */
+.progress { position: relative; height: 4px; margin: 16px 16px 0; overflow: hidden; --p: 0; }
+.progress .active { position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--p) * 100%); border-radius: 2px; background: var(--primary); }
+.progress .track { position: absolute; top: 0; bottom: 0; right: 0; left: calc(var(--p) * 100% + 4px); border-radius: 2px; background: var(--secondary-container); }
+.progress .stop { position: absolute; top: 0; right: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--primary); }
+.progress.indeterminate .track { left: 0; }
+.progress.indeterminate .stop { display: none; }
+.progress.indeterminate .active { width: 40%; animation: progress-slide 1.6s cubic-bezier(.4, 0, .2, 1) infinite; }
+@keyframes progress-slide { from { left: -40%; } to { left: 100%; } }
+
+/* A page of its own for a single step (signing in, a policy): one column, a sheet on the page. */
+.sheet { background: var(--surface-bright); border-radius: 28px; padding: 24px; margin: 24px 0 0; }
+@media (min-width: 600px) { .sheet { padding: 32px; margin-top: 40px; } }
+.sheet h1 { margin: 0 0 16px; font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; overflow-wrap: anywhere; }
+.sheet h2 { margin: 24px 0 8px; font-size: 22px; line-height: 28px; font-weight: 400; }
+.sheet h3 { margin: 16px 0 8px; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .15px; }
+.sheet p, .sheet li { margin: 0 0 12px; font-size: 16px; line-height: 24px; letter-spacing: .5px; overflow-wrap: anywhere; }
+.sheet .facts { color: var(--on-surface-variant); font-size: 14px; line-height: 20px; letter-spacing: .25px; }
+.sheet table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 14px; line-height: 20px; }
+.sheet th, .sheet td { padding: 8px; border-bottom: 1px solid var(--outline-variant); text-align: start; vertical-align: top; }
+.sheet form { margin: 0; }
+.sheet .check-row { margin-top: 16px; }
+.sheet .check-row span { font-size: 14px; line-height: 20px; letter-spacing: .25px; }
+.sheet-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.doc-langs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  .li, .mi, .icon-button { transition: background-color .15s, border-radius .15s; }
+}
+
+.hint.status:empty { display: none; }
+.seg + .notices { margin-top: 16px; }
+.upload .hint { margin-top: 16px; }

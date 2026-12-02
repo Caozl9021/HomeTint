@@ -53,6 +53,13 @@ class Messages(
     fun text(language: String, key: String, vararg args: String): String {
         var t = languages[language]?.get(key) ?: languages[DEFAULT]?.get(key) ?: key
         args.forEachIndexed { i, a -> t = t.replace("%${i + 1}\$s", a) }
+        // (Texts written with a plain "%s", as Android takes them too: filled in order.)
+        var next = 0
+        while (next < args.size) {
+            val at = t.indexOf("%s")
+            if (at < 0) break
+            t = t.substring(0, at) + args[next++] + t.substring(at + 2)
+        }
         return t
     }
 

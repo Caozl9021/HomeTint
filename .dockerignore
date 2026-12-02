@@ -1,0 +1,14 @@
+# What server/Dockerfile needs: the Gradle wrapper and settings, :format, :server and the policies it serves. Nothing
+# else goes into the build context (keys, local settings and the app stay out).
+*
+!gradlew
+!gradle/
+!settings.gradle.kts
+!build.gradle.kts
+!gradle.properties
+!format/
+!server/
+!docs/PRIVACY*.md
+!docs/RULES*.md
+format/build/
+server/build/

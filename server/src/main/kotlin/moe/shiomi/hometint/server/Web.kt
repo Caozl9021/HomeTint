@@ -57,7 +57,7 @@ internal class Web(private val messages: Messages, private val base: String, pri
     private fun form(v: Viewer, action: String, back: String, fields: Map<String, String>, button: String, cls: String = "button tonal"): String =
         """<form method="post" action="${esc(base)}web/${esc(action)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(back)}">""" +
             fields.entries.joinToString("") { (k, value) -> """<input type="hidden" name="${esc(k)}" value="${esc(value)}">""" } +
-            """<button class="$cls" type="submit">$button</button></form>"""
+            """<button class="$cls" type="submit"${if (cls == "mi") " role=\"menuitem\"" else ""}>$button</button></form>"""
 
     /**
      * A library as the pages show it: with its likes, its uploader's ways to be supported and the name they chose
@@ -376,52 +376,98 @@ ${footer(lang)}
 
     fun me(lang: Lang, v: Viewer, mine: List<Item>, privateDays: Int, notices: List<Notice> = emptyList(), down: Set<String> = emptySet(),
            repos: Map<String, RepoLink> = emptyMap()): String {
-        val rows = mine.joinToString("") { i ->
-            val l = i.lib
-            val state = buildList {
-                if (l.version.isNotEmpty()) add(lang.t("version_value", l.version))
-                add(lang.p("community_likes", i.likes))
-                if (l.private) add(lang.t("mine_private_until").replace("%s", lang.date(l.expires)))
-                if (l.id in down) add(lang.t("mod_taken_down")) else if (l.hidden) add(lang.t("community_hidden"))
-                repos[l.id]?.let { r ->
-                    add("GitHub · " + esc(r.repo))
-                    if (r.error.isNotEmpty()) add(lang.t(errorKey(r.error)))
-                }
-            }.joinToString(" · ")
-            val repo = repos[l.id]
-            val repoActions = when {
-                v.banned || l.id in down -> ""
-                repo != null -> form(v, "repo-sync/${l.id}", "/me", emptyMap(), lang.t("repo_check"), "button text") +
-                    form(v, "repo-unlink/${l.id}", "/me", emptyMap(), lang.t("repo_unlink"), "button text")
-                else -> repoForm(lang, v, "repo-link/${l.id}", lang.t("repo_link"), false)
-            }
-            val name = if (!l.private && !l.hidden && !v.banned && l.id !in down) """<a class="name" href="${esc(base)}library/${esc(l.id)}">${esc(l.name)}</a>""" else """<span class="name">${esc(l.name)}</span>"""
-            """<li class="row mine">${cover(l, "cover")}<div class="pair">$name<span class="meta">$state</span>
-<div class="row-actions">""" + (if (v.banned) "" else """<label class="button tonal file">${lang.t("srv_upload_new_version")}<input type="file" accept=".zip,application/zip" data-replace="${esc(l.id)}" hidden></label>""" +
-                form(v, "visibility/${l.id}", "/me", mapOf("private" to if (l.private) "0" else "1"), lang.t(if (l.private) "mine_make_public" else "mine_make_private"), "button text")) +
-                """<a class="button text" href="${esc(base)}me/delete/${esc(l.id)}">${lang.t("delete")}</a></div>$repoActions</div></li>"""
+        // (Dialogs go at the end of the page, outside the lists: one to publish from a repository, one per library to link one.)
+        val dialogs = StringBuilder()
+        val rows = mine.joinToString("") { mineRow(lang, v, it, it.lib.id in down, repos[it.lib.id], dialogs) }
+        val admin = if (!v.admin) "" else
+            """<ul class="seg"><li><a class="li" href="${esc(base)}admin">${WebIcons.svg(WebIcons.GAVEL)}<span class="body"><span class="headline">${lang.t("srv_admin")}</span></span></a></li></ul>"""
+        val upload = if (v.banned) "" else {
+            dialogs.append(repoDialog(lang, v, "repo-publish", "repo-publish/new", lang.t("repo_publish"), private = true))
+            """<section class="upload" id="upload" data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-checking="${lang.t("upload_checking")}" data-sending="${lang.t("uploading")}">
+<h2 class="group">${lang.t("upload")}</h2>
+<ul class="seg">
+<li><label class="li">${WebIcons.svg(WebIcons.UPLOAD)}<span class="body"><span class="headline">${lang.t("srv_upload_library")}</span></span><input type="file" accept=".zip,application/zip" hidden></label></li>
+<li><label class="li">${WebIcons.svg(WebIcons.HIDE)}<span class="body"><span class="headline">${lang.t("upload_private")}</span><span class="supporting">${lang.p("upload_private_summary", privateDays)}</span></span><input class="switch" type="checkbox" name="private"></label></li>
+<li><button class="li" type="button" data-dialog="repo-publish">${WebIcons.svg(WebIcons.REPO)}<span class="body"><span class="headline">${lang.t("repo_publish")}</span></span></button></li>
+</ul>
+<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="${lang.t("uploading")}" hidden><span class="active"></span><span class="track"></span><span class="stop"></span></div>
+<p class="hint status" role="status"></p>
+<p class="hint">${lang.t("upload_rules")} <a href="${esc(base)}rules">${lang.t("community_rules")}</a></p>
+</section>"""
         }
-        val list = if (mine.isEmpty()) "<p class=\"empty\">${lang.t("community_empty")}</p>" else "<ul class=\"list\">$rows</ul>"
+        val list = if (mine.isEmpty()) """<p class="hint">${lang.t("community_empty")}</p>""" else """<ul class="seg">$rows</ul>"""
+        val signOut = form(v, "../sign-out", "/", emptyMap(),
+            WebIcons.svg(WebIcons.LOGOUT) + """<span class="body"><span class="headline">${lang.t("community_sign_out")}</span><span class="supporting">${lang.t("community_signed_in_as", v.login)}</span></span>""", "li")
         return """<main class="page narrow">
 <a class="back" href="${esc(base)}" aria-label="${lang.t("back")}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}</a>
 <h1 class="title">${lang.t("community_mine")}</h1>
-${if (v.admin) """<div class="actions"><a class="button tonal" href="${esc(base)}admin">${lang.t("srv_admin")}</a></div>""" else ""}
-${notices.joinToString("") { notice(lang, v, it) }}
-${if (v.banned) "" else """<section class="upload" id="upload" data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-checking="${lang.t("upload_checking")}" data-sending="${lang.t("uploading")}">
-<div class="actions"><label class="button file">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("upload")}<input type="file" accept=".zip,application/zip" hidden></label>
-<label class="choice"><input type="checkbox" name="private"> ${lang.t("upload_private")} · ${lang.p("upload_private_summary", privateDays)}</label></div>
-<progress hidden max="1" value="0"></progress><p class="hint status" role="status"></p>
-<p class="hint">${lang.t("upload_rules")} <a href="${esc(base)}rules">${lang.t("community_rules")}</a></p>
-${repoForm(lang, v, "repo-publish/new", lang.t("repo_publish"), true)}
-</section>"""}
+$admin
+${if (notices.isEmpty()) "" else "<div class=\"notices\">" + notices.joinToString("") { notice(lang, v, it) } + "</div>"}
+$upload
+<h2 class="group">${lang.t("libraries")}</h2>
 $list
-<div class="actions end">${form(v, "../sign-out", "/", emptyMap(), lang.t("community_sign_out"), "button text")}</div>
+<h2 class="group">${lang.t("community_account")}</h2>
+<ul class="seg"><li>$signOut</li></ul>
 ${footer(lang)}
-</main><script src="${esc(base)}web.js?v=3" defer></script>"""
+</main>
+$dialogs<script src="${esc(base)}web.js?v=4" defer></script>"""
     }
 
-    /** Linking a GitHub repository, folded away until asked for: "owner/name" ([private]: the choice of who sees a new library). */
-    private fun repoForm(lang: Lang, v: Viewer, action: String, label: String, private: Boolean): String =
+    /**
+     * One of the user's libraries: its picture, name (a link while others can see it), version and counts, its state as
+     * labels; what can be done with it in a menu (a new version, who sees it, its GitHub repository, deleting it).
+     */
+    private fun mineRow(lang: Lang, v: Viewer, i: Item, taken: Boolean, repo: RepoLink?, dialogs: StringBuilder): String {
+        val l = i.lib
+        val name = if (!l.private && !l.hidden && !v.banned && !taken) """<a class="headline" href="${esc(base)}library/${esc(l.id)}">${esc(l.name)}</a>"""
+            else """<span class="headline">${esc(l.name)}</span>"""
+        val line = listOfNotNull(l.version.takeIf { it.isNotEmpty() }?.let { lang.t("version_value", it) }, lang.p("community_likes", i.likes),
+            lang.p("community_downloads", i.downloads)).joinToString(" · ")
+        val tags = buildList {
+            if (l.private) add("tertiary" to lang.t("mine_private_until").replace("%s", lang.date(l.expires)))
+            if (taken) add("error" to lang.t("mod_taken_down")) else if (l.hidden) add("error" to lang.t("community_hidden"))
+            if (repo != null) {
+                add("" to lang.t("repo_linked").replace("%1${'$'}s", esc(repo.repo)))
+                if (repo.error.isNotEmpty()) add("error" to lang.t(errorKey(repo.error)))
+            }
+        }.joinToString("") { (cls, text) -> """<span class="tag${if (cls.isEmpty()) "" else " $cls"}">$text</span>""" }
+        val items = StringBuilder()
+        if (!v.banned) {
+            items.append("""<label class="mi" role="menuitem">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("srv_upload_new_version")}<input type="file" accept=".zip,application/zip" data-replace="${esc(l.id)}" hidden></label>""")
+            if (!taken) {
+                items.append(form(v, "visibility/${l.id}", "/me", mapOf("private" to if (l.private) "0" else "1"),
+                    WebIcons.svg(if (l.private) WebIcons.PUBLIC else WebIcons.HIDE) + lang.t(if (l.private) "mine_make_public" else "mine_make_private"), "mi"))
+                if (repo != null) {
+                    items.append(form(v, "repo-sync/${l.id}", "/me", emptyMap(), WebIcons.svg(WebIcons.SYNC) + lang.t("repo_check"), "mi"))
+                    items.append(form(v, "repo-unlink/${l.id}", "/me", emptyMap(), WebIcons.svg(WebIcons.CHAIN) + lang.t("repo_unlink"), "mi"))
+                } else {
+                    items.append("""<button class="mi" type="button" role="menuitem" data-dialog="repo-${esc(l.id)}">${WebIcons.svg(WebIcons.CHAIN)}${lang.t("repo_link")}</button>""")
+                    dialogs.append(repoDialog(lang, v, "repo-${l.id}", "repo-link/${l.id}", lang.t("repo_link"), private = false))
+                }
+            }
+        }
+        items.append("""<a class="mi danger" role="menuitem" href="${esc(base)}me/delete/${esc(l.id)}">${WebIcons.svg(WebIcons.DELETE)}${lang.t("delete")}</a>""")
+        val more = lang.t("more_choices")
+        return """<li><div class="li two">${cover(l, "cover")}<span class="body">$name<span class="supporting">$line</span>${if (tags.isEmpty()) "" else "<span class=\"labels\">$tags</span>"}</span>""" +
+            """<details class="menu-anchor"><summary class="icon-button" aria-label="$more" title="$more">${WebIcons.svg(WebIcons.MORE)}</summary><div class="menu" role="menu">$items</div></details></div></li>"""
+    }
+
+    /** Linking a GitHub repository (to library or a new one): what it lets the server do, what a repository must hold, its name. */
+    private fun repoDialog(lang: Lang, v: Viewer, id: String, action: String, title: String, private: Boolean): String =
+        """<dialog class="dialog" id="${esc(id)}" aria-labelledby="${esc(id)}-title"><form method="post" action="${esc(base)}web/${esc(action)}">
+<input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/me">
+<h2 id="${esc(id)}-title">$title</h2>
+<p>${lang.t("repo_authorize_body")}</p>
+<p>${lang.t("repo_rules")}</p>
+<label class="outlined"><input name="repo" required maxlength="140" pattern="[A-Za-z0-9][A-Za-z0-9\-]*/[A-Za-z0-9._\-]+" placeholder=" " autocapitalize="off" autocomplete="off" spellcheck="false"><span>${lang.t("repo_name")}</span></label>
+${if (private) """<label class="check-row"><input class="checkbox" type="checkbox" name="private" value="1"><span>${lang.t("upload_private")}</span></label>""" else ""}
+<div class="dialog-actions"><button class="button text" type="button" data-close>${lang.t("srv_cancel")}</button><button class="button text" type="submit">${lang.t("repo_authorize")}</button></div>
+</form></dialog>
+"""
+
+    /** (Unused since the dialogs: kept out of the pages.) */
+    @Suppress("unused")
+    private fun repoFormUnused(lang: Lang, v: Viewer, action: String, label: String, private: Boolean): String =
         """<details class="report"><summary>$label</summary>
 <form class="stack" method="post" action="${esc(base)}web/${esc(action)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/me">
 <label class="field"><span class="label">${lang.t("repo_name")}</span><input class="text" name="repo" required maxlength="140" pattern="[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+" placeholder="owner/name" autocapitalize="off" spellcheck="false"></label>
@@ -522,14 +568,16 @@ ${footer(lang)}
         """<footer class="foot"><p>${lang.t("community_notice")}</p><p><a href="${esc(base)}rules">${lang.t("community_rules")}</a> · <a href="${esc(base)}privacy">${lang.t("community_privacy")}</a></p></footer>"""
 
     /** The page around [body]: [title], the stylesheet, the language and its direction. */
-    fun page(lang: Lang, title: String, body: String, viewer: Viewer? = null): String {
+    fun page(lang: Lang, title: String, body: String, viewer: Viewer? = null, bare: Boolean = false): String {
         // (Uploading shows signed out too: it signs in, then goes to one's libraries.)
         // (On a phone the bar holds icons and short words: uploading is an icon button, the account a short label.)
         val upload = lang.t("srv_upload_library")
         val account = if (viewer == null) """<span class="bar-actions"><a class="button text squeeze" href="${esc(base)}sign-in?next=/me" aria-label="$upload" title="$upload">${WebIcons.svg(WebIcons.UPLOAD)}<span class="wide">$upload</span></a><a class="button tonal" href="${esc(base)}sign-in">${lang.t("community_sign_in_short")}</a></span>"""
             else """<span class="bar-actions"><a class="button tonal" href="${esc(base)}me">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("community_mine")}<span class="wide"> · ${esc(viewer.shown)}</span></a></span>"""
         val language = """<a class="icon-button" href="${esc(base)}language" aria-label="${lang.t("language")}" title="${lang.t("language")}">${WebIcons.svg(WebIcons.LINK)}</a>"""
-        val bar = """<nav class="bar"><a class="brand" href="${esc(base)}">HomeTint</a>${account.replaceFirst(">", ">$language")}</nav>"""
+        // (Signing in and the policies: the site and the language only.)
+        val actions = if (bare) """<span class="bar-actions">$language</span>""" else account.replaceFirst(">", ">$language")
+        val bar = """<nav class="bar"><a class="brand" href="${esc(base)}">HomeTint</a>$actions</nav>"""
         return """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="same-origin"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}"></head><body>$bar$body</body></html>"""
     }
 
