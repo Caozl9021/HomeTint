@@ -110,6 +110,8 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
     val online = me?.libraries?.let { mine -> mine.firstOrNull { it.id == remembered } ?: mine.firstOrNull { it.id == lib.community } }
     val replace = online?.id ?: remembered.takeIf { me == null }
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
+    // A source being added that HomeTint doesn't run: asked about first.
+    var pendingSource by rememberSaveable { mutableStateOf<String?>(null) }
     var stage by remember { mutableStateOf<Community.UploadStage?>(null) }
     var progress by remember { mutableFloatStateOf(0f) }
     val busy = stage != null
@@ -350,10 +352,31 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
             invalid = stringResource(R.string.community_source_invalid), url = true, check = { Community.normalize(it) },
             onDismiss = { dialog = null },
         ) { address ->
-            Community.addSource(ctx, address)?.let { Community.setCurrent(ctx, it) }
-            dialog = null
-            reload++
+            // (A source HomeTint doesn't run: asked about first, as on the community page.)
+            if (address != Community.normalize(BuildConfig.COMMUNITY_SERVER)) {
+                pendingSource = address
+                dialog = "third_party"
+            } else {
+                Community.addSource(ctx, address)?.let { Community.setCurrent(ctx, it) }
+                dialog = null
+                reload++
+            }
         }
+        "third_party" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            icon = { Icon(painterResource(R.drawable.ic_language), contentDescription = null) },
+            title = { Text(stringResource(R.string.community_third_party_title)) },
+            text = { Text(stringResource(R.string.community_third_party_body)) },
+            confirmButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    pendingSource?.let { a -> Community.addSource(ctx, a)?.let { Community.setCurrent(ctx, it) } }
+                    pendingSource = null
+                    dialog = null
+                    reload++
+                }) { Text(stringResource(R.string.community_add_source)) }
+            },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
+        )
         "account" -> AlertDialog(
             onDismissRequest = { dialog = null },
             title = { Text(stringResource(R.string.community_account)) },

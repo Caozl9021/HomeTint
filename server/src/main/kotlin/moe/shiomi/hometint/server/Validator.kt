@@ -10,7 +10,7 @@ import java.io.File
 import java.io.IOException
 
 /** An upload that is refused; [code] is what the API returns (docs/COMMUNITY.md §4). */
-class Rejected(val code: String, val status: Int = 400) : Exception(code)
+open class Rejected(val code: String, val status: Int = 400) : Exception(code)
 
 /**
  * What an accepted upload holds. [previews]: (file extension, bytes), cover first; [kinds] says what each one is:

@@ -558,9 +558,9 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                                 ).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (p.bio.isNotEmpty()) Text(p.bio, style = MaterialTheme.typography.bodyLarge)
-                            // (Following someone else, a GitHub account; as a stock toggle button.)
+                            // (Following someone else, a GitHub account; as a stock tonal toggle button: the standard one's container is the page's colour.)
                             if (!self && a.github && !banned) {
-                                androidx.compose.material3.ToggleButton(checked = following, onCheckedChange = ::follow) {
+                                androidx.compose.material3.FilledTonalToggleButton(checked = following, onCheckedChange = ::follow) {
                                     Icon(painterResource(if (following) R.drawable.ic_check else R.drawable.ic_person_add), contentDescription = null,
                                         modifier = Modifier.size(ButtonDefaults.IconSize))
                                     androidx.compose.foundation.layout.Spacer(Modifier.size(ButtonDefaults.IconSpacing))

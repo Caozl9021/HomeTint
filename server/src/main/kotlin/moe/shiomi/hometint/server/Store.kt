@@ -125,6 +125,8 @@ data class Profile(
 data class RepoLink(
     val library: String, val userId: Long, val repoId: Long, val repo: String, val release: Long = 0, val asset: Long = 0,
     val tag: String = "", val etag: String = "", val checked: Long = 0, val error: String = "", val since: Long = 0,
+    /** A release that failed (the checks, the version…): not fetched again until the repository has another. */
+    val failedRelease: Long = 0, val failedAsset: Long = 0,
 )
 
 /**
@@ -441,6 +443,29 @@ class Store(private val dir: File) {
         }
     }
 
+    /**
+     * Changes the link of [r]'s library to [r] only while it is still the one [was] (the same repository, linked at the
+     * same time): a link removed or linked anew during a long download is not brought back.
+     */
+    @Synchronized
+    fun replaceRepoLink(was: RepoLink, r: RepoLink) {
+        val cur = repos[was.library] ?: return
+        if (cur.repoId != was.repoId || cur.since != was.since || r.library !in libraries) return
+        if (cur != r) {
+            repos[r.library] = r
+            save()
+        }
+    }
+
+    /** User number -> GitHub user name, as last seen (profiles first, then libraries). */
+    @Synchronized
+    fun logins(): Map<Long, String> {
+        val m = HashMap<Long, String>()
+        for (l in libraries.values) if (l.ownerId != 0L) m.putIfAbsent(l.ownerId, l.owner)
+        for (p in profiles.values) if (p.login.isNotEmpty()) m[p.userId] = p.login
+        return m
+    }
+
     @Synchronized
     fun removeRepoLink(id: String) {
         if (repos.remove(id) != null) save()
@@ -677,7 +702,8 @@ class Store(private val dir: File) {
             },
             "repos" to repos.values.map { r ->
                 mapOf("library" to r.library, "user" to r.userId, "repoId" to r.repoId, "repo" to r.repo, "release" to r.release,
-                    "asset" to r.asset, "tag" to r.tag, "etag" to r.etag, "checked" to r.checked, "error" to r.error, "since" to r.since)
+                    "asset" to r.asset, "tag" to r.tag, "etag" to r.etag, "checked" to r.checked, "error" to r.error, "since" to r.since,
+                    "failedRelease" to r.failedRelease, "failedAsset" to r.failedAsset)
             },
             "profiles" to profiles.values.map { p ->
                 linkedMapOf<String, Any?>("user" to p.userId, "login" to p.login).apply {
@@ -765,7 +791,7 @@ class Store(private val dir: File) {
             val support = m.list("support").mapNotNull { e -> e.asObject()?.let { SupportEntry(it.str("kind"), it.str("label"), it.str("value")) } }
                 .ifEmpty { listOfNotNull(m.str("tip").ifEmpty { null }?.let { SupportEntry("page", pageLabel(it), it) }) }
             val contacts = m.list("contacts").mapNotNull { e -> e.asObject()?.let { Contact(it.str("kind"), it.str("label"), it.str("value")) } }
-                .filter { it.kind in setOf("email", "link") && it.value.isNotEmpty() }
+                .filter { (it.kind == "email" && Server.email(it.value) == it.value) || (it.kind == "link" && moe.shiomi.hometint.format.Safe.https(it.value) == it.value) }
             val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"), m["nameHidden"] == true, m.str("bio"), contacts)
             if (p.userId != 0L) profiles[p.userId] = p
         }
@@ -790,7 +816,7 @@ class Store(private val dir: File) {
         for (v in o.list("repos")) {
             val m = v.asObject() ?: continue
             val r = RepoLink(m.str("library"), m.long("user"), m.long("repoId"), m.str("repo"), m.long("release"), m.long("asset"),
-                m.str("tag"), m.str("etag"), m.long("checked"), m.str("error"), m.long("since"))
+                m.str("tag"), m.str("etag"), m.long("checked"), m.str("error"), m.long("since"), m.long("failedRelease"), m.long("failedAsset"))
             if (r.library in libraries && r.repoId != 0L) repos[r.library] = r
         }
         for (v in o.list("decisions")) {

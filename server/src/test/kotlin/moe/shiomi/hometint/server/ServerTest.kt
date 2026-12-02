@@ -824,7 +824,7 @@ class ServerTest {
         assertEquals(null, shown())
         assertEquals(true, mine()["nameHidden"])
         val queued = json(send("GET", "api/v1/admin/queue", session = admin)).list("names").single() as Map<*, *>
-        assertTrue((queued["who"] as String).contains("Bad Name"))
+        assertTrue((queued["text"] as String).contains("Bad Name"))
         // Removed by an admin: a decision its user sees, may appeal once, and gets the name back if it is reversed.
         assertEquals(204, send("POST", "api/v1/admin/users/${queued["user"]}", body("action" to "remove-name", "rule" to "inappropriate"), admin).statusCode())
         assertEquals("", mine()["name"])
@@ -1000,7 +1000,7 @@ class ServerTest {
         assertEquals(403, send("PUT", "api/v1/authors/alice/follow", ByteArray(0), alice).statusCode())
         assertEquals(404, send("PUT", "api/v1/authors/nobody/follow", ByteArray(0), bob).statusCode())
         assertEquals(listOf("alice"), json(send("GET", "api/v1/me", session = bob)).list("following"))
-        assertEquals(listOf("alice"), json(send("GET", "api/v1/me/export", session = bob)).list("following"))
+        assertEquals("alice", (json(send("GET", "api/v1/me/export", session = bob)).list("following").single() as Map<*, *>)["login"])
         val page = json(send("GET", "api/v1/authors/alice", session = bob))
         assertEquals(true, page["following"])
         assertEquals(1, (page["followers"] as Number).toInt())
@@ -1011,6 +1011,9 @@ class ServerTest {
         assertEquals("bad_email", json(send("PUT", "api/v1/me/profile", badEmail, alice)).str("error"))
         val badLink = body("contacts" to listOf(mapOf("kind" to "link", "value" to "http://x.example")))
         assertEquals("bad_link", json(send("PUT", "api/v1/me/profile", badLink, alice)).str("error"))
+        // (No "%": a mailto: link could carry headers.)
+        val percent = body("contacts" to listOf(mapOf("kind" to "email", "value" to "x%3Fbcc%3Dv@example.com")))
+        assertEquals("bad_email", json(send("PUT", "api/v1/me/profile", percent, alice)).str("error"))
         val five = List(5) { mapOf("kind" to "email", "value" to "a" + it + "@example.com") }
         assertEquals("too_many", json(send("PUT", "api/v1/me/profile", body("contacts" to five), alice)).str("error"))
         val contacts = listOf(mapOf("kind" to "email", "value" to "mailto:alice@example.com"), mapOf("kind" to "link", "label" to "Blog", "value" to "https://alice.example/"))
@@ -1069,6 +1072,15 @@ class ServerTest {
         assertEquals(false, json(from("1.2.3.4", "api/v1/info"))["available"])
         assertEquals(200, from("5.6.7.8", "api/v1/catalog").statusCode())
         assertEquals(true, json(from(null, "api/v1/info"))["available"])
+        // Rights over what is already here stay open: one's data, its export, signing out.
+        val alice = signIn("alice")
+        fun withSession(ip: String, method: String, path: String) = http.send(HttpRequest.newBuilder(URI(url + path)).method(method, HttpRequest.BodyPublishers.noBody())
+            .header("X-Forwarded-For", ip).header("Authorization", "Bearer $alice").build(), HttpResponse.BodyHandlers.ofByteArray())
+        assertEquals(200, withSession("1.2.3.4", "GET", "api/v1/me").statusCode())
+        assertEquals(200, withSession("1.2.3.4", "GET", "api/v1/me/export").statusCode())
+        assertEquals(451, withSession("1.2.3.4", "PUT", "api/v1/authors/bob/follow").statusCode())
+        assertEquals("2001:db8:1:2::/64", Server.clientOf("2001:db8:1:2:aaaa::1"))
+        assertEquals("1.2.3.4", Server.clientOf("1.2.3.4"))
     }
 
     @Test

@@ -52,6 +52,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val downloadedToday: MutableSet<String> = ConcurrentHashMap.newKeySet()
     @Volatile private var downloadDay = 0L
     @Volatile private var daySalt = store.token(16)
+    private val anonymousToday = java.util.concurrent.atomic.AtomicInteger()
+    /** The authors' figures as last worked out, with the state version and day they are from. */
+    @Volatile private var authorCache: Pair<String, List<AuthorStats>>? = null
     /** The pages' text, in the browser's language (Messages, from tools/i18n). */
     private val messages = Messages.load()
     /** The catalog and library pages for browsers. */
@@ -87,6 +90,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (A request still arriving after five minutes is dropped: clients sending slowly can't hold the server; a large
         // library from a slow phone still gets in.)
         System.setProperty("sun.net.httpserver.maxReqTime", "300")
+        // (The country table read before the first request: blocking is never open while it loads.)
+        if (regions.blocked.isNotEmpty()) runCatching { regions.loadNow() }
         server = HttpServer.create(InetSocketAddress(config.bind, config.port), 64)
         // A thread per request that costs next to nothing (Java 21+): slow clients can't use up a fixed pool.
         server.executor = runCatching { Executors::class.java.getMethod("newVirtualThreadPerTaskExecutor").invoke(null) as java.util.concurrent.ExecutorService }
@@ -115,7 +120,6 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }, 0, 10, java.util.concurrent.TimeUnit.MINUTES)
         // Libraries kept in GitHub repositories: each asked about its latest release every few hours.
         syncer.scheduleWithFixedDelay({ runCatching { syncRepos() } }, 2, 30, java.util.concurrent.TimeUnit.MINUTES)
-        if (regions.blocked.isNotEmpty()) Thread { runCatching { regions.loadNow() } }.apply { isDaemon = true }.start()
         return server
     }
 
@@ -129,20 +133,25 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val purger = Executors.newSingleThreadScheduledExecutor()
     private val syncer = Executors.newSingleThreadScheduledExecutor()
 
-    /** Counts a download of library [id] by [who] (once a day each). */
+    /** Counts a download of library [id] by [who] (once a day each; "a…": someone signed out). */
     private fun countDownload(id: String, who: String) {
         val day = System.currentTimeMillis() / 86_400_000
         if (day != downloadDay) synchronized(downloadedToday) {
             if (day != downloadDay) {
                 flushDownloads()
                 downloadedToday.clear()
+                anonymousToday.set(0)
                 daySalt = store.token(16)
                 downloadDay = day
             }
         }
-        // (A flood of addresses can't make the list grow without end: beyond it, a day's downloads go uncounted.)
-        if (downloadedToday.size >= DOWNLOADERS_MAX) return
-        if (downloadedToday.add("$id:$who")) newDownloads.merge(id, 1, Int::plus)
+        // (A flood of addresses can't make the list grow without end: beyond it, the day's signed-out downloads go
+        // uncounted; signed-in users still count.)
+        if (who.startsWith("a") && anonymousToday.get() >= DOWNLOADERS_MAX) return
+        if (downloadedToday.add("$id:$who")) {
+            if (who.startsWith("a")) anonymousToday.incrementAndGet()
+            newDownloads.merge(id, 1, Int::plus)
+        }
     }
 
     /** Saves the downloads counted since the last time (every ten minutes, at a new day, when stopping). */
@@ -182,7 +191,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val p = c.path
         val m = c.method
         // (Where the service is not offered: the policies only, and the server's description saying so.)
-        if (regions.blocked.isNotEmpty() && p !in REGION_FREE && regions.blocks(c.ip)) return regionBlocked(c)
+        if (regions.blocked.isNotEmpty() && !regionFree(m, p) && regions.blocks(c.ip)) return regionBlocked(c)
         when {
             m == "GET" && p == "/api/v1/catalog" -> catalog(c)
             (m == "GET" || m == "HEAD") && p.startsWith("/files/") -> file(c, p.removePrefix("/files/"))
@@ -353,8 +362,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 }
                 "follow" -> setFollow(s, id, f["on"] == "1")
                 "repo-publish" -> {
-                    val repo = ownRepo(active(s), f["repo"].orEmpty(), null)
                     limiter.check("repo:" + s.userId, 20, 86_400_000)
+                    val repo = ownRepo(active(s), f["repo"].orEmpty(), null)
                     val now = System.currentTimeMillis()
                     val (link, lib) = takeRelease(s, RepoLink("", s.userId, repo.id, repo.name, since = now), null, f["private"] == "1", useEtag = false)
                     lib?.let { store.putRepoLink(link.copy(library = it.id)) }
@@ -539,8 +548,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (zip && viewer == null && c.method != "HEAD") {
             // (A data centre's address, where scrapers run and people rarely sit: a fifth of what others get.)
             val share = if (networks.hosting(c.ip)) config.moderation.hostingShare else 1
-            if (!limiter.allows("download-ip:" + c.ip, maxOf(1, config.moderation.anonymousDownloadsPerDay / share), 86_400_000) ||
-                !traffic.take("ip:" + c.ip, f.length(), (config.moderation.anonymousMbPerDay.toLong() shl 20) / share) ||
+            if (!limiter.allows("download-ip:" + c.client, maxOf(1, config.moderation.anonymousDownloadsPerDay / share), 86_400_000) ||
+                !traffic.take("ip:" + c.client, f.length(), (config.moderation.anonymousMbPerDay.toLong() shl 20) / share) ||
                 !traffic.take("all", f.length(), config.anonymousBytesPerDay)) {
                 if (c.header("Accept").orEmpty().contains("text/html")) return redirect(c, "sign-in")
                 throw Rejected("signed_out", 401)
@@ -575,7 +584,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         } finally {
             // (Counted for the day when the download began: what wasn't sent doesn't count.)
             if (zip && viewer == null && sent < f.length()) {
-                traffic.give("ip:" + c.ip, f.length() - sent)
+                traffic.give("ip:" + c.client, f.length() - sent)
                 traffic.give("all", f.length() - sent)
             }
         }
@@ -583,7 +592,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (zip && !restricted && sent == f.length()) {
             val lib = store.bySha(name.take(64))
             if (lib != null && (viewer == null || lib.ownerId != viewer.userId)) {
-                countDownload(lib.id, viewer?.let { "u" + it.userId } ?: ("a" + sha256((daySalt + c.ip).toByteArray()).take(20)))
+                countDownload(lib.id, viewer?.let { "u" + it.userId } ?: ("a" + sha256((daySalt + c.client).toByteArray()).take(20)))
             }
         }
     }
@@ -950,6 +959,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun me(c: Call) {
         val s = user(c)
+        limiter.check("me:" + s.userId, 300, 60_000)
         val mine = store.byOwnerId(s.userId, s.login)
         c.json(200, linkedMapOf<String, Any?>(
             "login" to s.login, "admin" to isAdmin(s), "used" to mine.sumOf { it.size }, "quota" to config.quotaBytes,
@@ -961,7 +971,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "bio" to store.profile(s.userId)?.bio.orEmpty(),
             "contacts" to store.profile(s.userId)?.contacts.orEmpty().map(::contactJson),
             // (Whom they follow: theirs alone to see.)
-            "following" to store.following(s.userId).mapNotNull(::loginOf),
+            "following" to store.logins().let { names -> store.following(s.userId).mapNotNull { names[it] } },
             // Decisions about them and whether they're banned; "warned": a further violation may cost the account (how
             // many it takes is not said).
             "decisions" to store.decisionsOf(s.userId).filter { it.gone == 0L || it.kind == "account" }.map { decisionJson(it) },
@@ -1083,9 +1093,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val reported: List<Case>, val done: List<Decision>,
         /** User number, user name, what speaks against the account. */
         val accounts: List<Triple<Long, String, Risk>>,
-        /** Display names reported: user number, user name and the name, its reports. */
-        val names: List<Triple<Long, String, List<Report>>>,
+        /** Author profiles reported: user number, user name, the text (as it is, or as reported), its reports. */
+        val names: List<NameCase>,
     )
+
+    internal class NameCase(val userId: Long, val login: String, val text: String, val reports: List<Report>)
 
     private fun queue(): Queue {
         val reports = store.reports().groupBy { it.library }
@@ -1105,7 +1117,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val names = reports.filterKeys { it.startsWith("user:") }.mapNotNull { (key, rs) ->
             val uid = key.removePrefix("user:").toLongOrNull() ?: return@mapNotNull null
             val p = store.profile(uid)
-            Triple(uid, (p?.login ?: known[uid].orEmpty()) + " · " + (p?.name?.ifEmpty { null } ?: rs.last().subject), rs)
+            NameCase(uid, p?.login ?: known[uid].orEmpty(), p?.text?.ifEmpty { null } ?: rs.last().subject, rs)
         }
         return Queue(review, appeals, reported, done, accounts, names)
     }
@@ -1118,7 +1130,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "done" to q.done.map { d -> decisionJson(d, full = true) + mapOf("user" to d.userId, "login" to d.login) },
             "appeals" to q.appeals.map { d -> decisionJson(d, full = true) + mapOf("user" to d.userId, "login" to d.login) },
             "accounts" to q.accounts.map { (uid, login, r) -> mapOf("user" to uid, "login" to login, "risk" to r.score, "reasons" to r.reasons.map { mapOf("key" to it.first, "count" to it.second) }) },
-            "names" to q.names.map { (uid, who, rs) -> mapOf("user" to uid, "who" to who, "reports" to rs.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) }) },
+            "names" to q.names.map { n -> mapOf("user" to n.userId, "login" to n.login, "text" to n.text, "reports" to n.reports.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) }) },
         ))
     }
 
@@ -1238,10 +1250,6 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** The profile others may see: not while its text is hidden for reports, nor while the account is being deleted. */
     private fun shownProfile(userId: Long): Profile? = store.profile(userId)?.takeIf { userId != 0L && !it.nameHidden && it.deleteAt == 0L }
 
-    /** The GitHub user name of user [userId], as last seen. */
-    private fun loginOf(userId: Long): String? = store.profile(userId)?.login?.takeIf { it.isNotEmpty() }
-        ?: store.all().firstOrNull { it.ownerId == userId }?.owner
-
     // ---- authors: lists, pages, following ---------------------------------------------------------------------------
 
     /** An author as lists show them: their public libraries and what they add up to. */
@@ -1250,8 +1258,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val likes: Int, val downloads: Long, val week: Int, val followers: Int, val updated: Long,
     )
 
-    /** Everyone with public libraries. */
+    /** Everyone with public libraries (worked out again after a change, or on a new day). */
     private fun authorStats(): List<AuthorStats> {
+        val key = "${store.version}:${System.currentTimeMillis() / 86_400_000}"
+        authorCache?.takeIf { it.first == key }?.let { return it.second }
+        return countAuthors().also { authorCache = key to it }
+    }
+
+    private fun countAuthors(): List<AuthorStats> {
         val followers = store.followerCounts()
         val week = System.currentTimeMillis() / 86_400_000 - 6
         return store.all().filter(::listed).groupBy { if (it.ownerId != 0L) "id:${it.ownerId}" else "login:" + it.owner.lowercase() }.values.map { libs ->
@@ -1330,14 +1344,21 @@ class Server(private val config: ServerConfig, private val store: Store) {
         active(s)
         limiter.check("follow:" + s.userId, 300, 86_400_000)
         if (!LOGIN.matches(login)) throw Rejected("not_found", 404)
-        // (Following needs someone with public libraries; stopping works for anyone followed before.)
-        val id = if (on) authorStats().firstOrNull { it.userId != 0L && it.login.equals(login, ignoreCase = true) }?.userId
-            else store.userId(login).takeIf { it != 0L }
-        id ?: throw Rejected("not_found", 404)
-        if (id == s.userId) throw Rejected("own_profile", 403)
         val already = store.following(s.userId)
-        if (on && id !in already && already.size >= FOLLOW_MAX) throw Rejected("too_many")
-        return store.setFollow(s.userId, id, on)
+        if (!on) {
+            // (Stopping: everyone followed who goes by that name now, whoever had it before.)
+            val names = store.logins()
+            val ids = already.filter { names[it].equals(login, ignoreCase = true) }
+            if (ids.isEmpty()) throw Rejected("not_found", 404)
+            var n = 0
+            for (id in ids) n = store.setFollow(s.userId, id, false)
+            return n
+        }
+        // (Following needs someone with public libraries.)
+        val id = authorStats().firstOrNull { it.userId != 0L && it.login.equals(login, ignoreCase = true) }?.userId ?: throw Rejected("not_found", 404)
+        if (id == s.userId) throw Rejected("own_profile", 403)
+        if (id !in already && already.size >= FOLLOW_MAX) throw Rejected("too_many")
+        return store.setFollow(s.userId, id, true)
     }
 
     // ---- libraries kept in GitHub repositories ([GithubReleases]) ---------------------------------------------------
@@ -1346,10 +1367,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (r.error.isNotEmpty()) put("error", r.error)
     }
 
+    /** Calls to GitHub this hour, in all: the OAuth app's limit is shared by every linked library and every sign-in. */
+    private fun githubCall(background: Boolean = false): Boolean {
+        val ok = limiter.allows("github", GITHUB_PER_HOUR, 3_600_000)
+        if (!ok && !background) throw Rejected("github_unavailable", 502)
+        return ok
+    }
+
     /** Repository [name] for [s] to link (to [library], or a new one): theirs by GitHub user number, public, linked to nothing else. */
     private fun ownRepo(s: Session, name: String, library: String?): GithubReleases.Repo {
         if (s.userId <= 0) throw Rejected("not_owner", 403)
         val full = GithubReleases.parse(name) ?: throw Rejected("repo_not_found", 404)
+        githubCall()
         val repo = releases.repo(full)
         if (repo.ownerId != s.userId) throw Rejected("repo_not_yours", 403)
         if (repo.private) throw Rejected("repo_private", 403)
@@ -1414,15 +1443,40 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (!owns(s, l)) throw Rejected("not_owner", 403)
         if (store.libraryBan(id) != null) throw Rejected("taken_down", 403)
         val link = store.repoLink(id) ?: throw Rejected("not_found", 404)
+        githubCall()
+        // (Asked again by its owner, a failed release is fetched and tried again.)
+        val (next, lib, err) = refresh(if (link.failedRelease == 0L) link else link.copy(failedRelease = 0, failedAsset = 0, etag = ""), l)
+        store.replaceRepoLink(link, next)
+        if (err != null) throw err
+        return lib != null
+    }
+
+    /**
+     * Repository [link] of library [l] asked for a new release: still its owner's and public (a repository given away
+     * or made private is unlinked), then [takeRelease]. The link as it is now, the library when a release was taken,
+     * and why it failed.
+     */
+    private fun refresh(link: RepoLink, l: Library): Triple<RepoLink, Library?, Rejected?> {
+        val now = System.currentTimeMillis()
         return try {
-            val (next, lib) = takeRelease(s, link, l, l.private, useEtag = true)
-            store.putRepoLink(next.copy(library = id))
-            lib != null
+            val repo = releases.repo(link.repoId)
+            if (repo.ownerId != link.userId || l.ownerId != link.userId || repo.private) {
+                store.removeRepoLink(l.id)
+                throw Rejected(if (repo.private) "repo_private" else "repo_not_yours", 403)
+            }
+            val (next, lib) = takeRelease(Session("", l.owner, l.ownerId, 0), link.copy(repo = repo.name), l, l.private, useEtag = true)
+            Triple(next.copy(library = l.id), lib, null)
+        } catch (e: ReleaseFailed) {
+            Triple(link.copy(checked = now, error = e.code, etag = e.etag, failedRelease = e.release, failedAsset = e.asset), null, e)
         } catch (e: Rejected) {
-            store.putRepoLink(link.copy(checked = System.currentTimeMillis(), error = e.code))
-            throw e
+            Triple(link.copy(checked = now, error = e.code), null, e)
+        } catch (e: Exception) {
+            Triple(link.copy(checked = now, error = "github_unavailable"), null, Rejected("github_unavailable", 502))
         }
     }
+
+    /** A release fetched and refused ([code]): remembered, so it is not fetched again until the repository has another. */
+    private class ReleaseFailed(code: String, status: Int, val release: Long, val asset: Long, val etag: String) : Rejected(code, status)
 
     /**
      * Takes repository [link]'s latest release into library [replace] (a new library when null), fetched and checked as
@@ -1431,11 +1485,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
      */
     private fun takeRelease(owner: Session, link: RepoLink, replace: Library?, private: Boolean, useEtag: Boolean): Pair<RepoLink, Library?> {
         val now = System.currentTimeMillis()
-        val (release, etag) = releases.latest(link.repoId, if (useEtag) link.etag else "") ?: return link.copy(checked = now, error = "") to null
+        // (Unchanged since last asked: as it was, a failure too.)
+        val (release, etag) = releases.latest(link.repoId, if (useEtag) link.etag else "") ?: return link.copy(checked = now) to null
         if (replace != null && release.id == link.release && release.asset != null && release.asset.id == link.asset) {
             return link.copy(etag = etag, checked = now, error = "") to null
         }
-        val asset = release.asset ?: throw Rejected("no_library_asset", 404)
+        // (The release that failed last time, unchanged: not fetched again.)
+        if (release.id == link.failedRelease && release.asset != null && release.asset.id == link.failedAsset) return link.copy(etag = etag, checked = now) to null
+        val asset = release.asset ?: throw ReleaseFailed("no_library_asset", 404, release.id, 0, etag)
         if ((store.profile(owner.userId)?.deleteAt ?: 0L) > 0) throw Rejected("account_deleting", 409)
         val recent = uploads.computeIfAbsent(owner.userId.toString()) { mutableListOf() }
         synchronized(recent) {
@@ -1458,6 +1515,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         } catch (e: Throwable) {
             synchronized(recent) { recent.remove(now) }
             if (e is Rejected && e.code == "unsafe_paths") store.addIncident(owner.userId, "unsafe")
+            // (Refused for what the release holds: remembered with it. Not reached, busy, limits: asked again later.)
+            if (e is Rejected && e.code !in setOf("github_unavailable", "rate_limited", "busy", "server_full", "account_deleting", "quota")) {
+                throw ReleaseFailed(e.code, e.status, release.id, asset.id, etag)
+            }
             throw e
         } finally {
             uploading.remove(owner.userId)
@@ -1474,18 +1535,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
             if (now - link.checked < REPO_EVERY_MS) continue
             val l = store.get(link.library) ?: continue
             if (store.libraryBan(l.id) != null || store.banned(l.ownerId) || (store.profile(l.ownerId)?.deleteAt ?: 0L) > 0) continue
-            val owner = Session("", l.owner, l.ownerId, 0)
-            val next = try {
-                val repo = releases.repo(link.repoId)
-                if (repo.ownerId != link.userId || l.ownerId != link.userId) throw Rejected("repo_not_yours", 403)
-                if (repo.private) throw Rejected("repo_private", 403)
-                takeRelease(owner, link.copy(repo = repo.name), l, l.private, useEtag = true).first
-            } catch (e: Rejected) {
-                link.copy(checked = now, error = e.code)
-            } catch (e: Exception) {
-                link.copy(checked = now, error = "github_unavailable")
-            }
-            store.putRepoLink(next.copy(library = l.id))
+            // (Two calls each: while the hour's share of GitHub is used up, the rest wait for the next round.)
+            if (!githubCall(background = true)) return
+            store.replaceRepoLink(link, refresh(link, l).first)
         }
     }
 
@@ -1557,7 +1609,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "incidents" to store.incidentsOf(s.userId, 0).map { mapOf("kind" to it.kind, "at" to it.at) },
             "profile" to linkedMapOf("name" to p?.name.orEmpty(), "bio" to p?.bio.orEmpty(), "contacts" to p?.contacts.orEmpty().map(::contactJson),
                 "support" to p?.support.orEmpty().map(::supportJson), "deleteAt" to (p?.deleteAt ?: 0L)),
-            "following" to store.following(s.userId).mapNotNull(::loginOf),
+            "following" to store.logins().let { names -> store.following(s.userId).map { mapOf("githubUserId" to it, "login" to names[it]) } },
             "repositories" to store.repoLinks().filter { it.userId == s.userId }.map { mapOf("library" to it.library, "repository" to it.repo, "since" to it.since) },
             "libraries" to store.byOwnerId(s.userId, s.login).map { l -> entry(l, withState = true) + mapOf("created" to l.created) },
             "liked" to store.likedBy(s.userId),
@@ -2001,6 +2053,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
             return remote.hostAddress
         }
 
+        /** [ip] as one client: an IPv6 address by its /64 (one household or server holds a whole /64). */
+        val client: String get() = clientOf(ip)
+
         fun header(name: String): String? = ex.requestHeaders.getFirst(name)
 
         fun bearer(): String? = header("Authorization")?.takeIf { it.startsWith("Bearer ") }?.removePrefix("Bearer ")?.trim()?.takeIf { it.length in 8..200 }
@@ -2135,10 +2190,33 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val REPO_EVERY_MS = 6L * 3_600_000
         /** Different people's downloads counted a day at most (each a few dozen bytes in memory). */
         private const val DOWNLOADERS_MAX = 500_000
-        /** What a visitor from where the service is not offered can still open: the policies, and how the server describes itself. */
-        private val REGION_FREE = setOf("/privacy", "/rules", "/web.css", "/web.js", "/api/v1/info", "/language")
+        /**
+         * What a visitor from where the service is not offered can still open: the policies, how the server describes
+         * itself, and what a user needs to exercise their rights over what is already here (signing in, their data and its
+         * export, deleting their account and libraries, unlinking a repository, appealing).
+         */
+        private val REGION_FREE = setOf("/privacy", "/rules", "/web.css", "/web.js", "/api/v1/info", "/language", "/sign-in", "/sign-out", "/me",
+            "/login/callback")
+
+        private fun regionFree(m: String, p: String): Boolean = p in REGION_FREE ||
+            (m == "GET" && p in setOf("/api/v1/me", "/api/v1/me/export")) ||
+            (m == "DELETE" && (p == "/api/v1/me" || (p.startsWith("/api/v1/libraries/") && (p.count { it == '/' } == 4 || p.endsWith("/repo"))))) ||
+            (m == "POST" && (p == "/api/v1/me/restore" || p == "/api/v1/logout" || p == "/api/v1/login" || p.startsWith("/api/v1/login/") ||
+                (p.startsWith("/api/v1/decisions/") && p.endsWith("/appeal")) || p.startsWith("/login/") ||
+                p.startsWith("/web/delete/") || p.startsWith("/web/appeal/") || p.startsWith("/web/repo-unlink/"))) ||
+            (m == "GET" && (p.startsWith("/login/") || p.startsWith("/me/delete/")))
+
+        /** An address as one client: an IPv6 address by its first 64 bits, an IPv4 one as it is. */
+        fun clientOf(ip: String): String {
+            if (!ip.contains(':') || ip.contains('.')) return ip
+            val b = runCatching { java.net.InetAddress.getByName(ip).address }.getOrNull()?.takeIf { it.size == 16 } ?: return ip
+            return (0 until 8 step 2).joinToString(":") { "%x".format(((b[it].toInt() and 0xff) shl 8) or (b[it + 1].toInt() and 0xff)) } + "::/64"
+        }
+
+        /** Calls to GitHub's API an hour at most, for everything together (its limit for the app is 5000). */
+        private const val GITHUB_PER_HOUR = 3000
         /** An email address: plain ASCII, as most mail systems take it. */
-        private val EMAIL = Regex("[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+")
+        private val EMAIL = Regex("[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+")
 
         fun email(s: String): String? = s.trim().removePrefix("mailto:").takeIf { it.length <= 254 && EMAIL.matches(it) && !it.contains("..") }
         /** Longest support page link kept. */

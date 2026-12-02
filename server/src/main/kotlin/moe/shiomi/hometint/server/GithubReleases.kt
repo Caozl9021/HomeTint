@@ -33,6 +33,20 @@ class GithubReleases(private val config: ServerConfig) {
     class Release(val id: Long, val tag: String, val asset: Asset?)
 
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NEVER).build()
+    /** Closes a body still being read when its time is up (a request's timeout covers only the wait for its headers). */
+    private val deadlines = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "github-deadline").apply { isDaemon = true } }
+
+    /** Reads [body] with [read], closing it after [seconds] whatever happens (the read then fails). */
+    private fun <T> within(seconds: Long, body: InputStream, read: (InputStream) -> T): T {
+        val timer = deadlines.schedule({ runCatching { body.close() } }, seconds, java.util.concurrent.TimeUnit.SECONDS)
+        try {
+            return body.use(read)
+        } catch (e: IOException) {
+            throw Rejected("github_unavailable", 502)
+        } finally {
+            timer.cancel(false)
+        }
+    }
     private val api = URI(config.githubApi.removeSuffix("/") + "/")
 
     /** Repository "owner/name". */
@@ -70,7 +84,7 @@ class GithubReleases(private val config: ServerConfig) {
             if (first) auth()?.let { b.header("Authorization", it) }
             val r = send(b.build(), HttpResponse.BodyHandlers.ofInputStream())
             when (r.statusCode()) {
-                200 -> return r.body().use { save(it, into, r.headers().firstValueAsLong("Content-Length").orElse(-1)) }
+                200 -> return within(DOWNLOAD_SECONDS, r.body()) { save(it, into, r.headers().firstValueAsLong("Content-Length").orElse(-1)) }
                 301, 302, 303, 307, 308 -> {
                     r.body().close()
                     val next = r.headers().firstValue("Location").orElse(null)?.let { runCatching { url.resolve(it) }.getOrNull() }
@@ -120,8 +134,8 @@ class GithubReleases(private val config: ServerConfig) {
         auth()?.let { b.header("Authorization", it) }
         if (etag != null) b.header("If-None-Match", etag)
         val r = send(b.build(), HttpResponse.BodyHandlers.ofInputStream())
-        r.body().use { body ->
-            return when (r.statusCode()) {
+        return within(JSON_SECONDS, r.body()) { body ->
+            when (r.statusCode()) {
                 200 -> {
                     val bytes = moe.shiomi.hometint.format.LibraryZip.readLimited(body, JSON_MAX) ?: throw Rejected("github_unavailable", 502)
                     val tag = r.headers().firstValue("ETag").orElse("").take(200)
@@ -150,6 +164,9 @@ class GithubReleases(private val config: ServerConfig) {
     companion object {
         private const val USER_AGENT = "HomeTint-Community-Server"
         private const val JSON_MAX = 2 shl 20
+        /** Longest a JSON answer, and a download, may take to arrive in whole. */
+        private const val JSON_SECONDS = 30L
+        private const val DOWNLOAD_SECONDS = 180L
         /** Where GitHub sends release downloads. */
         private val FILE_HOSTS = setOf("objects.githubusercontent.com", "release-assets.githubusercontent.com", "github-releases.githubusercontent.com")
         private val OWNER = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")

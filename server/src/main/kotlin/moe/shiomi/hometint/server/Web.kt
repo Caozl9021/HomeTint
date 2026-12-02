@@ -352,8 +352,10 @@ ${footer(lang)}
         }
         if (names.isNotEmpty()) {
             sb.append("""<h2 class="group">${lang.t("srv_admin_names")}</h2>""")
-            for ((uid, who, rs) in names) {
-                sb.append("""<section class="notice"><h2 class="notice-title">@${esc(who)}</h2>""")
+            for (n in names) {
+                val uid = n.userId
+                val rs = n.reports
+                sb.append("""<section class="notice"><h2 class="notice-title">@${esc(n.login)}</h2><p>${lines(n.text)}</p>""")
                 sb.append("<ul class=\"reports\">" + rs.joinToString("") { r ->
                     "<li>${lang.t("reason_" + r.reason)}${if (r.note.isNotEmpty()) " · " + lines(r.note) else ""}</li>" } + "</ul>")
                 sb.append(post("admin-name-remove/$uid", select(nameRules) + field("note", lang.t("srv_admin_note")),
