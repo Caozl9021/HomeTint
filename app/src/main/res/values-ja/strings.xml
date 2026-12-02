@@ -521,6 +521,46 @@
     <string name="community_policies_agree">同意する</string>
     <string name="community_policies_decline">同意せずにログアウト</string>
     <string name="err_admin_reauth">管理操作には 24 時間以内のログインが必要です。ログアウトしてから再度ログインしてください。</string>
+    <string name="community_authors">作者</string>
+    <string name="community_authors_search">作者を検索</string>
+    <string name="no_matching_authors">該当する作者はいません</string>
+    <string name="community_sort_popular">今週の人気</string>
+    <string name="community_sort_downloads">ダウンロードが多い順</string>
+    <string name="community_sort_followers">フォロワーが多い順</string>
+    <string name="community_sort_libraries">ライブラリが多い順</string>
+    <string name="community_following">フォロー中</string>
+    <string name="community_follow">フォロー</string>
+    <string name="community_unfollow">フォローをやめる</string>
+    <string name="community_profile">作者プロフィール</string>
+    <string name="community_bio">自己紹介</string>
+    <string name="community_contacts">連絡先</string>
+    <string name="community_contact_email">メール</string>
+    <string name="community_contact_link">リンク</string>
+    <string name="community_contact_add_email">メールを追加</string>
+    <string name="community_contact_add_link">リンクを追加</string>
+    <string name="community_contacts_public">自己紹介と連絡先は作者のページで誰でも見られます。</string>
+    <string name="community_report_profile">プロフィールを報告</string>
+    <string name="err_bad_email">メールアドレスを入力してください</string>
+    <string name="err_region_unsupported">お住まいの国や地域ではコミュニティを利用できません。</string>
+    <string name="repo_publish">GitHub リポジトリから公開</string>
+    <string name="repo_link">GitHub リポジトリを連携</string>
+    <string name="repo_unlink">リポジトリの連携を解除</string>
+    <string name="repo_check">新しいリリースを確認</string>
+    <string name="repo_name">リポジトリ（所有者/名前）</string>
+    <string name="repo_rules">自分の公開リポジトリで、最新リリースにライブラリの .zip ファイルが添付されている必要があります。.zip が複数ある場合は、ライブラリのファイル名を ….hometint.zip にしてください。</string>
+    <string name="repo_up_to_date">新しいリリースはありません</string>
+    <string name="repo_updated">最新リリースから更新しました</string>
+    <string name="err_repo_not_found">リポジトリが見つかりません</string>
+    <string name="err_repo_not_yours">あなたのリポジトリではありません</string>
+    <string name="err_repo_private">リポジトリは公開されている必要があります</string>
+    <string name="err_repo_linked">このリポジトリはすでにライブラリと連携しています</string>
+    <string name="err_no_release">このリポジトリにはまだリリースがありません</string>
+    <string name="err_no_library_asset">最新リリースにライブラリの .zip ファイルがありません</string>
+    <string name="err_github_unavailable">GitHub に接続できませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="community_third_party">サードパーティ</string>
+    <string name="community_third_party_title">サードパーティのソースを追加しますか？</string>
+    <string name="community_third_party_body">このソースは HomeTint が運営していません。あなたの何を保存し何を表示するかは運営者が決めます。HomeTint のプライバシーポリシーと利用ポリシーは適用されません。</string>
+    <string name="repo_linked">GitHub · %1$s</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>
@@ -580,5 +620,11 @@
     </plurals>
     <plurals name="upload_private_summary">
         <item quantity="other">%d 日後に削除</item>
+    </plurals>
+    <plurals name="community_downloads">
+        <item quantity="other">ダウンロード %d 件</item>
+    </plurals>
+    <plurals name="community_followers">
+        <item quantity="other">フォロワー %d 人</item>
     </plurals>
 </resources>

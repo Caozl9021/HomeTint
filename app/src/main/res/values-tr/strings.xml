@@ -521,6 +521,46 @@
     <string name="community_policies_agree">Kabul et</string>
     <string name="community_policies_decline">Reddet ve çıkış yap</string>
     <string name="err_admin_reauth">Yönetici işlemleri son 24 saat içinde giriş yapmış olmayı gerektirir. Çıkış yapıp yeniden giriş yapın.</string>
+    <string name="community_authors">Yazarlar</string>
+    <string name="community_authors_search">Yazar ara</string>
+    <string name="no_matching_authors">Eşleşen yazar yok</string>
+    <string name="community_sort_popular">Bu haftanın popülerleri</string>
+    <string name="community_sort_downloads">En çok indirilen</string>
+    <string name="community_sort_followers">En çok takip edilen</string>
+    <string name="community_sort_libraries">En çok kitaplık</string>
+    <string name="community_following">Takip edilenler</string>
+    <string name="community_follow">Takip et</string>
+    <string name="community_unfollow">Takibi bırak</string>
+    <string name="community_profile">Yazar profili</string>
+    <string name="community_bio">Hakkında</string>
+    <string name="community_contacts">İletişim</string>
+    <string name="community_contact_email">E-posta</string>
+    <string name="community_contact_link">Bağlantı</string>
+    <string name="community_contact_add_email">E-posta ekle</string>
+    <string name="community_contact_add_link">Bağlantı ekle</string>
+    <string name="community_contacts_public">Hakkında metnin ve iletişim bilgilerin yazar sayfanda herkese görünür.</string>
+    <string name="community_report_profile">Profili bildir</string>
+    <string name="err_bad_email">Bir e-posta adresi girin</string>
+    <string name="err_region_unsupported">Topluluk, ülkende veya bölgende kullanılamıyor.</string>
+    <string name="repo_publish">GitHub deposundan yayınla</string>
+    <string name="repo_link">GitHub deposu bağla</string>
+    <string name="repo_unlink">Depo bağlantısını kaldır</string>
+    <string name="repo_check">Yeni sürümü denetle</string>
+    <string name="repo_name">Depo (sahip/ad)</string>
+    <string name="repo_rules">Depo herkese açık ve sana ait olmalı. En son sürümünde kitaplık .zip dosyası olarak bulunmalı; birden fazla varsa kitaplığın dosyasını ….hometint.zip olarak adlandır.</string>
+    <string name="repo_up_to_date">Yeni sürüm yok</string>
+    <string name="repo_updated">En son sürümden güncellendi</string>
+    <string name="err_repo_not_found">Depo bulunamadı</string>
+    <string name="err_repo_not_yours">Bu depo sana ait değil</string>
+    <string name="err_repo_private">Depo herkese açık olmalı</string>
+    <string name="err_repo_linked">Bu depo zaten bir kitaplığa bağlı</string>
+    <string name="err_no_release">Deponun henüz bir sürümü yok</string>
+    <string name="err_no_library_asset">En son sürümde kitaplık .zip dosyası yok</string>
+    <string name="err_github_unavailable">GitHub\'a ulaşılamadı. Daha sonra tekrar dene.</string>
+    <string name="community_third_party">Üçüncü taraf</string>
+    <string name="community_third_party_title">Üçüncü taraf kaynak eklensin mi?</string>
+    <string name="community_third_party_body">Bu kaynağı HomeTint işletmiyor. Senin hakkında neyi sakladığına ve neyi gösterdiğine onu işleten karar verir; HomeTint\'in gizlilik politikası ve kullanım politikası orada geçerli değildir.</string>
+    <string name="repo_linked">GitHub · %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>
@@ -600,5 +640,13 @@
     <plurals name="upload_private_summary">
         <item quantity="one">%d gün sonra silinir</item>
         <item quantity="other">%d gün sonra silinir</item>
+    </plurals>
+    <plurals name="community_downloads">
+        <item quantity="one">%d indirme</item>
+        <item quantity="other">%d indirme</item>
+    </plurals>
+    <plurals name="community_followers">
+        <item quantity="one">%d takipçi</item>
+        <item quantity="other">%d takipçi</item>
     </plurals>
 </resources>

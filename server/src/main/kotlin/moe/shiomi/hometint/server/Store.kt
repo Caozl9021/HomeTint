@@ -94,14 +94,37 @@ data class Decision(
 }
 
 /**
+ * A way to reach an author about their libraries, shown on their page: [kind] "email" (an address) or "link" (an https
+ * page); [label] names it ("" : the address, or the page's host).
+ */
+data class Contact(val kind: String, val label: String, val value: String)
+
+/**
  * What a user set about themselves (by GitHub user id): [name], the name shown for them (their GitHub user name
  * when empty); [support], ways people can support them, shown with their libraries; [deleteAt], when the account is
- * to be deleted (0: not asked).
+ * to be deleted (0: not asked); [bio], a few lines about them; [contacts], how to reach them (all of it public, and
+ * only what they chose to give).
  */
 data class Profile(
     val userId: Long, val login: String, val support: List<SupportEntry> = emptyList(), val deleteAt: Long = 0, val name: String = "",
-    /** The name was reported by enough users: not shown until an admin looked at it. */
+    /** The profile's text (name, bio, contacts) was reported by enough users: not shown until an admin looked at it. */
     val nameHidden: Boolean = false,
+    val bio: String = "",
+    val contacts: List<Contact> = emptyList(),
+) {
+    /** What reports of the profile are about: its name, bio and contacts as they are now. */
+    val text: String get() = listOf(name, bio, contacts.joinToString("\n") { it.label + " " + it.value }).filter { it.isNotEmpty() }.joinToString("\n")
+}
+
+/**
+ * Library [library] comes from the latest release of GitHub repository [repoId] ([repo], "owner/name" when linked or
+ * last seen), owned by user [userId]: the server fetches the release's library zip and publishes it as a new version.
+ * [release] / [asset]: the release and file last taken; [etag]: GitHub's tag for that answer (asked again with it, an
+ * unchanged release costs nothing); [checked]: when last asked; [error]: why the last try failed ("" : it didn't).
+ */
+data class RepoLink(
+    val library: String, val userId: Long, val repoId: Long, val repo: String, val release: Long = 0, val asset: Long = 0,
+    val tag: String = "", val etag: String = "", val checked: Long = 0, val error: String = "", val since: Long = 0,
 )
 
 /**
@@ -126,6 +149,13 @@ class Store(private val dir: File) {
     private val audit = ArrayList<AdminAction>()
     /** Content deleted by its uploader while hidden (SHA-256 -> when). */
     private val withdrawn = HashMap<String, Long>()
+    /** Follower's user id -> the authors (user ids) they follow (others only ever see how many follow an author). */
+    private val follows = HashMap<Long, LinkedHashSet<Long>>()
+    /** Library id -> its downloads in all; and by day (days since 1970, the last [DOWNLOAD_DAYS]). */
+    private val downloads = HashMap<String, Long>()
+    private val downloadDays = HashMap<String, HashMap<Long, Int>>()
+    /** Library id -> the GitHub repository it comes from. */
+    private val repos = HashMap<String, RepoLink>()
     private val random = SecureRandom()
 
     init {
@@ -222,6 +252,9 @@ class Store(private val dir: File) {
         val l = libraries.remove(id) ?: return null
         reports.removeAll { it.library == id }
         likes.remove(id)
+        downloads.remove(id)
+        downloadDays.remove(id)
+        repos.remove(id)
         favorites.values.forEach { it.remove(id) }
         save()
         val used = libraries.values.flatMap { listOf("${it.sha256}.zip") + it.previews }.toSet()
@@ -331,7 +364,7 @@ class Store(private val dir: File) {
 
     @Synchronized
     fun putProfile(p: Profile) {
-        if (p.support.isEmpty() && p.deleteAt == 0L && p.name.isEmpty()) profiles.remove(p.userId) else profiles[p.userId] = p
+        if (p.support.isEmpty() && p.deleteAt == 0L && p.name.isEmpty() && p.bio.isEmpty() && p.contacts.isEmpty()) profiles.remove(p.userId) else profiles[p.userId] = p
         save()
     }
 
@@ -343,14 +376,74 @@ class Store(private val dir: File) {
     @Synchronized
     fun nameFor(l: Library): String = profiles[l.ownerId]?.takeIf { !it.nameHidden }?.name.orEmpty()
 
-    /** Hides user [userId]'s display name while it is still [name] (reported by enough people). */
+    /** Hides user [userId]'s profile text while it is still [text] (reported by enough people). */
     @Synchronized
-    fun hideName(userId: Long, name: String) {
+    fun hideName(userId: Long, text: String) {
         val p = profiles[userId] ?: return
-        if (p.name == name && !p.nameHidden) {
+        if (p.text == text && !p.nameHidden) {
             profiles[userId] = p.copy(nameHidden = true)
             save()
         }
+    }
+
+    /** Follows ([on]) or stops following author [author]; how many follow them now. */
+    @Synchronized
+    fun setFollow(follower: Long, author: Long, on: Boolean): Int {
+        val set = follows.getOrPut(follower) { LinkedHashSet() }
+        if (if (on) set.add(author) else set.remove(author)) save()
+        if (set.isEmpty()) follows.remove(follower)
+        return follows.values.count { author in it }
+    }
+
+    /** The authors [userId] follows (theirs alone to see). */
+    @Synchronized
+    fun following(userId: Long): List<Long> = follows[userId]?.toList().orEmpty()
+
+    /** How many follow each author. */
+    @Synchronized
+    fun followerCounts(): Map<Long, Int> = follows.values.flatten().groupingBy { it }.eachCount()
+
+    /** [counts] more downloads (library id -> how many) on [day]; days older than [DOWNLOAD_DAYS] are let go. */
+    @Synchronized
+    fun addDownloads(counts: Map<String, Int>, day: Long) {
+        var changed = false
+        for ((id, n) in counts) {
+            if (id !in libraries || n <= 0) continue
+            downloads[id] = (downloads[id] ?: 0L) + n
+            downloadDays.getOrPut(id) { HashMap() }.merge(day, n, Int::plus)
+            changed = true
+        }
+        for (m in downloadDays.values) changed = m.keys.removeIf { it <= day - DOWNLOAD_DAYS } || changed
+        downloadDays.values.removeIf { it.isEmpty() }
+        if (changed) save()
+    }
+
+    @Synchronized
+    fun downloadCount(id: String): Long = downloads[id] ?: 0L
+
+    /** Library [id]'s downloads on [day] and after. */
+    @Synchronized
+    fun downloadsSince(id: String, day: Long): Int = downloadDays[id]?.entries?.sumOf { (d, n) -> if (d >= day) n else 0 } ?: 0
+
+    @Synchronized
+    fun repoLink(id: String): RepoLink? = repos[id]
+
+    @Synchronized
+    fun repoLinks(): List<RepoLink> = repos.values.toList()
+
+    /** Links library [RepoLink.library] to its repository, or changes the link (only while the library is there). */
+    @Synchronized
+    fun putRepoLink(r: RepoLink) {
+        if (r.library !in libraries) return
+        if (repos[r.library] != r) {
+            repos[r.library] = r
+            save()
+        }
+    }
+
+    @Synchronized
+    fun removeRepoLink(id: String) {
+        if (repos.remove(id) != null) save()
     }
 
     /** The GitHub user number of [login], from their profile or their libraries (0 when unknown). */
@@ -499,6 +592,9 @@ class Store(private val dir: File) {
         likes.values.forEach { it.remove(userId) }
         likes.values.removeIf { it.isEmpty() }
         favorites.remove(userId)
+        follows.remove(userId)
+        follows.values.forEach { it.remove(userId) }
+        follows.values.removeIf { it.isEmpty() }
         profiles.remove(userId)
         sessions.values.removeIf { it.userId == userId }
         val anonymous = reports.map { if (sameReporter(it, userId, login)) it.copy(by = "", byId = 0) else it }
@@ -575,12 +671,22 @@ class Store(private val dir: File) {
             "audit" to audit.map { mapOf("at" to it.at, "admin" to it.admin, "action" to it.action, "target" to it.target) },
             "likes" to likes.map { (id, users) -> mapOf("library" to id, "users" to users.sorted()) },
             "favorites" to favorites.map { (user, ids) -> mapOf("user" to user, "libraries" to ids.toList()) },
+            "follows" to follows.map { (user, authors) -> mapOf("user" to user, "authors" to authors.toList()) },
+            "downloads" to downloads.map { (id, total) ->
+                mapOf("library" to id, "total" to total, "days" to downloadDays[id].orEmpty().toSortedMap().map { (day, n) -> listOf(day, n) })
+            },
+            "repos" to repos.values.map { r ->
+                mapOf("library" to r.library, "user" to r.userId, "repoId" to r.repoId, "repo" to r.repo, "release" to r.release,
+                    "asset" to r.asset, "tag" to r.tag, "etag" to r.etag, "checked" to r.checked, "error" to r.error, "since" to r.since)
+            },
             "profiles" to profiles.values.map { p ->
                 linkedMapOf<String, Any?>("user" to p.userId, "login" to p.login).apply {
                     if (p.support.isNotEmpty()) put("support", p.support.map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) })
                     if (p.deleteAt > 0) put("deleteAt", p.deleteAt)
                     if (p.name.isNotEmpty()) put("name", p.name)
                     if (p.nameHidden) put("nameHidden", true)
+                    if (p.bio.isNotEmpty()) put("bio", p.bio)
+                    if (p.contacts.isNotEmpty()) put("contacts", p.contacts.map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) })
                 }
             },
             "decisions" to decisions.map { d ->
@@ -658,8 +764,34 @@ class Store(private val dir: File) {
             // (A single "tip" link is what 0.6.0's first servers kept: a page named after its host.)
             val support = m.list("support").mapNotNull { e -> e.asObject()?.let { SupportEntry(it.str("kind"), it.str("label"), it.str("value")) } }
                 .ifEmpty { listOfNotNull(m.str("tip").ifEmpty { null }?.let { SupportEntry("page", pageLabel(it), it) }) }
-            val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"), m["nameHidden"] == true)
+            val contacts = m.list("contacts").mapNotNull { e -> e.asObject()?.let { Contact(it.str("kind"), it.str("label"), it.str("value")) } }
+                .filter { it.kind in setOf("email", "link") && it.value.isNotEmpty() }
+            val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"), m["nameHidden"] == true, m.str("bio"), contacts)
             if (p.userId != 0L) profiles[p.userId] = p
+        }
+        for (v in o.list("follows")) {
+            val m = v.asObject() ?: continue
+            val authors = m.list("authors").mapNotNull { (it as? Number)?.toLong() }.filter { it != 0L }.toCollection(LinkedHashSet())
+            if (m.long("user") != 0L && authors.isNotEmpty()) follows[m.long("user")] = authors
+        }
+        for (v in o.list("downloads")) {
+            val m = v.asObject() ?: continue
+            val id = m.str("library").takeIf { it in libraries } ?: continue
+            downloads[id] = m.long("total")
+            val days = HashMap<Long, Int>()
+            for (pair in m.list("days")) {
+                val l = pair as? List<*> ?: continue
+                val day = (l.getOrNull(0) as? Number)?.toLong() ?: continue
+                val n = (l.getOrNull(1) as? Number)?.toInt() ?: continue
+                days[day] = n
+            }
+            if (days.isNotEmpty()) downloadDays[id] = days
+        }
+        for (v in o.list("repos")) {
+            val m = v.asObject() ?: continue
+            val r = RepoLink(m.str("library"), m.long("user"), m.long("repoId"), m.str("repo"), m.long("release"), m.long("asset"),
+                m.str("tag"), m.str("etag"), m.long("checked"), m.str("error"), m.long("since"))
+            if (r.library in libraries && r.repoId != 0L) repos[r.library] = r
         }
         for (v in o.list("decisions")) {
             val m = v.asObject() ?: continue
@@ -670,6 +802,9 @@ class Store(private val dir: File) {
     }
 
     companion object {
+        /** How many days of downloads are kept by day (for "this week"; the totals stay). */
+        const val DOWNLOAD_DAYS = 30L
+
         /** A page's name when none was given: its host ("ko-fi.com"). */
         fun pageLabel(url: String): String = runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.")?.take(40).orEmpty().ifEmpty { "Link" }
 

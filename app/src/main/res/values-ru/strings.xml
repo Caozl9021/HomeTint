@@ -521,6 +521,46 @@
     <string name="community_policies_agree">Принять</string>
     <string name="community_policies_decline">Отказаться и выйти</string>
     <string name="err_admin_reauth">Для действий администратора нужен вход не позднее 24 часов назад. Выйдите и войдите снова.</string>
+    <string name="community_authors">Авторы</string>
+    <string name="community_authors_search">Поиск авторов</string>
+    <string name="no_matching_authors">Авторы не найдены</string>
+    <string name="community_sort_popular">Популярные за неделю</string>
+    <string name="community_sort_downloads">Больше всего загрузок</string>
+    <string name="community_sort_followers">Больше всего подписчиков</string>
+    <string name="community_sort_libraries">Больше всего библиотек</string>
+    <string name="community_following">Подписки</string>
+    <string name="community_follow">Подписаться</string>
+    <string name="community_unfollow">Отписаться</string>
+    <string name="community_profile">Профиль автора</string>
+    <string name="community_bio">О себе</string>
+    <string name="community_contacts">Контакты</string>
+    <string name="community_contact_email">Эл. почта</string>
+    <string name="community_contact_link">Ссылка</string>
+    <string name="community_contact_add_email">Добавить эл. почту</string>
+    <string name="community_contact_add_link">Добавить ссылку</string>
+    <string name="community_contacts_public">Ваш рассказ о себе и контакты видны всем на вашей странице автора.</string>
+    <string name="community_report_profile">Пожаловаться на профиль</string>
+    <string name="err_bad_email">Введите адрес эл. почты</string>
+    <string name="err_region_unsupported">Сообщество недоступно в вашей стране или регионе.</string>
+    <string name="repo_publish">Опубликовать из репозитория GitHub</string>
+    <string name="repo_link">Связать с репозиторием GitHub</string>
+    <string name="repo_unlink">Отвязать репозиторий</string>
+    <string name="repo_check">Проверить новый выпуск</string>
+    <string name="repo_name">Репозиторий (владелец/имя)</string>
+    <string name="repo_rules">Репозиторий должен быть публичным и принадлежать вам. В последнем выпуске должна быть библиотека в виде файла .zip; если их несколько, назовите файл библиотеки ….hometint.zip.</string>
+    <string name="repo_up_to_date">Новых выпусков нет</string>
+    <string name="repo_updated">Обновлено из последнего выпуска</string>
+    <string name="err_repo_not_found">Репозиторий не найден</string>
+    <string name="err_repo_not_yours">Это не ваш репозиторий</string>
+    <string name="err_repo_private">Репозиторий должен быть публичным</string>
+    <string name="err_repo_linked">Этот репозиторий уже связан с библиотекой</string>
+    <string name="err_no_release">В репозитории пока нет выпусков</string>
+    <string name="err_no_library_asset">В последнем выпуске нет файла .zip с библиотекой</string>
+    <string name="err_github_unavailable">Не удалось подключиться к GitHub. Повторите попытку позже.</string>
+    <string name="community_third_party">Сторонний</string>
+    <string name="community_third_party_title">Добавить сторонний источник?</string>
+    <string name="community_third_party_body">HomeTint не управляет этим источником. Что он хранит о вас и что показывает, решает его владелец; политика конфиденциальности и правила использования HomeTint к нему не относятся.</string>
+    <string name="repo_linked">GitHub · %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>
@@ -640,5 +680,17 @@
         <item quantity="few">Удаляется через %d дня</item>
         <item quantity="many">Удаляется через %d дней</item>
         <item quantity="other">Удаляется через %d дня</item>
+    </plurals>
+    <plurals name="community_downloads">
+        <item quantity="one">%d загрузка</item>
+        <item quantity="few">%d загрузки</item>
+        <item quantity="many">%d загрузок</item>
+        <item quantity="other">%d загрузки</item>
+    </plurals>
+    <plurals name="community_followers">
+        <item quantity="one">%d подписчик</item>
+        <item quantity="few">%d подписчика</item>
+        <item quantity="many">%d подписчиков</item>
+        <item quantity="other">%d подписчика</item>
     </plurals>
 </resources>

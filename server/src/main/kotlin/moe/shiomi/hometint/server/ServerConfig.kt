@@ -46,6 +46,11 @@ data class ServerConfig(
     val location: String = "",
     /** The moderation numbers ([Moderation]), from a file of the server's own (not published). */
     val moderation: Moderation = Moderation(),
+    /**
+     * Countries or regions (ISO 3166-1 alpha-2) the service is not offered in: visitors from them get only the policies
+     * ([Regions]; needs dataDir/geoip.csv).
+     */
+    val blockedCountries: Set<String> = emptySet(),
 ) {
     val githubBase: String get() = if (mockGithub) publicUrl + "mock/github" else "https://github.com"
     val githubApi: String get() = if (mockGithub) publicUrl + "mock/github" else "https://api.github.com"
@@ -95,6 +100,7 @@ data class ServerConfig(
                 contact = s("contact", ""),
                 location = s("location", "").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty(),
                 moderation = Moderation.load(p.getProperty("moderationFile")?.trim()?.takeIf { it.isNotEmpty() }?.let(::File)),
+                blockedCountries = s("blockedCountries", "").split(',').map { it.trim().uppercase() }.filter { it.matches(Regex("[A-Z]{2}")) }.toSet(),
             )
         }
     }

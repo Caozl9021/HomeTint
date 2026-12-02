@@ -521,6 +521,46 @@
     <string name="community_policies_agree">Đồng ý</string>
     <string name="community_policies_decline">Không đồng ý và đăng xuất</string>
     <string name="err_admin_reauth">Thao tác quản trị cần đăng nhập trong vòng 24 giờ. Hãy đăng xuất rồi đăng nhập lại.</string>
+    <string name="community_authors">Tác giả</string>
+    <string name="community_authors_search">Tìm tác giả</string>
+    <string name="no_matching_authors">Không có tác giả phù hợp</string>
+    <string name="community_sort_popular">Phổ biến tuần này</string>
+    <string name="community_sort_downloads">Nhiều lượt tải nhất</string>
+    <string name="community_sort_followers">Nhiều người theo dõi nhất</string>
+    <string name="community_sort_libraries">Nhiều thư viện nhất</string>
+    <string name="community_following">Đang theo dõi</string>
+    <string name="community_follow">Theo dõi</string>
+    <string name="community_unfollow">Bỏ theo dõi</string>
+    <string name="community_profile">Hồ sơ tác giả</string>
+    <string name="community_bio">Giới thiệu</string>
+    <string name="community_contacts">Liên hệ</string>
+    <string name="community_contact_email">Email</string>
+    <string name="community_contact_link">Liên kết</string>
+    <string name="community_contact_add_email">Thêm email</string>
+    <string name="community_contact_add_link">Thêm liên kết</string>
+    <string name="community_contacts_public">Mọi người đều thấy phần giới thiệu và thông tin liên hệ trên trang tác giả của bạn.</string>
+    <string name="community_report_profile">Báo cáo hồ sơ</string>
+    <string name="err_bad_email">Hãy nhập địa chỉ email</string>
+    <string name="err_region_unsupported">Cộng đồng không khả dụng ở quốc gia hoặc khu vực của bạn.</string>
+    <string name="repo_publish">Đăng từ kho GitHub</string>
+    <string name="repo_link">Liên kết kho GitHub</string>
+    <string name="repo_unlink">Hủy liên kết kho</string>
+    <string name="repo_check">Kiểm tra bản phát hành mới</string>
+    <string name="repo_name">Kho (chủ sở hữu/tên)</string>
+    <string name="repo_rules">Kho phải công khai và thuộc về bạn. Bản phát hành mới nhất phải đính kèm thư viện dưới dạng tệp .zip; nếu có nhiều tệp, hãy đặt tên tệp thư viện là ….hometint.zip.</string>
+    <string name="repo_up_to_date">Không có bản phát hành mới</string>
+    <string name="repo_updated">Đã cập nhật từ bản phát hành mới nhất</string>
+    <string name="err_repo_not_found">Không tìm thấy kho</string>
+    <string name="err_repo_not_yours">Kho này không phải của bạn</string>
+    <string name="err_repo_private">Kho phải ở chế độ công khai</string>
+    <string name="err_repo_linked">Kho này đã được liên kết với một thư viện</string>
+    <string name="err_no_release">Kho chưa có bản phát hành nào</string>
+    <string name="err_no_library_asset">Bản phát hành mới nhất không có tệp .zip của thư viện</string>
+    <string name="err_github_unavailable">Không kết nối được với GitHub. Hãy thử lại sau.</string>
+    <string name="community_third_party">Bên thứ ba</string>
+    <string name="community_third_party_title">Thêm nguồn của bên thứ ba?</string>
+    <string name="community_third_party_body">HomeTint không vận hành nguồn này. Bên vận hành quyết định lưu gì về bạn và hiển thị gì; chính sách quyền riêng tư và chính sách sử dụng của HomeTint không áp dụng ở đó.</string>
+    <string name="repo_linked">GitHub · %1$s</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>
@@ -580,5 +620,11 @@
     </plurals>
     <plurals name="upload_private_summary">
         <item quantity="other">Bị xóa sau %d ngày</item>
+    </plurals>
+    <plurals name="community_downloads">
+        <item quantity="other">%d lượt tải</item>
+    </plurals>
+    <plurals name="community_followers">
+        <item quantity="other">%d người theo dõi</item>
     </plurals>
 </resources>

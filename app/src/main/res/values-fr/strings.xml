@@ -521,6 +521,46 @@
     <string name="community_policies_agree">Accepter</string>
     <string name="community_policies_decline">Refuser et se déconnecter</string>
     <string name="err_admin_reauth">Les actions d’administration exigent une connexion de moins de 24 heures. Déconnectez-vous puis reconnectez-vous.</string>
+    <string name="community_authors">Auteurs</string>
+    <string name="community_authors_search">Rechercher des auteurs</string>
+    <string name="no_matching_authors">Aucun auteur correspondant</string>
+    <string name="community_sort_popular">Populaires cette semaine</string>
+    <string name="community_sort_downloads">Plus téléchargées</string>
+    <string name="community_sort_followers">Plus suivis</string>
+    <string name="community_sort_libraries">Plus de bibliothèques</string>
+    <string name="community_following">Abonnements</string>
+    <string name="community_follow">Suivre</string>
+    <string name="community_unfollow">Ne plus suivre</string>
+    <string name="community_profile">Profil d\'auteur</string>
+    <string name="community_bio">À propos</string>
+    <string name="community_contacts">Contact</string>
+    <string name="community_contact_email">E-mail</string>
+    <string name="community_contact_link">Lien</string>
+    <string name="community_contact_add_email">Ajouter un e-mail</string>
+    <string name="community_contact_add_link">Ajouter un lien</string>
+    <string name="community_contacts_public">Tout le monde peut voir votre présentation et vos contacts sur votre page d\'auteur.</string>
+    <string name="community_report_profile">Signaler le profil</string>
+    <string name="err_bad_email">Saisissez une adresse e-mail</string>
+    <string name="err_region_unsupported">La communauté n\'est pas disponible dans votre pays ou région.</string>
+    <string name="repo_publish">Publier depuis un dépôt GitHub</string>
+    <string name="repo_link">Associer un dépôt GitHub</string>
+    <string name="repo_unlink">Dissocier le dépôt</string>
+    <string name="repo_check">Rechercher une nouvelle version</string>
+    <string name="repo_name">Dépôt (propriétaire/nom)</string>
+    <string name="repo_rules">Le dépôt doit être public et vous appartenir. Sa dernière version doit contenir la bibliothèque en fichier .zip ; s\'il y en a plusieurs, nommez celui de la bibliothèque ….hometint.zip.</string>
+    <string name="repo_up_to_date">Aucune nouvelle version</string>
+    <string name="repo_updated">Mis à jour depuis la dernière version</string>
+    <string name="err_repo_not_found">Dépôt introuvable</string>
+    <string name="err_repo_not_yours">Ce dépôt ne vous appartient pas</string>
+    <string name="err_repo_private">Le dépôt doit être public</string>
+    <string name="err_repo_linked">Ce dépôt est déjà associé à une bibliothèque</string>
+    <string name="err_no_release">Le dépôt n\'a pas encore de version</string>
+    <string name="err_no_library_asset">La dernière version ne contient pas de fichier .zip de bibliothèque</string>
+    <string name="err_github_unavailable">Impossible de joindre GitHub. Réessayez plus tard.</string>
+    <string name="community_third_party">Tiers</string>
+    <string name="community_third_party_title">Ajouter une source tierce ?</string>
+    <string name="community_third_party_body">HomeTint ne gère pas cette source. Son exploitant décide de ce qu\'elle conserve sur vous et de ce qu\'elle affiche ; la politique de confidentialité et la politique d\'utilisation de HomeTint ne s\'y appliquent pas.</string>
+    <string name="repo_linked">GitHub · %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>
@@ -620,5 +660,15 @@
         <item quantity="one">Supprimée après %d jour</item>
         <item quantity="many">Supprimée après %d de jours</item>
         <item quantity="other">Supprimée après %d jours</item>
+    </plurals>
+    <plurals name="community_downloads">
+        <item quantity="one">%d téléchargement</item>
+        <item quantity="many">%d de téléchargements</item>
+        <item quantity="other">%d téléchargements</item>
+    </plurals>
+    <plurals name="community_followers">
+        <item quantity="one">%d abonné</item>
+        <item quantity="many">%d d\'abonnés</item>
+        <item quantity="other">%d abonnés</item>
     </plurals>
 </resources>

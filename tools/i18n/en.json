@@ -602,7 +602,48 @@
   "community_policies_agree": "Agree",
   "community_policies_decline": "Decline and sign out",
   "err_admin_reauth": "Admin actions need a sign-in from the last 24 hours. Sign out and sign in again.",
-  "srv_admin_audit": "Admin actions"
+  "srv_admin_audit": "Admin actions",
+  "community_authors": "Authors",
+  "community_authors_search": "Search authors",
+  "no_matching_authors": "No matching authors",
+  "community_sort_popular": "Popular this week",
+  "community_sort_downloads": "Most downloaded",
+  "community_sort_followers": "Most followed",
+  "community_sort_libraries": "Most libraries",
+  "community_following": "Following",
+  "community_follow": "Follow",
+  "community_unfollow": "Unfollow",
+  "community_profile": "Author profile",
+  "community_bio": "About",
+  "community_contacts": "Contact",
+  "community_contact_email": "Email",
+  "community_contact_link": "Link",
+  "community_contact_add_email": "Add email",
+  "community_contact_add_link": "Add link",
+  "community_contacts_public": "Everyone can see your about text and contacts on your author page.",
+  "community_report_profile": "Report profile",
+  "err_bad_email": "Enter an email address",
+  "err_region_unsupported": "The community isn't available in your country or region.",
+  "srv_downloads": "Downloads",
+  "repo_publish": "Publish from a GitHub repository",
+  "repo_link": "Link a GitHub repository",
+  "repo_unlink": "Unlink the repository",
+  "repo_check": "Check for a new release",
+  "repo_name": "Repository (owner/name)",
+  "repo_rules": "The repository must be public and yours. Its latest release must carry the library as a .zip file; if the release has several, name the library's file ….hometint.zip.",
+  "repo_up_to_date": "No new release",
+  "repo_updated": "Updated from the latest release",
+  "err_repo_not_found": "Repository not found",
+  "err_repo_not_yours": "This repository isn't yours",
+  "err_repo_private": "The repository must be public",
+  "err_repo_linked": "This repository is already linked to a library",
+  "err_no_release": "The repository has no release yet",
+  "err_no_library_asset": "The latest release has no library .zip file",
+  "err_github_unavailable": "Couldn't reach GitHub. Try again later.",
+  "community_third_party": "Third party",
+  "community_third_party_title": "Add a third-party source?",
+  "community_third_party_body": "HomeTint doesn't run this source. Whoever runs it decides what it keeps about you and what it shows; HomeTint's privacy policy and Usage Policy don't apply there.",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -708,6 +749,14 @@
   "upload_private_summary": {
    "one": "Deleted after %d day",
    "other": "Deleted after %d days"
+  },
+  "community_downloads": {
+   "one": "%d download",
+   "other": "%d downloads"
+  },
+  "community_followers": {
+   "one": "%d follower",
+   "other": "%d followers"
   }
  }
 }

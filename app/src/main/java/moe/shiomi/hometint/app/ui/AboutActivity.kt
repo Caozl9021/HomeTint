@@ -69,16 +69,25 @@ fun AboutScreen(nav: Nav) {
                 "source" -> NavItem(R.drawable.ic_code, stringResource(R.string.source_code), BuildConfig.REPO_URL, shapes) {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, BuildConfig.REPO_URL.toUri())) }
                 }
-                // A word on the wording, in the language shown now (most translations had no native speaker yet): an
-                // e-mail to the author with the language and version filled in.
+                // A word on the wording, in the language shown now (most translations had no native speaker yet): a new
+                // issue on GitHub from the translation form (.github/ISSUE_TEMPLATE/translation.yml), the language and
+                // version filled in; without a repository, an e-mail to the author.
                 "translation" -> {
                     val locale = LocalConfiguration.current.locales[0]
+                    val edition = stringResource(Edition.label)
                     NavItem(R.drawable.ic_language, stringResource(R.string.about_translation), locale.getDisplayName(locale), shapes) {
-                        val subject = "HomeTint ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) translation: ${locale.toLanguageTag()}"
-                        val mail = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
-                            .putExtra(Intent.EXTRA_EMAIL, arrayOf(CONTACT))
-                            .putExtra(Intent.EXTRA_SUBJECT, subject)
-                        runCatching { ctx.startActivity(mail) }
+                        val version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · $edition"
+                        val open = if (BuildConfig.REPO_URL.isNotBlank()) {
+                            fun q(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
+                            Intent(Intent.ACTION_VIEW, (BuildConfig.REPO_URL.trimEnd('/') + "/issues/new?template=translation.yml" +
+                                "&title=" + q("[Translation] " + locale.toLanguageTag() + ": ") +
+                                "&language=" + q(locale.toLanguageTag()) + "&version=" + q(version)).toUri())
+                        } else {
+                            Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
+                                .putExtra(Intent.EXTRA_EMAIL, arrayOf(CONTACT))
+                                .putExtra(Intent.EXTRA_SUBJECT, "HomeTint $version translation: ${locale.toLanguageTag()}")
+                        }
+                        runCatching { ctx.startActivity(open) }
                     }
                 }
                 // GPL "appropriate legal notices" (GPL-3.0-or-later): copyright (above), no warranty, may be shared, how to read it.

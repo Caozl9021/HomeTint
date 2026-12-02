@@ -602,7 +602,48 @@
   "community_policies_agree": "Zustimmen",
   "community_policies_decline": "Ablehnen und abmelden",
   "err_admin_reauth": "Admin-Aktionen erfordern eine Anmeldung in den letzten 24 Stunden. Melde dich ab und wieder an.",
-  "srv_admin_audit": "Admin-Aktionen"
+  "srv_admin_audit": "Admin-Aktionen",
+  "community_authors": "Autoren",
+  "community_authors_search": "Autoren suchen",
+  "no_matching_authors": "Keine passenden Autoren",
+  "community_sort_popular": "Diese Woche beliebt",
+  "community_sort_downloads": "Meiste Downloads",
+  "community_sort_followers": "Meiste Follower",
+  "community_sort_libraries": "Meiste Bibliotheken",
+  "community_following": "Folge ich",
+  "community_follow": "Folgen",
+  "community_unfollow": "Nicht mehr folgen",
+  "community_profile": "Autorenprofil",
+  "community_bio": "Über mich",
+  "community_contacts": "Kontakt",
+  "community_contact_email": "E-Mail",
+  "community_contact_link": "Link",
+  "community_contact_add_email": "E-Mail hinzufügen",
+  "community_contact_add_link": "Link hinzufügen",
+  "community_contacts_public": "Deine Vorstellung und deine Kontakte sind auf deiner Autorenseite für alle sichtbar.",
+  "community_report_profile": "Profil melden",
+  "err_bad_email": "Gib eine E-Mail-Adresse ein",
+  "err_region_unsupported": "Die Community ist in deinem Land oder deiner Region nicht verfügbar.",
+  "srv_downloads": "Downloads",
+  "repo_publish": "Aus einem GitHub-Repository veröffentlichen",
+  "repo_link": "GitHub-Repository verknüpfen",
+  "repo_unlink": "Repository-Verknüpfung lösen",
+  "repo_check": "Nach neuem Release suchen",
+  "repo_name": "Repository (Inhaber/Name)",
+  "repo_rules": "Das Repository muss öffentlich sein und dir gehören. Sein neuestes Release muss die Bibliothek als .zip-Datei enthalten; bei mehreren nenne die Datei der Bibliothek ….hometint.zip.",
+  "repo_up_to_date": "Kein neues Release",
+  "repo_updated": "Aus dem neuesten Release aktualisiert",
+  "err_repo_not_found": "Repository nicht gefunden",
+  "err_repo_not_yours": "Dieses Repository gehört dir nicht",
+  "err_repo_private": "Das Repository muss öffentlich sein",
+  "err_repo_linked": "Dieses Repository ist bereits mit einer Bibliothek verknüpft",
+  "err_no_release": "Das Repository hat noch kein Release",
+  "err_no_library_asset": "Das neueste Release enthält keine .zip-Datei der Bibliothek",
+  "err_github_unavailable": "GitHub ist nicht erreichbar. Versuch es später noch einmal.",
+  "community_third_party": "Drittanbieter",
+  "community_third_party_title": "Drittanbieter-Quelle hinzufügen?",
+  "community_third_party_body": "Diese Quelle wird nicht von HomeTint betrieben. Wer sie betreibt, entscheidet, was sie über dich speichert und was sie zeigt; die Datenschutzerklärung und die Nutzungsrichtlinie von HomeTint gelten dort nicht.",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -708,6 +749,14 @@
   "upload_private_summary": {
    "one": "Wird nach %d Tag gelöscht",
    "other": "Wird nach %d Tagen gelöscht"
+  },
+  "community_downloads": {
+   "one": "%d Download",
+   "other": "%d Downloads"
+  },
+  "community_followers": {
+   "one": "%d Follower",
+   "other": "%d Follower"
   }
  }
 }

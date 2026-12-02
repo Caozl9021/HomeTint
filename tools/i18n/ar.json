@@ -602,7 +602,48 @@
   "community_policies_agree": "موافق",
   "community_policies_decline": "الرفض وتسجيل الخروج",
   "err_admin_reauth": "تتطلب إجراءات الإدارة تسجيل دخول خلال آخر 24 ساعة. سجّل الخروج ثم سجّل الدخول مجددًا.",
-  "srv_admin_audit": "إجراءات الإدارة"
+  "srv_admin_audit": "إجراءات الإدارة",
+  "community_authors": "المؤلفون",
+  "community_authors_search": "البحث عن مؤلفين",
+  "no_matching_authors": "لا يوجد مؤلفون مطابقون",
+  "community_sort_popular": "الأكثر رواجًا هذا الأسبوع",
+  "community_sort_downloads": "الأكثر تنزيلًا",
+  "community_sort_followers": "الأكثر متابَعة",
+  "community_sort_libraries": "الأكثر مكتبات",
+  "community_following": "المتابَعون",
+  "community_follow": "متابعة",
+  "community_unfollow": "إلغاء المتابعة",
+  "community_profile": "الملف الشخصي للمؤلف",
+  "community_bio": "نبذة",
+  "community_contacts": "التواصل",
+  "community_contact_email": "البريد الإلكتروني",
+  "community_contact_link": "رابط",
+  "community_contact_add_email": "إضافة بريد إلكتروني",
+  "community_contact_add_link": "إضافة رابط",
+  "community_contacts_public": "يمكن للجميع رؤية نبذتك ووسائل التواصل في صفحتك كمؤلف.",
+  "community_report_profile": "الإبلاغ عن الملف الشخصي",
+  "err_bad_email": "أدخل عنوان بريد إلكتروني",
+  "err_region_unsupported": "المجتمع غير متاح في بلدك أو منطقتك.",
+  "srv_downloads": "التنزيلات",
+  "repo_publish": "النشر من مستودع على GitHub",
+  "repo_link": "ربط مستودع على GitHub",
+  "repo_unlink": "إلغاء ربط المستودع",
+  "repo_check": "التحقق من وجود إصدار جديد",
+  "repo_name": "المستودع (المالك/الاسم)",
+  "repo_rules": "يجب أن يكون المستودع عامًا ومملوكًا لك، وأن يتضمن أحدث إصدار فيه المكتبة كملف ‎.zip‎؛ وإذا كان فيه أكثر من ملف، فسمِّ ملف المكتبة ‎….hometint.zip‎.",
+  "repo_up_to_date": "لا يوجد إصدار جديد",
+  "repo_updated": "تم التحديث من أحدث إصدار",
+  "err_repo_not_found": "لم يتم العثور على المستودع",
+  "err_repo_not_yours": "هذا المستودع ليس ملكك",
+  "err_repo_private": "يجب أن يكون المستودع عامًا",
+  "err_repo_linked": "هذا المستودع مرتبط بمكتبة بالفعل",
+  "err_no_release": "لا يحتوي المستودع على أي إصدار بعد",
+  "err_no_library_asset": "لا يتضمن أحدث إصدار ملف ‎.zip‎ للمكتبة",
+  "err_github_unavailable": "تعذر الوصول إلى GitHub. أعد المحاولة لاحقًا.",
+  "community_third_party": "جهة خارجية",
+  "community_third_party_title": "هل تريد إضافة مصدر من جهة خارجية؟",
+  "community_third_party_body": "لا يدير HomeTint هذا المصدر. يقرر من يديره ما يحتفظ به عنك وما يعرضه، ولا تنطبق عليه سياسة الخصوصية وسياسة الاستخدام الخاصتان بـ HomeTint.",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -812,6 +853,22 @@
    "few": "تُحذف بعد %d أيام",
    "many": "تُحذف بعد %d يومًا",
    "other": "تُحذف بعد %d يوم"
+  },
+  "community_downloads": {
+   "zero": "لا توجد تنزيلات",
+   "one": "تنزيل واحد",
+   "two": "تنزيلان",
+   "few": "%d تنزيلات",
+   "many": "%d تنزيلًا",
+   "other": "%d تنزيل"
+  },
+  "community_followers": {
+   "zero": "لا يوجد متابعون",
+   "one": "متابع واحد",
+   "two": "متابعان",
+   "few": "%d متابعين",
+   "many": "%d متابعًا",
+   "other": "%d متابع"
   }
  }
 }

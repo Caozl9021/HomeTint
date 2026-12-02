@@ -974,4 +974,143 @@ class ServerTest {
         }
         server = Server(ServerConfig(port = port, dataDir = dir, publicUrl = url, mockGithub = true, admins = setOf("admin")), Store(dir)).also { it.start() }
     }
+
+    @Test
+    fun authorsAreFoundRankedFollowedAndSayWhoTheyAre() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        val a = json(send("POST", "api/v1/libraries", library("Alpha"), alice, "application/zip")).obj("library")!!
+        json(send("POST", "api/v1/libraries", library("Beta"), bob, "application/zip")).obj("library")!!
+        // Downloads count once a day for each person, never the uploader's own; signed out by address.
+        val url = "files/${a.str("sha256")}.zip"
+        repeat(2) { assertEquals(200, send("GET", url, session = bob).statusCode()) }
+        assertEquals(200, send("GET", url, session = carol).statusCode())
+        assertEquals(200, send("GET", url, session = alice).statusCode())
+        assertEquals(200, send("GET", url).statusCode())
+        server.flushDownloads()
+        assertEquals(3L, (entryOf(a.str("id"))!!["downloads"] as Number).toLong())
+        // The authors, ranked and searched.
+        val byDownloads = json(send("GET", "api/v1/authors?sort=downloads")).list("authors").map { (it as Map<*, *>)["login"] }
+        assertEquals(listOf("alice", "bob"), byDownloads)
+        assertEquals(listOf("alice"), json(send("GET", "api/v1/authors?q=ali")).list("authors").map { (it as Map<*, *>)["login"] })
+        assertTrue(json(send("GET", "api/v1/authors?q=nobody")).list("authors").isEmpty())
+        // Following: someone else with public libraries; whom one follows is one's own to see.
+        assertEquals(1, (json(send("PUT", "api/v1/authors/alice/follow", ByteArray(0), bob))["followers"] as Number).toInt())
+        assertEquals(403, send("PUT", "api/v1/authors/alice/follow", ByteArray(0), alice).statusCode())
+        assertEquals(404, send("PUT", "api/v1/authors/nobody/follow", ByteArray(0), bob).statusCode())
+        assertEquals(listOf("alice"), json(send("GET", "api/v1/me", session = bob)).list("following"))
+        assertEquals(listOf("alice"), json(send("GET", "api/v1/me/export", session = bob)).list("following"))
+        val page = json(send("GET", "api/v1/authors/alice", session = bob))
+        assertEquals(true, page["following"])
+        assertEquals(1, (page["followers"] as Number).toInt())
+        assertEquals(1, page.list("entries").size)
+        assertEquals(false, json(send("GET", "api/v1/authors/alice"))["following"])
+        // A bio and contacts, checked; public on the author's page.
+        val badEmail = body("contacts" to listOf(mapOf("kind" to "email", "value" to "not an address")))
+        assertEquals("bad_email", json(send("PUT", "api/v1/me/profile", badEmail, alice)).str("error"))
+        val badLink = body("contacts" to listOf(mapOf("kind" to "link", "value" to "http://x.example")))
+        assertEquals("bad_link", json(send("PUT", "api/v1/me/profile", badLink, alice)).str("error"))
+        val five = List(5) { mapOf("kind" to "email", "value" to "a" + it + "@example.com") }
+        assertEquals("too_many", json(send("PUT", "api/v1/me/profile", body("contacts" to five), alice)).str("error"))
+        val contacts = listOf(mapOf("kind" to "email", "value" to "mailto:alice@example.com"), mapOf("kind" to "link", "label" to "Blog", "value" to "https://alice.example/"))
+        val ok = send("PUT", "api/v1/me/profile", body("bio" to "Icons for people" + "\n".repeat(8) + "more", "contacts" to contacts), alice)
+        assertEquals(200, ok.statusCode())
+        val shown = json(send("GET", "api/v1/authors/alice"))
+        assertTrue(shown.str("bio").startsWith("Icons for people") && shown.str("bio").lines().size <= 6)
+        assertEquals(listOf("alice@example.com", "https://alice.example/"), shown.list("contacts").map { (it as Map<*, *>)["value"] })
+        assertEquals(true, shown["reportable"])
+        // Reported by enough people: the profile's text is hidden until an admin looks; changed, it shows again.
+        val why = body("reason" to "inappropriate")
+        assertEquals(204, send("POST", "api/v1/users/alice/report", why, bob).statusCode())
+        assertEquals(204, send("POST", "api/v1/users/alice/report", why, carol).statusCode())
+        val hidden = json(send("GET", "api/v1/authors/alice"))
+        assertEquals("", hidden.str("bio"))
+        assertTrue(hidden.list("contacts").isEmpty())
+        assertEquals(false, hidden["reportable"])
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("bio" to "Icons"), alice).statusCode())
+        assertEquals("Icons", json(send("GET", "api/v1/authors/alice")).str("bio"))
+        // The pages too.
+        val authorsPage = String(send("GET", "authors?sort=downloads").body())
+        assertTrue(authorsPage.contains("/user/alice") && authorsPage.contains("/user/bob"))
+        val userPage = String(send("GET", "user/alice").body())
+        assertTrue(userPage.contains("Icons") && userPage.contains("mailto:alice@example.com"))
+        // Stopping works; the counts follow.
+        assertEquals(0, (json(send("DELETE", "api/v1/authors/alice/follow", null, bob))["followers"] as Number).toInt())
+    }
+
+    @Test
+    fun regionsAreToldByTheServersOwnTableAndOnlyThePoliciesStayOpen() {
+        val nl = System.lineSeparator()
+        val rows = listOf("1.2.3.0,1.2.3.255,XX", "\"5.6.7.0\",\"5.6.7.255\",\"JP\"", "2001:db8::,2001:db8:ffff:ffff:ffff:ffff:ffff:ffff,XX", "bad line", "9.9.9.9,1.1.1.1,ZZ")
+        val table = File(dir, "geoip.csv").apply { writeText(rows.joinToString(nl) + nl) }
+        val r = Regions(table, setOf("XX")).apply { loadNow() }
+        assertTrue(r.blocks("1.2.3.4") && r.blocks("2001:db8::1") && r.blocks("::ffff:1.2.3.9"))
+        assertFalse(r.blocks("5.6.7.8") || r.blocks("9.9.9.9") || r.blocks("2001:db9::1") || r.blocks("example.com"))
+        assertEquals("JP", r.country("5.6.7.1"))
+        assertFalse(Regions(File(dir, "missing.csv"), setOf("XX")).apply { loadNow() }.blocks("1.2.3.4"))
+        // The server: a visitor from a blocked region gets the policies only.
+        server.stop()
+        val port = ServerSocket(0).use { it.localPort }
+        val url = "http://127.0.0.1:$port/"
+        server = Server(ServerConfig(port = port, dataDir = dir, publicUrl = url, mockGithub = true, blockedCountries = setOf("XX")), Store(dir)).also { it.start() }
+        base = url
+        Thread.sleep(300)
+        fun from(ip: String?, path: String): HttpResponse<ByteArray> {
+            val b = HttpRequest.newBuilder(URI(url + path)).GET()
+            if (ip != null) b.header("X-Forwarded-For", ip)
+            return http.send(b.build(), HttpResponse.BodyHandlers.ofByteArray())
+        }
+        assertEquals(451, from("1.2.3.4", "api/v1/catalog").statusCode())
+        assertEquals("region_unsupported", json(from("1.2.3.4", "api/v1/catalog")).str("error"))
+        assertEquals(451, from("1.2.3.4", "").statusCode())
+        assertEquals(200, from("1.2.3.4", "privacy").statusCode())
+        assertEquals(200, from("1.2.3.4", "rules").statusCode())
+        assertEquals(false, json(from("1.2.3.4", "api/v1/info"))["available"])
+        assertEquals(200, from("5.6.7.8", "api/v1/catalog").statusCode())
+        assertEquals(true, json(from(null, "api/v1/info"))["available"])
+    }
+
+    @Test
+    fun librariesComeFromTheirOwnersPublicGithubRepositories() {
+        assertEquals("a/b", GithubReleases.parse("https://github.com/a/b.git"))
+        assertEquals("a-1/b.c_d", GithubReleases.parse(" a-1/b.c_d/ "))
+        assertTrue(listOf("a/..", "a/../b", "a", "-a/b", "a/b/c", "https://evil.example/a/b").all { GithubReleases.parse(it) == null })
+        fun release(owner: String, name: String, version: String, at: Long) {
+            val d = File(dir, "mock-releases/$owner/$name").apply { mkdirs() }
+            d.listFiles()?.forEach { it.delete() }
+            val info = Json.write(mapOf("format" to 2, "name" to "Repo Icons", "license" to "CC0 1.0", "version" to version)).toByteArray()
+            val f = File(d, "$name.hometint.zip")
+            f.writeBytes(zip(mapOf("hometint-library.json" to info, "com.a/icon.png" to png(64))))
+            f.setLastModified(at)
+        }
+        release("alice", "icons", "1.0", 1_700_000_000_000)
+        File(dir, "mock-releases/alice/private-icons").mkdirs()
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val made = send("POST", "api/v1/repos", body("repo" to "alice/icons"), alice)
+        assertEquals(201, made.statusCode())
+        val lib = json(made).obj("library")!!
+        assertEquals("alice/icons", lib.obj("repo")!!.str("name"))
+        assertEquals("1.0", entryOf(lib.str("id"))!!["version"])
+        // Only one's own public repository, linked to one library.
+        assertEquals("repo_not_yours", json(send("POST", "api/v1/repos", body("repo" to "alice/icons"), bob)).str("error"))
+        assertEquals("repo_not_found", json(send("POST", "api/v1/repos", body("repo" to "alice/missing"), alice)).str("error"))
+        assertEquals("repo_private", json(send("POST", "api/v1/repos", body("repo" to "alice/private-icons"), alice)).str("error"))
+        assertEquals("repo_linked", json(send("POST", "api/v1/repos", body("repo" to "alice/icons"), alice)).str("error"))
+        // Asked again: nothing new; a new release is taken as a new version.
+        val path = "api/v1/libraries/${lib.str("id")}/repo"
+        assertEquals(false, json(send("POST", "$path/sync", ByteArray(0), alice))["updated"])
+        release("alice", "icons", "1.1", 1_700_000_100_000)
+        assertEquals(true, json(send("POST", "$path/sync", ByteArray(0), alice))["updated"])
+        assertEquals("1.1", entryOf(lib.str("id"))!!["version"])
+        // Not higher: refused, and why is kept for the owner.
+        release("alice", "icons", "1.0.5", 1_700_000_200_000)
+        assertEquals("version_not_higher", json(send("POST", "$path/sync", ByteArray(0), alice)).str("error"))
+        val mine = json(send("GET", "api/v1/me", session = alice)).list("libraries").single() as Map<*, *>
+        assertEquals("version_not_higher", (mine["repo"] as Map<*, *>)["error"])
+        assertEquals(403, send("POST", "$path/sync", ByteArray(0), bob).statusCode())
+        assertEquals(204, send("DELETE", path, null, alice).statusCode())
+        assertEquals(null, (json(send("GET", "api/v1/me", session = alice)).list("libraries").single() as Map<*, *>)["repo"])
+    }
 }

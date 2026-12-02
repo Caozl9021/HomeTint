@@ -118,6 +118,10 @@ object Community {
         val ownerName: String? = null,
         /** Its uploader is a GitHub user (false: a local account the server's operator added). */
         val github: Boolean = true,
+        /** How many people downloaded it (each once a day). */
+        val downloads: Long = 0,
+        /** The GitHub repository it is published from (in its uploader's own list only). */
+        val repo: Repo? = null,
     ) {
         /** Who uploaded it, as shown: the name they chose, else "@" and their GitHub user name. */
         val who: String? get() = ownerName ?: owner?.let { "@$it" }
@@ -129,13 +133,34 @@ object Community {
         private fun local(locale: Locale) = Safe.pickLanguage(translations.keys, locale)?.let { translations[it] }
     }
 
+    /** A library's GitHub repository: "owner/name", the release last taken, when last asked, why the last try failed ("" : it didn't). */
+    data class Repo(val name: String, val tag: String, val checked: Long, val error: String)
+
+    /** A way to reach an author: [kind] "email" or "link"; [label] names it ("" : the address, or the page's host). */
+    data class Contact(val kind: String, val label: String, val value: String)
+
+    /** An author in the authors' list: their counts, and their newest library's cover. */
+    data class Author(
+        val login: String, val name: String?, val github: Boolean, val libraries: Int, val likes: Int, val downloads: Long,
+        val week: Int, val followers: Int, val updated: Long, val cover: String?, val coverKind: String,
+    ) {
+        val who: String get() = name ?: "@$login"
+    }
+
+    /** An author's page: [author], their bio and contacts, whether the user follows them, their libraries. */
+    class AuthorPage(
+        val author: Author, val bio: String, val contacts: List<Contact>, val following: Boolean, val reportable: Boolean,
+        val joined: Long, val entries: List<Entry>, val support: List<PackSupport.Entry>,
+    )
+
     /** [stale]: the server could not be reached; this is the copy from the last visit. [newer]: a later format. */
     /** [notice]: the server's announcement in this device's language (a change to its privacy policy told in advance, say). */
     class Catalog(val name: String, val entries: List<Entry>, val stale: Boolean, val newer: Boolean, val privacy: String? = null, val notice: String? = null)
 
     /** Who runs a server and where it keeps data (a country code), told before signing in. */
     /** [policies]: the version of its policies in force ("" from servers before versions). */
-    class Info(val operator: String, val contact: String, val location: String, val policies: String = "")
+    /** [available]: false where the service is not offered (the visitor's country or region). */
+    class Info(val operator: String, val contact: String, val location: String, val policies: String = "", val available: Boolean = true)
 
     /** [source]'s [Info]; null from servers before it. Thrown when it can't be reached. */
     @WorkerThread
@@ -147,7 +172,7 @@ object Community {
             throw e
         }
         return Info(Safe.text(o.str("operator"), NAME_MAX), Safe.text(o.str("contact"), 200),
-            o.str("location").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty(), version(o.str("policies")))
+            o.str("location").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty(), version(o.str("policies")), o["available"] != false)
     }
 
     /** Reports the display name of [login] (see [report]). */
@@ -185,6 +210,11 @@ object Community {
         val decisions: List<Decision> = emptyList(), val banned: Boolean = false, val warned: Boolean = false,
         /** Their display name was reported by enough people: not shown to others until an admin looked. */
         val nameHidden: Boolean = false,
+        /** A few lines about them, and how to reach them (public, on their author page). */
+        val bio: String = "",
+        val contacts: List<Contact> = emptyList(),
+        /** The authors they follow (user names, lowercase). */
+        val following: Set<String> = emptySet(),
         /** The version of the server's policies in force ("" from servers before versions). */
         val policies: String = "",
     )
@@ -363,8 +393,131 @@ object Community {
             previewKinds = e.list("previewKinds").take(4).map { k -> (k as? String)?.takeIf { it in setOf("cover", "color", "mono") } ?: "color" },
             ownerName = Safe.text(e.str("ownerName"), NAME_MAX).ifEmpty { null },
             github = e["github"] != false,
+            downloads = e.long("downloads").coerceAtLeast(0),
+            repo = e["repo"].asObject()?.let { r ->
+                val name = r.str("name").takeIf { it.length <= 140 && REPO.matches(it) } ?: return@let null
+                Repo(name, Safe.text(r.str("tag"), 100), r.long("checked").coerceAtLeast(0), r.str("error").takeIf { it.length <= 40 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' } }.orEmpty())
+            },
         )
     }
+
+    /** A contact as the server sent it, checked as where it is typed in; null if it isn't one. */
+    private fun contact(o: Map<String, Any?>?): Contact? {
+        if (o == null) return null
+        val label = Safe.text(o.str("label"), PackSupport.LABEL_MAX)
+        return when (o.str("kind")) {
+            "email" -> email(o.str("value"))?.let { Contact("email", label, it) }
+            "link" -> Safe.https(o.str("value"))?.takeIf { it.length <= LINK_MAX }?.let { Contact("link", label, it) }
+            else -> null
+        }
+    }
+
+    /** An email address as the server takes it (plain ASCII), or null. */
+    fun email(s: String): String? = s.trim().removePrefix("mailto:").takeIf { it.length <= 254 && EMAIL.matches(it) && !it.contains("..") }
+
+    private fun author(source: String, o: Map<String, Any?>?): Author? {
+        if (o == null) return null
+        val login = o.str("login").takeIf { LOGIN.matches(it) } ?: return null
+        return Author(
+            login = login, name = Safe.text(o.str("name"), NAME_MAX).ifEmpty { null }, github = o["github"] != false,
+            libraries = o.int("libraries").coerceAtLeast(0), likes = o.long("likes").coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
+            downloads = o.long("downloads").coerceAtLeast(0), week = o.int("week").coerceAtLeast(0),
+            followers = o.int("followers").coerceAtLeast(0), updated = o.long("updated").coerceAtLeast(0),
+            cover = fileUrl(source, o.str("cover").ifEmpty { null }),
+            coverKind = o.str("coverKind").takeIf { it in setOf("cover", "color", "mono") } ?: "color",
+        )
+    }
+
+    /**
+     * The authors at [source], ranked by [sort] ("popular", "likes", "downloads", "followers", "libraries", "new"), up to
+     * [AUTHORS_MAX]: searched here, on the device (what is typed never leaves it, as with the catalog).
+     */
+    @WorkerThread
+    fun authors(ctx: Context, source: String, sort: String): List<Author> {
+        require(sort.all { it in 'a'..'z' })
+        val out = ArrayList<Author>()
+        while (out.size < AUTHORS_MAX) {
+            val o = call(source, "GET", "api/v1/authors?sort=$sort&limit=100&offset=${out.size}", null, session(ctx, source))
+            val page = o.list("authors").take(100).mapNotNull { author(source, it.asObject()) }
+            out += page
+            if (page.size < 100 || out.size >= o.int("total")) break
+        }
+        return out.distinctBy { it.login.lowercase() }
+    }
+
+    /** Authors read for the list at most. */
+    private const val AUTHORS_MAX = 2000
+
+    /** Author [login]'s page at [source]. */
+    @WorkerThread
+    fun author(ctx: Context, source: String, login: String): AuthorPage {
+        require(LOGIN.matches(login))
+        val o = call(source, "GET", "api/v1/authors/$login", null, session(ctx, source))
+        val a = author(source, o) ?: throw IOException("not an author")
+        return AuthorPage(
+            author = a, bio = Safe.text(o.str("bio"), BIO_MAX, multiline = true),
+            contacts = o.list("contacts").take(CONTACTS_MAX).mapNotNull { contact(it.asObject()) },
+            following = o.bool("following"), reportable = o.bool("reportable"), joined = o.long("joined").coerceAtLeast(0),
+            entries = o.list("entries").take(MAX_ENTRIES).mapNotNull { entry(source, it.asObject()) }.distinctBy { it.id },
+            support = support(o),
+        )
+    }
+
+    /** Follows (or stops following) author [login]; how many follow them now. */
+    @WorkerThread
+    fun follow(ctx: Context, source: String, login: String, on: Boolean): Int {
+        require(LOGIN.matches(login))
+        return authed(ctx, source, if (on) "PUT" else "DELETE", "api/v1/authors/$login/follow", if (on) ByteArray(0) else null).int("followers")
+    }
+
+    /** Sets the user's bio and contacts (public, on their author page); as the server now has them. */
+    @WorkerThread
+    fun setProfile(ctx: Context, source: String, bio: String, contacts: List<Contact>): Pair<String, List<Contact>> {
+        val body = mapOf("bio" to Safe.text(bio, BIO_MAX, multiline = true),
+            "contacts" to contacts.take(CONTACTS_MAX).map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) })
+        val o = authed(ctx, source, "PUT", "api/v1/me/profile", Json.write(body).toByteArray())
+        return Safe.text(o.str("bio"), BIO_MAX, multiline = true) to o.list("contacts").take(CONTACTS_MAX).mapNotNull { contact(it.asObject()) }
+    }
+
+    /** "owner/name" from what was typed (or the repository's github.com address); null if it is neither. */
+    fun repoName(s: String): String? {
+        val t = s.trim().removePrefix("https://").removePrefix("github.com/").removeSuffix("/").removeSuffix(".git")
+        return t.takeIf { it.length <= 140 && REPO.matches(it) && !it.endsWith("/.") && !it.endsWith("/..") }
+    }
+
+    /** Publishes a new library from GitHub repository [repo]'s latest release, kept up to date from it. */
+    @WorkerThread
+    fun publishRepo(ctx: Context, source: String, repo: String, private: Boolean): Entry {
+        val o = authed(ctx, source, "POST", "api/v1/repos", Json.write(mapOf("repo" to repo, "private" to private)).toByteArray())
+        return entry(source, o["library"].asObject()) ?: throw IOException("bad answer")
+    }
+
+    /** Library [id] comes from GitHub repository [repo] from now on (its latest release taken at once). */
+    @WorkerThread
+    fun linkRepo(ctx: Context, source: String, id: String, repo: String): Entry {
+        require(isId(id))
+        val o = authed(ctx, source, "PUT", "api/v1/libraries/$id/repo", Json.write(mapOf("repo" to repo)).toByteArray())
+        return entry(source, o["library"].asObject()) ?: throw IOException("bad answer")
+    }
+
+    @WorkerThread
+    fun unlinkRepo(ctx: Context, source: String, id: String) {
+        require(isId(id))
+        authed(ctx, source, "DELETE", "api/v1/libraries/$id/repo", null)
+    }
+
+    /** Asks library [id]'s repository for a new release now; whether one was taken. */
+    @WorkerThread
+    fun syncRepo(ctx: Context, source: String, id: String): Boolean {
+        require(isId(id))
+        return authed(ctx, source, "POST", "api/v1/libraries/$id/repo/sync", ByteArray(0)).bool("updated")
+    }
+
+    /** A bio's length, and contacts, at most (as the server keeps them). */
+    const val BIO_MAX = 300
+    const val CONTACTS_MAX = 4
+    private val REPO = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/[A-Za-z0-9._-]{1,100}")
+    private val EMAIL = Regex("[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+")
 
     /**
      * The ways to support someone a server gave ("support"), each checked as where they are typed in; from a server
@@ -665,6 +818,9 @@ object Community {
             name = Safe.text(o.str("name"), NAME_MAX),
             decisions = o.list("decisions").take(200).mapNotNull { decision(it.asObject()) }.distinctBy { it.id },
             banned = o.bool("banned"), warned = o.bool("warned"), nameHidden = o.bool("nameHidden"), policies = version(o.str("policies")),
+            bio = Safe.text(o.str("bio"), BIO_MAX, multiline = true),
+            contacts = o.list("contacts").take(CONTACTS_MAX).mapNotNull { contact(it.asObject()) },
+            following = o.list("following").filterIsInstance<String>().filter { LOGIN.matches(it) }.map { it.lowercase() }.toSet(),
         )
     }
 

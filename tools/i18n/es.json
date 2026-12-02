@@ -602,7 +602,48 @@
   "community_policies_agree": "Aceptar",
   "community_policies_decline": "Rechazar y cerrar sesión",
   "err_admin_reauth": "Las acciones de administración requieren haber iniciado sesión en las últimas 24 horas. Cierra sesión y vuelve a entrar.",
-  "srv_admin_audit": "Acciones de administración"
+  "srv_admin_audit": "Acciones de administración",
+  "community_authors": "Autores",
+  "community_authors_search": "Buscar autores",
+  "no_matching_authors": "No hay autores que coincidan",
+  "community_sort_popular": "Populares esta semana",
+  "community_sort_downloads": "Más descargados",
+  "community_sort_followers": "Más seguidos",
+  "community_sort_libraries": "Más bibliotecas",
+  "community_following": "Siguiendo",
+  "community_follow": "Seguir",
+  "community_unfollow": "Dejar de seguir",
+  "community_profile": "Perfil de autor",
+  "community_bio": "Acerca de mí",
+  "community_contacts": "Contacto",
+  "community_contact_email": "Correo",
+  "community_contact_link": "Enlace",
+  "community_contact_add_email": "Añadir correo",
+  "community_contact_add_link": "Añadir enlace",
+  "community_contacts_public": "Cualquiera puede ver tu presentación y tus contactos en tu página de autor.",
+  "community_report_profile": "Denunciar perfil",
+  "err_bad_email": "Escribe una dirección de correo",
+  "err_region_unsupported": "La comunidad no está disponible en tu país o región.",
+  "srv_downloads": "Descargas",
+  "repo_publish": "Publicar desde un repositorio de GitHub",
+  "repo_link": "Vincular un repositorio de GitHub",
+  "repo_unlink": "Desvincular el repositorio",
+  "repo_check": "Buscar una nueva versión",
+  "repo_name": "Repositorio (propietario/nombre)",
+  "repo_rules": "El repositorio debe ser público y tuyo. Su última versión debe incluir la biblioteca como archivo .zip; si incluye varios, nombra el de la biblioteca ….hometint.zip.",
+  "repo_up_to_date": "No hay versiones nuevas",
+  "repo_updated": "Actualizado desde la última versión",
+  "err_repo_not_found": "No se encontró el repositorio",
+  "err_repo_not_yours": "Este repositorio no es tuyo",
+  "err_repo_private": "El repositorio debe ser público",
+  "err_repo_linked": "Este repositorio ya está vinculado a una biblioteca",
+  "err_no_release": "El repositorio aún no tiene versiones",
+  "err_no_library_asset": "La última versión no incluye el archivo .zip de la biblioteca",
+  "err_github_unavailable": "No se pudo conectar con GitHub. Inténtalo más tarde.",
+  "community_third_party": "De terceros",
+  "community_third_party_title": "¿Añadir una fuente de terceros?",
+  "community_third_party_body": "HomeTint no gestiona esta fuente. Quien la gestiona decide qué guarda sobre ti y qué muestra; la política de privacidad y la política de uso de HomeTint no se aplican allí.",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -734,6 +775,16 @@
    "one": "Se elimina tras %d día",
    "many": "Se elimina tras %d de días",
    "other": "Se elimina tras %d días"
+  },
+  "community_downloads": {
+   "one": "%d descarga",
+   "many": "%d de descargas",
+   "other": "%d descargas"
+  },
+  "community_followers": {
+   "one": "%d seguidor",
+   "many": "%d de seguidores",
+   "other": "%d seguidores"
   }
  }
 }

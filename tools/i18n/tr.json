@@ -602,7 +602,48 @@
   "community_policies_agree": "Kabul et",
   "community_policies_decline": "Reddet ve çıkış yap",
   "err_admin_reauth": "Yönetici işlemleri son 24 saat içinde giriş yapmış olmayı gerektirir. Çıkış yapıp yeniden giriş yapın.",
-  "srv_admin_audit": "Yönetici işlemleri"
+  "srv_admin_audit": "Yönetici işlemleri",
+  "community_authors": "Yazarlar",
+  "community_authors_search": "Yazar ara",
+  "no_matching_authors": "Eşleşen yazar yok",
+  "community_sort_popular": "Bu haftanın popülerleri",
+  "community_sort_downloads": "En çok indirilen",
+  "community_sort_followers": "En çok takip edilen",
+  "community_sort_libraries": "En çok kitaplık",
+  "community_following": "Takip edilenler",
+  "community_follow": "Takip et",
+  "community_unfollow": "Takibi bırak",
+  "community_profile": "Yazar profili",
+  "community_bio": "Hakkında",
+  "community_contacts": "İletişim",
+  "community_contact_email": "E-posta",
+  "community_contact_link": "Bağlantı",
+  "community_contact_add_email": "E-posta ekle",
+  "community_contact_add_link": "Bağlantı ekle",
+  "community_contacts_public": "Hakkında metnin ve iletişim bilgilerin yazar sayfanda herkese görünür.",
+  "community_report_profile": "Profili bildir",
+  "err_bad_email": "Bir e-posta adresi girin",
+  "err_region_unsupported": "Topluluk, ülkende veya bölgende kullanılamıyor.",
+  "srv_downloads": "İndirmeler",
+  "repo_publish": "GitHub deposundan yayınla",
+  "repo_link": "GitHub deposu bağla",
+  "repo_unlink": "Depo bağlantısını kaldır",
+  "repo_check": "Yeni sürümü denetle",
+  "repo_name": "Depo (sahip/ad)",
+  "repo_rules": "Depo herkese açık ve sana ait olmalı. En son sürümünde kitaplık .zip dosyası olarak bulunmalı; birden fazla varsa kitaplığın dosyasını ….hometint.zip olarak adlandır.",
+  "repo_up_to_date": "Yeni sürüm yok",
+  "repo_updated": "En son sürümden güncellendi",
+  "err_repo_not_found": "Depo bulunamadı",
+  "err_repo_not_yours": "Bu depo sana ait değil",
+  "err_repo_private": "Depo herkese açık olmalı",
+  "err_repo_linked": "Bu depo zaten bir kitaplığa bağlı",
+  "err_no_release": "Deponun henüz bir sürümü yok",
+  "err_no_library_asset": "En son sürümde kitaplık .zip dosyası yok",
+  "err_github_unavailable": "GitHub'a ulaşılamadı. Daha sonra tekrar dene.",
+  "community_third_party": "Üçüncü taraf",
+  "community_third_party_title": "Üçüncü taraf kaynak eklensin mi?",
+  "community_third_party_body": "Bu kaynağı HomeTint işletmiyor. Senin hakkında neyi sakladığına ve neyi gösterdiğine onu işleten karar verir; HomeTint'in gizlilik politikası ve kullanım politikası orada geçerli değildir.",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -708,6 +749,14 @@
   "upload_private_summary": {
    "one": "%d gün sonra silinir",
    "other": "%d gün sonra silinir"
+  },
+  "community_downloads": {
+   "one": "%d indirme",
+   "other": "%d indirme"
+  },
+  "community_followers": {
+   "one": "%d takipçi",
+   "other": "%d takipçi"
   }
  }
 }

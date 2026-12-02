@@ -602,7 +602,48 @@
   "community_policies_agree": "Đồng ý",
   "community_policies_decline": "Không đồng ý và đăng xuất",
   "err_admin_reauth": "Thao tác quản trị cần đăng nhập trong vòng 24 giờ. Hãy đăng xuất rồi đăng nhập lại.",
-  "srv_admin_audit": "Nhật ký quản trị"
+  "srv_admin_audit": "Nhật ký quản trị",
+  "community_authors": "Tác giả",
+  "community_authors_search": "Tìm tác giả",
+  "no_matching_authors": "Không có tác giả phù hợp",
+  "community_sort_popular": "Phổ biến tuần này",
+  "community_sort_downloads": "Nhiều lượt tải nhất",
+  "community_sort_followers": "Nhiều người theo dõi nhất",
+  "community_sort_libraries": "Nhiều thư viện nhất",
+  "community_following": "Đang theo dõi",
+  "community_follow": "Theo dõi",
+  "community_unfollow": "Bỏ theo dõi",
+  "community_profile": "Hồ sơ tác giả",
+  "community_bio": "Giới thiệu",
+  "community_contacts": "Liên hệ",
+  "community_contact_email": "Email",
+  "community_contact_link": "Liên kết",
+  "community_contact_add_email": "Thêm email",
+  "community_contact_add_link": "Thêm liên kết",
+  "community_contacts_public": "Mọi người đều thấy phần giới thiệu và thông tin liên hệ trên trang tác giả của bạn.",
+  "community_report_profile": "Báo cáo hồ sơ",
+  "err_bad_email": "Hãy nhập địa chỉ email",
+  "err_region_unsupported": "Cộng đồng không khả dụng ở quốc gia hoặc khu vực của bạn.",
+  "srv_downloads": "Lượt tải",
+  "repo_publish": "Đăng từ kho GitHub",
+  "repo_link": "Liên kết kho GitHub",
+  "repo_unlink": "Hủy liên kết kho",
+  "repo_check": "Kiểm tra bản phát hành mới",
+  "repo_name": "Kho (chủ sở hữu/tên)",
+  "repo_rules": "Kho phải công khai và thuộc về bạn. Bản phát hành mới nhất phải đính kèm thư viện dưới dạng tệp .zip; nếu có nhiều tệp, hãy đặt tên tệp thư viện là ….hometint.zip.",
+  "repo_up_to_date": "Không có bản phát hành mới",
+  "repo_updated": "Đã cập nhật từ bản phát hành mới nhất",
+  "err_repo_not_found": "Không tìm thấy kho",
+  "err_repo_not_yours": "Kho này không phải của bạn",
+  "err_repo_private": "Kho phải ở chế độ công khai",
+  "err_repo_linked": "Kho này đã được liên kết với một thư viện",
+  "err_no_release": "Kho chưa có bản phát hành nào",
+  "err_no_library_asset": "Bản phát hành mới nhất không có tệp .zip của thư viện",
+  "err_github_unavailable": "Không kết nối được với GitHub. Hãy thử lại sau.",
+  "community_third_party": "Bên thứ ba",
+  "community_third_party_title": "Thêm nguồn của bên thứ ba?",
+  "community_third_party_body": "HomeTint không vận hành nguồn này. Bên vận hành quyết định lưu gì về bạn và hiển thị gì; chính sách quyền riêng tư và chính sách sử dụng của HomeTint không áp dụng ở đó.",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -682,6 +723,12 @@
   },
   "upload_private_summary": {
    "other": "Bị xóa sau %d ngày"
+  },
+  "community_downloads": {
+   "other": "%d lượt tải"
+  },
+  "community_followers": {
+   "other": "%d người theo dõi"
   }
  }
 }

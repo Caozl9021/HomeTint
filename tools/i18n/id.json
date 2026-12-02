@@ -602,7 +602,48 @@
   "community_policies_agree": "Setuju",
   "community_policies_decline": "Tolak dan keluar",
   "err_admin_reauth": "Tindakan admin memerlukan login dalam 24 jam terakhir. Keluar lalu masuk lagi.",
-  "srv_admin_audit": "Tindakan admin"
+  "srv_admin_audit": "Tindakan admin",
+  "community_authors": "Pembuat",
+  "community_authors_search": "Cari pembuat",
+  "no_matching_authors": "Tidak ada pembuat yang cocok",
+  "community_sort_popular": "Populer minggu ini",
+  "community_sort_downloads": "Paling banyak diunduh",
+  "community_sort_followers": "Paling banyak diikuti",
+  "community_sort_libraries": "Pustaka terbanyak",
+  "community_following": "Diikuti",
+  "community_follow": "Ikuti",
+  "community_unfollow": "Berhenti mengikuti",
+  "community_profile": "Profil pembuat",
+  "community_bio": "Tentang",
+  "community_contacts": "Kontak",
+  "community_contact_email": "Email",
+  "community_contact_link": "Tautan",
+  "community_contact_add_email": "Tambahkan email",
+  "community_contact_add_link": "Tambahkan tautan",
+  "community_contacts_public": "Semua orang dapat melihat teks tentang Anda dan kontak di halaman pembuat Anda.",
+  "community_report_profile": "Laporkan profil",
+  "err_bad_email": "Masukkan alamat email",
+  "err_region_unsupported": "Komunitas tidak tersedia di negara atau wilayah Anda.",
+  "srv_downloads": "Unduhan",
+  "repo_publish": "Terbitkan dari repositori GitHub",
+  "repo_link": "Tautkan repositori GitHub",
+  "repo_unlink": "Lepaskan tautan repositori",
+  "repo_check": "Periksa rilis baru",
+  "repo_name": "Repositori (pemilik/nama)",
+  "repo_rules": "Repositori harus publik dan milik Anda. Rilis terbarunya harus menyertakan pustaka sebagai file .zip; jika ada beberapa, beri nama file pustaka ….hometint.zip.",
+  "repo_up_to_date": "Tidak ada rilis baru",
+  "repo_updated": "Diperbarui dari rilis terbaru",
+  "err_repo_not_found": "Repositori tidak ditemukan",
+  "err_repo_not_yours": "Repositori ini bukan milik Anda",
+  "err_repo_private": "Repositori harus publik",
+  "err_repo_linked": "Repositori ini sudah ditautkan ke pustaka",
+  "err_no_release": "Repositori belum punya rilis",
+  "err_no_library_asset": "Rilis terbaru tidak memiliki file .zip pustaka",
+  "err_github_unavailable": "Tidak dapat menjangkau GitHub. Coba lagi nanti.",
+  "community_third_party": "Pihak ketiga",
+  "community_third_party_title": "Tambahkan sumber pihak ketiga?",
+  "community_third_party_body": "HomeTint tidak mengelola sumber ini. Pengelolanya yang menentukan apa yang disimpan tentang Anda dan apa yang ditampilkan; kebijakan privasi dan kebijakan penggunaan HomeTint tidak berlaku di sana.",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -682,6 +723,12 @@
   },
   "upload_private_summary": {
    "other": "Dihapus setelah %d hari"
+  },
+  "community_downloads": {
+   "other": "%d unduhan"
+  },
+  "community_followers": {
+   "other": "%d pengikut"
   }
  }
 }

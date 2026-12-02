@@ -602,7 +602,48 @@
   "community_policies_agree": "동의",
   "community_policies_decline": "동의하지 않고 로그아웃",
   "err_admin_reauth": "관리 작업은 24시간 이내에 로그인해야 합니다. 로그아웃한 뒤 다시 로그인하세요.",
-  "srv_admin_audit": "관리 작업 기록"
+  "srv_admin_audit": "관리 작업 기록",
+  "community_authors": "제작자",
+  "community_authors_search": "제작자 검색",
+  "no_matching_authors": "일치하는 제작자가 없습니다",
+  "community_sort_popular": "이번 주 인기",
+  "community_sort_downloads": "다운로드순",
+  "community_sort_followers": "팔로워순",
+  "community_sort_libraries": "라이브러리순",
+  "community_following": "팔로잉",
+  "community_follow": "팔로우",
+  "community_unfollow": "팔로우 취소",
+  "community_profile": "제작자 프로필",
+  "community_bio": "소개",
+  "community_contacts": "연락처",
+  "community_contact_email": "이메일",
+  "community_contact_link": "링크",
+  "community_contact_add_email": "이메일 추가",
+  "community_contact_add_link": "링크 추가",
+  "community_contacts_public": "소개와 연락처는 누구나 제작자 페이지에서 볼 수 있습니다.",
+  "community_report_profile": "프로필 신고",
+  "err_bad_email": "이메일 주소를 입력하세요",
+  "err_region_unsupported": "현재 국가 또는 지역에서는 커뮤니티를 이용할 수 없습니다.",
+  "srv_downloads": "다운로드",
+  "repo_publish": "GitHub 저장소에서 게시",
+  "repo_link": "GitHub 저장소 연결",
+  "repo_unlink": "저장소 연결 해제",
+  "repo_check": "새 릴리스 확인",
+  "repo_name": "저장소(소유자/이름)",
+  "repo_rules": "본인의 공개 저장소여야 하며, 최신 릴리스에 라이브러리 .zip 파일이 첨부되어 있어야 합니다. .zip이 여러 개라면 라이브러리 파일 이름을 ….hometint.zip으로 지정하세요.",
+  "repo_up_to_date": "새 릴리스가 없습니다",
+  "repo_updated": "최신 릴리스로 업데이트했습니다",
+  "err_repo_not_found": "저장소를 찾을 수 없습니다",
+  "err_repo_not_yours": "본인의 저장소가 아닙니다",
+  "err_repo_private": "저장소가 공개 상태여야 합니다",
+  "err_repo_linked": "이 저장소는 이미 라이브러리에 연결되어 있습니다",
+  "err_no_release": "이 저장소에는 아직 릴리스가 없습니다",
+  "err_no_library_asset": "최신 릴리스에 라이브러리 .zip 파일이 없습니다",
+  "err_github_unavailable": "GitHub에 연결할 수 없습니다. 나중에 다시 시도하세요.",
+  "community_third_party": "타사",
+  "community_third_party_title": "타사 소스를 추가할까요?",
+  "community_third_party_body": "이 소스는 HomeTint가 운영하지 않습니다. 사용자에 대해 무엇을 보관하고 무엇을 보여 줄지는 운영자가 정하며, HomeTint의 개인정보처리방침과 이용 정책은 적용되지 않습니다.",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -682,6 +723,12 @@
   },
   "upload_private_summary": {
    "other": "%d일 후 삭제"
+  },
+  "community_downloads": {
+   "other": "다운로드 %d회"
+  },
+  "community_followers": {
+   "other": "팔로워 %d명"
   }
  }
 }

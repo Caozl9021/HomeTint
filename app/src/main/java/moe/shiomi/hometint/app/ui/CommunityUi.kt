@@ -93,6 +93,15 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "admin_reauth" -> R.string.err_admin_reauth
             "already_appealed" -> R.string.err_already_appealed
             "appeal_closed" -> R.string.mod_appeal_closed
+            "region_unsupported" -> R.string.err_region_unsupported
+            "repo_not_found" -> R.string.err_repo_not_found
+            "repo_not_yours" -> R.string.err_repo_not_yours
+            "repo_private" -> R.string.err_repo_private
+            "repo_linked" -> R.string.err_repo_linked
+            "no_release" -> R.string.err_no_release
+            "no_library_asset" -> R.string.err_no_library_asset
+            "github_unavailable" -> R.string.err_github_unavailable
+            "bad_email" -> R.string.err_bad_email
             else -> R.string.err_server
         }
         else -> R.string.community_unavailable
@@ -254,6 +263,8 @@ fun ConsentDialog(source: String, signIn: Boolean = true, onDismiss: () -> Unit,
                         Text(stringResource(R.string.community_unavailable), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
                         TextButton(shapes = ButtonDefaults.shapes(), onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
                     }
+                    // (Not offered where the user is: said plainly; the policies stay readable below.)
+                    i != null && !i.available -> Text(stringResource(R.string.err_region_unsupported), color = MaterialTheme.colorScheme.error)
                     // (A server from before it could say who runs it: its privacy policy, linked below, does.)
                     i != null -> {
                         val who = listOfNotNull(i.operator.ifEmpty { null }, i.contact.ifEmpty { null }).joinToString(" · ")
@@ -277,7 +288,7 @@ fun ConsentDialog(source: String, signIn: Boolean = true, onDismiss: () -> Unit,
             }
         },
         confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), enabled = adult && asked?.isSuccess == true, onClick = { onAgree(info?.policies.orEmpty()) }) {
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = adult && asked?.isSuccess == true && info?.available != false, onClick = { onAgree(info?.policies.orEmpty()) }) {
                 Text(stringResource(if (signIn) R.string.community_consent_agree else R.string.community_policies_agree))
             }
         },
@@ -328,11 +339,11 @@ fun SourceDialog(sources: List<String>, selected: String?, builtIn: String?, onD
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = s == choice, onClick = null)
-                        Text(
-                            s.removePrefix("https://").removeSuffix("/"),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f).padding(start = Spacing.Space150),
-                        )
+                        Column(Modifier.weight(1f).padding(start = Spacing.Space150)) {
+                            Text(s.removePrefix("https://").removeSuffix("/"), style = MaterialTheme.typography.bodyLarge)
+                            if (s != builtIn) Text(stringResource(R.string.community_third_party), style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         if (s != builtIn) {
                             IconButton(onClick = { onRemove(s) }) {
                                 Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete))

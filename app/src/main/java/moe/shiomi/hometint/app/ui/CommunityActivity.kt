@@ -180,10 +180,17 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     var sort by rememberSaveable { mutableStateOf("new") }
     fun sorted(list: List<Community.Entry>): List<Community.Entry> = when (sort) {
         "likes" -> list.sortedByDescending { counts[it.id] ?: it.likes }
+        "downloads" -> list.sortedByDescending { it.downloads }
         "name" -> list.sortedWith(compareBy(java.text.Collator.getInstance(locale)) { it.title(locale) })
         else -> list.sortedByDescending { it.updated }
     }
     var keptOnly by rememberSaveable { mutableStateOf(false) }
+    // Only the libraries of authors the user follows.
+    var followingOnly by rememberSaveable { mutableStateOf(false) }
+    // An author's page: their libraries (for the dialogs and sheets about one of them).
+    var authorEntries by remember { mutableStateOf(emptyList<Community.Entry>()) }
+    // A source being added that HomeTint doesn't run: asked about first.
+    var pendingSource by rememberSaveable { mutableStateOf<String?>(null) }
     fun like(e: Community.Entry, on: Boolean) {
         val s = source ?: return
         if (login == null) return signInAsked()
@@ -320,6 +327,22 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         }
     }
 
+    /** Library [e]'s GitHub repository: asked for a new release now ("sync"), or unlinked. */
+    fun repoAction(e: Community.Entry, what: String) {
+        val s = source ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { if (what == "sync") Community.syncRepo(ctx, s, e.id) else false.also { Community.unlinkRepo(ctx, s, e.id) } }
+            }.onSuccess { updated ->
+                if (what == "sync") message(resources.getString(if (updated) R.string.repo_updated else R.string.repo_up_to_date))
+                reload++
+            }.onFailure {
+                failed(it)
+                reload++
+            }
+        }
+    }
+
     /**
      * One library, in the catalog (and its search) or among the user's uploads ([own]): tapped, it opens in the import
      * preview (every icon, its info, the apps it covers here; downloaded first); its other actions are in a menu.
@@ -344,6 +367,14 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 if (!banned && down == null) {
                     if (e.private) add(Triple(R.string.mine_make_public, R.drawable.ic_language) { setPrivate(e, false) })
                     else add(Triple(R.string.mine_make_private, R.drawable.ic_visibility_off) { setPrivate(e, true) })
+                    // Its GitHub repository: checked now, or unlinked; or linked.
+                    if (e.repo != null) {
+                        add(Triple(R.string.repo_check, R.drawable.ic_sync) { repoAction(e, "sync") })
+                        add(Triple(R.string.repo_unlink, R.drawable.ic_link) { repoAction(e, "unlink") })
+                    } else add(Triple(R.string.repo_link, R.drawable.ic_link) {
+                        target = e.id
+                        dialog = "repo_link"
+                    })
                 }
             } else if (banned) {
                 if (owner == null) e.owner?.let { o -> add(Triple(R.string.community_author_page, R.drawable.ic_account_circle) { CommunityFeature.author(ctx, o) }) }
@@ -392,7 +423,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 val likes = counts[e.id] ?: e.likes
                 // (One's own uploads: which version is up, to tell it from the one here.)
                 val line = listOfNotNull(e.who.takeIf { !own && owner == null }, e.version.takeIf { own && it.isNotEmpty() }?.let { stringResource(R.string.version_value, it) },
-                    pluralStringResource(R.plurals.community_likes, likes, likes))
+                    pluralStringResource(R.plurals.community_likes, likes, likes),
+                    e.downloads.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.community_downloads, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), it) })
                 Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50)) {
                     Text(line.joinToString(" · "))
                     val c = MaterialTheme.colorScheme
@@ -404,13 +436,19 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         // (The owner sees why others don't.)
                         if (own && e.hidden) add(Triple(if (e.id in takenDown) R.string.mod_taken_down else R.string.community_hidden, c.errorContainer, c.onErrorContainer))
                     }
-                    if (labels.isNotEmpty() || (own && e.private)) {
+                    val repo = e.repo.takeIf { own }
+                    if (labels.isNotEmpty() || (own && e.private) || repo != null) {
                         androidx.compose.foundation.layout.FlowRow(
                             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50),
                             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50),
                         ) {
                             if (own && e.private) StatusLabel(stringResource(R.string.mine_private_until, date(e.expires)), c.tertiaryContainer, c.onTertiaryContainer)
                             labels.forEach { (label, container, content) -> StatusLabel(stringResource(label), container, content) }
+                            if (repo != null) {
+                                StatusLabel(stringResource(R.string.repo_linked, repo.name), c.secondaryContainer, c.onSecondaryContainer)
+                                // (Why the last try to take its release failed, for its owner.)
+                                if (repo.error.isNotEmpty()) StatusLabel(communityError(resources, Community.ApiException(repo.error, 0)), c.errorContainer, c.onErrorContainer)
+                            }
                         }
                     }
                 }
@@ -462,11 +500,35 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         }
     }
     if (owner != null) {
-        // One uploader: how they are shown, their GitHub account, how to support them, their libraries.
-        val theirs = sorted(catalog?.getOrNull()?.entries.orEmpty().filter { it.owner.equals(owner, ignoreCase = true) })
-        val first = theirs.firstOrNull()
-        Page(title = first?.who ?: "@$owner", onBack = nav.back, snackbar = snackbar) {
-            val r = catalog
+        // One author: their counts and what they say about themselves, following them, how to reach and support them,
+        // their libraries.
+        val page by produceState<Result<Community.AuthorPage>?>(null, reload, source, login) {
+            value = null
+            value = source?.let { s -> withContext(Dispatchers.IO) { runCatching { Community.author(ctx, s, owner) } } }
+        }
+        val p = page?.getOrNull()
+        LaunchedEffect(p) { authorEntries = p?.entries.orEmpty() }
+        // As the user sets it (shown at once; the server's count follows).
+        var following by remember(p) { mutableStateOf(p?.following == true) }
+        var followers by remember(p) { mutableIntStateOf(p?.author?.followers ?: 0) }
+        fun follow(on: Boolean) {
+            val s = source ?: return
+            if (login == null) return signInAsked()
+            following = on
+            followers = (followers + if (on) 1 else -1).coerceAtLeast(0)
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { Community.follow(ctx, s, owner, on) } }
+                    .onSuccess { followers = it }
+                    .onFailure {
+                        following = !on
+                        followers = p?.author?.followers ?: 0
+                        failed(it)
+                    }
+            }
+        }
+        val theirs = sorted(p?.entries.orEmpty())
+        Page(title = p?.author?.who ?: "@$owner", onBack = nav.back, snackbar = snackbar) {
+            val r = page
             val s = source
             when {
                 r == null -> item(contentType = "loading") {
@@ -475,22 +537,63 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         LoadingIndicator(Modifier.semantics { contentDescription = loading })
                     }
                 }
-                first == null || s == null -> item(contentType = "empty") {
-                    EmptyState(stringResource(if (r.isFailure) R.string.community_unavailable else R.string.no_matching_libraries), R.drawable.ic_collections)
+                p == null || s == null -> item(contentType = "empty") {
+                    val gone = r.exceptionOrNull().let { it is Community.ApiException && it.code == "not_found" }
+                    EmptyState(stringResource(if (r.isFailure && !gone) R.string.community_unavailable else R.string.no_matching_libraries), R.drawable.ic_collections)
                 }
                 else -> {
+                    val a = p.author
+                    val self = owner.equals(login, ignoreCase = true)
+                    item(contentType = "author", key = "author") {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Space200, vertical = Spacing.Space100),
+                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space150)) {
+                            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space200)) {
+                                Monogram(a.who, Spacing.Space700, MaterialTheme.typography.titleLarge)
+                                Text(listOf(
+                                    pluralStringResource(R.plurals.library_count, a.libraries, a.libraries),
+                                    pluralStringResource(R.plurals.community_likes, a.likes, a.likes),
+                                    pluralStringResource(R.plurals.community_downloads, a.downloads.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), a.downloads),
+                                    pluralStringResource(R.plurals.community_followers, followers, followers),
+                                ).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (p.bio.isNotEmpty()) Text(p.bio, style = MaterialTheme.typography.bodyLarge)
+                            // (Following someone else, a GitHub account; as a stock toggle button.)
+                            if (!self && a.github && !banned) {
+                                androidx.compose.material3.ToggleButton(checked = following, onCheckedChange = ::follow) {
+                                    Icon(painterResource(if (following) R.drawable.ic_check else R.drawable.ic_person_add), contentDescription = null,
+                                        modifier = Modifier.size(ButtonDefaults.IconSize))
+                                    androidx.compose.foundation.layout.Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                    Text(stringResource(if (following) R.string.community_following else R.string.community_follow))
+                                }
+                            }
+                        }
+                    }
                     val rows = buildList {
-                        if (first.github) add("github")
-                        if (first.support.isNotEmpty() && !owner.equals(login, ignoreCase = true)) add("support")
-                        if (!first.ownerName.isNullOrEmpty() && !owner.equals(login, ignoreCase = true) && !banned) add("report")
+                        if (a.github) add("github")
+                        p.contacts.indices.forEach { add("contact:$it") }
+                        if (p.support.isNotEmpty() && !self) add("support")
+                        if (p.reportable && !self && !banned) add("report")
                     }
                     group(null, rows.size, key = { rows[it] }, id = "author") { i, shapes ->
-                        if (rows[i] == "github") NavItem(R.drawable.ic_language, "GitHub", "@$owner", shapes) { open("https://github.com/$owner") }
-                        else if (rows[i] == "report") NavItem(R.drawable.ic_error, stringResource(R.string.community_report_name), null, shapes) {
-                            if (login == null) signInAsked() else dialog = "report_name"
-                        }
-                        else NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip), first.support.joinToString(" · ") { it.label }, shapes) {
-                            supporting = first.id
+                        val row = rows[i]
+                        when {
+                            row == "github" -> NavItem(R.drawable.ic_link, "GitHub", "@$owner", shapes) { open("https://github.com/$owner") }
+                            row == "report" -> NavItem(R.drawable.ic_error, stringResource(R.string.community_report_profile), null, shapes) {
+                                if (login == null) signInAsked() else dialog = "report_name"
+                            }
+                            row == "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip), p.support.joinToString(" · ") { it.label }, shapes) {
+                                supporting = p.entries.firstOrNull()?.id
+                            }
+                            else -> {
+                                val c = p.contacts[row.removePrefix("contact:").toInt()]
+                                val email = c.kind == "email"
+                                NavItem(if (email) R.drawable.ic_mail else R.drawable.ic_link,
+                                    c.label.ifEmpty { stringResource(if (email) R.string.community_contact_email else R.string.community_contact_link) },
+                                    if (email) c.value else c.value.removePrefix("https://").removeSuffix("/"), shapes) {
+                                    open(if (email) "mailto:" + c.value else c.value)
+                                }
+                            }
                         }
                     }
                     group(catalogHeader, theirs.size, key = { theirs[it].id }, id = "theirs") { i, shapes -> LibraryRow(s, theirs[i], shapes) }
@@ -577,6 +680,11 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 ) { Text(stringResource(R.string.community_account)) }
             }
         }
+        if (source != null) group(null, 1, id = "authors") { _, shapes ->
+            NavItem(R.drawable.ic_group, stringResource(R.string.community_authors), null, shapes) {
+                ctx.startActivity(android.content.Intent(ctx, AuthorsActivity::class.java))
+            }
+        }
         if (source == null) {
             item(contentType = "empty") {
                 EmptyState(stringResource(R.string.community_no_source), R.drawable.ic_language) {
@@ -613,7 +721,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             val rows = buildList {
                 if (account != null && account.deleteAt > 0) add("deleting")
                 if (account != null) {
-                    if (!account.banned) { add("name"); add("support") }
+                    if (!account.banned) { add("name"); add("profile"); add("support"); add("repo") }
                     add("export")
                 }
             }
@@ -635,6 +743,13 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         (account?.name?.ifEmpty { null } ?: "@$login") + if (account?.nameHidden == true) " · " + stringResource(R.string.community_hidden) else "", shapes) {
                         dialog = "name"
                     }
+                    "profile" -> NavItem(R.drawable.ic_edit, stringResource(R.string.community_profile),
+                        listOfNotNull(account?.bio?.lineSequence()?.firstOrNull()?.ifEmpty { null },
+                            account?.contacts?.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.value.removePrefix("https://").removeSuffix("/") })
+                            .joinToString(" · ").ifEmpty { stringResource(R.string.not_set) }, shapes) {
+                        ctx.startActivity(android.content.Intent(ctx, CommunityProfileActivity::class.java))
+                    }
+                    "repo" -> NavItem(R.drawable.ic_code, stringResource(R.string.repo_publish), null, shapes) { dialog = "repo_publish" }
                     "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_support),
                         account?.support?.joinToString(" · ") { it.label }?.ifEmpty { null } ?: stringResource(R.string.not_set), shapes) {
                         ctx.startActivity(android.content.Intent(ctx, CommunitySupportActivity::class.java))
@@ -704,7 +819,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         item(contentType = "header", key = "catalog:header") { GroupHeader(catalogHeader) }
         item(contentType = "chips", key = "sort") {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space100)) {
-                val options = listOf("new" to R.string.community_sort_new, "likes" to R.string.community_sort_likes, "name" to R.string.community_sort_name)
+                val options = listOf("new" to R.string.community_sort_new, "likes" to R.string.community_sort_likes,
+                    "downloads" to R.string.community_sort_downloads, "name" to R.string.community_sort_name)
                 options.forEach { (key, label) ->
                     FilterChip(shapes = FilterChipDefaults.shapes(), selected = sort == key, onClick = { sort = key },
                         label = { ChipLabel(stringResource(label)) }, leadingIcon = filterCheck(sort == key))
@@ -713,9 +829,15 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     FilterChip(shapes = FilterChipDefaults.shapes(), selected = keptOnly, onClick = { keptOnly = !keptOnly },
                         label = { ChipLabel(stringResource(R.string.community_kept)) }, leadingIcon = filterCheck(keptOnly))
                 }
+                // (Once the user follows someone.)
+                if (me?.following.orEmpty().isNotEmpty() || followingOnly) {
+                    FilterChip(shapes = FilterChipDefaults.shapes(), selected = followingOnly, onClick = { followingOnly = !followingOnly },
+                        label = { ChipLabel(stringResource(R.string.community_following)) }, leadingIcon = filterCheck(followingOnly))
+                }
             }
         }
-        val all = c.entries.filter { !keptOnly || it.id in kept }
+        val followed = me?.following.orEmpty()
+        val all = c.entries.filter { (!keptOnly || it.id in kept) && (!followingOnly || it.owner?.lowercase() in followed) }
         val entries = sorted(all)
         group(null, entries.size, key = { entries[it].id }, id = "catalog") { i, shapes -> LibraryRow(source, entries[i], shapes) }
         item(contentType = "footer") {
@@ -724,8 +846,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         }
     }
 
-    val entryName = (catalog?.getOrNull()?.entries.orEmpty() + me?.libraries.orEmpty()).firstOrNull { it.id == target }?.title(locale).orEmpty()
-    val supported = (catalog?.getOrNull()?.entries.orEmpty() + me?.libraries.orEmpty()).firstOrNull { it.id == supporting }
+    val entryName = (catalog?.getOrNull()?.entries.orEmpty() + me?.libraries.orEmpty() + authorEntries).firstOrNull { it.id == target }?.title(locale).orEmpty()
+    val supported = (authorEntries + catalog?.getOrNull()?.entries.orEmpty() + me?.libraries.orEmpty()).firstOrNull { it.id == supporting }
     val supportSource = source
     if (supported != null && supportSource != null && supported.support.isNotEmpty()) {
         SupportEntriesSheet(
@@ -774,9 +896,47 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             invalid = stringResource(R.string.community_source_invalid), url = true, check = { Community.normalize(it) },
             onDismiss = { dialog = null },
         ) { address ->
-            Community.addSource(ctx, address)?.let { Community.setCurrent(ctx, it) }
+            if (address != Community.normalize(BuildConfig.COMMUNITY_SERVER)) {
+                pendingSource = address
+                dialog = "third_party"
+            } else {
+                Community.addSource(ctx, address)?.let { Community.setCurrent(ctx, it) }
+                dialog = null
+                reload++
+            }
+        }
+        "third_party" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            icon = { Icon(painterResource(R.drawable.ic_language), contentDescription = null) },
+            title = { Text(stringResource(R.string.community_third_party_title)) },
+            text = { Text(stringResource(R.string.community_third_party_body)) },
+            confirmButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    pendingSource?.let { a -> Community.addSource(ctx, a)?.let { Community.setCurrent(ctx, it) } }
+                    pendingSource = null
+                    dialog = null
+                    reload++
+                }) { Text(stringResource(R.string.community_add_source)) }
+            },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
+        )
+        "repo_publish", "repo_link" -> TextInputDialog(
+            title = stringResource(if (dialog == "repo_link") R.string.repo_link else R.string.repo_publish), initial = "",
+            confirm = stringResource(if (dialog == "repo_link") R.string.repo_link else R.string.upload), message = stringResource(R.string.repo_rules),
+            invalid = stringResource(R.string.err_repo_not_found), url = true, check = { Community.repoName(it) }, onDismiss = { dialog = null },
+        ) { repo ->
+            val linking = dialog == "repo_link"
             dialog = null
-            reload++
+            val s = source ?: return@TextInputDialog
+            val id = target
+            scope.launch {
+                withContext(Dispatchers.IO) {
+                    runCatching { if (linking && id != null) Community.linkRepo(ctx, s, id, repo) else Community.publishRepo(ctx, s, repo, private = false) }
+                }.onSuccess { e ->
+                    message(resources.getString(if (linking) R.string.repo_updated else R.string.uploaded, e.title(locale)))
+                    reload++
+                }.onFailure(::failed)
+            }
         }
         "name" -> TextInputDialog(
             title = stringResource(R.string.community_name), initial = me?.name.orEmpty(), confirm = stringResource(R.string.save),
@@ -868,7 +1028,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             },
             dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
         )
-        "report_name" -> ReportDialog(title = stringResource(R.string.community_report_name), reasons = setOf("inappropriate", "other"), onDismiss = { dialog = null }) { reason, note ->
+        "report_name" -> ReportDialog(title = stringResource(R.string.community_report_profile), reasons = setOf("inappropriate", "other"), onDismiss = { dialog = null }) { reason, note ->
             dialog = null
             val s = source ?: return@ReportDialog
             val who = owner ?: return@ReportDialog

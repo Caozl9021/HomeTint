@@ -602,7 +602,48 @@
   "community_policies_agree": "Принять",
   "community_policies_decline": "Отказаться и выйти",
   "err_admin_reauth": "Для действий администратора нужен вход не позднее 24 часов назад. Выйдите и войдите снова.",
-  "srv_admin_audit": "Действия администраторов"
+  "srv_admin_audit": "Действия администраторов",
+  "community_authors": "Авторы",
+  "community_authors_search": "Поиск авторов",
+  "no_matching_authors": "Авторы не найдены",
+  "community_sort_popular": "Популярные за неделю",
+  "community_sort_downloads": "Больше всего загрузок",
+  "community_sort_followers": "Больше всего подписчиков",
+  "community_sort_libraries": "Больше всего библиотек",
+  "community_following": "Подписки",
+  "community_follow": "Подписаться",
+  "community_unfollow": "Отписаться",
+  "community_profile": "Профиль автора",
+  "community_bio": "О себе",
+  "community_contacts": "Контакты",
+  "community_contact_email": "Эл. почта",
+  "community_contact_link": "Ссылка",
+  "community_contact_add_email": "Добавить эл. почту",
+  "community_contact_add_link": "Добавить ссылку",
+  "community_contacts_public": "Ваш рассказ о себе и контакты видны всем на вашей странице автора.",
+  "community_report_profile": "Пожаловаться на профиль",
+  "err_bad_email": "Введите адрес эл. почты",
+  "err_region_unsupported": "Сообщество недоступно в вашей стране или регионе.",
+  "srv_downloads": "Загрузки",
+  "repo_publish": "Опубликовать из репозитория GitHub",
+  "repo_link": "Связать с репозиторием GitHub",
+  "repo_unlink": "Отвязать репозиторий",
+  "repo_check": "Проверить новый выпуск",
+  "repo_name": "Репозиторий (владелец/имя)",
+  "repo_rules": "Репозиторий должен быть публичным и принадлежать вам. В последнем выпуске должна быть библиотека в виде файла .zip; если их несколько, назовите файл библиотеки ….hometint.zip.",
+  "repo_up_to_date": "Новых выпусков нет",
+  "repo_updated": "Обновлено из последнего выпуска",
+  "err_repo_not_found": "Репозиторий не найден",
+  "err_repo_not_yours": "Это не ваш репозиторий",
+  "err_repo_private": "Репозиторий должен быть публичным",
+  "err_repo_linked": "Этот репозиторий уже связан с библиотекой",
+  "err_no_release": "В репозитории пока нет выпусков",
+  "err_no_library_asset": "В последнем выпуске нет файла .zip с библиотекой",
+  "err_github_unavailable": "Не удалось подключиться к GitHub. Повторите попытку позже.",
+  "community_third_party": "Сторонний",
+  "community_third_party_title": "Добавить сторонний источник?",
+  "community_third_party_body": "HomeTint не управляет этим источником. Что он хранит о вас и что показывает, решает его владелец; политика конфиденциальности и правила использования HomeTint к нему не относятся.",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -760,6 +801,18 @@
    "few": "Удаляется через %d дня",
    "many": "Удаляется через %d дней",
    "other": "Удаляется через %d дня"
+  },
+  "community_downloads": {
+   "one": "%d загрузка",
+   "few": "%d загрузки",
+   "many": "%d загрузок",
+   "other": "%d загрузки"
+  },
+  "community_followers": {
+   "one": "%d подписчик",
+   "few": "%d подписчика",
+   "many": "%d подписчиков",
+   "other": "%d подписчика"
   }
  }
 }

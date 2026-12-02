@@ -602,7 +602,48 @@
   "community_policies_agree": "同意",
   "community_policies_decline": "不同意並登出",
   "err_admin_reauth": "管理操作需要 24 小時內登入過。請登出後重新登入。",
-  "srv_admin_audit": "管理操作紀錄"
+  "srv_admin_audit": "管理操作紀錄",
+  "community_authors": "作者",
+  "community_authors_search": "搜尋作者",
+  "no_matching_authors": "沒有符合的作者",
+  "community_sort_popular": "本週熱門",
+  "community_sort_downloads": "最多下載",
+  "community_sort_followers": "最多人追蹤",
+  "community_sort_libraries": "最多圖示庫",
+  "community_following": "追蹤中",
+  "community_follow": "追蹤",
+  "community_unfollow": "取消追蹤",
+  "community_profile": "作者資料",
+  "community_bio": "簡介",
+  "community_contacts": "聯絡方式",
+  "community_contact_email": "電子郵件",
+  "community_contact_link": "連結",
+  "community_contact_add_email": "新增電子郵件",
+  "community_contact_add_link": "新增連結",
+  "community_contacts_public": "所有人都能在你的作者主頁看到簡介和聯絡方式。",
+  "community_report_profile": "檢舉作者資料",
+  "err_bad_email": "請輸入電子郵件地址",
+  "err_region_unsupported": "社群在你所在的國家或地區無法使用。",
+  "srv_downloads": "下載次數",
+  "repo_publish": "從 GitHub 存放庫發布",
+  "repo_link": "連結 GitHub 存放庫",
+  "repo_unlink": "取消連結存放庫",
+  "repo_check": "檢查新版本",
+  "repo_name": "存放庫（擁有者/名稱）",
+  "repo_rules": "存放庫須為你本人的公開存放庫，最新發行版須附上圖示庫 .zip 檔案；有多個 .zip 時，請將圖示庫檔案命名為 ….hometint.zip。",
+  "repo_up_to_date": "沒有新版本",
+  "repo_updated": "已從最新發行版更新",
+  "err_repo_not_found": "找不到這個存放庫",
+  "err_repo_not_yours": "這不是你的存放庫",
+  "err_repo_private": "存放庫須為公開",
+  "err_repo_linked": "這個存放庫已連結到一個圖示庫",
+  "err_no_release": "這個存放庫還沒有發行版",
+  "err_no_library_asset": "最新發行版沒有附上圖示庫 .zip 檔案",
+  "err_github_unavailable": "無法連線至 GitHub，請稍後再試。",
+  "community_third_party": "第三方",
+  "community_third_party_title": "要新增第三方來源嗎？",
+  "community_third_party_body": "這個來源並非由 HomeTint 營運。它保存你的哪些資訊、展示哪些內容，由其營運者決定；HomeTint 的隱私權政策和使用政策不適用於它。",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -682,6 +723,12 @@
   },
   "upload_private_summary": {
    "other": "%d 天後刪除"
+  },
+  "community_downloads": {
+   "other": "%d 次下載"
+  },
+  "community_followers": {
+   "other": "%d 位追蹤者"
   }
  }
 }

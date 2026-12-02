@@ -8,6 +8,7 @@
   --primary: #4a6396;
   --on-primary: #ffffff;
   --primary-container: #d6e3fb;
+  --on-primary-container: #0f1c33;
   --secondary-container: #dbe2f0;
   --on-secondary-container: #2c3546;
   --surface-container: #ededf4;
@@ -21,6 +22,7 @@
   --primary: oklch(0.50 0.11 var(--h));
   --on-primary: oklch(0.99 0.01 var(--h));
   --primary-container: oklch(0.91 0.05 var(--h));
+  --on-primary-container: oklch(0.25 0.06 var(--h));
   --secondary-container: oklch(0.91 0.025 var(--h));
   --on-secondary-container: oklch(0.31 0.03 var(--h));
   --surface-container: oklch(0.94 0.01 var(--h));
@@ -36,6 +38,7 @@
     --primary: #b0c6f5;
     --on-primary: #18305a;
     --primary-container: #324a76;
+    --on-primary-container: #d6e3fb;
     --secondary-container: #3e4758;
     --on-secondary-container: #dbe2f0;
     --surface-container: #1d2024;
@@ -49,6 +52,7 @@
     --primary: oklch(0.82 0.08 var(--h));
     --on-primary: oklch(0.29 0.07 var(--h));
     --primary-container: oklch(0.40 0.075 var(--h));
+    --on-primary-container: oklch(0.91 0.05 var(--h));
     --secondary-container: oklch(0.38 0.03 var(--h));
     --on-secondary-container: oklch(0.91 0.025 var(--h));
     --surface-container: oklch(0.215 0.01 var(--h));
@@ -299,3 +303,11 @@ a.row[aria-current] .label { color: var(--primary); }
 .report summary { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; color: var(--primary); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; cursor: pointer; list-style: none; }
 .report summary::-webkit-details-marker { display: none; }
 .report summary:hover { background: color-mix(in oklab, var(--primary) 8%, transparent); }
+
+/* People: the first letter of their name on a tinted circle (no pictures of people are kept). */
+.avatar { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--primary-container); color: var(--on-primary-container); font-size: 22px; line-height: 28px; font-weight: 500; }
+.avatar.large { width: 96px; height: 96px; font-size: 36px; line-height: 44px; }
+.title.inline { margin: 0 0 4px; }
+.field input.text { width: 100%; box-sizing: border-box; height: 56px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 4px; background: transparent; color: var(--on-surface); font: inherit; font-size: 16px; }
+.field input.text:focus { outline: 2px solid var(--primary); outline-offset: -2px; border-color: transparent; }
+.row-actions + .report { margin: 8px 0 0; }

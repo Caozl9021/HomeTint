@@ -602,7 +602,48 @@
   "community_policies_agree": "同意する",
   "community_policies_decline": "同意せずにログアウト",
   "err_admin_reauth": "管理操作には 24 時間以内のログインが必要です。ログアウトしてから再度ログインしてください。",
-  "srv_admin_audit": "管理操作の記録"
+  "srv_admin_audit": "管理操作の記録",
+  "community_authors": "作者",
+  "community_authors_search": "作者を検索",
+  "no_matching_authors": "該当する作者はいません",
+  "community_sort_popular": "今週の人気",
+  "community_sort_downloads": "ダウンロードが多い順",
+  "community_sort_followers": "フォロワーが多い順",
+  "community_sort_libraries": "ライブラリが多い順",
+  "community_following": "フォロー中",
+  "community_follow": "フォロー",
+  "community_unfollow": "フォローをやめる",
+  "community_profile": "作者プロフィール",
+  "community_bio": "自己紹介",
+  "community_contacts": "連絡先",
+  "community_contact_email": "メール",
+  "community_contact_link": "リンク",
+  "community_contact_add_email": "メールを追加",
+  "community_contact_add_link": "リンクを追加",
+  "community_contacts_public": "自己紹介と連絡先は作者のページで誰でも見られます。",
+  "community_report_profile": "プロフィールを報告",
+  "err_bad_email": "メールアドレスを入力してください",
+  "err_region_unsupported": "お住まいの国や地域ではコミュニティを利用できません。",
+  "srv_downloads": "ダウンロード数",
+  "repo_publish": "GitHub リポジトリから公開",
+  "repo_link": "GitHub リポジトリを連携",
+  "repo_unlink": "リポジトリの連携を解除",
+  "repo_check": "新しいリリースを確認",
+  "repo_name": "リポジトリ（所有者/名前）",
+  "repo_rules": "自分の公開リポジトリで、最新リリースにライブラリの .zip ファイルが添付されている必要があります。.zip が複数ある場合は、ライブラリのファイル名を ….hometint.zip にしてください。",
+  "repo_up_to_date": "新しいリリースはありません",
+  "repo_updated": "最新リリースから更新しました",
+  "err_repo_not_found": "リポジトリが見つかりません",
+  "err_repo_not_yours": "あなたのリポジトリではありません",
+  "err_repo_private": "リポジトリは公開されている必要があります",
+  "err_repo_linked": "このリポジトリはすでにライブラリと連携しています",
+  "err_no_release": "このリポジトリにはまだリリースがありません",
+  "err_no_library_asset": "最新リリースにライブラリの .zip ファイルがありません",
+  "err_github_unavailable": "GitHub に接続できませんでした。しばらくしてからもう一度お試しください。",
+  "community_third_party": "サードパーティ",
+  "community_third_party_title": "サードパーティのソースを追加しますか？",
+  "community_third_party_body": "このソースは HomeTint が運営していません。あなたの何を保存し何を表示するかは運営者が決めます。HomeTint のプライバシーポリシーと利用ポリシーは適用されません。",
+  "repo_linked": "GitHub · %1$s"
  },
  "plurals": {
   "custom_count": {
@@ -682,6 +723,12 @@
   },
   "upload_private_summary": {
    "other": "%d 日後に削除"
+  },
+  "community_downloads": {
+   "other": "ダウンロード %d 件"
+  },
+  "community_followers": {
+   "other": "フォロワー %d 人"
   }
  }
 }

@@ -525,6 +525,46 @@
     <string name="community_policies_agree">Agree</string>
     <string name="community_policies_decline">Decline and sign out</string>
     <string name="err_admin_reauth">Admin actions need a sign-in from the last 24 hours. Sign out and sign in again.</string>
+    <string name="community_authors">Authors</string>
+    <string name="community_authors_search">Search authors</string>
+    <string name="no_matching_authors">No matching authors</string>
+    <string name="community_sort_popular">Popular this week</string>
+    <string name="community_sort_downloads">Most downloaded</string>
+    <string name="community_sort_followers">Most followed</string>
+    <string name="community_sort_libraries">Most libraries</string>
+    <string name="community_following">Following</string>
+    <string name="community_follow">Follow</string>
+    <string name="community_unfollow">Unfollow</string>
+    <string name="community_profile">Author profile</string>
+    <string name="community_bio">About</string>
+    <string name="community_contacts">Contact</string>
+    <string name="community_contact_email">Email</string>
+    <string name="community_contact_link">Link</string>
+    <string name="community_contact_add_email">Add email</string>
+    <string name="community_contact_add_link">Add link</string>
+    <string name="community_contacts_public">Everyone can see your about text and contacts on your author page.</string>
+    <string name="community_report_profile">Report profile</string>
+    <string name="err_bad_email">Enter an email address</string>
+    <string name="err_region_unsupported">The community isn\'t available in your country or region.</string>
+    <string name="repo_publish">Publish from a GitHub repository</string>
+    <string name="repo_link">Link a GitHub repository</string>
+    <string name="repo_unlink">Unlink the repository</string>
+    <string name="repo_check">Check for a new release</string>
+    <string name="repo_name">Repository (owner/name)</string>
+    <string name="repo_rules">The repository must be public and yours. Its latest release must carry the library as a .zip file; if the release has several, name the library\'s file ….hometint.zip.</string>
+    <string name="repo_up_to_date">No new release</string>
+    <string name="repo_updated">Updated from the latest release</string>
+    <string name="err_repo_not_found">Repository not found</string>
+    <string name="err_repo_not_yours">This repository isn\'t yours</string>
+    <string name="err_repo_private">The repository must be public</string>
+    <string name="err_repo_linked">This repository is already linked to a library</string>
+    <string name="err_no_release">The repository has no release yet</string>
+    <string name="err_no_library_asset">The latest release has no library .zip file</string>
+    <string name="err_github_unavailable">Couldn\'t reach GitHub. Try again later.</string>
+    <string name="community_third_party">Third party</string>
+    <string name="community_third_party_title">Add a third-party source?</string>
+    <string name="community_third_party_body">HomeTint doesn\'t run this source. Whoever runs it decides what it keeps about you and what it shows; HomeTint\'s privacy policy and Usage Policy don\'t apply there.</string>
+    <string name="repo_linked">GitHub · %1$s</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>
@@ -604,5 +644,13 @@
     <plurals name="upload_private_summary">
         <item quantity="one">Deleted after %d day</item>
         <item quantity="other">Deleted after %d days</item>
+    </plurals>
+    <plurals name="community_downloads">
+        <item quantity="one">%d download</item>
+        <item quantity="other">%d downloads</item>
+    </plurals>
+    <plurals name="community_followers">
+        <item quantity="one">%d follower</item>
+        <item quantity="other">%d followers</item>
     </plurals>
 </resources>

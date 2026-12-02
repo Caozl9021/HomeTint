@@ -521,6 +521,46 @@
     <string name="community_policies_agree">Setuju</string>
     <string name="community_policies_decline">Tolak dan keluar</string>
     <string name="err_admin_reauth">Tindakan admin memerlukan login dalam 24 jam terakhir. Keluar lalu masuk lagi.</string>
+    <string name="community_authors">Pembuat</string>
+    <string name="community_authors_search">Cari pembuat</string>
+    <string name="no_matching_authors">Tidak ada pembuat yang cocok</string>
+    <string name="community_sort_popular">Populer minggu ini</string>
+    <string name="community_sort_downloads">Paling banyak diunduh</string>
+    <string name="community_sort_followers">Paling banyak diikuti</string>
+    <string name="community_sort_libraries">Pustaka terbanyak</string>
+    <string name="community_following">Diikuti</string>
+    <string name="community_follow">Ikuti</string>
+    <string name="community_unfollow">Berhenti mengikuti</string>
+    <string name="community_profile">Profil pembuat</string>
+    <string name="community_bio">Tentang</string>
+    <string name="community_contacts">Kontak</string>
+    <string name="community_contact_email">Email</string>
+    <string name="community_contact_link">Tautan</string>
+    <string name="community_contact_add_email">Tambahkan email</string>
+    <string name="community_contact_add_link">Tambahkan tautan</string>
+    <string name="community_contacts_public">Semua orang dapat melihat teks tentang Anda dan kontak di halaman pembuat Anda.</string>
+    <string name="community_report_profile">Laporkan profil</string>
+    <string name="err_bad_email">Masukkan alamat email</string>
+    <string name="err_region_unsupported">Komunitas tidak tersedia di negara atau wilayah Anda.</string>
+    <string name="repo_publish">Terbitkan dari repositori GitHub</string>
+    <string name="repo_link">Tautkan repositori GitHub</string>
+    <string name="repo_unlink">Lepaskan tautan repositori</string>
+    <string name="repo_check">Periksa rilis baru</string>
+    <string name="repo_name">Repositori (pemilik/nama)</string>
+    <string name="repo_rules">Repositori harus publik dan milik Anda. Rilis terbarunya harus menyertakan pustaka sebagai file .zip; jika ada beberapa, beri nama file pustaka ….hometint.zip.</string>
+    <string name="repo_up_to_date">Tidak ada rilis baru</string>
+    <string name="repo_updated">Diperbarui dari rilis terbaru</string>
+    <string name="err_repo_not_found">Repositori tidak ditemukan</string>
+    <string name="err_repo_not_yours">Repositori ini bukan milik Anda</string>
+    <string name="err_repo_private">Repositori harus publik</string>
+    <string name="err_repo_linked">Repositori ini sudah ditautkan ke pustaka</string>
+    <string name="err_no_release">Repositori belum punya rilis</string>
+    <string name="err_no_library_asset">Rilis terbaru tidak memiliki file .zip pustaka</string>
+    <string name="err_github_unavailable">Tidak dapat menjangkau GitHub. Coba lagi nanti.</string>
+    <string name="community_third_party">Pihak ketiga</string>
+    <string name="community_third_party_title">Tambahkan sumber pihak ketiga?</string>
+    <string name="community_third_party_body">HomeTint tidak mengelola sumber ini. Pengelolanya yang menentukan apa yang disimpan tentang Anda dan apa yang ditampilkan; kebijakan privasi dan kebijakan penggunaan HomeTint tidak berlaku di sana.</string>
+    <string name="repo_linked">GitHub · %1$s</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>
@@ -580,5 +620,11 @@
     </plurals>
     <plurals name="upload_private_summary">
         <item quantity="other">Dihapus setelah %d hari</item>
+    </plurals>
+    <plurals name="community_downloads">
+        <item quantity="other">%d unduhan</item>
+    </plurals>
+    <plurals name="community_followers">
+        <item quantity="other">%d pengikut</item>
     </plurals>
 </resources>

@@ -521,6 +521,46 @@
     <string name="community_policies_agree">同意</string>
     <string name="community_policies_decline">不同意并退出登录</string>
     <string name="err_admin_reauth">管理操作需要 24 小时内登录过。请退出后重新登录。</string>
+    <string name="community_authors">作者</string>
+    <string name="community_authors_search">搜索作者</string>
+    <string name="no_matching_authors">没有符合的作者</string>
+    <string name="community_sort_popular">本周热门</string>
+    <string name="community_sort_downloads">下载最多</string>
+    <string name="community_sort_followers">关注最多</string>
+    <string name="community_sort_libraries">图标库最多</string>
+    <string name="community_following">已关注</string>
+    <string name="community_follow">关注</string>
+    <string name="community_unfollow">取消关注</string>
+    <string name="community_profile">作者资料</string>
+    <string name="community_bio">简介</string>
+    <string name="community_contacts">联系方式</string>
+    <string name="community_contact_email">邮箱</string>
+    <string name="community_contact_link">链接</string>
+    <string name="community_contact_add_email">添加邮箱</string>
+    <string name="community_contact_add_link">添加链接</string>
+    <string name="community_contacts_public">所有人都能在你的作者主页看到简介和联系方式。</string>
+    <string name="community_report_profile">举报作者资料</string>
+    <string name="err_bad_email">请输入邮箱地址</string>
+    <string name="err_region_unsupported">社区在你所在的国家或地区不可用。</string>
+    <string name="repo_publish">从 GitHub 仓库发布</string>
+    <string name="repo_link">连接 GitHub 仓库</string>
+    <string name="repo_unlink">断开仓库</string>
+    <string name="repo_check">检查新版本</string>
+    <string name="repo_name">仓库（用户名/仓库名）</string>
+    <string name="repo_rules">仓库须为你本人的公开仓库，最新发行版须附有图标库 .zip 文件；有多个 .zip 时，请将图标库文件命名为 ….hometint.zip。</string>
+    <string name="repo_up_to_date">没有新版本</string>
+    <string name="repo_updated">已从最新发行版更新</string>
+    <string name="err_repo_not_found">找不到这个仓库</string>
+    <string name="err_repo_not_yours">这不是你的仓库</string>
+    <string name="err_repo_private">仓库须为公开仓库</string>
+    <string name="err_repo_linked">这个仓库已连接到一个图标库</string>
+    <string name="err_no_release">这个仓库还没有发行版</string>
+    <string name="err_no_library_asset">最新发行版没有附图标库 .zip 文件</string>
+    <string name="err_github_unavailable">无法连接 GitHub，请稍后再试。</string>
+    <string name="community_third_party">第三方</string>
+    <string name="community_third_party_title">添加第三方来源？</string>
+    <string name="community_third_party_body">这个来源不由 HomeTint 运营。它保存你的哪些信息、展示哪些内容，由其运营者决定；HomeTint 的隐私政策和使用政策不适用于它。</string>
+    <string name="repo_linked">GitHub · %1$s</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>
@@ -580,5 +620,11 @@
     </plurals>
     <plurals name="upload_private_summary">
         <item quantity="other">%d 天后删除</item>
+    </plurals>
+    <plurals name="community_downloads">
+        <item quantity="other">%d 次下载</item>
+    </plurals>
+    <plurals name="community_followers">
+        <item quantity="other">%d 位关注者</item>
     </plurals>
 </resources>
