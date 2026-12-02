@@ -311,7 +311,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     // ---- the pages for browsers (Web) -----------------------------------------------------------------------------
 
-    private fun webItem(l: Library) = Web.Item(l, store.likeCount(l.id), store.supportFor(l), store.nameFor(l), store.downloadCount(l.id))
+    private fun webItem(l: Library) = Web.Item(l, store.likeCount(l.id), store.supportFor(l), store.nameFor(l), store.downloadCount(l.id),
+        shownAvatar(store.profile(l.ownerId)))
 
     private fun webItems(): List<Web.Item> = store.all().filter(::listed).map(::webItem)
 
@@ -320,7 +321,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (Using the community under the policies as they are now: their GitHub picture is fetched if a day old.)
         refreshGithubAvatar(s.userId, s.login)
         Web.Viewer(s.login, s.userId, store.profile(s.userId)?.name.orEmpty(), csrf(s), store.likedBy(s.userId).toSet(), store.favoritesOf(s.userId).toSet(),
-            banned = store.banned(s.userId), admin = isAdmin(s), following = store.following(s.userId).toSet())
+            banned = store.banned(s.userId), admin = isAdmin(s), following = store.following(s.userId).toSet(), avatar = shownAvatar(store.profile(s.userId)))
     }
 
     /** "My uploads" on the web: uploading, new versions, who sees them, deleting (the account is on its own page). */
@@ -347,7 +348,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun ownProfile(s: Session): Web.OwnProfile {
         val p = store.profile(s.userId)
-        return Web.OwnProfile(p?.name.orEmpty(), p?.bio.orEmpty(), p?.contacts.orEmpty(), p?.deleteAt ?: 0L, config.deleteAfterDays)
+        return Web.OwnProfile(p?.name.orEmpty(), p?.bio.orEmpty(), p?.contacts.orEmpty(), p?.deleteAt ?: 0L, config.deleteAfterDays,
+            avatarChoice(p), avatarFileUrl(p?.githubAvatar.orEmpty()), avatarFileUrl(p?.customAvatar.orEmpty()), p?.avatarLocked == true, p?.avatarHidden == true, shownAvatar(p))
     }
 
     /** One's account on the web: the profile, one's author page, one's data, signing out, deleting the account. */
@@ -456,14 +458,21 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "profile" -> {
                     // (One field for the contacts, one per line: an https link, else an email address; the label one
                     // gave a contact in the app is kept while the contact stays.)
+                    // (Only what the form sent changes: the picture's dialog sends the picture alone.)
                     val was = store.profile(s.userId)?.contacts.orEmpty()
-                    val lines = f["contacts"].orEmpty().lines().map { it.trim() }.filter { it.isNotEmpty() }
-                    if (lines.size > CONTACTS_MAX) throw Rejected("too_many")
-                    val contacts = lines.map { v ->
-                        val kind = if (v.startsWith("https://", ignoreCase = true) || v.startsWith("http://", ignoreCase = true)) "link" else "email"
-                        mapOf("kind" to kind, "value" to v, "label" to (was.firstOrNull { it.kind == kind && it.value.equals(v, ignoreCase = true) }?.label ?: ""))
+                    val change = linkedMapOf<String, Any?>()
+                    f["name"]?.let { change["name"] = it }
+                    f["bio"]?.let { change["bio"] = it }
+                    f["contacts"]?.let { text ->
+                        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                        if (lines.size > CONTACTS_MAX) throw Rejected("too_many")
+                        change["contacts"] = lines.map { v ->
+                            val kind = if (v.startsWith("https://", ignoreCase = true) || v.startsWith("http://", ignoreCase = true)) "link" else "email"
+                            mapOf("kind" to kind, "value" to v, "label" to (was.firstOrNull { it.kind == kind && it.value.equals(v, ignoreCase = true) }?.label ?: ""))
+                        }
                     }
-                    updateProfile(active(s), mapOf("name" to f["name"].orEmpty(), "bio" to f["bio"].orEmpty(), "contacts" to contacts))
+                    f["avatar"]?.let { change["avatar"] = it }
+                    updateProfile(active(s), change)
                 }
                 "delete-account" -> scheduleDeletion(s)
                 "restore-account" -> changeProfile(s.userId, null) { it.copy(deleteAt = 0) }
@@ -566,7 +575,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun webAuthor(a: AuthorStats): Web.Author {
         val shown = shownProfile(a.userId)
         return Web.Author(a.userId, a.login, a.name, a.github, a.libraries.size, a.likes, a.downloads, a.followers, a.libraries.maxByOrNull { it.updated },
-            shown?.bio.orEmpty(), shown?.contacts.orEmpty(), reportable = !store.profile(a.userId)?.text.isNullOrEmpty() && store.profile(a.userId)?.nameHidden != true)
+            shown?.bio.orEmpty(), shown?.contacts.orEmpty(), reportable = !store.profile(a.userId)?.text.isNullOrEmpty() && store.profile(a.userId)?.nameHidden != true,
+            avatar = shownAvatar(store.profile(a.userId)), avatarLocked = store.profile(a.userId)?.avatarLocked == true)
     }
 
     // ---- catalog and files -----------------------------------------------------------------------------------------

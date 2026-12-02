@@ -42,6 +42,8 @@ internal class Web(
         fun n(x: Number): String = esc(compact.format(x.toLong()))
         fun date(ms: Long): String =
             esc(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC)))
+        /** [key]'s text with [name] (someone's) in place of its one placeholder, kept to its own direction ([bdi]). */
+        fun tn(key: String, name: String): String = esc(messages.text(tag, key, MARK)).replace(MARK, bdi(name))
     }
 
     /** Who is signed in on the web: their name, the form token for their changes, what they like and keep. */
@@ -50,6 +52,8 @@ internal class Web(
         val banned: Boolean = false, val admin: Boolean = false,
         /** The authors they follow (user numbers). */
         val following: Set<Long> = emptySet(),
+        /** Their picture as others see it (null: their initial). */
+        val avatar: String? = null,
     ) {
         val shown get() = name.ifEmpty { "@$login" }
     }
@@ -61,6 +65,10 @@ internal class Web(
     class Author(
         val userId: Long, val login: String, val name: String, val github: Boolean, val libraries: Int, val likes: Int,
         val downloads: Long, val followers: Int, val newest: Library?, val bio: String, val contacts: List<Contact>, val reportable: Boolean,
+        /** Their picture (null: their initial). */
+        val avatar: String? = null,
+        /** An admin removed their picture and keeps them from showing one (admins can lift that on this page). */
+        val avatarLocked: Boolean = false,
     ) {
         val shown get() = name.ifEmpty { "@$login" }
     }
@@ -69,13 +77,23 @@ internal class Web(
      * A library as the pages show it: with its likes, its uploader's ways to be supported and the name they chose
      * ([ownerName], empty: their GitHub user name is shown).
      */
-    class Item(val lib: Library, val likes: Int, val support: List<SupportEntry>, val ownerName: String = "", val downloads: Long = 0)
+    class Item(val lib: Library, val likes: Int, val support: List<SupportEntry>, val ownerName: String = "", val downloads: Long = 0,
+               /** The uploader's picture (null: their initial). */
+               val ownerAvatar: String? = null)
 
     /** A decision as its user reads it: whether it may still be appealed and until when; [warned]: see Server.me. */
     class Notice(val d: Decision, val canAppeal: Boolean, val until: Long, val warned: Boolean)
 
-    /** What the user set about themselves, and when their account goes ([deleteAt]: 0 while it stays). */
-    class OwnProfile(val name: String, val bio: String, val contacts: List<Contact>, val deleteAt: Long, val deleteDays: Int)
+    /**
+     * What the user set about themselves, and when their account goes ([deleteAt]: 0 while it stays); their picture:
+     * which one they chose ("github", "custom", "none"), the two there are, whether an admin removed it ([avatarLocked])
+     * or reports hide it, and the one others see ([avatar]).
+     */
+    class OwnProfile(
+        val name: String, val bio: String, val contacts: List<Contact>, val deleteAt: Long, val deleteDays: Int,
+        val avatarChoice: String = "github", val githubAvatar: String? = null, val customAvatar: String? = null,
+        val avatarLocked: Boolean = false, val avatarHidden: Boolean = false, val avatar: String? = null,
+    )
 
     /** The search a page's app bar holds: where it goes, what was asked, its placeholder, other fields kept. */
     class SearchBox(val action: String, val q: String, val placeholder: String, val keep: Map<String, String> = emptyMap(), val clearLabel: String = "") {
@@ -137,10 +155,14 @@ internal class Web(
     private fun back(lang: Lang, to: String, label: String = lang.t("back")) =
         """<nav class="crumbs"><a href="${esc(base)}${esc(to.removePrefix("/"))}">${WebIcons.svg(WebIcons.BACK, mirrored = true)}<span>$label</span></a></nav>"""
 
-    /** A person's picture: the first letter of how they are shown, on a tinted circle (no pictures of people are kept). */
-    private fun avatar(shown: String, cls: String = "avatar"): String {
+    /**
+     * A person's picture ([pic], their own or their GitHub one) over the first letter of how they are shown, on a tinted
+     * circle: the letter shows while the picture loads, if it can't, and when there is none. Their name is beside it.
+     */
+    private fun avatar(shown: String, cls: String = "avatar", pic: String? = null): String {
         val first = shown.removePrefix("@").codePoints().findFirst().let { if (it.isPresent) String(Character.toChars(it.asInt)).uppercase() else "?" }
-        return """<span class="$cls" aria-hidden="true">${esc(first)}</span>"""
+        val img = if (pic == null) "" else """<img src="${esc(pic)}" alt="" loading="lazy" decoding="async">"""
+        return """<span class="$cls${if (pic == null) "" else " pic"}" aria-hidden="true">${esc(first)}$img</span>"""
     }
 
     /** A switch with the handle's check (on) and close (off) icons, as the app's (SwitchTokens: icon handle 24, icons 16). */
@@ -270,7 +292,7 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
         fun num(label: String, value: String) = """<span class="num"><span class="num-label">$label</span>$value</span>"""
         return """<ul class="rows people"><li class="rows-head" aria-hidden="true"><span>${lang.t("community_authors")}</span><span>${lang.t("libraries")}</span>""" +
             """<span>${lang.t("srv_stat_likes")}</span><span>${lang.t("srv_downloads")}</span></li>""" + found.joinToString("") { a ->
-            """<li><a class="row" href="${esc(base)}user/${esc(a.login)}"><span class="row-main">${avatar(a.shown)}<span class="row-text">""" +
+            """<li><a class="row" href="${esc(base)}user/${esc(a.login)}"><span class="row-main">${avatar(a.shown, pic = a.avatar)}<span class="row-text">""" +
                 """<span class="row-title">${bdi(a.shown)}</span>${if (a.name.isEmpty()) "" else "<span class=\"row-sub\"><bdi>@${esc(a.login)}</bdi></span>"}</span></span>""" +
                 num(lang.t("libraries"), lang.n(a.libraries)) + num(lang.t("srv_stat_likes"), lang.n(a.likes)) + num(lang.t("srv_downloads"), lang.n(a.downloads)) +
                 "</a></li>"
@@ -347,11 +369,11 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
             lang.n(l.mono + l.color) to lang.t("srv_icons"), size(l.size) to lang.t("srv_size")))
         val report = if (viewer != null && !viewer.banned && viewer.userId != l.ownerId)
             reportForm(lang, viewer, "report/${l.id}", "/library/${l.id}", lang.t("community_report"), listOf("copyright", "inappropriate", "broken", "other")) else ""
-        val more = if (more.isEmpty()) "" else """<section class="block">${sectionTitle(lang.t("srv_more_from", who(i)), base + "user/" + l.owner)}${cards(lang, more, showOwner = false)}</section>"""
+        val more = if (more.isEmpty()) "" else """<section class="block">${sectionTitle(lang.tn("srv_more_from", who(i)), base + "user/" + l.owner)}${cards(lang, more, showOwner = false)}</section>"""
         return """<main class="page detail">
 ${back(lang, "/", lang.t("libraries"))}
 <header class="article-head"><div class="article-text">
-<p class="eyebrow"><a href="${esc(base)}user/${esc(l.owner)}">${bdi(who(i))}</a>${if (l.license.isEmpty()) "" else "<span>${esc(l.license)}</span>"}</p>
+<p class="eyebrow"><a class="by" href="${esc(base)}user/${esc(l.owner)}">${avatar(who(i), "avatar tiny", i.ownerAvatar)}${bdi(who(i))}</a>${if (l.license.isEmpty()) "" else "<span>${esc(l.license)}</span>"}</p>
 <h1 class="display"><bdi>$name</bdi></h1>
 ${if (description.isNotEmpty()) """<p class="lead" dir="auto">$description</p>""" else ""}
 <div class="hero-actions">${actions(lang, i, viewer)}${share(lang, "/library/" + l.id)}</div>
@@ -403,7 +425,7 @@ $report
     private fun reportForm(lang: Lang, v: Viewer, action: String, back: String, label: String, reasons: List<String>): String =
         """<details class="disclosure report"><summary class="button text">${WebIcons.svg(WebIcons.ERROR)}$label${WebIcons.svg(WebIcons.EXPAND, cls = "disclosure-arrow")}</summary>
 <form class="stack" method="post" action="${esc(base)}web/${esc(action)}"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(back)}">
-${select("reason", lang.t("community_report_reason"), reasons.map { it to lang.t("reason_$it") })}
+${select("reason", lang.t("community_report_reason"), reasons.map { it to lang.t(if (it == "avatar") "srv_avatar" else "reason_$it") })}
 ${textArea("note", lang.t("community_report_note"), 2, 500)}
 <div class="row-actions"><button class="button tonal" type="submit">${lang.t("community_report")}</button></div></form></details>"""
 
@@ -442,16 +464,21 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
         val rows = (if (first.lib.ownerId <= 0) "" else
             """<li><a class="li" href="https://github.com/${esc(login)}" rel="noopener noreferrer nofollow">${WebIcons.svg(WebIcons.LINK)}<span class="body"><span class="headline">GitHub</span><span class="supporting"><bdi>@${esc(login)}</bdi></span></span></a></li>""") + contacts
         val sorted = items.sortedByDescending { it.lib.updated }
-        val report = if (viewer != null && !viewer.banned && viewer.userId != first.lib.ownerId && author.reportable)
-            reportForm(lang, viewer, "report-name/$login", "/user/$login", lang.t("community_report_profile"), listOf("inappropriate", "other")) else ""
+        // (Admins: their picture removed and locked can be allowed again here, as nothing lists it once decided.)
+        val unlock = if (viewer?.admin == true && author.avatarLocked)
+            form(viewer, "admin-avatar-allow/${author.userId}", "/user/$login", emptyMap(), lang.t("srv_admin_allow_avatar"), "button text") else ""
+        // (Their profile's text while there is some to report; their picture while one is shown.)
+        val reasons = (if (author.reportable) listOf("inappropriate", "other") else emptyList()) + (if (author.avatar != null) listOf("avatar") else emptyList())
+        val report = if (viewer != null && !viewer.banned && viewer.userId != first.lib.ownerId && reasons.isNotEmpty())
+            reportForm(lang, viewer, "report-name/$login", "/user/$login", lang.t("community_report_profile"), reasons) else ""
         return """<main class="page detail">
 ${back(lang, "/authors", lang.t("community_authors"))}
 <header class="article-head person"><div class="article-text">
 ${if (first.ownerName.isEmpty()) "" else "<p class=\"eyebrow\"><span><bdi>@${esc(login)}</bdi></span></p>"}
 <h1 class="display"><bdi>$title</bdi></h1>
 ${if (author.bio.isNotEmpty()) "<p class=\"lead\" dir=\"auto\">${lines(author.bio)}</p>" else ""}
-<div class="hero-actions">$follow${share(lang, "/user/$login")}</div>
-</div><div class="article-art">${avatar(author.shown, "avatar huge")}</div></header>
+<div class="hero-actions">$follow${share(lang, "/user/$login")}$unlock</div>
+</div><div class="article-art">${avatar(author.shown, "avatar huge", author.avatar)}</div></header>
 $figures
 <section class="block">${sectionTitle(lang.t("libraries"))}
 ${cards(lang, sorted, showOwner = false)}</section>
@@ -467,6 +494,10 @@ $report
             when (e.kind) {
                 "page" -> """<li><a class="li" href="${esc(e.value)}" rel="noopener noreferrer nofollow ugc">${WebIcons.svg(WebIcons.SUPPORT)}<span class="body"><span class="headline">${esc(e.label)}</span><span class="supporting">${esc(host(e.value))}</span></span></a></li>"""
                 "address" -> """<li><div class="li">${WebIcons.svg(WebIcons.ADDRESS, mirrored = true)}<span class="body"><span class="headline">${esc(e.label)}</span><code>${esc(e.value)}</code></span></div></li>"""
+                // (Scanned by payment apps: kept dark on light whatever the page's theme; not shown when no code holds it.)
+                "qr" -> QrSvg.svg(e.value, e.label)?.let { qr ->
+                    """<li><div class="li code">${WebIcons.svg(WebIcons.CODE)}<span class="body"><span class="headline">${esc(e.label)}</span><span class="qr-plate">$qr</span></span></div></li>"""
+                }.orEmpty()
                 else -> """<li><div class="li code">${WebIcons.svg(WebIcons.CODE)}<span class="body"><span class="headline">${esc(e.label)}</span><img src="${esc(base)}files/code-${esc(e.value)}.png" alt="${esc(e.label)}" width="240" height="240" loading="lazy" decoding="async"></span></div></li>"""
             }
         } + "</ul></section>"
@@ -477,8 +508,8 @@ $report
     /** What a decision is about, as its title. */
     private fun decisionTitle(lang: Lang, d: Decision) = when (d.kind) {
         "account" -> lang.t("mod_account_banned")
-        "name" -> lang.t("mod_name_removed").replace("%s", esc(d.name))
-        else -> lang.t("mod_library_banned").replace("%s", esc(d.name))
+        "name" -> lang.t("mod_name_removed").replace("%s", bdi(d.name))
+        else -> lang.t("mod_library_banned").replace("%s", bdi(d.name))
     }
 
     /** What a decision says to its user: what and why, the admin's note, the appeal (or the way to make it) and its answer. */
@@ -523,7 +554,7 @@ $report
         val sb = StringBuilder("""<main class="page">
 ${back(lang, "/account", lang.t("community_account"))}
 <h1 class="display">${lang.t("srv_admin")}</h1>""")
-        if (review.isEmpty() && appeals.isEmpty() && accounts.isEmpty() && names.isEmpty() && q.reported.isEmpty() && q.done.isEmpty()) sb.append("""<p class="empty">${lang.t("srv_admin_empty")}</p>""")
+        if (review.isEmpty() && appeals.isEmpty() && accounts.isEmpty() && names.isEmpty() && q.avatars.isEmpty() && q.reported.isEmpty() && q.done.isEmpty()) sb.append("""<p class="empty">${lang.t("srv_admin_empty")}</p>""")
         // A library to decide on: what it is, who sent it and what speaks against them, its reports; take down or leave.
         fun case(k: Server.Case, hidden: Boolean) {
             val l = k.lib
@@ -599,6 +630,26 @@ ${back(lang, "/account", lang.t("community_account"))}
                 sb.append("</section>")
             }
         }
+        // Reported pictures: the picture, whose, its state and reports; remove it (and lock their pictures), put it back, unlock.
+        if (q.avatars.isNotEmpty()) {
+            sb.append(sectionTitle(lang.t("srv_admin_avatars")))
+            for (a in q.avatars) {
+                val tags = buildList {
+                    if (!a.current) add(lang.t("srv_admin_avatar_replaced"))
+                    if (a.hidden) add(lang.t("community_hidden"))
+                    if (a.locked) add(lang.t("srv_admin_avatar_locked"))
+                }.joinToString("") { """<span class="tag">$it</span>""" }
+                sb.append("""<section class="notice plain"><div class="case"><span class="avatar large pic" aria-hidden="true"><img src="${esc(a.url)}" alt="" loading="lazy" decoding="async"></span>""")
+                sb.append("""<div><h3 class="notice-title"><a href="${esc(base)}user/${esc(a.login)}"><bdi>@${esc(a.login)}</bdi></a></h3>${if (tags.isEmpty()) "" else "<span class=\"labels\">$tags</span>"}</div></div>""")
+                sb.append("<ul class=\"reports\">" + a.reports.joinToString("") { r ->
+                    "<li>${lang.t("srv_avatar")}${if (r.note.isNotEmpty()) " · " + lines(r.note) else ""}</li>" } + "</ul>")
+                val buttons = StringBuilder()
+                if (!a.locked) buttons.append(post("admin-avatar-remove/${a.userId}", "", """<button class="button" type="submit">${lang.t("srv_admin_remove_avatar")}</button>"""))
+                if (a.hidden) buttons.append(post("admin-avatar-show/${a.userId}", "", """<button class="button text" type="submit">${lang.t("srv_admin_restore")}</button>"""))
+                if (a.locked) buttons.append(post("admin-avatar-allow/${a.userId}", "", """<button class="button text" type="submit">${lang.t("srv_admin_allow_avatar")}</button>"""))
+                sb.append(buttons).append("</section>")
+            }
+        }
         // What admins did, newest first (a year is kept).
         if (audit.isNotEmpty()) {
             sb.append("""<details class="disclosure"><summary class="button text">${lang.t("srv_admin_audit")}${WebIcons.svg(WebIcons.EXPAND, cls = "disclosure-arrow")}</summary><ul class="reports">""")
@@ -651,7 +702,7 @@ $list</section>
 </main>
 ${when {
             done == "deleted" -> """<div class="snackbar" role="status">${lang.t("community_deleted")}</div>"""
-            uploaded != null -> """<div class="snackbar" role="status">${lang.t("uploaded", uploaded)}</div>"""
+            uploaded != null -> """<div class="snackbar" role="status">${lang.tn("uploaded", uploaded)}</div>"""
             else -> ""
         }}
 $dialogs${script()}"""
@@ -721,7 +772,15 @@ ${if (private) """<label class="check-row"><input class="checkbox" type="checkbo
         fun row(label: String, value: String, icon: String) =
             """<li><button class="li" type="button" data-dialog="profile">${WebIcons.svg(icon)}<span class="body"><span class="headline">$label</span>""" +
                 (if (value.isEmpty()) "" else """<span class="supporting">$value</span>""") + "</span></button></li>"
-        val profileRows = row(lang.t("community_name"), esc(p.name.ifEmpty { "@" + v.login }), WebIcons.PERSON) +
+        // (One's picture: which one, or why none is shown.)
+        val picture = when {
+            p.avatarLocked -> lang.t("srv_avatar_locked")
+            p.avatarHidden -> lang.t("srv_avatar_hidden")
+            else -> lang.t(when (p.avatarChoice) { "custom" -> "srv_avatar_custom"; "none" -> "srv_avatar_none"; else -> "srv_avatar_github" })
+        }
+        val avatarRow = """<li><button class="li" type="button" data-dialog="avatar">${avatar(v.shown, "avatar", p.avatar)}<span class="body"><span class="headline">${lang.t("srv_avatar")}</span>""" +
+            """<span class="supporting">$picture</span></span></button></li>"""
+        val profileRows = avatarRow + row(lang.t("community_name"), esc(p.name.ifEmpty { "@" + v.login }), WebIcons.PERSON) +
             row(lang.t("community_bio"), lines(p.bio), WebIcons.EDIT) +
             row(lang.t("community_contacts"), p.contacts.joinToString("<br>") { esc(it.value) }, WebIcons.MAIL) +
             (if (!authorPage) "" else """<li><a class="li" href="${esc(base)}user/${esc(v.login)}">${WebIcons.svg(WebIcons.ACCOUNT)}<span class="body"><span class="headline">${lang.t("community_author_page")}</span></span></a></li>""")
@@ -732,14 +791,48 @@ ${if (private) """<label class="check-row"><input class="checkbox" type="checkbo
         val leave = if (p.deleteAt > 0) "" else
             """<li><a class="li danger" href="${esc(base)}me/delete-account">${WebIcons.svg(WebIcons.DELETE)}<span class="body"><span class="headline">${lang.t("community_delete_account")}</span></span></a></li>"""
         return """<main class="page narrow">
-<header class="hero person-hero">${avatar(v.shown, "avatar large")}<div class="hero-text"><h1 class="display">${bdi(v.shown)}</h1>${if (v.name.isEmpty()) "" else "<p class=\"byline\"><bdi>@${esc(v.login)}</bdi></p>"}</div></header>
+<header class="hero person-hero">${avatar(v.shown, "avatar large", v.avatar)}<div class="hero-text"><h1 class="display">${bdi(v.shown)}</h1>${if (v.name.isEmpty()) "" else "<p class=\"byline\"><bdi>@${esc(v.login)}</bdi></p>"}</div></header>
 ${deleting(lang, v, p, "/account")}
 <section class="block">${sectionTitle(lang.t("community_profile"))}<ul class="seg">$profileRows</ul><p class="hint">${lang.t("community_contacts_public")}</p></section>
 <section class="block">${sectionTitle(lang.t("community_account"))}<ul class="seg">$admin
 <li><a class="li" href="${esc(base)}me/export" download>${WebIcons.svg(WebIcons.DOWNLOAD)}<span class="body"><span class="headline">${lang.t("community_export")}</span></span></a></li>
 <li>$signOut</li>$leave</ul></section>
 </main>
-${profileDialog(lang, v, p)}${script()}"""
+${profileDialog(lang, v, p)}${avatarDialog(lang, v, p)}${script()}"""
+    }
+
+    /**
+     * Choosing one's picture: their GitHub one, one they upload (the page's script crops it to a square and sends it as a
+     * PNG; the server keeps it and shows it straight away), or none (their initial). Locked by an admin: said, nothing to upload.
+     */
+    private fun avatarDialog(lang: Lang, v: Viewer, p: OwnProfile): String {
+        fun option(value: String, label: String, pic: String?, enabled: Boolean = true) =
+            """<label class="check-row pick${if (enabled) "" else " off"}"><input class="radio" type="radio" name="avatar" value="$value"""" +
+                (if (p.avatarChoice == value) " checked" else "") + (if (enabled) "" else " disabled") + """>${avatar(v.shown, "avatar", pic)}<span>$label</span></label>"""
+        val choices = option("github", lang.t("srv_avatar_github"), p.githubAvatar) +
+            (if (p.avatarLocked) "" else option("custom", lang.t("srv_avatar_custom"), p.customAvatar, p.customAvatar != null)) +
+            option("none", lang.t("srv_avatar_none"), null)
+        val state = when {
+            p.avatarLocked -> """<p class="banner" role="note">${lang.t("srv_avatar_locked")}</p>"""
+            p.avatarHidden -> """<p class="banner" role="note">${lang.t("srv_avatar_hidden")}</p>"""
+            else -> ""
+        }
+        val upload = if (p.avatarLocked || p.deleteAt > 0) "" else
+            """<div class="avatar-upload" data-avatar-upload data-token="${esc(v.token)}" data-error="${lang.t("err_server")}" data-sending="${lang.t("uploading")}">""" +
+                """<label class="button tonal">${WebIcons.svg(WebIcons.UPLOAD)}${lang.t("srv_avatar_upload")}<input class="vh" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>""" +
+                """<p class="hint">${lang.t("srv_avatar_hint")}</p><p class="status" role="status"></p></div>"""
+        // (Deleting the uploaded one: its own form, outside the choice's.)
+        val delete = if (p.customAvatar == null || p.avatarLocked) "" else
+            """<form method="post" action="${esc(base)}web/avatar-delete"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/account">""" +
+                """<button class="button text danger" type="submit">${WebIcons.svg(WebIcons.DELETE)}${lang.t("srv_avatar_delete")}</button></form>"""
+        return """<dialog class="dialog" id="avatar" aria-labelledby="avatar-title"><form method="post" action="${esc(base)}web/profile">
+<input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/account">
+<h2 id="avatar-title">${lang.t("srv_avatar")}</h2>
+$state<fieldset class="picks"><legend class="vh">${lang.t("srv_avatar")}</legend>$choices</fieldset>
+$upload
+<div class="dialog-actions"><button class="button tonal" type="button" data-close>${lang.t("srv_cancel")}</button><button class="button" type="submit">${lang.t("save")}</button></div>
+</form>$delete</dialog>
+"""
     }
 
     /** Editing one's name, about text and contacts (one per line), as the app's profile page; public on the author page. */
@@ -786,7 +879,7 @@ ${back(lang, from.ifEmpty { "/" })}
 
     /** Asked before a library is deleted. */
     fun deleteAsk(lang: Lang, v: Viewer, l: Library): String = """<main class="page narrow"><section class="sheet">
-<h1>${lang.t("community_delete_title").replace("%s", esc(l.name))}</h1>
+<h1>${lang.t("community_delete_title").replace("%s", bdi(l.name))}</h1>
 <p>${lang.t("community_delete_body")}</p>
 <div class="sheet-actions"><a class="button tonal" href="${esc(base)}me">${lang.t("srv_cancel")}</a>${form(v, "delete/${l.id}", "/me", emptyMap(), lang.t("delete"), "button danger")}</div>
 </section></main>"""
@@ -824,8 +917,8 @@ ${back(lang, from.ifEmpty { "/" })}
     private fun accountMenu(lang: Lang, v: Viewer): String {
         val label = lang.t("community_account")
         val signOut = form(v, "../sign-out", "/", emptyMap(), WebIcons.svg(WebIcons.LOGOUT) + "<span>" + lang.t("community_sign_out") + "</span>", "mi")
-        return """<details class="menu-anchor account-menu"><summary class="account" aria-label="$label" title="${esc(v.shown)}">${avatar(v.shown, "avatar small")}</summary>""" +
-            """<div class="menu"><div class="menu-head">${avatar(v.shown)}<span class="menu-head-text"><span class="menu-head-name">${bdi(v.shown)}</span>${if (v.name.isEmpty()) "" else "<span class=\"menu-head-sub\"><bdi>@${esc(v.login)}</bdi></span>"}</span></div><div class="menu-divider" role="separator"></div>""" +
+        return """<details class="menu-anchor account-menu"><summary class="account" aria-label="$label" title="${esc(v.shown)}">${avatar(v.shown, "avatar small", v.avatar)}</summary>""" +
+            """<div class="menu"><div class="menu-head">${avatar(v.shown, pic = v.avatar)}<span class="menu-head-text"><span class="menu-head-name">${bdi(v.shown)}</span>${if (v.name.isEmpty()) "" else "<span class=\"menu-head-sub\"><bdi>@${esc(v.login)}</bdi></span>"}</span></div><div class="menu-divider" role="separator"></div>""" +
             """<a class="mi" href="${esc(base)}saved">${WebIcons.svg(WebIcons.BOOKMARK)}<span>${lang.t("community_kept")}</span></a>""" +
             """<a class="mi" href="${esc(base)}account">${WebIcons.svg(WebIcons.ACCOUNT)}<span>$label</span></a>""" +
             (if (!v.admin) "" else """<a class="mi" href="${esc(base)}admin">${WebIcons.svg(WebIcons.GAVEL)}<span>${lang.t("srv_admin")}</span></a>""") +
@@ -864,6 +957,9 @@ ${back(lang, from.ifEmpty { "/" })}
     companion object {
         /** How many cards a list shows at first, and how many more each "show more" adds. */
         const val PAGE = 48
+
+        /** Stands in for a name while its sentence is escaped (a private-use character: no text holds it). */
+        private const val MARK = "\uE000"
 
         /** The site's icon: HomeTint's mark on its plate (the scheme's primary container), light or dark as the system. */
         const val FAVICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><style>rect{fill:#141413}path{fill:#faf9f5}@media (prefers-color-scheme:dark){rect{fill:#faf9f5}path{fill:#141413}}</style><rect width="108" height="108" rx="30"/><path fill-rule="evenodd" d="M40,34 H45 A6,6 0 0 1 51,40 V45 A6,6 0 0 1 45,51 H40 A6,6 0 0 1 34,45 V40 A6,6 0 0 1 40,34 Z M40,36.5 H45 A3.5,3.5 0 0 1 48.5,40 V45 A3.5,3.5 0 0 1 45,48.5 H40 A3.5,3.5 0 0 1 36.5,45 V40 A3.5,3.5 0 0 1 40,36.5 Z M63,34 H68 A6,6 0 0 1 74,40 V45 A6,6 0 0 1 68,51 H63 A6,6 0 0 1 57,45 V40 A6,6 0 0 1 63,34 Z M40,57 H45 A6,6 0 0 1 51,63 V68 A6,6 0 0 1 45,74 H40 A6,6 0 0 1 34,68 V63 A6,6 0 0 1 40,57 Z M63,57 H68 A6,6 0 0 1 74,63 V68 A6,6 0 0 1 68,74 H63 A6,6 0 0 1 57,68 V63 A6,6 0 0 1 63,57 Z"/></svg>"""
@@ -915,6 +1011,8 @@ ${back(lang, from.ifEmpty { "/" })}
             "github_unavailable" -> "err_github_unavailable"
             "bad_email" -> "err_bad_email"
             "bad_link" -> "community_source_invalid"
+            "bad_image" -> "srv_avatar_bad_image"
+            "avatar_locked" -> "srv_avatar_locked"
             else -> "err_server"
         }
     }

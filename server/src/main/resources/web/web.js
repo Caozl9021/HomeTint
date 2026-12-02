@@ -61,6 +61,60 @@
     });
   });
 
+  // A snackbar the server put in the page (after a change): said by the live region too, as one from this script is.
+  const told = document.querySelector('.snackbar[role="status"]');
+  if (told) setTimeout(() => { live.textContent = told.textContent; }, 300);
+
+  // ---- one's picture (the account page) -------------------------------------------------------------------------
+  // The picture chosen is cropped to its middle square and drawn at most 512 px (64 at least), then sent as a PNG with
+  // the form token in a header; the server keeps it and shows it at once, so the page reloads. A refusal is said.
+  const avatar = document.querySelector('[data-avatar-upload]');
+  if (avatar) {
+    const input = avatar.querySelector('input[type="file"]');
+    const said = avatar.querySelector('.status');
+    const LIMIT = 1024 * 1024;
+    const png = (canvas) => new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('png'))), 'image/png'));
+    input.addEventListener('change', async () => {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      said.textContent = avatar.dataset.sending;
+      try {
+        const picture = await createImageBitmap(file);
+        const side = Math.min(picture.width, picture.height);
+        const x = (picture.width - side) / 2;
+        const y = (picture.height - side) / 2;
+        let body = null;
+        // (A busy photo can make a large PNG: smaller sizes until it fits the server's 1 MB.)
+        for (const size of [512, 384, 256, 128, 64]) {
+          const out = Math.max(64, Math.min(size, side));
+          const canvas = document.createElement('canvas');
+          canvas.width = out;
+          canvas.height = out;
+          const g = canvas.getContext('2d');
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(picture, x, y, side, side, 0, 0, out, out);
+          body = await png(canvas);
+          if (body.size <= LIMIT) break;
+        }
+        if (picture.close) picture.close();
+        const r = await fetch('web/avatar', {
+          method: 'POST', credentials: 'same-origin', body,
+          headers: { 'Content-Type': 'image/png', 'X-Form-Token': avatar.dataset.token },
+        });
+        if (r.ok) {
+          location.reload();
+          return;
+        }
+        let message = avatar.dataset.error;
+        try { message = (await r.json()).message || message; } catch (e) { /* the default */ }
+        said.textContent = message;
+      } catch (e) {
+        said.textContent = avatar.dataset.error;
+      }
+    });
+  }
+
   // ---- uploading --------------------------------------------------------------------------------------------------
   const section = document.getElementById('upload');
   if (!section) return;
