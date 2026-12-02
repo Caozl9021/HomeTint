@@ -12,6 +12,8 @@ import android.text.format.Formatter
 import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -127,6 +129,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     // The entry a dialog is about (report, delete).
     var target by rememberSaveable { mutableStateOf<String?>(null) }
+    var decisionId by rememberSaveable { mutableStateOf<String?>(null) }
     var downloading by remember { mutableStateOf<String?>(null) }
     // The library whose uploader's ways to support them are shown.
     var supporting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -265,6 +268,25 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     val accountHeader = stringResource(R.string.community_account)
     val catalogHeader = stringResource(R.string.libraries)
     fun date(ms: Long) = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(ms))
+    @Composable
+    fun decisionTitle(d: Community.Decision) =
+        if (d.kind == "account") stringResource(R.string.mod_account_banned) else stringResource(R.string.mod_library_banned, d.name)
+    @Composable
+    fun decisionStatus(d: Community.Decision) = when (d.status) {
+        "pending" -> stringResource(R.string.mod_appeal_pending)
+        "upheld" -> stringResource(R.string.mod_appeal_upheld)
+        "overturned" -> stringResource(R.string.mod_appeal_overturned)
+        else -> if (d.canAppeal) stringResource(R.string.mod_appeal_until, date(d.appealUntil)) else stringResource(R.string.mod_appeal_closed)
+    }
+    fun ruleLabel(rule: String) = when (rule) {
+        "copyright" -> R.string.reason_copyright
+        "inappropriate" -> R.string.reason_inappropriate
+        "broken" -> R.string.reason_broken
+        "repeated" -> R.string.reason_repeated
+        else -> R.string.reason_other
+    }
+    // (One's own libraries taken down: labelled so, not "hidden after reports".)
+    val takenDown = me?.decisions.orEmpty().filter { it.kind == "library" && it.standing }.map { it.library }.toSet()
     /** As an admin: [e] out of the catalog, with Undo. */
     fun adminHide(e: Community.Entry) {
         val s = source ?: return
@@ -368,7 +390,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         // The library here is newer than the upload: "Edit and update" sends it.
                         if (own && local.any { (Versions.compare(it.version, e.version) ?: 0) > 0 }) add(Triple(R.string.mine_newer_here, c.primaryContainer, c.onPrimaryContainer))
                         // (The owner sees why others don't.)
-                        if (own && e.hidden) add(Triple(R.string.community_hidden, c.errorContainer, c.onErrorContainer))
+                        if (own && e.hidden) add(Triple(if (e.id in takenDown) R.string.mod_taken_down else R.string.community_hidden, c.errorContainer, c.onErrorContainer))
                     }
                     if (labels.isNotEmpty() || (own && e.private)) {
                         androidx.compose.foundation.layout.FlowRow(
@@ -479,12 +501,24 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         },
     ) {
         // Where the libraries come from, signing in there (once signed in, the account has its own group), its privacy policy.
-        group(null, if (source == null) 1 else if (login != null) 2 else 3, id = "account") { i, shapes ->
-            if (i == (if (login != null) 1 else 2)) {
+        val top = buildList {
+            add("source")
+            if (source != null) {
+                if (login == null) add("sign_in")
+                add("privacy")
+                add("rules")
+            }
+        }
+        group(null, top.size, key = { top[it] }, id = "account") { i, shapes ->
+            if (top[i] == "privacy") {
                 NavItem(R.drawable.ic_gavel, stringResource(R.string.community_privacy), null, shapes) { open(privacy) }
                 return@group
             }
-            if (i == 0) {
+            if (top[i] == "rules") {
+                NavItem(R.drawable.ic_rule, stringResource(R.string.community_rules), null, shapes) { open(source?.let { "${it}rules" }) }
+                return@group
+            }
+            if (top[i] == "source") {
                 val name = catalog?.getOrNull()?.name
                 SegmentedListItem(
                     verticalAlignment = listItemAlignment(),
@@ -527,6 +561,26 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         }
         // Signed in: what the user can do with their account (docs/PRIVACY.md 第十条); signing out and deleting it apart, last.
         val account = me
+        val decisions = account?.decisions.orEmpty().sortedByDescending { it.at }
+        if (login != null && decisions.isNotEmpty()) {
+            group(null, decisions.size, key = { decisions[it].id }, id = "decisions") { i, shapes ->
+                val d = decisions[i]
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = {
+                        decisionId = d.id
+                        dialog = "decision"
+                    },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = {
+                        Icon(painterResource(R.drawable.ic_error), contentDescription = null,
+                            tint = if (d.standing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    supportingContent = { Text(decisionStatus(d)) },
+                ) { Text(decisionTitle(d)) }
+            }
+        }
         if (login != null) {
             val rows = buildList {
                 if (account != null && account.deleteAt > 0) add("deleting")
@@ -680,6 +734,61 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             val s = source ?: return@TextInputDialog
             scope.launch {
                 withContext(Dispatchers.IO) { runCatching { Community.setName(ctx, s, name) } }.onSuccess { reload++ }.onFailure(::failed)
+            }
+        }
+        "decision" -> me?.decisions?.firstOrNull { it.id == decisionId }?.let { d ->
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                icon = { Icon(painterResource(R.drawable.ic_error), contentDescription = null) },
+                title = { Text(decisionTitle(d)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space100)) {
+                        Text(stringResource(R.string.mod_rule, stringResource(ruleLabel(d.rule))) + " · " + date(d.at))
+                        val label = MaterialTheme.typography.labelLarge
+                        if (d.note.isNotEmpty()) {
+                            Text(stringResource(R.string.mod_note), style = label, modifier = Modifier.padding(top = Spacing.Space100))
+                            Text(d.note)
+                        }
+                        if (d.appeal.isNotEmpty()) {
+                            Text(stringResource(R.string.mod_your_appeal), style = label, modifier = Modifier.padding(top = Spacing.Space100))
+                            Text(d.appeal)
+                        }
+                        if (d.answer.isNotEmpty()) {
+                            Text(stringResource(R.string.mod_answer), style = label, modifier = Modifier.padding(top = Spacing.Space100))
+                            Text(d.answer)
+                        }
+                        Text(decisionStatus(d), style = label, modifier = Modifier.padding(top = Spacing.Space100))
+                        if (me?.warned == true && d.kind == "library" && d.standing) Text(stringResource(R.string.mod_warning))
+                        val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
+                            color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
+                        val rules = stringResource(R.string.community_rules)
+                        Text(androidx.compose.ui.text.buildAnnotatedString {
+                            withLink(androidx.compose.ui.text.LinkAnnotation.Clickable("rules", link) { open(source?.let { "${it}rules" }) }) { append(rules) }
+                        }, modifier = Modifier.padding(top = Spacing.Space100))
+                    }
+                },
+                confirmButton = {
+                    if (d.canAppeal) TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = "appeal" }) { Text(stringResource(R.string.mod_appeal)) }
+                    else TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.ok)) }
+                },
+                dismissButton = if (d.canAppeal) ({ TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } }) else null,
+            )
+        }
+        "appeal" -> TextInputDialog(
+            title = stringResource(R.string.mod_appeal), initial = "", confirm = stringResource(R.string.mod_appeal), multiline = true,
+            message = stringResource(R.string.mod_appeal_hint),
+            check = { moe.shiomi.hometint.format.Safe.text(it, Community.APPEAL_MAX, multiline = true).trim().ifEmpty { null } },
+            onDismiss = { dialog = null },
+        ) { text ->
+            dialog = null
+            val s = source ?: return@TextInputDialog
+            val id = decisionId ?: return@TextInputDialog
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { Community.appeal(ctx, s, id, text) } }
+                    .onSuccess {
+                        message(resources.getString(R.string.mod_appeal_sent))
+                        reload++
+                    }.onFailure(::failed)
             }
         }
         "delete_account" -> AlertDialog(

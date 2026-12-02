@@ -55,6 +55,7 @@ Browsing and downloading public icon libraries requires no sign-in, and the Comm
 | Ways to support | Labels with web links, blockchain addresses or payment code images | Shown with your libraries and on your author page | Yes |
 | Reports | Reason and details | Handling infringing or abusive content | No |
 | Account deletion | Scheduled deletion time | Deleting your account when it is due | No |
+| Decisions and appeals | Decisions about your libraries or account (the rule broken, the administrator's note, the date), your appeal and its answer | Enforcing the community rules; handling appeals | No |
 
 **We do not collect: passwords, GitHub access tokens (used once at sign-in to read your user name and user number, after which the authorisation is revoked), e-mail addresses, IP addresses, device identifiers, location data, contacts or any sensitive personal information.**
 
@@ -68,7 +69,7 @@ To prevent abuse, the Community Service counts requests per source in memory for
 2. **Legitimate interests** (GDPR Art. 6(1)(f)): preventing abuse, handling reports and keeping the service secure.
 3. **Consent**: only for the cross-border transfer described in section 7 and where the law requires separate consent. You may withdraw consent by deleting your account; withdrawal does not affect the lawfulness of processing carried out before it.
 
-**The Community Service makes no automated decisions with legal or similarly significant effects on you.** The only automated processing is that a library reported by a set number of different users is hidden pending human review. You may appeal through the contact details in this Policy.
+**The Community Service makes no automated decisions with legal or similarly significant effects on you.** The only automated processing is that a library reported by a set number of different users is hidden pending human review. Libraries are taken down and accounts banned only by an administrator, and you may appeal each decision once under the Community Rules.
 
 ## 5. Cookies and similar technologies
 
@@ -100,8 +101,9 @@ Personal information is kept only for the shortest period necessary for its purp
 3. Payment code images no longer used by any way to support: deleted after one day.
 4. Session credentials: at most 90 days; deleted immediately on sign-out.
 5. Reports: deleted when the reported content has been dealt with or deleted.
-6. **Account deletion: once you request it, your libraries leave the catalogue at once and your sign-ins on other devices end; after {deleteDays} days all information relating to your account (including library files, display name, likes, saved libraries, ways to support with payment code images, and sessions) is permanently deleted. Reports you submitted are kept so that the reported content can still be dealt with, but no longer name your account. Until then you may cancel the deletion in the App; signing in again also cancels it.**
-7. Operator backups are kept for at most 30 days and then overwritten.
+6. Decisions and appeals: about a library, kept until a year after the decision and the library's deletion; an account ban is kept while it lasts, and after the account is deleted only the rule and dates are kept, for one year.
+7. **Account deletion: once you request it, your libraries leave the catalogue at once and your sign-ins on other devices end; after {deleteDays} days all information relating to your account (including library files, display name, likes, saved libraries, ways to support with payment code images, and sessions) is permanently deleted. Reports you submitted are kept so that the reported content can still be dealt with, but no longer name your account. Until then you may cancel the deletion in the App; signing in again also cancels it.**
+8. Operator backups are kept for at most 30 days and then overwritten.
 
 When a retention period ends or you exercise your right to erasure, the information is deleted or anonymised and cannot be recovered.
 

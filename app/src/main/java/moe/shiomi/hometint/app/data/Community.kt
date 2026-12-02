@@ -137,12 +137,27 @@ object Community {
      * [liked] / [favorites]: the user's likes and kept libraries; [support]: how people can support them; [deleteAt]:
      * when the account is to be deleted (0: not asked); [deleteDays]: how long the server waits before it deletes one.
      */
+    /**
+     * A moderation decision about the user: [kind] "library" ([library], named [name], taken down) or "account"
+     * (banned); [rule] the rule broken (a report reason, or "repeated"); [note] the admin's note; [appeal] and its
+     * [answer] with [status] ("" none yet, "pending", "upheld" (final) or "overturned"); [canAppeal] until [appealUntil].
+     */
+    class Decision(
+        val id: String, val kind: String, val library: String, val name: String, val rule: String, val note: String, val at: Long,
+        val appealUntil: Long, val canAppeal: Boolean, val status: String, val appeal: String, val answer: String,
+    ) {
+        /** Not reversed. */
+        val standing get() = status != "overturned"
+    }
+
+    /** [decisions] about the user; [banned]: their account is; [warned]: a further violation may cost the account. */
     class Me(
         val login: String, val admin: Boolean, val used: Long, val quota: Long, val maxSize: Long, val libraries: List<Entry>,
         val liked: Set<String> = emptySet(), val favorites: Set<String> = emptySet(), val support: List<PackSupport.Entry> = emptyList(),
         val deleteAt: Long = 0, val deleteDays: Int = 14, val privateDays: Int = 7,
         /** The name they chose to be shown by ("" when none: their GitHub user name is shown). */
         val name: String = "",
+        val decisions: List<Decision> = emptyList(), val banned: Boolean = false, val warned: Boolean = false,
     )
 
     /** Where an upload is: making the zip ([progress] over its pictures), sending it, then waiting for the server's checks. */
@@ -603,8 +618,36 @@ object Community {
             deleteDays = o.int("deleteDays").takeIf { it in 1..365 } ?: 14,
             privateDays = o.int("privateDays").takeIf { it in 1..365 } ?: 7,
             name = Safe.text(o.str("name"), NAME_MAX),
+            decisions = o.list("decisions").mapNotNull { decision(it.asObject()) },
+            banned = o.bool("banned"), warned = o.bool("warned"),
         )
     }
+
+    private val RULES = setOf("copyright", "inappropriate", "broken", "other", "repeated")
+    private val STATUSES = setOf("", "pending", "upheld", "overturned")
+
+    /** A decision as the server sent it (its texts cleaned; unknown kinds left out). */
+    private fun decision(d: Map<String, Any?>?): Decision? {
+        if (d == null) return null
+        val kind = d.str("kind").takeIf { it == "library" || it == "account" } ?: return null
+        val id = d.str("id").takeIf(::isId) ?: return null
+        return Decision(
+            id = id, kind = kind, library = d.str("library").takeIf(::isId).orEmpty(), name = Safe.text(d.str("name"), NAME_MAX),
+            rule = d.str("rule").takeIf { it in RULES } ?: "other", note = Safe.text(d.str("note"), APPEAL_MAX, multiline = true),
+            at = d.long("at"), appealUntil = d.long("appealUntil"), canAppeal = d.bool("canAppeal"),
+            status = d.str("status").takeIf { it in STATUSES }.orEmpty(),
+            appeal = Safe.text(d.str("appeal"), APPEAL_MAX, multiline = true), answer = Safe.text(d.str("answer"), APPEAL_MAX, multiline = true),
+        )
+    }
+
+    /** Appeals decision [id]: once; the answer that follows is final. */
+    @WorkerThread
+    fun appeal(ctx: Context, source: String, id: String, text: String) {
+        authed(ctx, source, "POST", "api/v1/decisions/$id/appeal", Json.write(mapOf("text" to Safe.text(text, APPEAL_MAX, multiline = true))).toByteArray())
+    }
+
+    /** Longest appeal. */
+    const val APPEAL_MAX = 2000
 
     // ---- likes, favourites, ways to support, the account (docs/PRIVACY.md) ----------------------------------------
 

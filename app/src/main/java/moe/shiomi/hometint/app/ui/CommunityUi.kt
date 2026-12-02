@@ -84,6 +84,9 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "bad_address" -> R.string.support_address_invalid
             "login_denied", "login_github", "login_mismatch", "update_required", "expired" -> R.string.community_sign_in_failed
             "elsewhere" -> R.string.community_sign_in_elsewhere
+            "banned" -> R.string.err_banned
+            "already_appealed" -> R.string.err_already_appealed
+            "appeal_closed" -> R.string.mod_appeal_closed
             else -> R.string.err_server
         }
         else -> R.string.community_unavailable
@@ -347,6 +350,8 @@ fun TextInputDialog(
     invalid: String? = null,
     url: Boolean = false,
     multiline: Boolean = false,
+    /** Said above the field (what to write, what follows). */
+    message: String? = null,
     check: (String) -> String?,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
@@ -364,6 +369,8 @@ fun TextInputDialog(
         title = { Text(title) },
         text = {
             val focus = remember { FocusRequester() }
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space200)) {
+            if (message != null) Text(message)
             OutlinedTextField(
                 state = field,
                 lineLimits = if (multiline) TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6) else TextFieldLineLimits.SingleLine,
@@ -377,6 +384,7 @@ fun TextInputDialog(
                 onKeyboardAction = { default -> if (multiline) default() else value?.let(onConfirm) },
                 modifier = Modifier.focusRequester(focus),
             )
+            }
             LaunchedEffect(Unit) { focus.requestFocus() }
         },
         confirmButton = {
