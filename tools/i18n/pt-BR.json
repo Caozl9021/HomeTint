@@ -545,7 +545,7 @@
   "mod_library_banned": "“%s” foi removida",
   "mod_account_banned": "Sua conta da comunidade foi suspensa",
   "mod_rule": "Viola a política de uso: %s",
-  "reason_repeated": "Violações repetidas da política de uso",
+  "reason_repeated": "Violações repetidas",
   "mod_note": "Observação do administrador",
   "mod_your_appeal": "Seu recurso",
   "mod_answer": "Resposta",
@@ -591,7 +591,10 @@
   "srv_admin_done": "Decisões tomadas",
   "srv_admin_reported": "Denunciadas, não ocultas",
   "srv_admin_choose": "Escolha um motivo",
-  "srv_note_required": "Escreva uma observação"
+  "srv_note_required": "Escreva uma observação",
+  "mod_view_reason": "Ver o motivo",
+  "err_account_deleting": "Sua conta está sendo excluída; restaure-a no HomeTint para enviar.",
+  "err_version_not_higher": "Uma nova versão precisa de um número maior que o da comunidade."
  },
  "plurals": {
   "custom_count": {

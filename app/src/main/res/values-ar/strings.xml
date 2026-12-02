@@ -488,7 +488,7 @@
     <string name="mod_library_banned">أُزيلت «%s»</string>
     <string name="mod_account_banned">تم حظر حسابك في المجتمع</string>
     <string name="mod_rule">مخالفة سياسة الاستخدام: %s</string>
-    <string name="reason_repeated">مخالفات متكررة لسياسة الاستخدام</string>
+    <string name="reason_repeated">مخالفات متكررة</string>
     <string name="mod_note">ملاحظة المشرف</string>
     <string name="mod_your_appeal">طعنك</string>
     <string name="mod_answer">الرد</string>
@@ -511,6 +511,9 @@
     <string name="mod_name_removed">أُزيل اسمك المعروض «%s»</string>
     <string name="err_taken_down">أُزيل هذا المحتوى ولا يمكن رفعه مجددًا</string>
     <string name="community_report_name">الإبلاغ عن الاسم المعروض</string>
+    <string name="mod_view_reason">عرض السبب</string>
+    <string name="err_account_deleting">يجري حذف حسابك؛ استعده في HomeTint لتتمكن من الرفع.</string>
+    <string name="err_version_not_higher">يجب أن يكون رقم الإصدار الجديد أعلى من الموجود في المجتمع.</string>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

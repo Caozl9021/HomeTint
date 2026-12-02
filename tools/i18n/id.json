@@ -545,7 +545,7 @@
   "mod_library_banned": "“%s” telah diturunkan",
   "mod_account_banned": "Akun komunitas Anda telah diblokir",
   "mod_rule": "Melanggar kebijakan penggunaan: %s",
-  "reason_repeated": "Berulang kali melanggar kebijakan penggunaan",
+  "reason_repeated": "Pelanggaran berulang",
   "mod_note": "Catatan administrator",
   "mod_your_appeal": "Banding Anda",
   "mod_answer": "Jawaban",
@@ -591,7 +591,10 @@
   "srv_admin_done": "Keputusan yang dibuat",
   "srv_admin_reported": "Dilaporkan, belum disembunyikan",
   "srv_admin_choose": "Pilih alasan",
-  "srv_note_required": "Tulis catatan"
+  "srv_note_required": "Tulis catatan",
+  "mod_view_reason": "Lihat alasan",
+  "err_account_deleting": "Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.",
+  "err_version_not_higher": "Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas."
  },
  "plurals": {
   "custom_count": {

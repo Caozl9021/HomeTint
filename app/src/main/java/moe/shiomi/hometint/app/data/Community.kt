@@ -136,13 +136,25 @@ object Community {
     /** Who runs a server and where it keeps data (a country code), told before signing in. */
     class Info(val operator: String, val contact: String, val location: String)
 
-    /** [source]'s [Info]; null from servers before it (or when it can't be reached). */
+    /** [source]'s [Info]; null from servers before it. Thrown when it can't be reached. */
     @WorkerThread
-    fun info(source: String): Info? = runCatching {
-        val o = call(source, "GET", "api/v1/info", null, null)
-        Info(Safe.text(o.str("operator"), NAME_MAX), Safe.text(o.str("contact"), 200),
+    fun info(source: String): Info? {
+        val o = try {
+            call(source, "GET", "api/v1/info", null, null)
+        } catch (e: ApiException) {
+            if (e.status == 404) return null
+            throw e
+        }
+        return Info(Safe.text(o.str("operator"), NAME_MAX), Safe.text(o.str("contact"), 200),
             o.str("location").uppercase().takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty())
-    }.getOrNull()
+    }
+
+    /** Reports the display name of [login] (see [report]). */
+    @WorkerThread
+    fun reportUser(ctx: Context, source: String, login: String, reason: String, note: String = "") {
+        val body = mapOf("reason" to reason, "note" to Safe.text(note, Limits.DESCRIPTION_MAX, multiline = true))
+        authed(ctx, source, "POST", "api/v1/users/$login/report", Json.write(body).toByteArray())
+    }
 
     /** The signed-in user's view: own libraries (hidden ones too), space used, limits. */
     /**
@@ -170,6 +182,8 @@ object Community {
         /** The name they chose to be shown by ("" when none: their GitHub user name is shown). */
         val name: String = "",
         val decisions: List<Decision> = emptyList(), val banned: Boolean = false, val warned: Boolean = false,
+        /** Their display name was reported by enough people: not shown to others until an admin looked. */
+        val nameHidden: Boolean = false,
     )
 
     /** Where an upload is: making the zip ([progress] over its pictures), sending it, then waiting for the server's checks. */
@@ -454,18 +468,22 @@ object Community {
         if (f.isFile && f.length() == e.size && sha256(f) == e.sha256) return f.also { it.setLastModified(System.currentTimeMillis()) }
         val part = File(dir, "${e.sha256}.part")
         try {
-            // (Libraries are for signed-in users only: the session goes along, to the source itself only.)
+            // (Public libraries need no sign-in; a session, when there is one, goes along, to the source itself only:
+            // the user's own private libraries, and more downloads a day.)
+            val session = session(ctx, source)
             val c = try {
-                open(source, e.url, session = session(ctx, source) ?: throw ApiException("signed_out", 401))
+                open(source, e.url, session = session)
             } catch (x: IOException) {
                 if (x is ApiException) throw x
                 throw UnavailableException(x)
             }
             try {
                 if (c.responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
-                    forget(ctx, source)
+                    // (Signed in: the session ended. Signed out: the day's allowance without an account is used up.)
+                    if (session != null) forget(ctx, source)
                     throw ApiException("signed_out", 401)
                 }
+                if (c.responseCode == 429) throw ApiException("rate_limited", 429)
                 if (c.responseCode != HttpURLConnection.HTTP_OK) throw UnavailableException(IOException("HTTP ${c.responseCode}"))
                 if (c.contentLengthLong > e.size) throw MismatchException()
                 val md = MessageDigest.getInstance("SHA-256")
@@ -635,15 +653,15 @@ object Community {
         val o = authed(ctx, source, "GET", "api/v1/me", null)
         return Me(
             login = o.str("login"), admin = o.bool("admin"), used = o.long("used"), quota = o.long("quota"),
-            maxSize = o.long("maxSize"), libraries = o.list("libraries").mapNotNull { entry(source, it.asObject()) },
+            maxSize = o.long("maxSize"), libraries = o.list("libraries").take(MAX_ENTRIES).mapNotNull { entry(source, it.asObject()) }.distinctBy { it.id },
             liked = o.list("liked").filterIsInstance<String>().filter(::isId).toSet(),
             favorites = o.list("favorites").filterIsInstance<String>().filter(::isId).toSet(),
             support = support(o), deleteAt = o.long("deleteAt").coerceAtLeast(0),
             deleteDays = o.int("deleteDays").takeIf { it in 1..365 } ?: 14,
             privateDays = o.int("privateDays").takeIf { it in 1..365 } ?: 7,
             name = Safe.text(o.str("name"), NAME_MAX),
-            decisions = o.list("decisions").mapNotNull { decision(it.asObject()) },
-            banned = o.bool("banned"), warned = o.bool("warned"),
+            decisions = o.list("decisions").take(200).mapNotNull { decision(it.asObject()) }.distinctBy { it.id },
+            banned = o.bool("banned"), warned = o.bool("warned"), nameHidden = o.bool("nameHidden"),
         )
     }
 
@@ -653,10 +671,10 @@ object Community {
     /** A decision as the server sent it (its texts cleaned; unknown kinds left out). */
     private fun decision(d: Map<String, Any?>?): Decision? {
         if (d == null) return null
-        val kind = d.str("kind").takeIf { it == "library" || it == "account" } ?: return null
+        val kind = d.str("kind").takeIf { it == "library" || it == "account" || it == "name" } ?: return null
         val id = d.str("id").takeIf(::isId) ?: return null
         return Decision(
-            id = id, kind = kind, library = d.str("library").takeIf(::isId).orEmpty(), name = Safe.text(d.str("name"), NAME_MAX),
+            id = id, kind = kind, library = d.str("library").takeIf(::isId).orEmpty(), name = Safe.text(d.str("name"), Limits.NAME_MAX),
             rule = d.str("rule").takeIf { it in RULES } ?: "other", note = Safe.text(d.str("note"), APPEAL_MAX, multiline = true),
             at = d.long("at"), appealUntil = d.long("appealUntil"), canAppeal = d.bool("canAppeal"),
             status = d.str("status").takeIf { it in STATUSES }.orEmpty(),

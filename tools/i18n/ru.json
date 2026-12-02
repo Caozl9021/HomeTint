@@ -545,7 +545,7 @@
   "mod_library_banned": "«%s» снята с публикации",
   "mod_account_banned": "Ваш аккаунт в сообществе заблокирован",
   "mod_rule": "Нарушение правил использования: %s",
-  "reason_repeated": "Неоднократные нарушения правил использования",
+  "reason_repeated": "Неоднократные нарушения",
   "mod_note": "Пояснение администратора",
   "mod_your_appeal": "Ваша апелляция",
   "mod_answer": "Ответ",
@@ -591,7 +591,10 @@
   "srv_admin_done": "Принятые решения",
   "srv_admin_reported": "Есть жалобы, не скрыты",
   "srv_admin_choose": "Выберите причину",
-  "srv_note_required": "Напишите пояснение"
+  "srv_note_required": "Напишите пояснение",
+  "mod_view_reason": "Посмотреть причину",
+  "err_account_deleting": "Ваш аккаунт удаляется; восстановите его в HomeTint, чтобы загружать.",
+  "err_version_not_higher": "Номер новой версии должен быть больше, чем в сообществе."
  },
  "plurals": {
   "custom_count": {

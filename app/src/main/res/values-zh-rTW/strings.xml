@@ -488,7 +488,7 @@
     <string name="mod_library_banned">「%s」已被下架</string>
     <string name="mod_account_banned">社群帳號已遭停權</string>
     <string name="mod_rule">違反使用政策：%s</string>
-    <string name="reason_repeated">多次違反使用政策</string>
+    <string name="reason_repeated">多次違規</string>
     <string name="mod_note">管理員的說明</string>
     <string name="mod_your_appeal">你的申訴</string>
     <string name="mod_answer">審核回覆</string>
@@ -511,6 +511,9 @@
     <string name="mod_name_removed">暱稱「%s」已被移除</string>
     <string name="err_taken_down">這份內容已被下架，無法再次上傳</string>
     <string name="community_report_name">檢舉暱稱</string>
+    <string name="mod_view_reason">查看原因</string>
+    <string name="err_account_deleting">你的帳號正在刪除中，在 HomeTint 中復原後才能上傳。</string>
+    <string name="err_version_not_higher">新版本的版本號必須高於社群中的版本。</string>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

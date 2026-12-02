@@ -545,7 +545,7 @@
   "mod_library_banned": "“%s” đã bị gỡ",
   "mod_account_banned": "Tài khoản cộng đồng của bạn đã bị khóa",
   "mod_rule": "Vi phạm chính sách sử dụng: %s",
-  "reason_repeated": "Nhiều lần vi phạm chính sách sử dụng",
+  "reason_repeated": "Vi phạm nhiều lần",
   "mod_note": "Ghi chú của quản trị viên",
   "mod_your_appeal": "Kháng nghị của bạn",
   "mod_answer": "Phản hồi",
@@ -591,7 +591,10 @@
   "srv_admin_done": "Quyết định đã đưa ra",
   "srv_admin_reported": "Bị báo cáo, chưa ẩn",
   "srv_admin_choose": "Chọn lý do",
-  "srv_note_required": "Vui lòng viết ghi chú"
+  "srv_note_required": "Vui lòng viết ghi chú",
+  "mod_view_reason": "Xem lý do",
+  "err_account_deleting": "Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.",
+  "err_version_not_higher": "Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng."
  },
  "plurals": {
   "custom_count": {

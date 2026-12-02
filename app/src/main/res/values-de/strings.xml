@@ -488,7 +488,7 @@
     <string name="mod_library_banned">„%s“ wurde entfernt</string>
     <string name="mod_account_banned">Dein Community-Konto wurde gesperrt</string>
     <string name="mod_rule">Verstoß gegen die Nutzungsrichtlinie: %s</string>
-    <string name="reason_repeated">Wiederholte Verstöße gegen die Nutzungsrichtlinie</string>
+    <string name="reason_repeated">Wiederholte Verstöße</string>
     <string name="mod_note">Hinweis der Administration</string>
     <string name="mod_your_appeal">Dein Einspruch</string>
     <string name="mod_answer">Antwort</string>
@@ -511,6 +511,9 @@
     <string name="mod_name_removed">Dein Anzeigename „%s“ wurde entfernt</string>
     <string name="err_taken_down">Dieser Inhalt wurde entfernt und kann nicht erneut hochgeladen werden</string>
     <string name="community_report_name">Anzeigenamen melden</string>
+    <string name="mod_view_reason">Grund ansehen</string>
+    <string name="err_account_deleting">Dein Konto wird gelöscht; stelle es in HomeTint wieder her, um hochzuladen.</string>
+    <string name="err_version_not_higher">Eine neue Version braucht eine höhere Versionsnummer als die in der Community.</string>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

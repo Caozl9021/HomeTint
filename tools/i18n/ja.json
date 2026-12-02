@@ -545,7 +545,7 @@
   "mod_library_banned": "「%s」は公開停止になりました",
   "mod_account_banned": "コミュニティのアカウントが停止されました",
   "mod_rule": "利用ポリシー違反：%s",
-  "reason_repeated": "利用ポリシーへの度重なる違反",
+  "reason_repeated": "度重なる違反",
   "mod_note": "管理者からの説明",
   "mod_your_appeal": "あなたの異議申立て",
   "mod_answer": "回答",
@@ -591,7 +591,10 @@
   "srv_admin_done": "行った決定",
   "srv_admin_reported": "報告あり（非表示ではない）",
   "srv_admin_choose": "理由を選択",
-  "srv_note_required": "説明を入力してください"
+  "srv_note_required": "説明を入力してください",
+  "mod_view_reason": "理由を見る",
+  "err_account_deleting": "アカウントを削除中です。HomeTint で元に戻すとアップロードできます。",
+  "err_version_not_higher": "新しいバージョンはコミュニティのバージョンより大きい番号にしてください。"
  },
  "plurals": {
   "custom_count": {

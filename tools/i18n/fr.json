@@ -545,7 +545,7 @@
   "mod_library_banned": "« %s » a été retirée",
   "mod_account_banned": "Votre compte communautaire a été suspendu",
   "mod_rule": "Contraire à la politique d’utilisation : %s",
-  "reason_repeated": "Infractions répétées à la politique d’utilisation",
+  "reason_repeated": "Infractions répétées",
   "mod_note": "Note de l’administrateur",
   "mod_your_appeal": "Votre recours",
   "mod_answer": "Réponse",
@@ -591,7 +591,10 @@
   "srv_admin_done": "Décisions prises",
   "srv_admin_reported": "Signalées, non masquées",
   "srv_admin_choose": "Choisir un motif",
-  "srv_note_required": "Veuillez écrire une note"
+  "srv_note_required": "Veuillez écrire une note",
+  "mod_view_reason": "Voir le motif",
+  "err_account_deleting": "Votre compte est en cours de suppression ; rétablissez-le dans HomeTint pour publier.",
+  "err_version_not_higher": "Une nouvelle version doit avoir un numéro supérieur à celui de la communauté."
  },
  "plurals": {
   "custom_count": {

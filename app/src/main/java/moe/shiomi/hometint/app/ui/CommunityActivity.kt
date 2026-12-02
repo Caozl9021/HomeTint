@@ -121,15 +121,17 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     val me by produceState<Community.Me?>(null, reload, resumed, source, login) {
         if (source == null || login == null || !value?.login.equals(login, ignoreCase = true)) value = null
         if (source != null && login != null) {
-            value = withContext(Dispatchers.IO) { runCatching { Community.me(ctx, source) } }.onFailure {
-                if (it is Community.ApiException && it.code == "signed_out") reload++
-            }.getOrNull()
+            val r = withContext(Dispatchers.IO) { runCatching { Community.me(ctx, source) } }
+            r.onFailure { if (it is Community.ApiException && it.code == "signed_out") reload++ }
+            value = r.getOrNull() ?: value.takeIf { r.exceptionOrNull().let { e -> e !is Community.ApiException || e.code != "signed_out" } }
         }
     }
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     // The entry a dialog is about (report, delete).
     var target by rememberSaveable { mutableStateOf<String?>(null) }
     var decisionId by rememberSaveable { mutableStateOf<String?>(null) }
+    // (An appeal can be made once: what was typed is kept until it is sent.)
+    var drafts by rememberSaveable { mutableStateOf(HashMap<String, String>()) }
     var downloading by remember { mutableStateOf<String?>(null) }
     // The library whose uploader's ways to support them are shown.
     var supporting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -147,7 +149,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         snackbar.showSnackbar(text, withDismissAction = true, duration = SnackbarDuration.Long)
     }
     fun failed(e: Throwable) {
-        if (e is Community.ApiException && e.code == "signed_out") reload++
+        // (Refused for what the page didn't know yet: asked again, so it shows what is.)
+        if (e is Community.ApiException && e.code in setOf("signed_out", "banned", "already_appealed", "appeal_closed", "not_found")) reload++
         message(communityError(resources, e))
     }
     val signIn = rememberSignIn(source, onError = ::failed) { reload++ }
@@ -269,8 +272,13 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     val catalogHeader = stringResource(R.string.libraries)
     fun date(ms: Long) = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(ms))
     @Composable
-    fun decisionTitle(d: Community.Decision) =
-        if (d.kind == "account") stringResource(R.string.mod_account_banned) else stringResource(R.string.mod_library_banned, d.name)
+    fun decisionTitle(d: Community.Decision) = when (d.kind) {
+        "account" -> stringResource(R.string.mod_account_banned)
+        "name" -> stringResource(R.string.mod_name_removed, d.name)
+        else -> stringResource(R.string.mod_library_banned, d.name)
+    }
+    // (Banned: reading, downloading, appealing, exporting and deleting stay; the rest could only fail.)
+    val banned = me?.banned == true
     @Composable
     fun decisionStatus(d: Community.Decision) = when (d.status) {
         "pending" -> stringResource(R.string.mod_appeal_pending)
@@ -328,10 +336,20 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
         val actions = buildList<Triple<Int, Int, () -> Unit>> {
             val mine = login != null && e.owner.equals(login, ignoreCase = true)
+            val down = me?.decisions.orEmpty().lastOrNull { it.kind == "library" && it.standing && it.library == e.id }
             if (own) {
-                local.firstOrNull()?.let { l -> add(Triple(R.string.mine_update, R.drawable.ic_edit) { CommunityFeature.upload(ctx, l.id) }) }
-                if (e.private) add(Triple(R.string.mine_make_public, R.drawable.ic_language) { setPrivate(e, false) })
-                else add(Triple(R.string.mine_make_private, R.drawable.ic_visibility_off) { setPrivate(e, true) })
+                if (down != null) add(Triple(R.string.mod_view_reason, R.drawable.ic_error) {
+                    decisionId = down.id
+                    dialog = "decision"
+                })
+                if (!banned) local.firstOrNull()?.let { l -> add(Triple(R.string.mine_update, R.drawable.ic_edit) { CommunityFeature.upload(ctx, l.id) }) }
+                // (Taken down, who sees it changes nothing.)
+                if (!banned && down == null) {
+                    if (e.private) add(Triple(R.string.mine_make_public, R.drawable.ic_language) { setPrivate(e, false) })
+                    else add(Triple(R.string.mine_make_private, R.drawable.ic_visibility_off) { setPrivate(e, true) })
+                }
+            } else if (banned) {
+                if (owner == null) e.owner?.let { o -> add(Triple(R.string.community_author_page, R.drawable.ic_account_circle) { CommunityFeature.author(ctx, o) }) }
             } else {
                 if (!mine) {
                     val on = e.id in liked
@@ -354,12 +372,9 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 target = e.id
                 dialog = "delete"
             }) else if (login != null && me?.admin == true) {
-                // Someone else's library, as this server's admin: hiding first (it can be taken back), deleting asked.
+                // Someone else's library, as this server's admin: hidden here (it can be taken back); taking it down, with
+                // the reason its uploader is told and may appeal, is done on the server's admin page.
                 add(Triple(R.string.admin_hide, R.drawable.ic_visibility_off) { adminHide(e) })
-                add(Triple(R.string.admin_delete, R.drawable.ic_delete) {
-                    target = e.id
-                    dialog = "admin_delete"
-                })
             }
         }
         SegmentedListItem(
@@ -470,9 +485,13 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     val rows = buildList {
                         if (first.github) add("github")
                         if (first.support.isNotEmpty() && !owner.equals(login, ignoreCase = true)) add("support")
+                        if (!first.ownerName.isNullOrEmpty() && !owner.equals(login, ignoreCase = true) && !banned) add("report")
                     }
                     group(null, rows.size, key = { rows[it] }, id = "author") { i, shapes ->
                         if (rows[i] == "github") NavItem(R.drawable.ic_language, "GitHub", "@$owner", shapes) { open("https://github.com/$owner") }
+                        else if (rows[i] == "report") NavItem(R.drawable.ic_error, stringResource(R.string.community_report_name), null, shapes) {
+                            if (login == null) signInAsked() else dialog = "report_name"
+                        }
                         else NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip), first.support.joinToString(" · ") { it.label }, shapes) {
                             supporting = first.id
                         }
@@ -574,8 +593,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         // Signed in: what the user can do with their account (docs/PRIVACY.md 第十条); signing out and deleting it apart, last.
         val account = me
         val decisions = account?.decisions.orEmpty().sortedByDescending { it.at }
-        if (login != null && decisions.isNotEmpty()) {
-            group(null, decisions.size, key = { decisions[it].id }, id = "decisions") { i, shapes ->
+        val decisionRows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
+            group(mineHeader, decisions.size, key = { "decision:" + decisions[it].id }, id = "decisions") { i, shapes ->
                 val d = decisions[i]
                 SegmentedListItem(
                     verticalAlignment = listItemAlignment(),
@@ -596,7 +615,10 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         if (login != null) {
             val rows = buildList {
                 if (account != null && account.deleteAt > 0) add("deleting")
-                if (account != null) { add("name"); add("support"); add("export") }
+                if (account != null) {
+                    if (!account.banned) { add("name"); add("support") }
+                    add("export")
+                }
             }
             group(accountHeader, rows.size, key = { rows[it] }, id = "me") { i, shapes ->
                 when (rows[i]) {
@@ -612,7 +634,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         Text(stringResource(R.string.community_deleting, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(account!!.deleteAt))),
                             color = MaterialTheme.colorScheme.error)
                     }
-                    "name" -> NavItem(R.drawable.ic_account_circle, stringResource(R.string.community_name), account?.name?.ifEmpty { null } ?: "@$login", shapes) {
+                    "name" -> NavItem(R.drawable.ic_account_circle, stringResource(R.string.community_name),
+                        (account?.name?.ifEmpty { null } ?: "@$login") + if (account?.nameHidden == true) " · " + stringResource(R.string.community_hidden) else "", shapes) {
                         dialog = "name"
                     }
                     "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_support),
@@ -647,7 +670,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         }
         // The user's own uploads (hidden ones too: the owner sees why).
         val mine = me?.libraries.orEmpty()
-        group(mineHeader, mine.size, key = { mine[it].id }, id = "mine") { i, shapes -> LibraryRow(source, mine[i], shapes, own = true) }
+        if (login != null && decisions.isNotEmpty()) decisionRows()
+        group(if (login != null && decisions.isNotEmpty()) null else mineHeader, mine.size, key = { mine[it].id }, id = "mine") { i, shapes -> LibraryRow(source, mine[i], shapes, own = true) }
         val r = catalog
         if (r == null) {
             item(contentType = "loading") {
@@ -783,12 +807,13 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     if (d.canAppeal) TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = "appeal" }) { Text(stringResource(R.string.mod_appeal)) }
                     else TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.ok)) }
                 },
-                dismissButton = if (d.canAppeal) ({ TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } }) else null,
+                dismissButton = if (d.canAppeal) ({ TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(R.string.close)) } }) else null,
             )
         }
         "appeal" -> TextInputDialog(
-            title = stringResource(R.string.mod_appeal), initial = "", confirm = stringResource(R.string.mod_appeal), multiline = true,
-            message = stringResource(R.string.mod_appeal_hint),
+            title = stringResource(R.string.mod_appeal), initial = drafts[decisionId].orEmpty(), confirm = stringResource(R.string.mod_appeal), multiline = true,
+            message = stringResource(R.string.mod_appeal_hint), sticky = true,
+            onChange = { text -> decisionId?.let { id -> if (drafts[id] != text) drafts = HashMap(drafts).apply { put(id, text) } } },
             check = { moe.shiomi.hometint.format.Safe.text(it, Community.APPEAL_MAX, multiline = true).trim().ifEmpty { null } },
             onDismiss = { dialog = null },
         ) { text ->
@@ -798,9 +823,14 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             scope.launch {
                 withContext(Dispatchers.IO) { runCatching { Community.appeal(ctx, s, id, text) } }
                     .onSuccess {
+                        drafts = HashMap(drafts).apply { remove(id) }
                         message(resources.getString(R.string.mod_appeal_sent))
                         reload++
-                    }.onFailure(::failed)
+                    }.onFailure { e ->
+                        failed(e)
+                        // (Not sent, and it may still be: back to the text. Refused for good: the page says why.)
+                        if (e !is Community.ApiException || e.code !in setOf("already_appealed", "appeal_closed", "not_found")) dialog = "appeal"
+                    }
             }
         }
         "delete_account" -> AlertDialog(
@@ -819,7 +849,16 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             },
             dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
         )
-        "report" -> ReportDialog(onDismiss = { dialog = null }) { reason, note ->
+        "report_name" -> ReportDialog(title = stringResource(R.string.community_report_name), reasons = setOf("inappropriate", "other"), onDismiss = { dialog = null }) { reason, note ->
+            dialog = null
+            val s = source ?: return@ReportDialog
+            val who = owner ?: return@ReportDialog
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { Community.reportUser(ctx, s, who, reason, note) } }
+                    .onSuccess { message(resources.getString(R.string.community_reported)) }.onFailure(::failed)
+            }
+        }
+        "report" -> ReportDialog(title = entryName.ifEmpty { null }?.let { stringResource(R.string.community_report) + " · " + it }, onDismiss = { dialog = null }) { reason, note ->
             dialog = null
             val s = source ?: return@ReportDialog
             val id = target ?: return@ReportDialog

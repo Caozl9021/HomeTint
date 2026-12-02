@@ -545,7 +545,7 @@
   "mod_library_banned": "أُزيلت «%s»",
   "mod_account_banned": "تم حظر حسابك في المجتمع",
   "mod_rule": "مخالفة سياسة الاستخدام: %s",
-  "reason_repeated": "مخالفات متكررة لسياسة الاستخدام",
+  "reason_repeated": "مخالفات متكررة",
   "mod_note": "ملاحظة المشرف",
   "mod_your_appeal": "طعنك",
   "mod_answer": "الرد",
@@ -591,7 +591,10 @@
   "srv_admin_done": "القرارات المتخذة",
   "srv_admin_reported": "مبلَّغ عنها وغير مخفية",
   "srv_admin_choose": "اختر سببًا",
-  "srv_note_required": "يرجى كتابة ملاحظة"
+  "srv_note_required": "يرجى كتابة ملاحظة",
+  "mod_view_reason": "عرض السبب",
+  "err_account_deleting": "يجري حذف حسابك؛ استعده في HomeTint لتتمكن من الرفع.",
+  "err_version_not_higher": "يجب أن يكون رقم الإصدار الجديد أعلى من الموجود في المجتمع."
  },
  "plurals": {
   "custom_count": {

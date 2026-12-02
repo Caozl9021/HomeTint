@@ -332,7 +332,7 @@
   "community_signed_in_as": "Signed in as @%s",
   "community_sign_in_failed": "Couldn't sign in. Try again.",
   "community_mine": "My uploads",
-  "community_hidden": "Hidden after reports; waiting for a maintainer",
+  "community_hidden": "Hidden after reports; waiting for an administrator",
   "community_report": "Report",
   "community_report_reason": "Reason for reporting",
   "community_reported": "Report sent",
@@ -545,13 +545,13 @@
   "mod_library_banned": "“%s” has been taken down",
   "mod_account_banned": "Your community account has been banned",
   "mod_rule": "Against the usage policy: %s",
-  "reason_repeated": "Repeatedly breaking the usage policy",
+  "reason_repeated": "Repeated violations",
   "mod_note": "Administrator’s note",
   "mod_your_appeal": "Your appeal",
-  "mod_answer": "Reply",
+  "mod_answer": "Administrator’s reply",
   "mod_appeal": "Appeal",
   "mod_appeal_hint": "Each decision can be appealed once, and the reply is final. Give your reasons; for copyright, you can add a link to proof of permission.",
-  "mod_appeal_until": "You can appeal until %s",
+  "mod_appeal_until": "You can appeal once, until %s",
   "mod_appeal_closed": "The time to appeal has passed",
   "mod_appeal_pending": "Appealed, awaiting review",
   "mod_appeal_upheld": "Appeal rejected; this decision is final",
@@ -591,7 +591,10 @@
   "srv_admin_done": "Decisions made",
   "srv_admin_reported": "Reported, not hidden",
   "srv_admin_choose": "Choose a reason",
-  "srv_note_required": "Please write a note"
+  "srv_note_required": "Please write a note",
+  "mod_view_reason": "See why",
+  "err_account_deleting": "Your account is being deleted; restore it in HomeTint to upload.",
+  "err_version_not_higher": "A new version needs a higher version number than the one in the community."
  },
  "plurals": {
   "custom_count": {

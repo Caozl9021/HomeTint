@@ -314,7 +314,7 @@
     <string name="community_signed_in_as">已登录为 @%s</string>
     <string name="community_sign_in_failed">登录失败，请重试</string>
     <string name="community_mine">我的上传</string>
-    <string name="community_hidden">因被举报已隐藏，等待管理员处理</string>
+    <string name="community_hidden">被举报后暂时隐藏，等待管理员审核</string>
     <string name="community_report">举报</string>
     <string name="community_report_reason">举报原因</string>
     <string name="community_reported">已提交举报</string>
@@ -485,16 +485,16 @@
     <string name="admin_delete_body">这是 %1$s 上传的图标库，删除后无法撤销。只需暂时下架时，请改用“隐藏”。</string>
     <string name="community_sign_in_to_download">登录社区后才能下载图标库</string>
     <string name="community_sign_in_short">登录</string>
-    <string name="mod_library_banned">「%s」已被下架</string>
+    <string name="mod_library_banned">“%s”已被下架</string>
     <string name="mod_account_banned">社区账号已被封禁</string>
     <string name="mod_rule">违反使用政策：%s</string>
-    <string name="reason_repeated">多次违反使用政策</string>
+    <string name="reason_repeated">多次违规</string>
     <string name="mod_note">管理员的说明</string>
     <string name="mod_your_appeal">你的申诉</string>
-    <string name="mod_answer">审核答复</string>
+    <string name="mod_answer">管理员的答复</string>
     <string name="mod_appeal">申诉</string>
     <string name="mod_appeal_hint">每项决定只能申诉一次，答复为最终决定。请写明理由；涉及版权的，可附上授权证明的链接。</string>
-    <string name="mod_appeal_until">可在 %s 前申诉</string>
+    <string name="mod_appeal_until">可在 %s 前申诉一次</string>
     <string name="mod_appeal_closed">申诉期已过</string>
     <string name="mod_appeal_pending">已申诉，等待审核</string>
     <string name="mod_appeal_upheld">申诉未通过，此为最终决定</string>
@@ -507,10 +507,13 @@
     <string name="mod_taken_down">已下架</string>
     <string name="community_consent_who">个人信息处理者及联系方式：%s</string>
     <string name="community_consent_where">数据存放地：%s</string>
-    <string name="community_age_confirm">我已年满 14 周岁（所在地区规定更高年龄的，已达到该年龄），或已取得父母或其他监护人的同意</string>
-    <string name="mod_name_removed">昵称「%s」已被移除</string>
+    <string name="community_age_confirm">我已满 14 周岁（或所在地区规定的更高年龄），或已取得监护人同意</string>
+    <string name="mod_name_removed">昵称“%s”已被移除</string>
     <string name="err_taken_down">这份内容已被下架，不能再次上传</string>
     <string name="community_report_name">举报昵称</string>
+    <string name="mod_view_reason">查看原因</string>
+    <string name="err_account_deleting">你的账号正在删除中，在 HomeTint 中撤销删除后才能上传。</string>
+    <string name="err_version_not_higher">新版本的版本号须高于社区中的版本。</string>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

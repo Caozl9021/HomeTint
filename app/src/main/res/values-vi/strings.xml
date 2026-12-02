@@ -488,7 +488,7 @@
     <string name="mod_library_banned">“%s” đã bị gỡ</string>
     <string name="mod_account_banned">Tài khoản cộng đồng của bạn đã bị khóa</string>
     <string name="mod_rule">Vi phạm chính sách sử dụng: %s</string>
-    <string name="reason_repeated">Nhiều lần vi phạm chính sách sử dụng</string>
+    <string name="reason_repeated">Vi phạm nhiều lần</string>
     <string name="mod_note">Ghi chú của quản trị viên</string>
     <string name="mod_your_appeal">Kháng nghị của bạn</string>
     <string name="mod_answer">Phản hồi</string>
@@ -511,6 +511,9 @@
     <string name="mod_name_removed">Tên hiển thị “%s” của bạn đã bị gỡ</string>
     <string name="err_taken_down">Nội dung này đã bị gỡ và không thể tải lên lại</string>
     <string name="community_report_name">Báo cáo tên hiển thị</string>
+    <string name="mod_view_reason">Xem lý do</string>
+    <string name="err_account_deleting">Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.</string>
+    <string name="err_version_not_higher">Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng.</string>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

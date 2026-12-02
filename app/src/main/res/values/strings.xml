@@ -318,7 +318,7 @@
     <string name="community_signed_in_as">Signed in as @%s</string>
     <string name="community_sign_in_failed">Couldn\'t sign in. Try again.</string>
     <string name="community_mine">My uploads</string>
-    <string name="community_hidden">Hidden after reports; waiting for a maintainer</string>
+    <string name="community_hidden">Hidden after reports; waiting for an administrator</string>
     <string name="community_report">Report</string>
     <string name="community_report_reason">Reason for reporting</string>
     <string name="community_reported">Report sent</string>
@@ -492,13 +492,13 @@
     <string name="mod_library_banned">“%s” has been taken down</string>
     <string name="mod_account_banned">Your community account has been banned</string>
     <string name="mod_rule">Against the usage policy: %s</string>
-    <string name="reason_repeated">Repeatedly breaking the usage policy</string>
+    <string name="reason_repeated">Repeated violations</string>
     <string name="mod_note">Administrator’s note</string>
     <string name="mod_your_appeal">Your appeal</string>
-    <string name="mod_answer">Reply</string>
+    <string name="mod_answer">Administrator’s reply</string>
     <string name="mod_appeal">Appeal</string>
     <string name="mod_appeal_hint">Each decision can be appealed once, and the reply is final. Give your reasons; for copyright, you can add a link to proof of permission.</string>
-    <string name="mod_appeal_until">You can appeal until %s</string>
+    <string name="mod_appeal_until">You can appeal once, until %s</string>
     <string name="mod_appeal_closed">The time to appeal has passed</string>
     <string name="mod_appeal_pending">Appealed, awaiting review</string>
     <string name="mod_appeal_upheld">Appeal rejected; this decision is final</string>
@@ -515,6 +515,9 @@
     <string name="mod_name_removed">Your display name “%s” was removed</string>
     <string name="err_taken_down">This content was taken down and can’t be uploaded again</string>
     <string name="community_report_name">Report display name</string>
+    <string name="mod_view_reason">See why</string>
+    <string name="err_account_deleting">Your account is being deleted; restore it in HomeTint to upload.</string>
+    <string name="err_version_not_higher">A new version needs a higher version number than the one in the community.</string>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

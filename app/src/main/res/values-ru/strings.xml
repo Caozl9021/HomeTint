@@ -488,7 +488,7 @@
     <string name="mod_library_banned">«%s» снята с публикации</string>
     <string name="mod_account_banned">Ваш аккаунт в сообществе заблокирован</string>
     <string name="mod_rule">Нарушение правил использования: %s</string>
-    <string name="reason_repeated">Неоднократные нарушения правил использования</string>
+    <string name="reason_repeated">Неоднократные нарушения</string>
     <string name="mod_note">Пояснение администратора</string>
     <string name="mod_your_appeal">Ваша апелляция</string>
     <string name="mod_answer">Ответ</string>
@@ -511,6 +511,9 @@
     <string name="mod_name_removed">Ваше отображаемое имя «%s» удалено</string>
     <string name="err_taken_down">Этот контент снят с публикации, загрузить его снова нельзя</string>
     <string name="community_report_name">Пожаловаться на имя</string>
+    <string name="mod_view_reason">Посмотреть причину</string>
+    <string name="err_account_deleting">Ваш аккаунт удаляется; восстановите его в HomeTint, чтобы загружать.</string>
+    <string name="err_version_not_higher">Номер новой версии должен быть больше, чем в сообществе.</string>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

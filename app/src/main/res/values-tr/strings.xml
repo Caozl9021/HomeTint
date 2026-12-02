@@ -488,7 +488,7 @@
     <string name="mod_library_banned">“%s” yayından kaldırıldı</string>
     <string name="mod_account_banned">Topluluk hesabınız askıya alındı</string>
     <string name="mod_rule">Kullanım politikası ihlali: %s</string>
-    <string name="reason_repeated">Kullanım politikasını tekrar tekrar ihlal etme</string>
+    <string name="reason_repeated">Tekrarlanan ihlaller</string>
     <string name="mod_note">Yönetici notu</string>
     <string name="mod_your_appeal">İtirazınız</string>
     <string name="mod_answer">Yanıt</string>
@@ -511,6 +511,9 @@
     <string name="mod_name_removed">Görünen adınız “%s” kaldırıldı</string>
     <string name="err_taken_down">Bu içerik yayından kaldırıldı ve yeniden yüklenemez</string>
     <string name="community_report_name">Görünen adı bildir</string>
+    <string name="mod_view_reason">Nedeni gör</string>
+    <string name="err_account_deleting">Hesabınız siliniyor; yüklemek için HomeTint\'te geri alın.</string>
+    <string name="err_version_not_higher">Yeni sürümün numarası topluluktakinden yüksek olmalı.</string>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

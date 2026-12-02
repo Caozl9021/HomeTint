@@ -545,7 +545,7 @@
   "mod_library_banned": "‘%s’ 게시가 중단되었습니다",
   "mod_account_banned": "커뮤니티 계정이 정지되었습니다",
   "mod_rule": "이용 정책 위반: %s",
-  "reason_repeated": "이용 정책 반복 위반",
+  "reason_repeated": "반복 위반",
   "mod_note": "관리자 설명",
   "mod_your_appeal": "내 이의 제기",
   "mod_answer": "답변",
@@ -591,7 +591,10 @@
   "srv_admin_done": "내린 결정",
   "srv_admin_reported": "신고됨, 숨겨지지 않음",
   "srv_admin_choose": "사유 선택",
-  "srv_note_required": "설명을 입력하세요"
+  "srv_note_required": "설명을 입력하세요",
+  "mod_view_reason": "사유 보기",
+  "err_account_deleting": "계정이 삭제되는 중입니다. HomeTint에서 복구해야 업로드할 수 있습니다.",
+  "err_version_not_higher": "새 버전의 버전 번호는 커뮤니티의 버전보다 높아야 합니다."
  },
  "plurals": {
   "custom_count": {

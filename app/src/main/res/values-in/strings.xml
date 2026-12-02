@@ -488,7 +488,7 @@
     <string name="mod_library_banned">“%s” telah diturunkan</string>
     <string name="mod_account_banned">Akun komunitas Anda telah diblokir</string>
     <string name="mod_rule">Melanggar kebijakan penggunaan: %s</string>
-    <string name="reason_repeated">Berulang kali melanggar kebijakan penggunaan</string>
+    <string name="reason_repeated">Pelanggaran berulang</string>
     <string name="mod_note">Catatan administrator</string>
     <string name="mod_your_appeal">Banding Anda</string>
     <string name="mod_answer">Jawaban</string>
@@ -511,6 +511,9 @@
     <string name="mod_name_removed">Nama tampilan Anda “%s” telah dihapus</string>
     <string name="err_taken_down">Konten ini telah diturunkan dan tidak dapat diunggah lagi</string>
     <string name="community_report_name">Laporkan nama tampilan</string>
+    <string name="mod_view_reason">Lihat alasan</string>
+    <string name="err_account_deleting">Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.</string>
+    <string name="err_version_not_higher">Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.</string>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

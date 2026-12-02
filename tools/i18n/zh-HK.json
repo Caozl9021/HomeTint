@@ -545,7 +545,7 @@
   "mod_library_banned": "「%s」已被下架",
   "mod_account_banned": "社群帳戶已被停用",
   "mod_rule": "違反使用政策：%s",
-  "reason_repeated": "多次違反使用政策",
+  "reason_repeated": "多次違規",
   "mod_note": "管理員的說明",
   "mod_your_appeal": "你的申訴",
   "mod_answer": "審核回覆",
@@ -591,7 +591,10 @@
   "srv_admin_done": "已作出的決定",
   "srv_admin_reported": "有舉報但未隱藏",
   "srv_admin_choose": "請選擇原因",
-  "srv_note_required": "請填寫說明"
+  "srv_note_required": "請填寫說明",
+  "mod_view_reason": "查看原因",
+  "err_account_deleting": "你的帳戶正在刪除中，在 HomeTint 中復原後才能上載。",
+  "err_version_not_higher": "新版本的版本號必須高於社群中的版本。"
  },
  "plurals": {
   "custom_count": {

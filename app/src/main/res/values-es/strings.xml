@@ -488,7 +488,7 @@
     <string name="mod_library_banned">Se retiró «%s»</string>
     <string name="mod_account_banned">Tu cuenta de la comunidad ha sido suspendida</string>
     <string name="mod_rule">Incumple la política de uso: %s</string>
-    <string name="reason_repeated">Incumplimiento reiterado de la política de uso</string>
+    <string name="reason_repeated">Infracciones reiteradas</string>
     <string name="mod_note">Nota del administrador</string>
     <string name="mod_your_appeal">Tu apelación</string>
     <string name="mod_answer">Respuesta</string>
@@ -511,6 +511,9 @@
     <string name="mod_name_removed">Se eliminó tu nombre visible «%s»</string>
     <string name="err_taken_down">Este contenido fue retirado y no se puede volver a subir</string>
     <string name="community_report_name">Denunciar nombre visible</string>
+    <string name="mod_view_reason">Ver el motivo</string>
+    <string name="err_account_deleting">Tu cuenta se está eliminando; restáurala en HomeTint para subir.</string>
+    <string name="err_version_not_higher">Una versión nueva necesita un número mayor que el de la comunidad.</string>
     <plurals name="custom_count">
         <item quantity="one">%d personalizada</item>
         <item quantity="many">%d personalizadas</item>

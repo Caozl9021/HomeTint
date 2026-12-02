@@ -488,7 +488,7 @@
     <string name="mod_library_banned">「%s」は公開停止になりました</string>
     <string name="mod_account_banned">コミュニティのアカウントが停止されました</string>
     <string name="mod_rule">利用ポリシー違反：%s</string>
-    <string name="reason_repeated">利用ポリシーへの度重なる違反</string>
+    <string name="reason_repeated">度重なる違反</string>
     <string name="mod_note">管理者からの説明</string>
     <string name="mod_your_appeal">あなたの異議申立て</string>
     <string name="mod_answer">回答</string>
@@ -511,6 +511,9 @@
     <string name="mod_name_removed">表示名「%s」は削除されました</string>
     <string name="err_taken_down">この内容は公開停止になっているため、再度アップロードできません</string>
     <string name="community_report_name">表示名を報告</string>
+    <string name="mod_view_reason">理由を見る</string>
+    <string name="err_account_deleting">アカウントを削除中です。HomeTint で元に戻すとアップロードできます。</string>
+    <string name="err_version_not_higher">新しいバージョンはコミュニティのバージョンより大きい番号にしてください。</string>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

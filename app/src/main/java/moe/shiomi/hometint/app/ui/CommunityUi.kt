@@ -22,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -86,6 +87,9 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "login_denied", "login_github", "login_mismatch", "update_required", "expired" -> R.string.community_sign_in_failed
             "elsewhere" -> R.string.community_sign_in_elsewhere
             "banned" -> R.string.err_banned
+            "account_deleting" -> R.string.err_account_deleting
+            "version_not_higher" -> R.string.err_version_not_higher
+            "taken_down" -> R.string.err_taken_down
             "already_appealed" -> R.string.err_already_appealed
             "appeal_closed" -> R.string.mod_appeal_closed
             else -> R.string.err_server
@@ -215,13 +219,17 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
 }
 
 /** Asked before the first sign-in at [source]: what it keeps and where, with a link to its privacy policy. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ConsentDialog(source: String, onDismiss: () -> Unit, onAgree: () -> Unit) {
     val ctx = LocalContext.current
     // Who runs the server and where it keeps data, as it says itself (PIPL Art. 39); the age asked (docs/PRIVACY.md 第十一条).
-    val info by androidx.compose.runtime.produceState<Community.Info?>(null, source) {
-        value = withContext(Dispatchers.IO) { Community.info(source) }
+    var attempt by remember { mutableStateOf(0) }
+    val asked by androidx.compose.runtime.produceState<Result<Community.Info?>?>(null, source, attempt) {
+        value = null
+        value = withContext(Dispatchers.IO) { runCatching { Community.info(source) } }
     }
+    val info = asked?.getOrNull()
     var adult by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -230,9 +238,22 @@ private fun ConsentDialog(source: String, onDismiss: () -> Unit, onAgree: () -> 
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space200)) {
                 Text(stringResource(R.string.community_consent_body))
                 val i = info
-                val who = listOfNotNull(i?.operator?.ifEmpty { null }, i?.contact?.ifEmpty { null }).joinToString(" · ").ifEmpty { "—" }
-                val where = i?.location?.ifEmpty { null }?.let { java.util.Locale.Builder().setRegion(it).build().displayCountry } ?: "—"
-                Text(stringResource(R.string.community_consent_who, who) + "\n" + stringResource(R.string.community_consent_where, where))
+                when {
+                    asked == null -> LoadingIndicator(Modifier.size(Spacing.Space300))
+                    // (Not reached: nothing to agree to yet.)
+                    asked?.isFailure == true -> Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(stringResource(R.string.community_unavailable), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
+                    }
+                    // (A server from before it could say who runs it: its privacy policy, linked below, does.)
+                    i != null -> {
+                        val who = listOfNotNull(i.operator.ifEmpty { null }, i.contact.ifEmpty { null }).joinToString(" · ")
+                        val where = i.location.ifEmpty { null }?.let { java.util.Locale.Builder().setRegion(it).build().displayCountry }
+                        val lines = listOfNotNull(who.ifEmpty { null }?.let { stringResource(R.string.community_consent_who, it) },
+                            where?.let { stringResource(R.string.community_consent_where, it) })
+                        if (lines.isNotEmpty()) Text(lines.joinToString("\n"))
+                    }
+                }
                 val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
                     color = MaterialTheme.colorScheme.primary, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))
                 val policy = stringResource(R.string.community_privacy)
@@ -256,7 +277,9 @@ private fun ConsentDialog(source: String, onDismiss: () -> Unit, onAgree: () -> 
                 }
             }
         },
-        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), enabled = adult, onClick = onAgree) { Text(stringResource(R.string.community_consent_agree)) } },
+        confirmButton = {
+            TextButton(shapes = ButtonDefaults.shapes(), enabled = adult && asked?.isSuccess == true, onClick = onAgree) { Text(stringResource(R.string.community_consent_agree)) }
+        },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
 }
@@ -319,18 +342,18 @@ val REPORT_REASONS = listOf(
  * (several lines; needed for "Other", which says nothing by itself).
  */
 @Composable
-fun ReportDialog(onDismiss: () -> Unit, onReport: (reason: String, note: String) -> Unit) {
+fun ReportDialog(title: String? = null, reasons: Set<String>? = null, onDismiss: () -> Unit, onReport: (reason: String, note: String) -> Unit) {
     var reason by rememberSaveable { mutableStateOf<String?>(null) }
     val note = rememberTextFieldState()
     val text = Safe.text(note.text.toString(), moe.shiomi.hometint.format.Limits.DESCRIPTION_MAX, multiline = true)
     val missing = reason == "other" && text.isEmpty()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.community_report_reason)) },
+        title = { Text(title ?: stringResource(R.string.community_report_reason)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Column(Modifier.selectableGroup()) {
-                    REPORT_REASONS.forEach { (code, label) ->
+                    REPORT_REASONS.filter { reasons == null || it.first in reasons }.forEach { (code, label) ->
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = Spacing.Space700)
                                 .selectable(selected = reason == code, role = Role.RadioButton, onClick = { reason = code }),
@@ -375,6 +398,9 @@ fun TextInputDialog(
     multiline: Boolean = false,
     /** Said above the field (what to write, what follows). */
     message: String? = null,
+    /** Only its buttons close it (not a tap outside or Back): for text that would be a loss. */
+    sticky: Boolean = false,
+    onChange: (String) -> Unit = {},
     check: (String) -> String?,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
@@ -387,8 +413,10 @@ fun TextInputDialog(
     }
     val raw = field.text.toString()
     val value = check(raw)
+    LaunchedEffect(raw) { if (filled) onChange(raw) }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!sticky) onDismiss() },
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = !sticky, dismissOnBackPress = !sticky),
         title = { Text(title) },
         text = {
             val focus = remember { FocusRequester() }
