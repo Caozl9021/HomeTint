@@ -649,6 +649,12 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
 :root:is(:lang(zh), :lang(ja), :lang(ko)) .gate-text { max-width: 24em; }
 .gate-meta { margin: 8px 0 0; color: var(--text-2); font-size: 14px; }
 .gate-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 32px 0 0; }
+/* (Its button as anthropic.com's on that page: 40 px, 8 px corners, 17 px, weight 500.) */
+.gate-actions .button { height: 40px; padding: 0 24px; border-radius: 8px; font-size: 17px; font-weight: 500; }
+/* The available regions page, after anthropic.com's Supported Regions Policy: the title centred, the list in columns. */
+.sheet.doc.regions-page h1 { text-align: center; }
+.regions-page .regions { columns: 2 12em; column-gap: 32px; margin: 0 0 18px; padding-inline-start: 1.2em; }
+.regions-page .regions li { break-inside: avoid; margin: 0 0 8px; }
 .gate-credit { margin: 24px 0 0; color: var(--text-2); font-size: 13px; line-height: 20px; }
 .gate-credit a { color: inherit; text-decoration: none; transition: color .2s ease-out; }
 .gate-credit a:hover { color: var(--ink); text-decoration: underline; }
