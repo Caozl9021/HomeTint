@@ -313,6 +313,10 @@ class ServerTest {
         assertEquals(303, post("web/avatar-delete", mapOf("token" to token, "back" to "/account"), alice).statusCode())
         val me = String(send("GET", "account", cookie = alice).body())
         assertTrue(me.isNotEmpty())
+        // Not an admin: the moderation page is a missing page like any other (the page, not JSON).
+        val admin = send("GET", "admin", cookie = alice)
+        assertEquals(404, admin.statusCode())
+        assertTrue(String(admin.body()).startsWith("<!doctype html", ignoreCase = true))
     }
 
     @Test

@@ -377,7 +377,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val s = webSession(c) ?: return redirect(c, "sign-in?next=/admin")
         // (An admin whose sign-in is older than a day signs in again first; others: not found.)
         if (adminAccount(s) && !isAdmin(s)) return redirect(c, "sign-in?next=/admin")
-        if (!isAdmin(s)) return c.error(404, "not_found")
+        // (Not an admin: the same page as any other missing one, so the moderation page doesn't show it exists.)
+        if (!isAdmin(s)) {
+            val lang = webLang(c)
+            return c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "srv_page_not_found"), webViewer(c)), lang.tag)
+        }
         val q = queue()
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "srv_admin") + " · " + config.name,
             web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS, store.auditLog()), webViewer(c), back = "/account"), lang.tag)
