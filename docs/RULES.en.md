@@ -1,7 +1,7 @@
 # HomeTint Usage Policy
 
 Published: 2 December 2026
-Last updated: 2 December 2026
+Last updated: 3 December 2026
 
 ## 1. Scope
 
@@ -9,47 +9,49 @@ This policy applies to the icon libraries, display names, profile pictures, abou
 
 ## 2. What is not allowed
 
-The following may not be uploaded, published, entered or done; the first four match the reasons you can choose when reporting:
+The following may not be uploaded, published, entered or done; the first four match the reasons you can choose when reporting a library:
 
-1. **Copyright infringement**: icons, images or other works that belong to someone else, uploaded without permission or against their licence. The same goes for profile pictures: you must have the right to use the picture you show (including your GitHub picture, shown by default), and an infringing picture is removed once reported.
-2. **Inappropriate content**: anything illegal; sexual, violent, hateful or harassing content; other people's personal information; impersonating others; false or fraudulent ways to support or contacts. The same goes for display names, profile pictures, about texts and contacts.
+1. **Copyright infringement**: icons, images or other works that belong to someone else, uploaded without permission or against their licence. The same goes for profile pictures: you must have the right to use the picture you show (including your GitHub picture, shown by default), and an infringing picture is removed once it has been reported and reviewed by an administrator.
+2. **Inappropriate content**: anything illegal; sexual, violent, hateful or harassing content; other people's personal information; impersonating others; false or fraudulent ways to support or contacts. The same goes for display names, profile pictures, about texts, contacts and ways to support.
 3. **Doesn't work**: broken files, content that seriously differs from its name or description, or uploads made only as placeholders.
 4. **Other**: spam and advertising; inflating likes, downloads or follows; reporting in bad faith; using several accounts to upload again what was taken down or to evade moderation.
 5. **Abusing the service**: uploading again what was taken down; uploading libraries that contain unsafe files; automated bulk requests, getting around the usage limits or interfering with the service.
 
 ## 3. Reports and moderation
 
-1. Signed-in users can report icon libraries, author profiles (display name, about text, contacts) and profile pictures. The person reported is never told who reported them.
-2. A library, author profile or profile picture reported by several users is hidden for the time being (while a profile is hidden, the GitHub user name is shown and the about text and contacts are not; while a profile picture is hidden, the user's initial is shown) until an administrator reviews it. Automated processing only hides for the time being; it never takes down, removes or bans by itself.
-3. After review, an administrator either puts it back or confirms that the library is taken down or the profile or profile picture removed; a removed profile picture is replaced by the user's initial, and the administrator may stop the account from showing one until it is allowed again. The author sees under My uploads, in the App and on the community web pages, what was acted on and a notice that it broke this policy; the administrator may add a note.
-4. What was taken down cannot be uploaded again while the decision stands.
-5. Review takes into account, among other things: reports received, how many libraries and display names were confirmed to break this policy, unusual behaviour (such as uploading again what was taken down, uploading unsafe files, or repeatedly reaching the usage limits) and the network a sign-in came from. **The exact conditions, weights and numbers are not published**, so that they cannot be used to evade moderation or to report in bad faith; the notice says that the content or account broke this policy, not which provision or how it was found; you can ask for more when you appeal or through the contact given in this policy.
+1. Signed-in users can report icon libraries, author profiles (display name, about text, contacts and ways to support) and profile pictures; an author profile can be reported as inappropriate content or for another reason. The person reported is never told who reported them.
+2. A library, author profile or profile picture reported by several users is hidden for the time being until an administrator reviews it: while a profile is hidden, the GitHub user name is shown and the display name, about text, contacts and ways to support are not; while a profile picture is hidden, the user's initial is shown. An administrator may also hide a library for the time being before reviewing it. Automated processing only hides for the time being; it never takes down, removes or bans by itself.
+3. After review, an administrator either puts it back or confirms that the library is taken down or the author profile or profile picture removed. A removed profile picture is replaced by the user's initial, and the account can neither show nor upload a profile picture until an administrator allows it again. The author sees under My uploads, in the App and on the community web pages, the libraries taken down and the author profile removed, with a notice that they broke this policy; the administrator may add a note.
+4. Moderation hides content; it does not delete it: a library taken down and an author profile or profile picture removed are not deleted, and the author can still see them and delete them; they are shown again when the decision is reversed or an administrator allows them again. Once the author changes a hidden or removed author profile, the new content is shown and can be reported again.
+5. While the decision stands, no one can upload again what was taken down, and a library taken down cannot receive a new version, whether uploaded or taken from a GitHub repository.
+6. An administrator may also delete a library outright, together with its files, likes and reports. An outright deletion is not recorded as a decision; the author is not notified and cannot appeal it.
+7. Review takes into account, among other things: reports received, how many libraries and author profiles were confirmed to break this policy, unusual behaviour (such as uploading again what was taken down, uploading unsafe files, or repeatedly reaching the upload limit) and the network a sign-in came from. **The exact conditions, weights and numbers are not published**, so that they cannot be used to evade moderation or to report in bad faith; the notice says that the content or account broke this policy, not which provision or how it was found, while the exported data names the part of the policy broken; you can ask for more when you appeal or through the contact given in this policy.
 
 ## 4. Account bans
 
-1. Taking the above together, an account that breaks this policy repeatedly is put before an administrator and may be banned; serious cases may be banned directly. After the first confirmed violation, the author is shown a warning.
+1. Taking the above together, an account that breaks this policy repeatedly is put before an administrator and may be banned; serious cases may be banned directly. After a library of theirs is taken down for the first time, the author is shown a warning with the notice.
 2. An administrator decides whether an account is banned. The network a sign-in came from is never by itself a reason to ban an account.
-3. Once an account is banned, its libraries are no longer shown publicly, and it can no longer upload, like, keep, report or change its details; it can still read the decision, appeal, export its data and delete the account. A ban lasts until it is reversed.
+3. Once an account is banned, its libraries, author page and ways to support are no longer shown publicly; it can no longer upload, like, bookmark, follow, report, change its details or the visibility of its libraries, or link GitHub repositories; it can still read the decision, appeal, export its data and delete its libraries, its uploaded profile picture and the account. Nothing hidden during a ban is deleted, and it is shown again when the ban is reversed. A ban lasts until it is reversed; deleting the account does not lift it: the ban is kept for a year after the account is deleted, and applies again if the user signs in during that time.
 4. Violations no longer count after a year.
 
 ## 5. Usage limits
 
-To keep the service available, downloads, uploads and reports have daily limits. The limits depend on whether you are signed in and on the network: visits without signing in, and visits from data-centre or proxy networks, get lower limits; signing in gives higher ones. The numbers may change.
+To keep the service available, downloads, uploads and reports have daily limits, and other actions such as liking, bookmarking, following and changing your details are rate-limited too. While you are signed out, download limits apply per network address, and addresses of data-centre or proxy networks get lower limits; once the day's total for all signed-out visitors is used up, you need to sign in to keep downloading. Once you are signed in, download limits apply per account and are higher; accounts signed in through a data-centre or proxy network get a lower daily upload limit. Downloads across the whole service also have a daily cap; once it is reached, downloads pause until the end of the day (UTC). The numbers may change.
 
 ## 6. Publishing from GitHub
 
-1. You can link a library to a public repository under your own GitHub account. The server reads the library .zip file attached to the repository's latest release (not drafts or pre-releases); if the release has several .zip files, the library's must end in .hometint.zip.
+1. You can link a library to a public repository under your own GitHub account (not one owned by an organisation); a repository can be linked to one library only. The server reads the library .zip file attached to the repository's latest release (not drafts or pre-releases); if the release has several .zip files, the library's must end in .hometint.zip.
 2. The server checks about every 6 hours. When there is a new release, it is checked by the same rules as an upload and published as a new version, whose version number must be higher than the current one. Each publication counts towards the daily upload limit.
-3. Once the repository is made private, transferred to someone else or deleted, the server no longer takes anything from it. While the library is taken down or the account is banned, nothing new is taken from the repository.
+3. Once the repository is made private, transferred to someone else or deleted, the server no longer takes anything from it. While the library is taken down, or the account is banned or being deleted, nothing new is taken from the repository.
 4. You are responsible for what is published from your repository, and this policy applies to it in the same way.
 
 ## 7. Service area
 
-The community service may not be offered in some countries or regions. The server tells a visitor's country or region by their IP address; where the service is not offered, only this policy and the privacy policy can be viewed. The operator decides, when necessary, where the service is not offered, and may change it.
+The community service may not be offered in some countries or regions. The operator decides, when necessary, where the service is not offered, may change it, and lists those places on the "Available regions" page of the community web pages; the server tells a visitor's country or region by their IP address. Where the service is not offered, this policy, the privacy policy and the "Available regions" page can be viewed; users already signed in, and users who sign in on the community web pages, can also see, export and delete their data (including deleting libraries and the account), correct their author profile on the community web pages, unlink GitHub repositories and appeal. Nothing else is available.
 
 ## 8. Appeals
 
-1. **Each decision (taking down one library, removing a display name, or banning an account) can be appealed once**, within {appealDays} days of the decision, under My uploads in the App or on the community web pages.
+1. **Each decision (taking down one library, removing an author profile, or banning an account) can be appealed once**, within {appealDays} days of the decision, under My uploads in the App or on the community web pages. Removing a profile picture and deleting a library outright are not decisions that can be appealed; if you disagree with one, you can raise it through {contact}.
 2. Give your reasons. For copyright, you can add a link to proof of permission; this serves as a counter-notice under the Chinese Regulations on the Protection of the Right to Network Dissemination of Information.
 3. An administrator reviews the appeal in person and answers it. **The answer is final and cannot be appealed again.**
 4. An administrator who finds a decision was wrong may reverse it at any time.
@@ -60,4 +62,4 @@ Rights holders who believe a library or profile picture infringes their rights c
 
 ## 10. Changes to this policy
 
-We may update this policy as the community or the law changes, and will update the "Last updated" date on this page. Changes with a significant effect on users will be announced in advance, prominently, on the App's community page.
+We may update this policy as the community or the law changes, and will update the "Last updated" date on this page. Changes with a significant effect on users will be announced in advance, prominently, on the App's community page. For changes that need your agreement again, the App asks you to confirm when you open the community page; if you do not agree, you are signed out.

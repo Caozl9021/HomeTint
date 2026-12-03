@@ -2754,7 +2754,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * The privacy policy's and the Usage Policy's version (their "last updated" date): raised with every change
          * that people must agree to again (docs/PRIVACY*.md, docs/RULES*.md).
          */
-        const val POLICIES_VERSION = "2026-12-02.2"
+        const val POLICIES_VERSION = "2026-12-03"
         private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
         /** Rules an account is banned for: those a library breaks, or breaking them again and again. */
         private val ACCOUNT_RULES = REASONS + "repeated"
