@@ -54,6 +54,7 @@ import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.LibraryUpdates
 import moe.shiomi.hometint.app.data.Provenance
 import moe.shiomi.hometint.app.data.Store
+import moe.shiomi.hometint.app.data.UiTasks
 
 /** A newer version of [lib]: [version], from its community catalog ([community]) or the icon pack it was made from. */
 class LibraryOffer(val lib: LibraryRef, val version: String, val community: Boolean)
@@ -75,10 +76,11 @@ class LibraryNotices(
 /**
  * The library notices for a page: worked out off the main thread whenever the configuration, the records of updates
  * installed by themselves or the page's visibility change. [owner]: the page jobs started here report to
- * (Libraries.Task.OWNER_START, or null for the libraries page). Messages go to [snackbar].
+ * (Libraries.Task.OWNER_START, or null for the libraries page). Messages go to [snackbar]; those with an Undo, and what
+ * work outside the page says, are held for the page under [held] (HeldMessages, which the page shows).
  */
 @Composable
-fun rememberLibraryNotices(snackbar: SnackbarHostState, owner: String?): LibraryNotices {
+fun rememberLibraryNotices(snackbar: SnackbarHostState, owner: String?, held: String): LibraryNotices {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -105,12 +107,9 @@ fun rememberLibraryNotices(snackbar: SnackbarHostState, owner: String?): Library
     var downloading by remember { mutableStateOf<String?>(null) }
     val locale = resources.configuration.locales[0]
 
-    fun say(text: String, undo: (suspend () -> Unit)? = null) = scope.launch {
-        snackbar.currentSnackbarData?.dismiss()
-        val r = snackbar.showSnackbar(text, actionLabel = undo?.let { resources.getString(R.string.undo) }, withDismissAction = undo == null,
-            duration = SnackbarDuration.Long)
-        if (r == SnackbarResult.ActionPerformed) undo?.invoke()
-    }
+    // (Held outside the page: a rotation keeps the message and its Undo.)
+    fun say(text: String, undo: (suspend () -> Unit)? = null) =
+        UiTasks.say(held, UiTasks.Message({ text }, action = undo?.let { R.string.undo }, act = undo, dismissible = undo == null))
 
     // A community update: downloaded (size and SHA-256 checked) and shown in the import preview first, with what it
     // changes, as every download is; from an icon pack: made again at once (Undo in the job's message).
@@ -154,10 +153,14 @@ fun rememberLibraryNotices(snackbar: SnackbarHostState, owner: String?): Library
         say(resources.getString(R.string.update_ignored)) { set(before) }
     }
 
-    fun undo(r: LibraryUpdates.Record) = scope.launch {
-        val ok = withContext(Dispatchers.IO) { runCatching { LibraryUpdates.undo(ctx, r) }.isSuccess }
-        say(if (ok) resources.getString(R.string.update_undone)
-        else resources.getString(R.string.library_update_failed, Store.config.libraries.firstOrNull { it.id == r.lib }?.title(locale).orEmpty()))
+    // (Outside the page: what follows the undo isn't lost when the page is made anew meanwhile.)
+    val app = ctx.applicationContext
+    fun undo(r: LibraryUpdates.Record) = UiTasks.scope.launch {
+        val ok = withContext(Dispatchers.IO) { runCatching { LibraryUpdates.undo(app, r) }.isSuccess }
+        val name = Store.config.libraries.firstOrNull { it.id == r.lib }
+        UiTasks.say(held, UiTasks.Message({ res ->
+            if (ok) res.getString(R.string.update_undone) else res.getString(R.string.library_update_failed, name?.title(res.configuration.locales[0]).orEmpty())
+        }, dismissible = true))
     }
 
     // An Undo made on the changes page: said here, where the page returns to.

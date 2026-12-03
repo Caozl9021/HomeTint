@@ -5,18 +5,21 @@ package moe.shiomi.hometint.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
 import android.os.Bundle
+import android.os.DeadObjectException
 import androidx.annotation.WorkerThread
-import androidx.core.net.toUri
 import moe.shiomi.hometint.core.Keys
 
 /**
  * Asks the module inside the launcher how it is doing (and for its ART+ plate, drawer icons and log), through the
  * launcher's own exported provider. Null when the launcher doesn't answer: the module isn't loaded there
- * (or is an older version).
+ * (or is an older version). Only the launcher itself is asked (the provider must be that package's), and through an
+ * unstable reference: the launcher dying mid-call (a restart, a crash) only ends the call, not HomeTint.
  */
 object LauncherBridge {
+    /** Largest side of a picture the launcher sends (plates and drawer icons are at most a few hundred px). */
+    internal const val MAX_PICTURE_SIDE = 1024
+
     data class State(
         val version: Long,
         val installed: Boolean,
@@ -27,11 +30,32 @@ object LauncherBridge {
         val themed: Boolean?,
     )
 
-    /** The provider of the launcher HomeTint works with that the bridge answers on (see Keys.bridgeAuthority). */
-    private fun uri(ctx: Context): Uri = "content://${Keys.bridgeAuthority(Launchers.current(ctx))}".toUri()
+    /**
+     * Calls [method] on the provider of the launcher HomeTint works with that the bridge answers on (see
+     * Keys.bridgeAuthority); null when there is no such provider in that launcher, or no answer.
+     */
+    private fun call(ctx: Context, method: String, arg: String?): Bundle? {
+        val launcher = Launchers.current(ctx)
+        val authority = Keys.bridgeAuthority(launcher)
+        // (Whatever else claims the authority, such as an app installed before the launcher: not asked, not believed.)
+        val owner = runCatching { ctx.packageManager.resolveContentProvider(authority, 0)?.packageName }.getOrNull()
+        if (owner != launcher) return null
+        return try {
+            ctx.contentResolver.acquireUnstableContentProviderClient(authority)?.use { it.call(method, arg, null) }
+        } catch (_: DeadObjectException) {
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
 
-    private fun call(ctx: Context, method: String, arg: String?): Bundle? =
-        runCatching { ctx.contentResolver.call(uri(ctx), method, arg, null) }.getOrNull()
+    /** [bytes] decoded when they are an image of sensible size (its size read first), else null. */
+    internal fun decodePicture(bytes: ByteArray, max: Int = MAX_PICTURE_SIDE): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth !in 1..max || bounds.outHeight !in 1..max) return null
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }
 
     @WorkerThread
     fun query(ctx: Context, plateSize: Int = 192): State? {
@@ -51,7 +75,7 @@ object LauncherBridge {
     /** The drawer icon as the launcher shows it, from its icon cache; [target] is "package/full.ActivityClass". */
     @WorkerThread
     fun drawerIcon(ctx: Context, target: String): Bitmap? =
-        call(ctx, Keys.BRIDGE_ICON, target)?.getByteArray(Keys.B_ICON)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        call(ctx, Keys.BRIDGE_ICON, target)?.getByteArray(Keys.B_ICON)?.let { decodePicture(it) }
 
     /** The module's state and recent log lines inside the launcher. */
     @WorkerThread

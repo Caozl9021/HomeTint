@@ -23,20 +23,28 @@ import org.json.JSONObject
  *
  * A backup may come from anywhere, so a restore trusts none of it: the configuration goes through the same checks as
  * any loaded one (Config.fromJson: plain targets, cleaned text), every image is decoded within limits and drawn again
- * as a PNG of our own (the references follow the new ids), entries and sizes are capped, and it never switches on
- * what needs root (system icon files): that stays as it is here. Old backups read the same way; fields a newer
- * HomeTint adds are ignored by an older one.
+ * as a PNG of our own (Monet icons normalised as a library's are; the references follow the new ids), entries and
+ * sizes are capped, and it never switches on what needs root (system icon files): that stays as it is here. A backup
+ * past any limit is refused whole ([TooLargeException]) rather than restored in part. Old backups read the same way;
+ * fields a newer HomeTint adds are ignored by an older one.
  */
 object Backup {
     private const val CONFIG = "config.json"
     private const val UI = "ui.json"
+    /** An image (HomeTint's own are at most 512 px colour icons and sources, 432 px masks: well below). */
     private const val MAX_ENTRY = 4 shl 20
+    /** The configuration (rules, libraries with their texts in every language). */
+    private const val CONFIG_MAX = 16 shl 20
+    /** One icon in a library's list as HomeTint writes it: name, file, target, source and where it came from (~300 bytes). */
+    private const val LIBRARY_ICON_BYTES = 1536
+    /** A library's icon list: room for [Config.MAX_LIBRARY_ICONS] icons of [LIBRARY_ICON_BYTES] each. */
+    internal const val LIBRARY_MAX = Config.MAX_LIBRARY_ICONS * LIBRARY_ICON_BYTES
     private const val MAX_ENTRIES = 50_000
     private const val MAX_TOTAL = 512L shl 20
     /** Largest side of a restored source image (they are only re-read to make a mask again). */
     private const val SOURCE_MAX = 1024
 
-    /** ui.json holds four short values. */
+    /** ui.json holds four short values (a larger one is ignored: it is the settings app's look, not the configuration). */
     private const val UI_MAX = 4096
     private val SOURCE_ID = Regex("s[0-9a-f]{40}")
 
@@ -79,6 +87,9 @@ object Backup {
     /** The file has no HomeTint configuration in it. */
     class NotABackupException : IOException("not a HomeTint backup")
 
+    /** The backup is past one of the limits ([what]): nothing of it is restored. */
+    class TooLargeException(val what: String) : IOException("backup too large: $what")
+
     /**
      * Restores a backup, replacing the whole configuration; returns how many custom apps and libraries it brought. The
      * settings app's own choices, when the backup has them, go to [ui] (UiPrefs.fromJson checks each). [progress] hears
@@ -105,27 +116,50 @@ object Backup {
                 val e = (try { z.nextEntry } catch (x: java.util.zip.ZipException) { throw Safe.zipError(x) }) ?: break
                 if (Safe.escapes(e.name)) throw Safe.UnsafeZipException()
                 if (e.isDirectory) continue
-                if (++entries > MAX_ENTRIES) break
+                if (++entries > MAX_ENTRIES) throw TooLargeException("more than $MAX_ENTRIES files")
                 val name = e.name
-                val bytes = read(z) ?: continue
+                val kind = kindOf(name)
+                if (kind == null) {
+                    // (Something a later HomeTint adds, or not ours: skipped, its size counted all the same.)
+                    total += skip(z, MAX_TOTAL - total)
+                    if (total > MAX_TOTAL) throw TooLargeException("more than ${MAX_TOTAL shr 20} MB")
+                    continue
+                }
+                val max = when (kind) {
+                    CONFIG -> CONFIG_MAX
+                    UI -> UI_MAX
+                    "libraries" -> LIBRARY_MAX
+                    else -> MAX_ENTRY
+                }
+                val bytes = read(z, max) ?: if (kind == UI) {
+                    total += UI_MAX
+                    continue
+                } else {
+                    throw TooLargeException(name)
+                }
                 total += bytes.size
-                if (total > MAX_TOTAL) break
-                when {
-                    name == CONFIG -> config = Config.fromJson(JSONObject(String(bytes, Charsets.UTF_8)))
-                    name == UI && bytes.size <= UI_MAX -> uiJson = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull()
-                    name.startsWith("libraries/") && name.endsWith(".json") -> {
+                if (total > MAX_TOTAL) throw TooLargeException("more than ${MAX_TOTAL shr 20} MB")
+                when (kind) {
+                    CONFIG -> config = Config.fromJson(JSONObject(String(bytes, Charsets.UTF_8)))
+                    UI -> uiJson = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull()
+                    "libraries" -> {
                         val id = name.removePrefix("libraries/").removeSuffix(".json")
-                        if (Config.isLibraryId(id)) libraries[id] = Config.libIconsFromJson(JSONObject(String(bytes, Charsets.UTF_8)))
+                        if (Config.isLibraryId(id)) {
+                            val o = JSONObject(String(bytes, Charsets.UTF_8))
+                            // (A longer list would be cut when it is read: refused rather than restored in part.)
+                            if ((o.optJSONArray("icons")?.length() ?: 0) > Config.MAX_LIBRARY_ICONS) throw TooLargeException(name)
+                            libraries[id] = Config.libIconsFromJson(o)
+                        }
                     }
-                    name.startsWith("icons/") && name.endsWith(".png") -> {
+                    "icons" -> {
                         val id = name.removePrefix("icons/").removeSuffix(".png")
                         if (Keys.isFileId(id)) masks[id] = bytes
                     }
-                    name.startsWith("colors/") && name.endsWith(".png") -> {
+                    "colors" -> {
                         val id = name.removePrefix("colors/").removeSuffix(".png")
                         if (Config.isColorId(id)) colors[id] = bytes
                     }
-                    name.startsWith("sources/") && name.endsWith(".png") -> {
+                    "sources" -> {
                         val id = name.removePrefix("sources/").removeSuffix(".png")
                         if (SOURCE_ID.matches(id)) sources[id] = bytes
                     }
@@ -159,9 +193,9 @@ object Backup {
         val work = ArrayList<Pair<String, () -> String?>>(images)
         // (A picture that isn't one decodes to null and is left out; any other failure, such as a full disk or no memory,
         // stops the restore before anything is replaced, as before.)
-        masks.forEach { (id, b) ->
-            work += id to { direct('i', id, b) ?: Libraries.decodeSampled(b, Keys.MASK_MAX)?.let { bm -> Store.saveMask(bm).also { bm.recycle() } } }
-        }
+        // (Masks made safe as a library's are: square, at most MASK_MAX, with transparency, else a mask generated from
+        // the picture. HomeTint's own come out byte for byte the same.)
+        masks.forEach { (id, b) -> work += id to { direct('i', id, b) ?: Libraries.normalize(b)?.let(Store::saveMask) } }
         colors.forEach { (id, b) -> work += id to { direct('c', id, b) ?: Libraries.normalizeColor(b)?.let(Store::saveColor) } }
         sources.forEach { (id, b) ->
             work += id to { direct('s', id, b) ?: Libraries.decodeSampled(b, SOURCE_MAX)?.let { bm -> Store.saveSource(bm).also { bm.recycle() } } }
@@ -220,15 +254,39 @@ object Backup {
         else -> false
     }
 
-    private fun read(input: InputStream): ByteArray? {
+    /** Which of the backup's parts [name] is (CONFIG, UI, or the folder: libraries, icons, colors, sources); null: none. */
+    private fun kindOf(name: String): String? = when {
+        name == CONFIG -> CONFIG
+        name == UI -> UI
+        name.startsWith("libraries/") && name.endsWith(".json") -> "libraries"
+        name.startsWith("icons/") && name.endsWith(".png") -> "icons"
+        name.startsWith("colors/") && name.endsWith(".png") -> "colors"
+        name.startsWith("sources/") && name.endsWith(".png") -> "sources"
+        else -> null
+    }
+
+    /** The entry's bytes, or null when there are more than [max]. */
+    private fun read(input: InputStream, max: Int): ByteArray? {
         val out = ByteArrayOutputStream()
         val buf = ByteArray(16 * 1024)
         while (true) {
             val n = input.read(buf)
             if (n < 0) break
-            if (out.size() + n > MAX_ENTRY) return null
+            if (out.size() + n > max) return null
             out.write(buf, 0, n)
         }
         return out.toByteArray()
+    }
+
+    /** Reads past the entry, at most [max] + 1 bytes (enough to say it is too much); returns how many it read. */
+    private fun skip(input: InputStream, max: Long): Long {
+        val buf = ByteArray(16 * 1024)
+        var n = 0L
+        while (n <= max) {
+            val r = input.read(buf)
+            if (r < 0) break
+            n += r
+        }
+        return n
     }
 }

@@ -135,7 +135,7 @@ fun GroupHeader(text: String) {
 
 /** A list item that opens another page; [selected] marks the page shown in the other pane (two-pane layout). */
 @Composable
-fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes, selected: Boolean? = null, onClick: () -> Unit) {
+fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes, selected: Boolean? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val leading: (@Composable () -> Unit)? = icon?.let { { IconRes(it) } }
     val supporting: (@Composable () -> Unit)? = summary?.takeIf { it.isNotEmpty() }?.let { { Text(it) } }
     if (selected != null) {
@@ -143,6 +143,7 @@ fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes,
             verticalAlignment = listItemAlignment(),
             selected = selected,
             onClick = onClick,
+            enabled = enabled,
             shapes = shapes,
             colors = segmentedColors(),
             leadingContent = leading,
@@ -152,6 +153,7 @@ fun NavItem(icon: Int?, title: String, summary: String?, shapes: ListItemShapes,
         SegmentedListItem(
             verticalAlignment = listItemAlignment(),
             onClick = onClick,
+            enabled = enabled,
             shapes = shapes,
             colors = segmentedColors(),
             leadingContent = leading,

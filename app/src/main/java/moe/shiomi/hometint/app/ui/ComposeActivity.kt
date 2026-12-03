@@ -26,17 +26,17 @@ import moe.shiomi.hometint.app.data.Previews
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
- * Ctrl+F, caught by every activity: the search page on screen opens its search (keyboard and mouse use, adaptive app
- * quality). Only consumed while a search page listens.
+ * Ctrl+F, caught by each activity for its own pages: the search page on screen there opens its search (keyboard and
+ * mouse use, adaptive app quality). Only consumed while a search page of that activity listens (pages left open
+ * behind it, or in another window, don't open theirs).
  */
-object SearchShortcut {
-    val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-}
+val LocalSearchRequests = staticCompositionLocalOf { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
 
 /** Opens [state] on Ctrl+F. */
 @Composable
 fun SearchShortcutEffect(state: SearchBarState) {
-    LaunchedEffect(state) { SearchShortcut.requests.collect { state.animateToExpanded() } }
+    val requests = LocalSearchRequests.current
+    LaunchedEffect(state, requests) { requests.collect { state.animateToExpanded() } }
 }
 
 /** Every screen: edge-to-edge, Material 3 Expressive theme. */
@@ -56,11 +56,14 @@ abstract class ComposeActivity : ComponentActivity() {
     /** Snackbar hosts of the pages on screen here, for Ctrl+Z. */
     private val snackbars = mutableListOf<SnackbarHostState>()
 
+    /** Ctrl+F for this activity's search pages. */
+    private val searchRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.keyCode == android.view.KeyEvent.KEYCODE_F &&
-            event.isCtrlPressed && SearchShortcut.requests.subscriptionCount.value > 0
+            event.isCtrlPressed && searchRequests.subscriptionCount.value > 0
         ) {
-            SearchShortcut.requests.tryEmit(Unit)
+            searchRequests.tryEmit(Unit)
             return true
         }
         // Ctrl+Z = the action of the snackbar showing (Undo), as adaptive app quality asks (Keyboard_Parity: "Ctrl-Z
@@ -100,6 +103,7 @@ abstract class ComposeActivity : ComponentActivity() {
                     LocalTaskId provides taskId,
                     LocalListOpened provides (page != null),
                     LocalSnackbars provides snackbars,
+                    LocalSearchRequests provides searchRequests,
                 ) { Content() }
             }
         }

@@ -63,6 +63,8 @@ import moe.shiomi.hometint.app.Launchers
 import moe.shiomi.hometint.app.data.IconPackExport
 import moe.shiomi.hometint.app.data.IconPackProject
 import moe.shiomi.hometint.app.data.PackKeys
+import moe.shiomi.hometint.app.data.PendingKeyExport
+import moe.shiomi.hometint.app.data.UiTasks
 import moe.shiomi.hometint.app.data.IconPackExport.Record
 import moe.shiomi.hometint.app.data.IconPackExport.State
 import moe.shiomi.hometint.app.data.IconPackExport.Style
@@ -188,57 +190,85 @@ fun IconPacksScreen(nav: Nav) {
     val author by produceState<PackKeys.Author?>(null, keyTick) { value = withContext(Dispatchers.IO) { PackKeys.author(ctx) } }
     var keyMenu by remember { mutableStateOf(false) }
     var keyDialog by rememberSaveable { mutableStateOf<String?>(null) }
-    var importUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var exportPassword by remember { mutableStateOf<CharArray?>(null) }
-    fun say(text: String, before: ByteArray?, undo: Boolean) = scope.launch {
-        snackbar.currentSnackbarData?.dismiss()
-        val r = snackbar.showSnackbar(text, actionLabel = if (undo) resources.getString(R.string.undo) else null, duration = SnackbarDuration.Long)
-        if (undo && r == SnackbarResult.ActionPerformed) withContext(Dispatchers.IO) { PackKeys.restore(ctx, before) }
-    }
+    // (The file picked to import, kept while its password is asked: also across a rotation.)
+    var importUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
+    // Messages about the key: held outside the page (UiTasks), so a rotation keeps them and their Undo.
+    val held = heldKey("icon_packs")
+    HeldMessages(held, snackbar)
+    val app = ctx.applicationContext
+    fun say(text: Int, before: ByteArray?, undo: Boolean) = UiTasks.say(held, UiTasks.Message(
+        text = { it.getString(text) },
+        action = if (undo) R.string.undo else null,
+        act = if (undo) ({ withContext(Dispatchers.IO) { PackKeys.restore(app, before) } }) else null,
+    ))
     val pickKey = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             importUri = uri
             keyDialog = "import"
         }
     }
+    // Exporting the key: the password waits outside the page while the picker is open (PendingKeyExport). A file
+    // made without it (the app was closed meanwhile) is deleted again: an empty file must not pass for a backup.
     val saveKey = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-pkcs12")) { uri ->
-        val password = exportPassword
-        exportPassword = null
-        if (uri != null && password != null) scope.launch {
+        val password = PendingKeyExport.take()
+        if (uri == null) {
+            password?.fill('\u0000')
+            return@rememberLauncherForActivityResult
+        }
+        UiTasks.scope.launch {
             val ok = withContext(Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openOutputStream(uri)?.use { PackKeys.export(ctx, it, password) } ?: error("no stream") }.isSuccess
+                val written = try {
+                    password != null && runCatching {
+                        app.contentResolver.openOutputStream(uri)?.use { PackKeys.export(app, it, password) } ?: error("no stream")
+                    }.isSuccess
+                } finally {
+                    password?.fill('\u0000')
+                }
+                if (!written) runCatching { android.provider.DocumentsContract.deleteDocument(app.contentResolver, uri) }
+                written
             }
-            password.fill('\u0000')
-            say(resources.getString(if (ok) R.string.pack_key_exported else R.string.export_failed), null, false)
+            say(if (ok) R.string.pack_key_exported else R.string.export_failed, null, false)
         }
     }
     when (keyDialog) {
         "generate" -> KeyNameDialog(onDismiss = { keyDialog = null }) { name ->
             keyDialog = null
-            scope.launch {
-                val before = withContext(Dispatchers.IO) { PackKeys.stored(ctx) }
-                val ok = withContext(Dispatchers.IO) { runCatching { PackKeys.generate(ctx, name) }.isSuccess }
-                say(resources.getString(if (ok) R.string.pack_key_generated else R.string.export_failed), before, ok && before != null)
+            UiTasks.scope.launch {
+                val before = withContext(Dispatchers.IO) { PackKeys.stored(app) }
+                val ok = withContext(Dispatchers.IO) { runCatching { PackKeys.generate(app, name) }.isSuccess }
+                say(if (ok) R.string.pack_key_generated else R.string.export_failed, before, ok && before != null)
             }
         }
         "import" -> PasswordDialog(stringResource(R.string.pack_key_import), twice = false, onDismiss = { keyDialog = null; importUri = null }) { password ->
             keyDialog = null
-            val uri = importUri ?: return@PasswordDialog
+            val uri = importUri
             importUri = null
-            scope.launch {
-                val before = withContext(Dispatchers.IO) { PackKeys.stored(ctx) }
-                val got = withContext(Dispatchers.IO) {
-                    runCatching { ctx.contentResolver.openInputStream(uri)?.use { PackKeys.import(ctx, it, password) } }.getOrNull()
-                }
+            if (uri == null) {
                 password.fill('\u0000')
-                if (got == null) say(resources.getString(R.string.pack_key_import_failed), null, false)
-                else say(resources.getString(R.string.pack_key_imported), before, true)
+                say(R.string.pack_key_import_failed, null, false)
+                return@PasswordDialog
+            }
+            UiTasks.scope.launch {
+                val before = withContext(Dispatchers.IO) { PackKeys.stored(app) }
+                val got = withContext(Dispatchers.IO) {
+                    try {
+                        runCatching { app.contentResolver.openInputStream(uri)?.use { PackKeys.import(app, it, password) } }.getOrNull()
+                    } finally {
+                        password.fill('\u0000')
+                    }
+                }
+                if (got == null) say(R.string.pack_key_import_failed, null, false)
+                else say(R.string.pack_key_imported, before, true)
             }
         }
         "export" -> PasswordDialog(stringResource(R.string.pack_key_export), twice = true, onDismiss = { keyDialog = null }) { password ->
             keyDialog = null
-            exportPassword = password
-            saveKey.launch("hometint-key.p12")
+            PendingKeyExport.put(password)
+            // (No picker to open: nothing would ask for the password again.)
+            if (runCatching { saveKey.launch("hometint-key.p12") }.isFailure) {
+                PendingKeyExport.take()?.fill('\u0000')
+                say(R.string.export_failed, null, false)
+            }
         }
     }
 
@@ -278,12 +308,27 @@ fun IconPacksScreen(nav: Nav) {
         },
     ) {
         val list = rows.orEmpty()
+        // The records of the packs made here can't be read (IconPackExport): none is listed, and making, updating or
+        // removing one fails until they can; said instead of "no packs yet", or above the packs installed.
+        val unreadable = IconPackExport.recordsUnreadable
         if (rows != null && list.isEmpty()) {
             item(contentType = "empty") {
-                EmptyState(
+                if (unreadable) EmptyState(stringResource(R.string.packs_records_unreadable), R.drawable.ic_error, error = true,
+                    modifier = Modifier.fillParentMaxHeight())
+                else EmptyState(
                     stringResource(R.string.packs_empty), R.drawable.ic_grid_view,
                     supporting = if (unsupported) stringResource(R.string.packs_launcher_unsupported) else null,
                     modifier = Modifier.fillParentMaxHeight(),
+                )
+            }
+        }
+        if (unreadable && list.isNotEmpty()) {
+            item(contentType = "notice", key = "records") {
+                Text(
+                    stringResource(R.string.packs_records_unreadable),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = Spacing.Space200),
                 )
             }
         }
@@ -417,9 +462,9 @@ fun IconPacksScreen(nav: Nav) {
                         pickKey.launch(arrayOf("application/x-pkcs12", "application/octet-stream"))
                     })
                     if (author != null) add(Triple(R.string.pack_key_remove, R.drawable.ic_delete) {
-                        scope.launch {
-                            val before = withContext(Dispatchers.IO) { PackKeys.remove(ctx) }
-                            say(resources.getString(R.string.pack_key_removed), before, true)
+                        UiTasks.scope.launch {
+                            val before = withContext(Dispatchers.IO) { PackKeys.remove(app) }
+                            say(R.string.pack_key_removed, before, true)
                         }
                     })
                 }

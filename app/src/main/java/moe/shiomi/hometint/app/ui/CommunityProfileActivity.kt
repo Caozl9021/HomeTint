@@ -66,7 +66,9 @@ fun CommunityProfileScreen(nav: Nav) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val source = remember { Community.current(ctx) }
-    if (source == null || Community.login(ctx, source) == null) {
+    // (Read once: the session is decrypted through the Keystore.)
+    val signedIn = remember(source) { source != null && Community.login(ctx, source) != null }
+    if (source == null || !signedIn) {
         LaunchedEffect(Unit) { nav.back?.invoke() }
         return
     }
@@ -100,10 +102,16 @@ fun CommunityProfileScreen(nav: Nav) {
         snackbar.showSnackbar(text, withDismissAction = true, duration = SnackbarDuration.Long)
     }
 
-    /** Saves [newBio] and [newContacts] (shown at once; put back as they were if the server refuses). [removed]: offer Undo for it. */
-    fun save(newBio: String, newContacts: List<Community.Contact>, removed: Community.Contact? = null) {
+    /**
+     * Saves [newBio] and [newContacts] (shown at once; put back as they were if the server refuses), one save at a time.
+     * [removed]: the contact taken out and where it was, offered back with Undo.
+     */
+    fun save(newBio: String, newContacts: List<Community.Contact>, removed: Pair<Int, Community.Contact>? = null) {
+        if (saving) return
         val beforeBio = bio ?: return
         val before = contacts ?: return
+        // (Another change: an Undo still offered for an earlier one goes.)
+        snackbar.currentSnackbarData?.dismiss()
         bio = newBio
         contacts = newContacts
         saving = true
@@ -114,10 +122,14 @@ fun CommunityProfileScreen(nav: Nav) {
                 bio = b
                 contacts = c
                 if (removed != null) {
-                    snackbar.currentSnackbarData?.dismiss()
-                    val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, removed.value),
+                    val (at, contact) = removed
+                    val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, contact.value),
                         actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
-                    if (a == SnackbarResult.ActionPerformed) save(b, before)
+                    // Back where it was, in the list as it is now (the bio too as it is now).
+                    val now = contacts ?: return@onSuccess
+                    if (a == SnackbarResult.ActionPerformed && contact !in now && now.size < Community.CONTACTS_MAX) {
+                        save(bio ?: b, now.toMutableList().apply { add(at.coerceAtMost(size), contact) })
+                    }
                 }
             }.onFailure {
                 bio = beforeBio
@@ -271,7 +283,8 @@ fun CommunityProfileScreen(nav: Nav) {
                     }
                 }
                 group(null, 1, id = "bio") { _, shapes ->
-                    NavItem(R.drawable.ic_edit, stringResource(R.string.community_bio), b.ifEmpty { stringResource(R.string.not_set) }, shapes) { dialog = "bio" }
+                    NavItem(R.drawable.ic_edit, stringResource(R.string.community_bio), b.ifEmpty { stringResource(R.string.not_set) }, shapes,
+                        enabled = !saving) { dialog = "bio" }
                 }
                 // Each contact (tapped: changed; its button: removed, with Undo), then adding one while there is room.
                 val adds = if (list.size < Community.CONTACTS_MAX) listOf("add_email", "add_link") else emptyList()
@@ -291,18 +304,18 @@ fun CommunityProfileScreen(nav: Nav) {
                             leadingContent = { IconRes(if (email) R.drawable.ic_mail else R.drawable.ic_link) },
                             supportingContent = { Text(if (email) c.value else c.value.removePrefix("https://").removeSuffix("/")) },
                             trailingContent = {
-                                IconButton(shapes = IconButtonDefaults.shapes(), enabled = !saving, onClick = { save(b, list.filterIndexed { j, _ -> j != i }, removed = c) }) {
+                                IconButton(shapes = IconButtonDefaults.shapes(), enabled = !saving, onClick = { save(b, list.filterIndexed { j, _ -> j != i }, removed = i to c) }) {
                                     Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete))
                                 }
                             },
                         ) { Text(c.label.ifEmpty { stringResource(if (email) R.string.community_contact_email else R.string.community_contact_link) }) }
                     } else if (adds[i - list.size] == "add_email") {
-                        NavItem(R.drawable.ic_mail, stringResource(R.string.community_contact_add_email), null, shapes) {
+                        NavItem(R.drawable.ic_mail, stringResource(R.string.community_contact_add_email), null, shapes, enabled = !saving) {
                             editingAt = -1
                             dialog = "email"
                         }
                     } else {
-                        NavItem(R.drawable.ic_link, stringResource(R.string.community_contact_add_link), null, shapes) {
+                        NavItem(R.drawable.ic_link, stringResource(R.string.community_contact_add_link), null, shapes, enabled = !saving) {
                             editingAt = -1
                             dialog = "link"
                         }

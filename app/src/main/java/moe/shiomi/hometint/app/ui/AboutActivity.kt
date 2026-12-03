@@ -57,11 +57,12 @@ fun AboutScreen(nav: Nav) {
     val avatarPx = with(LocalDensity.current) { LIST_AVATAR.roundToPx() }
     val contributors by produceState(emptyList<Pair<Contributors.Person, ImageBitmap?>>(), avatarPx) {
         val app = ctx.applicationContext
+        // (Nothing here may end the app: a cache or answer that can't be read leaves the list as it was.)
         suspend fun load() = withContext(Dispatchers.IO) {
-            Contributors.cached(app, AUTHOR_ACCOUNT).map { it to Contributors.picture(app, it, avatarPx)?.asImageBitmap() }
+            runCatching { Contributors.cached(app, AUTHOR_ACCOUNT).map { it to Contributors.picture(app, it, avatarPx)?.asImageBitmap() } }.getOrNull()
         }
-        value = load()
-        if (withContext(Dispatchers.IO) { Contributors.refresh(app, AUTHOR_ACCOUNT) }) value = load()
+        load()?.let { value = it }
+        if (withContext(Dispatchers.IO) { runCatching { Contributors.refresh(app, AUTHOR_ACCOUNT) }.getOrDefault(false) }) load()?.let { value = it }
     }
     val app = buildList {
         if (BuildConfig.REPO_URL.isNotBlank()) add("source")

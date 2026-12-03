@@ -56,7 +56,9 @@ fun CommunitySupportScreen(nav: Nav) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val source = remember { Community.current(ctx) }
-    if (source == null || Community.login(ctx, source) == null) {
+    // (Read once: the session is decrypted through the Keystore.)
+    val signedIn = remember(source) { source != null && Community.login(ctx, source) != null }
+    if (source == null || !signedIn) {
         LaunchedEffect(Unit) { nav.back?.invoke() }
         return
     }
@@ -83,9 +85,15 @@ fun CommunitySupportScreen(nav: Nav) {
     }
     val image: suspend (String) -> android.graphics.Bitmap? = { id -> withContext(Dispatchers.IO) { Community.code(ctx, source, id) } }
 
-    /** Saves [entries] (shown at once; put back as they were if the server refuses). [removed]: offer Undo for it. */
-    fun save(entries: List<PackSupport.Entry>, removed: PackSupport.Entry? = null) {
+    /**
+     * Saves [entries] (shown at once; put back as they were if the server refuses), one save at a time. [removed]: the
+     * entry taken out and where it was, offered back with Undo.
+     */
+    fun save(entries: List<PackSupport.Entry>, removed: Pair<Int, PackSupport.Entry>? = null) {
+        if (saving) return
         val before = support ?: return
+        // (Another change: an Undo still offered for an earlier one goes.)
+        snackbar.currentSnackbarData?.dismiss()
         support = entries
         saving = true
         scope.launch {
@@ -94,10 +102,14 @@ fun CommunitySupportScreen(nav: Nav) {
             r.onSuccess { now ->
                 support = now
                 if (removed != null) {
-                    snackbar.currentSnackbarData?.dismiss()
-                    val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, removed.label),
+                    val (at, entry) = removed
+                    val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, entry.label),
                         actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
-                    if (a == SnackbarResult.ActionPerformed) save(before)
+                    // Back where it was, in the list as it is now.
+                    val current = support ?: return@onSuccess
+                    if (a == SnackbarResult.ActionPerformed && entry !in current && current.size < PackSupport.MAX_ENTRIES) {
+                        save(current.toMutableList().apply { add(at.coerceAtMost(size), entry) })
+                    }
                 }
             }.onFailure {
                 support = before
@@ -113,7 +125,7 @@ fun CommunitySupportScreen(nav: Nav) {
                 supportGroup(
                     null, list, enabled = !saving,
                     onEdit = { i -> editingKind = list[i].kind; editingAt = i },
-                    onRemove = { i -> save(list.filterIndexed { j, _ -> j != i }, removed = list[i]) },
+                    onRemove = { i -> save(list.filterIndexed { j, _ -> j != i }, removed = i to list[i]) },
                     onAdd = { choosingKind = true },
                 )
                 item(contentType = "footer") {

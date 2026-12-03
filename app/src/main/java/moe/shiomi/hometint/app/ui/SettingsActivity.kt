@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,19 +76,122 @@ import moe.shiomi.hometint.app.data.AutoBackup
 import moe.shiomi.hometint.app.data.Config
 import moe.shiomi.hometint.app.data.Store
 import moe.shiomi.hometint.app.data.SystemIcons
+import moe.shiomi.hometint.app.data.UiTasks
 import moe.shiomi.hometint.format.Safe
 
 class SettingsActivity : ComposeActivity() {
     override val dest get() = Dest.Settings
 
+    /**
+     * A backup handed to the page, with when it arrived: each one is restored once, also one that arrives while the page
+     * is open (the other edition moving its settings over again), not again after rotating.
+     */
+    private val handed = androidx.compose.runtime.mutableStateOf<Handed?>(null)
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        val savedUri = savedInstanceState?.let { androidx.core.os.BundleCompat.getParcelable(it, KEY_URI, Uri::class.java) }
+        handed.value = if (savedUri != null) Handed(savedUri, savedInstanceState.getLong(KEY_AT), savedInstanceState.getBoolean(KEY_MOVED))
+        else handedOf(intent, componentName.className)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: android.os.Bundle) {
+        super.onSaveInstanceState(outState)
+        handed.value?.let {
+            outState.putParcelable(KEY_URI, it.uri)
+            outState.putLong(KEY_AT, it.at)
+            outState.putBoolean(KEY_MOVED, it.moved)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handedOf(intent, intent.component?.className)?.let { handed.value = it }
+    }
+
+    // (Moved over: opened through the way in only the other edition may use.)
+    private fun handedOf(i: Intent?, component: String?): Handed? =
+        i?.data?.let { Handed(it, android.os.SystemClock.elapsedRealtimeNanos(), component == MoveSettings.ENTRY) }
+
     @Composable
-    // (Opened through the way in only the other edition may use: settings moving over from it.)
-    override fun Content() = SettingsScreen(ActivityNav(this), intent.data, fromMove = componentName.className == moe.shiomi.hometint.app.MoveSettings.ENTRY)
+    override fun Content() = SettingsScreen(ActivityNav(this), handed.value)
 
     companion object {
+        private const val KEY_URI = "handed_uri"
+        private const val KEY_AT = "handed_at"
+        private const val KEY_MOVED = "handed_moved"
+
         /** Settings, restoring backup [uri] (opened or shared from another app; read permission passed on). */
         fun restore(ctx: Context, uri: Uri): Intent = Intent(ctx, SettingsActivity::class.java).setData(uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+}
+
+/** A backup handed to Settings: [uri], when it arrived ([at]), and whether the other edition moved its settings over. */
+data class Handed(val uri: Uri, val at: Long, val moved: Boolean)
+
+/** The restore or reset running (UiTasks, one at a time): outside the page, so a rotation keeps its progress and Undo. */
+private const val SETTINGS_JOB = "settings"
+private const val STEP_RESTORING = 1
+
+/**
+ * Replaces the whole configuration at once (restore, reset) and offers Undo instead of asking first (m3 snackbar:
+ * "Undo"), in the message held for [held]. [block] runs on the store thread and returns the snapshot Undo brings back
+ * and how much came back; [done] says it. Nothing of the page is kept: it may be made anew meanwhile.
+ */
+private fun replaceAll(
+    held: String,
+    done: (android.content.res.Resources, Int) -> String,
+    undoAlso: () -> Unit = {},
+    block: (report: (UiTasks.Progress) -> Unit) -> Pair<Store.Snapshot, Int>,
+): Boolean = UiTasks.start(SETTINGS_JOB, { report -> Store.io.submit(java.util.concurrent.Callable { block(report) }).get() }) { r ->
+    r.onSuccess { (before, count) ->
+        UiTasks.say(held, UiTasks.Message({ done(it, count) }, action = R.string.undo, act = {
+            // (Not saved, storage full or such: said in the log; the settings stay as they are.)
+            Store.io.execute { runCatching { Store.restore(before) }.onFailure { android.util.Log.w("HomeTint", "settings: undo failed", it) } }
+            undoAlso()
+        }))
+    }.onFailure { e ->
+        val cause = (e as? java.util.concurrent.ExecutionException)?.cause ?: e
+        val text = when (cause) {
+            is Backup.NotABackupException -> R.string.not_a_backup
+            is Backup.TooLargeException -> R.string.backup_too_large
+            is Safe.UnsafeZipException -> R.string.unsafe_zip
+            else -> R.string.restore_failed
+        }
+        UiTasks.say(held, UiTasks.Message({ it.getString(text) }, long = false))
+    }
+}
+
+/** Restores backup [uri] ([moved]: the other edition's settings moving over); false while a restore or reset runs. */
+private fun startRestore(app: Context, held: String, uri: Uri, moved: Boolean): Boolean {
+    // (The theme and such come back with it; Undo puts them back as well.)
+    val uiBefore = UiPrefs.toJson()
+    return replaceAll(
+        held,
+        // (How much came back, custom apps and libraries, so a restore that brought nothing shows it.)
+        done = { res, count -> if (count > 0) res.getQuantityString(R.plurals.restored_count, count, count) else res.getString(R.string.restored) },
+        undoAlso = {
+            UiPrefs.fromJson(app, uiBefore)
+            if (moved) UiPrefs.setMovedFrom(app, null)
+        },
+    ) { report ->
+        val before = Store.snapshot()
+        // (Shown at the top while it runs: decoding every image again takes long with many libraries.)
+        report(UiTasks.Progress(STEP_RESTORING, -1f))
+        var shown = -1f
+        val count = app.contentResolver.openInputStream(uri)?.use { input ->
+            Backup.import(input, { p ->
+                if (p - shown >= 0.01f || p >= 1f) {
+                    shown = p
+                    report(UiTasks.Progress(STEP_RESTORING, p))
+                }
+            }, trusted = moved) { ui -> UiPrefs.fromJson(app, ui) }
+        } ?: error("no stream")
+        // (From the other edition: the start page then offers to uninstall it.)
+        if (moved) UiPrefs.setMovedFrom(app, Edition.OTHER)
+        before to count
     }
 }
 
@@ -125,7 +229,7 @@ private fun nearestLanguage(tag: String): String {
 }
 
 @Composable
-fun SettingsScreen(nav: Nav, incoming: Uri? = null, fromMove: Boolean = false) {
+fun SettingsScreen(nav: Nav, handed: Handed? = null) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
     val tick = Store.tick.intValue
@@ -142,46 +246,20 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null, fromMove: Boolean = false) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    val undoText = stringResource(R.string.undo)
     fun say(id: Int) = scope.launch {
         snackbar.currentSnackbarData?.dismiss()
         snackbar.showSnackbar(resources.getString(id))
     }
-    // A restore under way: how far its images are (-1: before they start); null when none runs.
-    var restoring by remember { mutableStateOf<Float?>(null) }
+    // A restore under way: how far its images are (-1: before they start); null when none runs. Its message and Undo
+    // are held outside the page, as the job is (UiTasks).
+    val held = heldKey("settings")
+    HeldMessages(held, snackbar)
+    val job = UiTasks.running[SETTINGS_JOB]
+    val restoring = job?.takeIf { it.step == STEP_RESTORING }?.fraction
 
     fun io(ok: Int, fail: Int, block: () -> Unit) = scope.launch {
         val r = withContext(Dispatchers.IO) { runCatching(block).isSuccess }
         say(if (r) ok else fail)
-    }
-
-    /**
-     * Replaces the whole configuration at once (restore, reset) and offers Undo instead of asking first (m3 snackbar:
-     * "Undo"); [block] runs on the store thread and its snapshot is what Undo brings back.
-     */
-    fun replace(done: () -> String, undoAlso: () -> Unit = {}, block: () -> Store.Snapshot) = scope.launch {
-        snackbar.currentSnackbarData?.dismiss()
-        val r = withContext(Dispatchers.IO) { runCatching { Store.io.submit(java.util.concurrent.Callable { block() }).get() } }
-        restoring = null
-        snackbar.currentSnackbarData?.dismiss()
-        r.onSuccess { before ->
-            val a = snackbar.showSnackbar(done(), actionLabel = undoText, duration = SnackbarDuration.Long)
-            if (a == SnackbarResult.ActionPerformed) {
-                Store.io.execute { Store.restore(before) }
-                undoAlso()
-            }
-        }.onFailure { e ->
-            val cause = (e as? java.util.concurrent.ExecutionException)?.cause ?: e
-            snackbar.showSnackbar(
-                resources.getString(
-                    when (cause) {
-                        is Backup.NotABackupException -> R.string.not_a_backup
-                        is Safe.UnsafeZipException -> R.string.unsafe_zip
-                        else -> R.string.restore_failed
-                    },
-                ),
-            )
-        }
     }
 
     // Automatic backup: the folder it keeps the backup in, chosen in the system's folder picker.
@@ -202,36 +280,14 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null, fromMove: Boolean = false) {
             ctx.contentResolver.openOutputStream(uri)?.use { LogExport.write(ctx, it) } ?: error("no stream")
         }
     }
-    fun restore(uri: Uri, moved: Boolean = false) {
-        // How much came back (custom apps and libraries), so a restore that brought nothing shows it.
-        var count = 0
-        // (The theme and such come back with it; Undo puts them back as well.)
-        val uiBefore = UiPrefs.toJson()
-        replace({
-            if (count > 0) resources.getQuantityString(R.plurals.restored_count, count, count) else resources.getString(R.string.restored)
-        }, undoAlso = {
-            UiPrefs.fromJson(ctx, uiBefore)
-            if (moved) UiPrefs.setMovedFrom(ctx, null)
-        }) {
-            val before = Store.snapshot()
-            // (Shown at the top while it runs: decoding every image again takes long with many libraries.)
-            restoring = -1f
-            count = ctx.contentResolver.openInputStream(uri)?.use { input ->
-                Backup.import(input, { p -> if (p - (restoring ?: 0f) >= 0.01f || p >= 1f) restoring = p }, trusted = moved) { ui -> UiPrefs.fromJson(ctx, ui) }
-            } ?: error("no stream")
-            // (From the other edition: the start page then offers to uninstall it.)
-            if (moved) UiPrefs.setMovedFrom(ctx, Edition.OTHER)
-            before
-        }
-    }
-    val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) restore(uri) }
-    // A backup opened or shared from another app (the other edition moving its settings over): restored once, with Undo.
-    var restored by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(incoming) {
-        if (incoming != null && !restored) {
-            restored = true
-            restore(incoming, moved = fromMove)
-        }
+    val app = ctx.applicationContext
+    val importDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) startRestore(app, held, uri, moved = false) }
+    // A backup opened or shared from another app (the other edition moving its settings over): restored once per
+    // arrival, with Undo; one that arrives while another restore runs waits for it.
+    var restored by rememberSaveable { mutableLongStateOf(0L) }
+    val busy = job != null
+    LaunchedEffect(handed, busy) {
+        if (handed != null && restored != handed.at && !busy && startRestore(app, held, handed.uri, handed.moved)) restored = handed.at
     }
 
     val languages = listOf("" to stringResource(R.string.follow_system)) + LANGUAGES
@@ -437,7 +493,7 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null, fromMove: Boolean = false) {
                         trailingContent = { SettingSwitch(on) },
                     ) { Text(stringResource(R.string.auto_backup)) }
                 }
-                "import" -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes) {
+                "import" -> NavItem(R.drawable.ic_settings_backup_restore, stringResource(R.string.import_backup), null, shapes, enabled = job == null) {
                     importDoc.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                 }
                 // Settings over to the other edition, as a backup it restores with Undo (the start page's move, both ways).
@@ -458,7 +514,9 @@ fun SettingsScreen(nav: Nav, incoming: Uri? = null, fromMove: Boolean = false) {
                     // (Writing the backup takes a few seconds with many libraries.)
                     trailingContent = if (moving) ({ LoadingIndicator(Modifier.size(Spacing.Space600)) }) else null,
                 ) { Text(stringResource(if (Edition.MODULE) R.string.move_to_noroot else R.string.move_to_lsposed)) }
-                else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes) { replace({ resources.getString(R.string.reset_done) }) { Store.reset() } }
+                else -> NavItem(R.drawable.ic_reset_settings, stringResource(R.string.reset_all), null, shapes, enabled = job == null) {
+                    replaceAll(held, done = { res, _ -> res.getString(R.string.reset_done) }) { Store.reset() to 0 }
+                }
             }
         }
 

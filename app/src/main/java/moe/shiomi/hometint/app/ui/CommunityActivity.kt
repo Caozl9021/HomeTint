@@ -203,6 +203,9 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     // An author's page: their libraries (for the dialogs and sheets about one of them), whether they show a picture.
     var authorEntries by remember { mutableStateOf(emptyList<Community.Entry>()) }
     var authorHasPicture by remember { mutableStateOf(false) }
+    // The author's own ways to support them (their page, not one of their libraries), and whether they are shown.
+    var authorSupport by remember { mutableStateOf(emptyList<moe.shiomi.hometint.app.data.PackSupport.Entry>()) }
+    var supportingAuthor by rememberSaveable { mutableStateOf(false) }
     // A source being added that HomeTint doesn't run: asked about first.
     var pendingSource by rememberSaveable { mutableStateOf<String?>(null) }
     fun like(e: Community.Entry, on: Boolean) {
@@ -562,6 +565,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         LaunchedEffect(p) {
             authorEntries = p?.entries.orEmpty()
             authorHasPicture = p?.author?.avatar != null
+            authorSupport = p?.support.orEmpty()
         }
         // As the user sets it (shown at once; the server's count follows).
         var following by remember(p) { mutableStateOf(p?.following == true) }
@@ -638,7 +642,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                                 if (login == null) signInAsked() else dialog = "report_name"
                             }
                             row == "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip), p.support.joinToString(" · ") { it.label }, shapes) {
-                                supporting = p.entries.firstOrNull()?.id
+                                supportingAuthor = true
                             }
                             else -> {
                                 val c = p.contacts[row.removePrefix("contact:").toInt()]
@@ -923,6 +927,14 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             onDismiss = { supporting = null },
             message = { message(it) },
         )
+    } else if (supportingAuthor && owner != null && supportSource != null && authorSupport.isNotEmpty()) {
+        SupportEntriesSheet(
+            title = stringResource(R.string.community_tip),
+            entries = authorSupport,
+            image = { id -> withContext(Dispatchers.IO) { Community.code(ctx, supportSource, id) } },
+            onDismiss = { supportingAuthor = false },
+            message = { message(it) },
+        )
     }
     if (policiesDue && dialog == null) source?.let { s ->
         androidx.compose.material3.AlertDialog(
@@ -937,9 +949,11 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 }) { Text(stringResource(R.string.community_policies_agree)) }
             },
             dismissButton = {
+                // (The button says it signs out: done at once, not asked again, so the user can't stay signed in
+                // without having agreed.)
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     policiesAsked = true
-                    signOut.start()
+                    signOut.now()
                 }) { Text(stringResource(R.string.community_policies_decline)) }
             },
         )
@@ -1116,13 +1130,10 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     .onSuccess { message(resources.getString(R.string.community_reported)) }.onFailure(::failed)
             }
         }
-        "delete", "admin_delete" -> AlertDialog(
+        "delete" -> AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text(stringResource(if (dialog == "admin_delete") R.string.admin_delete_title else R.string.community_delete_title, entryName)) },
-            text = {
-                val uploader = (catalog?.getOrNull()?.entries.orEmpty()).firstOrNull { it.id == target }?.who.orEmpty()
-                Text(if (dialog == "admin_delete") stringResource(R.string.admin_delete_body, uploader) else stringResource(R.string.community_delete_body))
-            },
+            title = { Text(stringResource(R.string.community_delete_title, entryName)) },
+            text = { Text(stringResource(R.string.community_delete_body)) },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     dialog = null

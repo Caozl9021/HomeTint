@@ -56,6 +56,22 @@ import moe.shiomi.hometint.format.Versions
 class ImportPreviewActivity : ComposeActivity() {
     private var installing = false
 
+    /**
+     * This preview's own copy of the zip (Inspections), by a key kept across rotation: two previews of the same file
+     * each have theirs, so closing one leaves the other's alone.
+     */
+    private lateinit var token: String
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        token = savedInstanceState?.getString(KEY_TOKEN) ?: java.util.UUID.randomUUID().toString()
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: android.os.Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_TOKEN, token)
+    }
+
     @Composable
     override fun Content() {
         val uri = intent.data
@@ -64,19 +80,20 @@ class ImportPreviewActivity : ComposeActivity() {
             return
         }
         ImportPreviewScreen(ActivityNav(this), uri, intent.getStringExtra(EXTRA_NAME).orEmpty(), intent.getStringExtra(EXTRA_COMMUNITY),
-            intent.getStringExtra(EXTRA_OWNER), intent.getStringExtra(EXTRA_OWNER_NAME), intent.getStringExtra(EXTRA_OWNER_AVATAR)) {
+            intent.getStringExtra(EXTRA_OWNER), intent.getStringExtra(EXTRA_OWNER_NAME), intent.getStringExtra(EXTRA_OWNER_AVATAR), token) {
             installing = true
             finish()
         }
     }
 
     override fun onDestroy() {
-        // Left without installing: the copy in the cache goes (a rotation keeps it for the next instance).
-        if (isFinishing && !installing) Inspections.drop(intent.data)
+        // Left without installing: this preview's copy in the cache goes (a rotation keeps it for the next instance).
+        if (isFinishing && !installing) Inspections.drop(token)
         super.onDestroy()
     }
 
     companion object {
+        private const val KEY_TOKEN = "inspection"
         const val EXTRA_NAME = "name"
         const val EXTRA_COMMUNITY = "community"
         const val EXTRA_OWNER = "owner"
@@ -100,39 +117,43 @@ class ImportPreviewActivity : ComposeActivity() {
     }
 }
 
-/** Inspected zips by address, so a rotation doesn't copy and read the zip again. */
+/**
+ * Inspected zips by the preview that holds each (its token, kept across rotation), so a rotation doesn't copy and
+ * read the zip again. Each preview owns its copy: closing it deletes that copy only. (Held here, an inspection keeps
+ * its copy out of the cache's clean-up of old ones, Libraries.cleanIncoming, however long the preview stays open.)
+ */
 private object Inspections {
     private val map = HashMap<String, Result<Libraries.Inspection>>()
 
     @Synchronized
-    fun get(ctx: Context, uri: Uri, name: String): Result<Libraries.Inspection> {
-        map[uri.toString()]?.let { return it }
+    fun get(ctx: Context, token: String, uri: Uri, name: String): Result<Libraries.Inspection> {
+        map[token]?.let { return it }
         val r = runCatching { Libraries.inspect(ctx, uri, name) }
         // (A failure isn't kept: opening the same file again tries again.)
-        if (r.isSuccess) map[uri.toString()] = r
+        if (r.isSuccess) map[token] = r
         else r.exceptionOrNull()?.takeIf { it !is Libraries.NoIconsException }?.let { Log.w("HomeTint", "import: zip refused", it) }
         return r
     }
 
     @Synchronized
-    fun drop(uri: Uri?) {
-        map.remove(uri.toString())?.getOrNull()?.file?.delete()
+    fun drop(token: String) {
+        map.remove(token)?.getOrNull()?.let(Libraries::discard)
     }
 
     /** Handed to install (which deletes the copy when it is done). */
     @Synchronized
-    fun take(uri: Uri) {
-        map.remove(uri.toString())
+    fun take(token: String) {
+        map.remove(token)
     }
 }
 
 @Composable
 fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: String?, owner: String? = null, ownerName: String? = null,
-                        ownerAvatar: String? = null, installed: () -> Unit) {
+                        ownerAvatar: String? = null, token: String, installed: () -> Unit) {
     val ctx = LocalContext.current
     val resources = LocalResources.current
-    val result by produceState<Result<Libraries.Inspection>?>(null, uri) {
-        value = withContext(Dispatchers.IO) { Inspections.get(ctx.applicationContext, uri, fallbackName) }
+    val result by produceState<Result<Libraries.Inspection>?>(null, uri, token) {
+        value = withContext(Dispatchers.IO) { Inspections.get(ctx.applicationContext, token, uri, fallbackName) }
     }
     val s = result?.getOrNull()
     val locale = LocalConfiguration.current.locales[0]
@@ -153,7 +174,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
     /** [asPack]: installed switched off and made into an icon pack of its own (the icon pack page shows how it goes). */
     fun start(replace: String?, asPack: Boolean = false) {
         val i = s ?: return
-        Inspections.take(uri)
+        Inspections.take(token)
         Libraries.Task.install(ctx, i, community, replace, asPack)
         if (asPack) runCatching { ctx.startActivity(Dest.IconPacks.intent(ctx)) }
         installed()
@@ -200,6 +221,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                     stringResource(
                         when (e) {
                             is Libraries.NoIconsException -> R.string.import_no_icons
+                            is Libraries.TooLargeException -> R.string.import_too_large
                             is Safe.UnsafeZipException -> R.string.unsafe_zip
                             else -> R.string.import_failed
                         },
@@ -217,6 +239,18 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                     stringResource(R.string.library_info_unreadable),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = Spacing.Space200),
+                )
+            }
+        }
+        // Icons past the most a library holds (all of them aliases): left out, said with how many.
+        if (s.leftOut > 0) {
+            item(contentType = "notice", key = "left_out") {
+                val numbers = java.text.NumberFormat.getIntegerInstance(locale)
+                Text(
+                    stringResource(R.string.import_left_out, numbers.format(s.leftOut), numbers.format(moe.shiomi.hometint.app.data.Config.MAX_LIBRARY_ICONS)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = Spacing.Space200),
                 )
             }

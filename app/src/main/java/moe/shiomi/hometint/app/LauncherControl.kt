@@ -8,7 +8,6 @@ import android.util.Log
 import androidx.annotation.WorkerThread
 import androidx.core.content.edit
 import io.github.libxposed.service.HookedTarget
-import java.util.concurrent.TimeUnit
 import moe.shiomi.hometint.core.Keys
 
 /** Restarts the system launcher. Its icon cache is left alone (ART+ icons would all have to be rebuilt). */
@@ -21,7 +20,8 @@ object LauncherControl {
      * Through the module in the launcher, no root needed (it exits, the system relaunches the launcher): asked
      * directly over the status bridge, which also reaches a launcher still running an older HomeTint (LSPosed holds
      * preferences back from it), else through LSPosed preferences. Root is the fallback; each route counts only once
-     * the launcher process has actually gone.
+     * the launcher process has actually gone. A route the module answered is never followed by another (the launcher
+     * would restart twice): when it hasn't gone yet, the last look decides.
      */
     @WorkerThread
     fun restart(ctx: Context): Result {
@@ -29,31 +29,58 @@ object LauncherControl {
         if (!Edition.MODULE) return Result.FAILED
         val s = Xposed.service
         val target = Xposed.status()?.target
-        if (target != null && LauncherBridge.restart(ctx) && restarted(target.pid)) return Result.VIA_MODULE
+        if (target != null && LauncherBridge.restart(ctx)) {
+            return if (restarted(target.pid) || gone(target.pid)) Result.VIA_MODULE else Result.FAILED
+        }
         if (s != null && target != null && target.state == HookedTarget.State.UP_TO_DATE) {
             val asked = runCatching {
-                s.getRemotePreferences(Keys.GROUP).edit(commit = true) { putLong(Keys.RESTART, System.currentTimeMillis()) }
+                val prefs = s.getRemotePreferences(Keys.GROUP)
+                // (Always above the last one, also when the clock was set back: the launcher restarts when it grows.)
+                prefs.edit(commit = true) { putLong(Keys.RESTART, nextStamp(prefs.getLong(Keys.RESTART, 0), System.currentTimeMillis())) }
             }.isSuccess
-            if (asked && restarted(target.pid)) return Result.VIA_MODULE
+            if (asked) return if (restarted(target.pid) || gone(target.pid)) Result.VIA_MODULE else Result.FAILED
         }
-        return try {
-            val p = ProcessBuilder("su", "-c", "am force-stop ${Launchers.current(ctx)}").redirectErrorStream(true).start()
-            if (p.waitFor(15, TimeUnit.SECONDS) && p.exitValue() == 0) Result.VIA_ROOT else Result.FAILED
-        } catch (t: Throwable) {
-            Log.w("HomeTint", "root restart failed", t)
-            Result.FAILED
-        }
+        return viaRoot(Launchers.current(ctx))
     }
 
-    /** Whether the launcher process [pid] went away within a few seconds. */
+    /** A stamp the launcher sees as new: above [old] whatever the clock says, else [now]. */
+    internal fun nextStamp(old: Long, now: Long): Long = maxOf(old + 1, now)
+
+    /**
+     * `am force-stop` as root (Root: output drained, wait bounded, the process ended on a timeout), counted only when
+     * the launcher's process is another one afterwards (or there was none: it starts anew).
+     */
+    @WorkerThread
+    private fun viaRoot(pkg: String): Result {
+        // (pkg is one of Keys.LAUNCHERS: fixed names, nothing for the shell to read into.)
+        if (!moe.shiomi.hometint.format.Safe.isPackage(pkg)) return Result.FAILED
+        val r = Root.run(
+            "before=\$(pidof $pkg)\n" +
+                "am force-stop $pkg || exit 1\n" +
+                "after=\$(pidof $pkg)\n" +
+                "if [ -z \"\$before\" ] || [ \"\$before\" != \"\$after\" ]; then echo restarted; fi",
+            15_000,
+        )
+        if (r.output?.lineSequence()?.any { it.trim() == "restarted" } == true) return Result.VIA_ROOT
+        Log.w("HomeTint", "root restart failed: ${r.problem ?: "the launcher kept running"}")
+        return Result.FAILED
+    }
+
+    /** Whether the launcher process [pid] went away within a few seconds (an unknown state, LSPosed not answering, isn't). */
     @WorkerThread
     private fun restarted(pid: Int): Boolean {
         val end = SystemClock.uptimeMillis() + MODULE_WAIT_MS
         while (SystemClock.uptimeMillis() < end) {
             Thread.sleep(200)
-            val now = Xposed.status()?.target
-            if (now == null || now.pid != pid) return true
+            if (gone(pid)) return true
         }
         return false
+    }
+
+    /** LSPosed says the launcher runs no more as [pid] (another process, or none); false when it can't say. */
+    private fun gone(pid: Int): Boolean {
+        val status = Xposed.status() ?: return false
+        val now = status.target
+        return now == null || now.pid != pid
     }
 }

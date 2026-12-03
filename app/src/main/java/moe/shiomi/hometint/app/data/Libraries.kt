@@ -61,6 +61,12 @@ object Libraries {
     class NoIconsException : IllegalArgumentException("no icons")
 
     /**
+     * The zip is past a limit: its aliases would add more icons than any library needs ([LibraryZip.MAX_ALIASED], as the
+     * community server refuses them), or its pictures more bytes than an import reads. Nothing is installed.
+     */
+    class TooLargeException(what: String) : IllegalArgumentException("too large: $what")
+
+    /**
      * The running job, outside any screen: leaving the page, rotating or switching panes doesn't cancel it. Compose
      * reads the state; [finished] holds the last outcome, with what it was and which page says it, until that page has
      * shown it (a new job drops an outcome nobody saw).
@@ -168,14 +174,17 @@ object Libraries {
             Thread({
                 // (One library job at a time, also against an update installed in the background: LibraryUpdates.)
                 val r = runCatching {
+                    // (Icons it saves are referred to only once it is done: no clean-up meanwhile.)
                     synchronized(lock) {
-                        val made = job { n -> main.post { progress = n } }
-                        if (made.icons.isEmpty()) throw NoIconsException()
-                        if (replace != null) replaceLibrary(replace, made).let { (ref, u) -> undo = u; ref }
-                        else {
-                            val id = newId()
-                            Store.writeLibrary(id, made.icons)
-                            made.entry(id, null).also { ref -> Store.update { it.copy(libraries = it.libraries + ref) } }
+                        Store.holdingFiles {
+                            val made = job { n -> main.post { progress = n } }
+                            if (made.icons.isEmpty()) throw NoIconsException()
+                            if (replace != null) replaceLibrary(replace, made).let { (ref, u) -> undo = u; ref }
+                            else {
+                                val id = newId()
+                                Store.writeLibrary(id, made.icons)
+                                made.entry(id, null).also { ref -> Store.update { it.copy(libraries = it.libraries + ref) } }
+                            }
                         }
                     }
                 }
@@ -200,28 +209,64 @@ object Libraries {
     @WorkerThread
     fun updateNow(ctx: Context, s: Inspection, community: String?, replace: String): Pair<LibraryRef, UpdateUndo>? {
         if (Task.running) {
-            s.file.delete()
+            discard(s)
             return null
         }
         return synchronized(lock) {
-            val made = fromZip(ctx.applicationContext, s, Safe.communityId(community)) { }.copy(zip = true)
-            if (made.icons.isEmpty()) throw NoIconsException()
-            replaceLibrary(replace, made)
+            Store.holdingFiles {
+                val made = fromZip(ctx.applicationContext, s, Safe.communityId(community)) { }.copy(zip = true)
+                if (made.icons.isEmpty()) throw NoIconsException()
+                replaceLibrary(replace, made)
+            }
         }
     }
 
     /** A zip already on this device (a checked download) read as [inspect] reads one: a copy of it in the cache. */
     @WorkerThread
     fun inspectFile(ctx: Context, zip: File, fallbackName: String): Inspection {
-        val dir = File(ctx.cacheDir, "incoming").apply { mkdirs() }
+        val dir = incoming(ctx)
         val file = File(dir, newId() + ".zip")
-        zip.copyTo(file)
         try {
+            zip.copyTo(file)
             return read(ctx, file, fallbackName)
         } catch (t: Throwable) {
             file.delete()
             throw t
         }
+    }
+
+    // ---- copies in the cache ---------------------------------------------------------------------------------------
+
+    /** How long a copy no preview holds stays in the cache (one left by a preview closed without installing). */
+    private const val INCOMING_MAX_AGE_MS = 3_600_000L
+
+    /**
+     * The inspections made in this process, held weakly: a copy in "incoming" stays as long as the inspection reading
+     * it does (a preview left open for hours keeps its file), and goes with the next clean-up once it is an hour old
+     * and nothing holds its inspection any more.
+     */
+    private val open = java.util.WeakHashMap<Inspection, Unit>()
+
+    private fun incoming(ctx: Context) = File(ctx.cacheDir, "incoming").apply { mkdirs() }
+
+    /** [s] from now on keeps its copy from the clean-up, as long as it is alive. */
+    internal fun track(s: Inspection): Inspection {
+        synchronized(open) { open[s] = Unit }
+        return s
+    }
+
+    /** Whether an inspection still alive reads [file]. */
+    internal fun inUse(file: File): Boolean = synchronized(open) { open.keys.any { it.file == file } }
+
+    /** Deletes copies in [dir] older than an hour that no inspection reads any more ([now]: the time). */
+    internal fun cleanIncoming(dir: File, now: Long = System.currentTimeMillis()) {
+        dir.listFiles()?.forEach { if (now - it.lastModified() > INCOMING_MAX_AGE_MS && !inUse(it)) it.delete() }
+    }
+
+    /** [s] is no longer needed (its preview closed without installing): its copy is deleted now. */
+    fun discard(s: Inspection) {
+        synchronized(open) { open.remove(s) }
+        s.file.delete()
     }
 
     /**
@@ -369,7 +414,8 @@ object Libraries {
 
     // Layout and limits of a library zip: the shared format module (the community server checks the same).
     private const val MAX_ENTRY_BYTES = LibraryZip.MAX_ENTRY_BYTES
-    private const val MAX_TOTAL_BYTES = 256L shl 20
+    /** The most bytes an import reads of a zip (its pictures, each counted once). */
+    internal const val MAX_TOTAL_BYTES = 256L shl 20
     /** Images declaring a larger side are refused unread (a small file can declare an enormous picture). */
     const val MAX_IMAGE_SIDE = LibraryZip.MAX_IMAGE_SIDE
     /** Largest side of a stored colour icon. */
@@ -429,34 +475,41 @@ object Libraries {
         /** The description to show in [locale]. */
         fun about(locale: java.util.Locale) = local(locale)?.description ?: meta.description
 
+        /**
+         * Icons past the most a library holds ([Config.MAX_LIBRARY_ICONS]), all from aliases: left out, not installed.
+         * (The preview may say so.)
+         */
+        var leftOut = 0
+            internal set
+
         private fun local(locale: java.util.Locale) = Safe.pickLanguage(meta.translations.keys, locale)?.let { meta.translations[it] }
     }
 
     /** Copies [uri] into the cache and reads its info and icons; nothing is installed. [fallbackName]: plain zips. */
     @WorkerThread
     fun inspect(ctx: Context, uri: Uri, fallbackName: String): Inspection {
-        val dir = File(ctx.cacheDir, "incoming").apply { mkdirs() }
-        // Copies left by an earlier preview that was closed without installing.
-        val now = System.currentTimeMillis()
-        dir.listFiles()?.forEach { if (now - it.lastModified() > 3_600_000L) it.delete() }
+        val dir = incoming(ctx)
+        // Copies left by an earlier preview that was closed without installing (not those a preview still reads).
+        cleanIncoming(dir)
         val file = File(dir, newId() + ".zip")
-        val input = ctx.contentResolver.openInputStream(uri) ?: throw IllegalArgumentException("unreadable")
-        input.use { i ->
-            file.outputStream().use { o ->
-                val buf = ByteArray(64 * 1024)
-                var total = 0L
-                while (true) {
-                    val n = i.read(buf)
-                    if (n < 0) break
-                    total += n
-                    if (total > MAX_TOTAL_BYTES) throw IllegalArgumentException("too big")
-                    o.write(buf, 0, n)
+        try {
+            val input = ctx.contentResolver.openInputStream(uri) ?: throw IllegalArgumentException("unreadable")
+            input.use { i ->
+                file.outputStream().use { o ->
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = i.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_TOTAL_BYTES) throw IllegalArgumentException("too big")
+                        o.write(buf, 0, n)
+                    }
                 }
             }
-        }
-        try {
             return read(ctx, file, fallbackName)
         } catch (t: Throwable) {
+            // (Also a copy that failed halfway: up to 256 MB otherwise left in the cache.)
             file.delete()
             throw t
         }
@@ -470,32 +523,45 @@ object Libraries {
             val scan = LibraryZip.scan(z) { e -> runCatching { z.getInputStream(e).use(ImageHeader::usable) }.getOrDefault(false) }
             val meta = Meta.of(scan.info)
             val dialer = { pkg: String -> activities[pkg]?.firstOrNull { it.contains("Dialtacts") } }
-            val mono = ArrayList<Entry>()
-            val color = ArrayList<Entry>()
-            var cover: String? = null
-            for (item in scan.items) {
-                when (item.kind) {
-                    LibraryZip.Kind.COVER -> cover = item.raw
-                    LibraryZip.Kind.COLOR -> color += Entry(item.raw, LibraryZip.displayName(item.path), LibraryZip.colorTarget(item.path))
-                    LibraryZip.Kind.MONO -> mono += Entry(item.raw, LibraryZip.displayName(item.path), LibraryZip.monoTarget(item.path, dialer))
-                }
-            }
-            // Aliases: another app using the same files (an older HomeTint just doesn't know them). Looked up by app: a
-            // library HomeTint exported has an alias for every app sharing another's icons, thousands in a large one.
-            if (meta.aliases.isNotEmpty()) {
-                val monoBy = mono.filter { it.target != null }.groupBy { it.target }
-                val colorBy = color.filter { it.target != null }.groupBy { it.target }
-                for ((alias, of) in meta.aliases) {
-                    monoBy[of]?.forEach { mono += Entry(it.path, alias, alias) }
-                    colorBy[of]?.forEach { color += Entry(it.path, alias, alias) }
-                }
-            }
+            // (Counted before anything is made of them, with the same rule the community server refuses them by.)
+            if (LibraryZip.aliasCount(scan, dialer) > LibraryZip.MAX_ALIASED) throw TooLargeException("aliases")
+            val (mono, color, cover, leftOut) = entries(scan, dialer)
             if (mono.isEmpty() && color.isEmpty()) throw NoIconsException()
             val matched = (mono.mapNotNull { it.target } + color.mapNotNull { it.target })
                 .mapTo(HashSet()) { it.substringBefore('/') }.count { it in installed }
             val name = meta.name?.takeIf { it.isNotBlank() } ?: fallbackName
-            return Inspection(file, name, meta, mono, color, cover, matched)
+            return track(Inspection(file, name, meta, mono, color, cover, matched).also { it.leftOut = leftOut })
         }
+    }
+
+    /** What [entries] makes of a scan: Monet and colour icons, the cover's entry, and how many icons didn't fit. */
+    internal data class Entries(val mono: List<Entry>, val color: List<Entry>, val cover: String?, val leftOut: Int)
+
+    /**
+     * [scan]'s icons, each matched to its app as the format says ([LibraryZip.appOf], [dialer]: this phone's dialer),
+     * then what its aliases add (another app using the same files; an older HomeTint just doesn't know them), at most
+     * [max] in all: the zip's own icons first, aliases in their order; the rest is counted as left out.
+     */
+    internal fun entries(scan: LibraryZip.Scan, dialer: (String) -> String?, max: Int = Config.MAX_LIBRARY_ICONS): Entries {
+        val mono = ArrayList<Entry>()
+        val color = ArrayList<Entry>()
+        var cover: String? = null
+        var room = max
+        var leftOut = 0
+        fun add(item: LibraryZip.Item, entry: Entry) {
+            if (room <= 0) {
+                leftOut++
+                return
+            }
+            room--
+            if (item.kind == LibraryZip.Kind.COLOR) color += entry else mono += entry
+        }
+        for (item in scan.items) {
+            if (item.kind == LibraryZip.Kind.COVER) cover = item.raw
+            else add(item, Entry(item.raw, LibraryZip.displayName(item.path), LibraryZip.appOf(item, dialer)))
+        }
+        for ((alias, item) in LibraryZip.aliased(scan, dialer)) add(item, Entry(item.raw, alias, alias))
+        return Entries(mono, color, cover, leftOut)
     }
 
     /** A small image of one icon in an inspected zip, for the preview (Monet icons: the mask). */
@@ -516,27 +582,23 @@ object Libraries {
         var cover: String? = null
         try {
             ZipFile(s.file).use { z ->
-                var total = 0L
-                fun bytes(path: String): ByteArray? {
-                    val e = z.getEntry(path) ?: return null
-                    val b = z.getInputStream(e).use { readLimited(it, MAX_ENTRY_BYTES) } ?: return null
-                    total += b.size
-                    return if (total > MAX_TOTAL_BYTES) null else b
-                }
+                val reader = ZipPictures(MAX_TOTAL_BYTES) { path -> z.getEntry(path)?.let(z::getInputStream) }
                 for (e in s.mono) {
-                    val mask = bytes(e.path)?.let(::normalize) ?: continue
-                    icons += LibIcon(e.name, Store.saveMask(mask), e.target)
+                    if (icons.size >= Config.MAX_LIBRARY_ICONS) break
+                    val id = reader.stored(e.path, color = false) ?: continue
+                    icons += LibIcon(e.name, id, e.target)
                     if (icons.size % 25 == 0) progress(icons.size)
                 }
                 for (e in s.color) {
-                    val png = bytes(e.path)?.let(::normalizeColor) ?: continue
-                    icons += LibIcon(e.name, Store.saveColor(png), e.target, color = true)
+                    if (icons.size >= Config.MAX_LIBRARY_ICONS) break
+                    val id = reader.stored(e.path, color = true) ?: continue
+                    icons += LibIcon(e.name, id, e.target, color = true)
                     if (icons.size % 25 == 0) progress(icons.size)
                 }
-                cover = s.cover?.let(::bytes)?.let(::normalizeColor)?.let(Store::saveColor)
+                cover = s.cover?.let { reader.stored(it, color = true) }
             }
         } finally {
-            s.file.delete()
+            discard(s)
         }
         val matched = icons.mapNotNullTo(HashSet()) { it.target?.substringBefore('/')?.takeIf(installed::contains) }.size
         return Made(icons) { id, _ ->
@@ -547,6 +609,52 @@ object Libraries {
                 translations = s.meta.translations, license = s.meta.license, homepage = s.meta.homepage,
                 community = community, libId = s.meta.id,
             )
+        }
+    }
+
+    /**
+     * Pictures of a zip stored as HomeTint's own files, each read, decoded and stored once however many icons use it
+     * (aliases name the same file again and again): [open] gives an entry's stream by its name. At most [budget] bytes
+     * are read in all, counting each entry once; past that it stops with [TooLargeException] rather than leaving icons
+     * out (or reading on). [store] makes a picture's bytes into a stored id (null: not usable): normalised and saved.
+     */
+    internal class ZipPictures(
+        private val budget: Long,
+        private val maxEntry: Int = MAX_ENTRY_BYTES,
+        private val store: (ByteArray, Boolean) -> String? = { b, color ->
+            if (color) normalizeColor(b)?.let(Store::saveColor) else normalize(b)?.let(Store::saveMask)
+        },
+        private val open: (String) -> InputStream?,
+    ) {
+        private val done = HashMap<Pair<String, Boolean>, String?>()
+
+        /** Bytes read so far. */
+        var read = 0L
+            private set
+
+        /** [path]'s picture as a stored colour icon or mask, or null when it isn't a usable image. */
+        fun stored(path: String, color: Boolean): String? {
+            val key = path to color
+            if (key in done) return done[key]
+            val id = bytes(path)?.let { store(it, color) }
+            done[key] = id
+            return id
+        }
+
+        private fun bytes(path: String): ByteArray? {
+            val left = budget - read
+            if (left <= 0) throw TooLargeException("more than ${budget shr 20} MB of pictures")
+            val max = minOf(maxEntry.toLong(), left).toInt()
+            val input = open(path) ?: return null
+            val b = input.use { readLimited(it, max) }
+            if (b == null) {
+                // (One entry past its own limit is left out, as the scan leaves those; past what is left of the budget,
+                // nothing more is read.)
+                if (max < maxEntry) throw TooLargeException("more than ${budget shr 20} MB of pictures")
+                return null
+            }
+            read += b.size
+            return b
         }
     }
 

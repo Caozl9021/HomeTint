@@ -171,26 +171,50 @@ class ContributorsTest {
     fun noAnswerIsTriedAgainAnyAnswerCounts() {
         val day = 24L * 60 * 60 * 1000
         val github = FakeGitHub()
+        val avatar2 = "https://avatars.githubusercontent.com/u/2?v=4&s=160"
+        val avatar6 = "https://avatars.githubusercontent.com/u/6?v=4&s=160"
         github.answers[list] = { null }
         assertFalse(refresh(github, day))
         assertNull(Contributors.read(ctx))
         assertEquals(1, github.asked.size)
 
-        // (Answered at last; the avatar host doesn't answer: the list is kept, the avatars are tried next week.)
-        github.answers[list] = { ok(people, "\"l1\"") }
-        github.answers["https://avatars.githubusercontent.com/u/2?v=4&s=160"] = { null }
+        // (Answered at last; the avatar host doesn't answer: the list is kept, and the week doesn't count yet.)
+        github.answers[list] = { tag -> if (tag == "\"l1\"") Contributors.Answer(304, null, null, null) else ok(people, "\"l1\"") }
+        github.answers[avatar2] = { null }
         assertTrue(refresh(github, 2 * day))
         assertEquals(listOf("alice", "bob"), Contributors.cached(ctx, "ShiomiMio", repo).map { it.login })
         assertEquals(3, github.asked.size)
         assertFalse(File(cache(), "2").exists())
 
+        // The avatars are asked for again the next time, not a week later.
+        github.answers[avatar2] = { tag -> if (tag == "\"a2\"") Contributors.Answer(304, null, null, null) else ok("png2", "\"a2\"") }
+        github.answers[avatar6] = { tag -> if (tag == "\"a6\"") Contributors.Answer(304, null, null, null) else ok("png6", "\"a6\"") }
+        github.asked.clear()
+        assertTrue(refresh(github, 3 * day))
+        assertEquals(listOf(list, avatar2, avatar6), github.asked.map { it.first })
+        assertEquals("png2", File(cache(), "2").readText())
+        assertEquals(3 * day, Contributors.read(ctx)?.checked)
+
         // A rate limit is an answer: the list stays, asked again in a week.
         github.answers[list] = { Contributors.Answer(403, null, null, null) }
-        assertFalse(refresh(github, 9 * day))
+        assertFalse(refresh(github, 10 * day))
         assertEquals(listOf("alice", "bob"), Contributors.cached(ctx, "ShiomiMio", repo).map { it.login })
         github.asked.clear()
-        assertFalse(refresh(github, 10 * day))
+        assertFalse(refresh(github, 11 * day))
         assertTrue(github.asked.isEmpty())
+    }
+
+    /** A cache that can't be written (here: its folder is a file) leaves what was there; refresh never throws. */
+    @Test
+    fun aFullDiskEndsNothing() {
+        val github = FakeGitHub()
+        github.answers[list] = { ok(people, "\"l1\"") }
+        github.answers["https://avatars.githubusercontent.com/u/2?v=4&s=160"] = { ok("png2", "\"a2\"") }
+        github.answers["https://avatars.githubusercontent.com/u/6?v=4&s=160"] = { ok("png6", "\"a6\"") }
+        cache().writeText("not a folder")
+        assertFalse(refresh(github, 0))
+        assertNull(Contributors.read(ctx))
+        assertEquals("not a folder", cache().readText())
     }
 
     @Test

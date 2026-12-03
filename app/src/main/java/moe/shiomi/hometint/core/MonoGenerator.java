@@ -56,15 +56,33 @@ public final class MonoGenerator {
         else pooled.decrementAndGet();
     }
 
+    /** Scratch sets in the pool now (tests). */
+    static int pooled() {
+        return pooled.get();
+    }
+
+    /**
+     * Someone else's drawable is drawn onto the shared canvas: whatever it leaves on it (a save without its restore, a
+     * matrix or clip, when it throws halfway) is undone, and a set whose draw failed isn't given back to the pool at
+     * all (the next icon would start from its state).
+     */
     public static Bitmap fromDrawable(Drawable icon, GenMode mode) {
         if (icon == null) return null;
         Scratch s = borrow();
+        boolean ok = false;
         try {
-            icon.setBounds(0, 0, SIZE, SIZE);
-            icon.draw(s.canvas);
-            return fromPixels(s, mode);
+            int saved = s.canvas.save();
+            try {
+                icon.setBounds(0, 0, SIZE, SIZE);
+                icon.draw(s.canvas);
+            } finally {
+                s.canvas.restoreToCount(saved);
+            }
+            Bitmap out = fromPixels(s, mode);
+            ok = true;
+            return out;
         } finally {
-            giveBack(s);
+            if (ok) giveBack(s);
         }
     }
 
@@ -72,12 +90,15 @@ public final class MonoGenerator {
     public static Bitmap fromBitmap(Bitmap icon, GenMode mode) {
         if (icon == null) return null;
         Scratch s = borrow();
+        boolean ok = false;
         try {
             Bitmap src = icon.getConfig() == Bitmap.Config.HARDWARE ? icon.copy(Bitmap.Config.ARGB_8888, false) : icon;
             s.canvas.drawBitmap(src, null, s.whole, s.filter);
-            return fromPixels(s, mode);
+            Bitmap out = fromPixels(s, mode);
+            ok = true;
+            return out;
         } finally {
-            giveBack(s);
+            if (ok) giveBack(s);
         }
     }
 

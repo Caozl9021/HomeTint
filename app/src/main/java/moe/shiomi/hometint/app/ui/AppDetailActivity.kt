@@ -100,6 +100,8 @@ private class Info(
     val source: Resolver.Source,
     val packs: Boolean,
     val redraws: Boolean,
+    /** What colour icon Auto gives now: the first applied library with one for this app (its name); null: the system's. */
+    val colorAuto: String?,
 )
 
 /** What "Add to icon library" can save for an app. */
@@ -198,12 +200,9 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
         }
     }
     val colorSelected = colorOptionOf(colorRule)
-    // What Auto gives now: the first applied library with a colour icon for this app, else the system's icon.
-    val colorAuto = remember(tick) {
-        Store.config.libraries.firstOrNull { l ->
-            l.enabled && l.color > 0 && Store.libraryIcons(l.id).any { it.color && (it.target == editor.target || it.target == entry.pkg) }
-        }?.name
-    }
+    // What Auto gives now: the first applied library with a colour icon for this app, else the system's icon (read with
+    // the rest off the main thread: the libraries' icon lists are files).
+    val colorAuto = info?.colorAuto
     val colorOptions = ColorOption.entries.filter {
         when (it) {
             ColorOption.LIBRARY -> Store.config.libraries.any { l -> l.color > 0 } || colorSelected == it
@@ -336,7 +335,8 @@ private fun AppDetailContent(entry: AppEntry, nav: Nav) {
             val o = colorOptions[i]
             val isSel = o == colorSelected
             val summary = when {
-                o == ColorOption.AUTO -> colorAuto?.let { stringResource(R.string.color_from, it) } ?: stringResource(R.string.color_icon_system)
+                // (Nothing until it is known, as the Monet options' Auto.)
+                o == ColorOption.AUTO -> if (info == null) null else colorAuto?.let { stringResource(R.string.color_from, it) } ?: stringResource(R.string.color_icon_system)
                 isSel && colorRule?.label?.isNotEmpty() == true -> colorRule.label
                 else -> null
             }
@@ -450,6 +450,11 @@ private fun info(ctx: Context, e: AppEntry): Info {
         source = Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles).source,
         packs = IconPacks.list(ctx).isNotEmpty(),
         redraws = Resolver.REDRAW_DIRS.any { dir -> java.io.File(dir).list()?.isNotEmpty() == true },
+        colorAuto = Apps.targetOf(e).let { target ->
+            Store.config.libraries.firstOrNull { l ->
+                l.enabled && l.color > 0 && Store.libraryIcons(l.id).any { it.color && (it.target == target || it.target == e.pkg) }
+            }?.name
+        },
     )
 }
 

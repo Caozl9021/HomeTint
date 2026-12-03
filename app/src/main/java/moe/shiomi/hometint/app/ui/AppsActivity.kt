@@ -68,6 +68,7 @@ import moe.shiomi.hometint.app.data.Apps
 import moe.shiomi.hometint.app.data.Previews
 import moe.shiomi.hometint.app.data.Sources
 import moe.shiomi.hometint.app.data.Store
+import moe.shiomi.hometint.app.data.UiTasks
 import moe.shiomi.hometint.core.Resolver
 import moe.shiomi.hometint.core.Rules
 
@@ -118,6 +119,8 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
     // The list, or the icons as a grid as HomeTint draws them (what was the icon preview); the last one is kept.
     var grid by rememberSaveable { mutableStateOf(!pick && UiPrefs.appsGrid(ctx)) }
     val snackbar = remember { SnackbarHostState() }
+    val held = heldKey(if (pick) "apps_pick" else "apps")
+    HeldMessages(held, snackbar)
     BackHandler(choosing) {
         choosing = false
         chosen = emptyList()
@@ -138,6 +141,7 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
     val text = rememberTextFieldState()
     val searchState = rememberContainedSearchBarState()
     SearchShortcutEffect(searchState)
+    UndoShortcutEffect(snackbar)
     val scope = rememberCoroutineScope()
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val (colors, expandedColors) = searchBarColors(searchState)
@@ -267,7 +271,6 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
     StatusBarProtection()
     }
     if (editing) {
-        val resources = LocalResources.current
         ChoiceDialog(
             title = stringResource(R.string.batch_source),
             options = BATCH.map { it.first to stringResource(it.second) },
@@ -279,15 +282,14 @@ fun AppsScreen(nav: Nav, pick: Boolean = false, onPick: (String) -> Unit = {}) {
             val targets = chosen.toList()
             choosing = false
             chosen = emptyList()
-            scope.launch {
-                val before = withContext(Dispatchers.IO) { batchSet(ctx, targets, kind) } ?: return@launch
-                snackbar.currentSnackbarData?.dismiss()
-                val r = snackbar.showSnackbar(resources.getQuantityString(R.plurals.changed_apps, before.size, before.size),
-                    actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
-                if (r == SnackbarResult.ActionPerformed) {
+            // (Outside the page, its message and Undo held for it: a rotation meanwhile loses neither.)
+            val app = ctx.applicationContext
+            UiTasks.scope.launch {
+                val before = withContext(Dispatchers.IO) { batchSet(app, targets, kind) } ?: return@launch
+                UiTasks.say(held, UiTasks.Message({ it.getQuantityString(R.plurals.changed_apps, before.size, before.size) }, action = R.string.undo, act = {
                     Store.keepFilesForUndo()
                     Store.update { c -> c.copy(rules = LinkedHashMap(c.rules).apply { before.forEach { (k, v) -> if (v == null) remove(k) else put(k, v) } }) }
-                }
+                }))
             }
         }
     }
@@ -343,9 +345,17 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
         if (item.custom) parts += stringResource(R.string.filter_custom)
         val leading: @Composable () -> Unit = {
             val size = resources.getDimensionPixelSize(R.dimen.list_icon)
-            PreviewImage("app:${item.entry.activityTarget}:${d.revision}:$pick", Spacing.Space700, { Previews.drawerIcon(ctx, item.entry, size) }) {
-                if (pick) Previews.themed(ctx, Resolver.nativeMono(ctx.packageManager, item.entry.info), size)
-                else Previews.forApp(ctx, item.entry, d.rules, size).bitmap
+            // (Keys as every page draws them: the app's own layer and its Monet icon apart, each in the system's light
+            // or dark colours, as the launcher shows them; the grid and the create page share the "app:" ones.)
+            val dark = androidx.compose.foundation.isSystemInDarkTheme()
+            if (pick) {
+                PreviewImage("native:${item.entry.activityTarget}:$dark", Spacing.Space700, { Previews.drawerIcon(ctx, item.entry, size) }) {
+                    Previews.themed(ctx, Resolver.nativeMono(ctx.packageManager, item.entry.info), size, dark)
+                }
+            } else {
+                PreviewImage("app:${item.entry.activityTarget}:${d.revision}:$dark", Spacing.Space700, { Previews.drawerIcon(ctx, item.entry, size) }) {
+                    Previews.forApp(ctx, item.entry, d.rules, size, dark).bitmap
+                }
             }
         }
         if (selection?.active == true) {

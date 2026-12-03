@@ -124,9 +124,10 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
 
 /**
  * Signing out at a source, asked first: [start] opens a dialog saying what signing out means; once confirmed the
- * page shows the user signed out ([pending]) while the session ends, then [done] runs.
+ * page shows the user signed out ([pending]) while the session ends, then [done] runs. [now]: without asking (a
+ * button that already says it signs out).
  */
-class SignOut(val pending: Boolean, val start: () -> Unit)
+class SignOut(val pending: Boolean, val start: () -> Unit, val now: () -> Unit)
 
 @Composable
 fun rememberSignOut(source: String?, @Suppress("UNUSED_PARAMETER") snackbar: SnackbarHostState, done: () -> Unit): SignOut {
@@ -135,6 +136,16 @@ fun rememberSignOut(source: String?, @Suppress("UNUSED_PARAMETER") snackbar: Sna
     var pending by remember { mutableStateOf<String?>(null) }
     var asking by rememberSaveable { mutableStateOf(false) }
     val onDone by rememberUpdatedState(done)
+    fun signOut(s: String) {
+        if (pending != null) return
+        pending = s
+        scope.launch {
+            // (Not cut short when the page closes meanwhile.)
+            withContext(NonCancellable + Dispatchers.IO) { Community.logout(app, s) }
+            pending = null
+            onDone()
+        }
+    }
     if (asking && source != null) {
         AlertDialog(
             onDismissRequest = { asking = false },
@@ -143,20 +154,13 @@ fun rememberSignOut(source: String?, @Suppress("UNUSED_PARAMETER") snackbar: Sna
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     asking = false
-                    val s = source
-                    pending = s
-                    scope.launch {
-                        // (Not cut short when the page closes meanwhile.)
-                        withContext(NonCancellable + Dispatchers.IO) { Community.logout(app, s) }
-                        pending = null
-                        onDone()
-                    }
+                    signOut(source)
                 }) { Text(stringResource(R.string.community_sign_out)) }
             },
             dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { asking = false }) { Text(stringResource(android.R.string.cancel)) } },
         )
     }
-    return SignOut(pending != null) { if (source != null && pending == null) asking = true }
+    return SignOut(pending != null, start = { if (source != null && pending == null) asking = true }, now = { source?.let(::signOut) })
 }
 
 /**
@@ -193,6 +197,8 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
     LaunchedEffect(source) {
         Community.loginResults.collect { r ->
             if (r == null || source == null || r.source != source) return@collect
+            // (Another sign-in's result, while this one waits: left for its own page.)
+            if (request != null && r.request != request) return@collect
             Community.loginResults.value = null
             request = null
             if (r.login != null) signedIn(r.login) else if (r.error != null) onError(r.error)

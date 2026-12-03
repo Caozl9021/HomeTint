@@ -11,6 +11,9 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.annotation.WorkerThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -21,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import io.github.libxposed.service.XposedService
 import moe.shiomi.hometint.app.Edition
 import moe.shiomi.hometint.app.Xposed
@@ -40,6 +44,8 @@ object Store {
     private const val TAG = "HomeTint"
     private const val PUBLISH_DELAY_MS = 500L
     private const val GC_MIN_AGE_MS = 10 * 60_000L
+    /** Clean-up runs this long after the last change (both editions, whether anything is published or not). */
+    private const val GC_DELAY_MS = 30_000L
     /** How long files a removed library or a replaced configuration needs are kept, so Undo can bring them back. */
     private const val UNDO_HOLD_MS = 5 * 60_000L
 
@@ -68,9 +74,73 @@ object Store {
     private val configFile get() = File(app.filesDir, "config.json")
     private fun state() = app.getSharedPreferences("publish", Context.MODE_PRIVATE)
 
+    /** Why the saved configuration couldn't be used as it was saved; the settings say so. */
+    enum class Problem {
+        /**
+         * config.json is damaged and has no readable previous copy: HomeTint shows its defaults and saves, publishes and
+         * cleans up nothing (the damaged file stays where it is) until a backup is restored or the settings are reset.
+         */
+        UNREADABLE,
+
+        /** config.json was damaged or gone, and its previous copy was used: the last change or so may be missing. */
+        FROM_PREVIOUS,
+    }
+
+    /** What was wrong with the saved configuration at start (null: nothing); Compose reads it. */
+    var problem by mutableStateOf<Problem?>(null)
+        private set
+
+    /** The saved configuration couldn't be read: nothing is saved over it, published or cleaned up ([Problem.UNREADABLE]). */
+    val configUnreadable: Boolean get() = problem == Problem.UNREADABLE
+
+    /** The user has seen [Problem.FROM_PREVIOUS]. */
+    fun dismissProblem() {
+        if (problem == Problem.FROM_PREVIOUS) problem = null
+    }
+
+    /** The last save of the configuration failed (storage full or such); the next one that goes through clears it. */
+    var saveFailed by mutableStateOf(false)
+        private set
+
+    private fun markSaveFailed(v: Boolean) {
+        if (saveFailed != v) saveFailed = v
+    }
+
+    /** Libraries whose icon list is there but can't be read (see [libraryIcons]). */
+    private val unreadable: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Libraries of the configuration whose icon list can't be read: they show no icons; nothing is cleaned up meanwhile. */
+    val unreadableLibraries: Set<String> get() = config.libraries.mapNotNullTo(LinkedHashSet()) { lib -> lib.id.takeIf { it in unreadable } }
+
+    /**
+     * Something the configuration needs can't be read: nothing is cleaned up or deleted from the launcher, and no
+     * automatic backup replaces a good one with what is left.
+     */
+    val damaged: Boolean get() = configUnreadable || unreadableLibraries.isNotEmpty()
+
     fun init(ctx: Context) {
         app = ctx.applicationContext
-        config = runCatching { Config.fromJson(JSONObject(configFile.readText())) }.getOrElse { Config() }
+        libIndex.clear()
+        unreadable.clear()
+        gcHoldUntil = 0L
+        saveFailed = false
+        when (val r = Durable.read(configFile) { Config.fromJson(JSONObject(String(it, Charsets.UTF_8))) }) {
+            is Durable.Read.Ok -> {
+                config = r.value
+                problem = if (r.fromPrevious) Problem.FROM_PREVIOUS else null
+                if (r.fromPrevious) Log.w(TAG, "config.json unreadable or missing: its previous copy is used")
+            }
+            Durable.Read.Missing -> {
+                config = Config()
+                problem = null
+            }
+            Durable.Read.Unreadable -> {
+                Log.e(TAG, "config.json can't be read: nothing is saved over it until a backup is restored or settings are reset")
+                config = Config()
+                problem = Problem.UNREADABLE
+            }
+        }
+        scheduleGc()
     }
 
     fun observe(l: () -> Unit) {
@@ -147,20 +217,42 @@ object Store {
     @WorkerThread
     fun reset(): Snapshot = snapshot().also { replaceAll(Config()) }
 
+    /**
+     * Replaces the whole configuration (a restored backup, a reset, an Undo of those): saved first, so when that fails
+     * (it throws) nothing is replaced. A configuration that couldn't be read is copied aside first and never deleted.
+     */
     @WorkerThread
     internal fun replaceAll(c: Config) {
+        val bytes = c.toJson().toString(1).toByteArray()
+        if (configUnreadable) {
+            Durable.copyAside(configFile)
+            Durable.copyAside(Durable.previous(configFile))
+            Durable.write(configFile, bytes)
+        } else {
+            Durable.writeKeepingPrevious(configFile, bytes)
+        }
         synchronized(this) { config = c }
+        problem = null
+        markSaveFailed(false)
         libIndex.clear()
-        save(c)
+        unreadable.clear()
         changed()
         main.post { schedulePublish() }
     }
 
     @WorkerThread
     private fun save(c: Config) {
-        val tmp = File(configFile.path + ".tmp")
-        tmp.writeText(c.toJson().toString(1))
-        tmp.renameTo(configFile)
+        if (configUnreadable) {
+            Log.w(TAG, "configuration not saved: config.json can't be read (restore a backup or reset the settings)")
+            return
+        }
+        try {
+            Durable.writeKeepingPrevious(configFile, c.toJson().toString(1).toByteArray())
+            markSaveFailed(false)
+        } catch (t: Throwable) {
+            Log.e(TAG, "configuration not saved", t)
+            markSaveFailed(true)
+        }
     }
 
     // ---- icon files ----------------------------------------------------------------------------------------------
@@ -210,9 +302,17 @@ object Store {
     @WorkerThread
     fun saveMask(bytes: ByteArray): String {
         val id = hash('i', bytes)
-        val f = File(iconsDir, "$id.png")
-        if (!f.isFile) writeAtomic(f, bytes)
+        keep(File(iconsDir, "$id.png"), bytes)
         return id
+    }
+
+    /**
+     * Content-addressed file [f] holding [bytes]: written when it isn't there (or is empty), else marked as used just
+     * now, so a clean-up running meanwhile doesn't take a file an import has just found again.
+     */
+    private fun keep(f: File, bytes: ByteArray) {
+        if (f.length() > 0 && f.setLastModified(System.currentTimeMillis())) return
+        writeAtomic(f, bytes)
     }
 
     @WorkerThread
@@ -222,8 +322,7 @@ object Store {
     @WorkerThread
     fun saveColor(bytes: ByteArray): String {
         val id = hash('c', bytes)
-        val f = File(colorsDir, "$id.png")
-        if (!f.isFile) writeAtomic(f, bytes)
+        keep(File(colorsDir, "$id.png"), bytes)
         return id
     }
 
@@ -237,8 +336,7 @@ object Store {
     @WorkerThread
     fun saveSource(bytes: ByteArray): String {
         val id = hash('s', bytes)
-        val f = File(sourcesDir, "$id.png")
-        if (!f.isFile) writeAtomic(f, bytes)
+        keep(File(sourcesDir, "$id.png"), bytes)
         return id
     }
 
@@ -254,7 +352,13 @@ object Store {
         val tmp = File.createTempFile(f.name, ".tmp", f.parentFile)
         try {
             tmp.writeBytes(bytes)
-            if (!tmp.renameTo(f) && !f.isFile) throw IOException("not saved: ${f.name}")
+            try {
+                java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            } catch (e: IOException) {
+                // (Another thread saved the same picture meanwhile: named by its content, it is this one.)
+                if (f.length() != bytes.size.toLong()) throw IOException("not saved: ${f.name}", e)
+            }
         } finally {
             tmp.delete()
         }
@@ -276,13 +380,31 @@ object Store {
 
     // ---- libraries ------------------------------------------------------------------------------------------------
 
-    fun libraryIcons(id: String): List<LibIcon> = libIndex.getOrPut(id) {
-        runCatching { Config.libIconsFromJson(JSONObject(File(librariesDir, "$id.json").readText())) }.getOrElse { emptyList() }
+    /**
+     * Library [id]'s icons (none when it has no file). A file that is there but can't be read gives none as well, and
+     * the library counts as unreadable ([unreadableLibraries]): nothing is cleaned up while it does, and the file is
+     * kept aside, never written over ([writeLibrary]).
+     */
+    fun libraryIcons(id: String): List<LibIcon> {
+        libIndex[id]?.let { return it }
+        if (id in unreadable) return emptyList()
+        return when (val r = Durable.read(File(librariesDir, "$id.json")) { Config.libIconsFromJson(JSONObject(String(it, Charsets.UTF_8))) }) {
+            is Durable.Read.Ok -> r.value.also { libIndex[id] = it }
+            Durable.Read.Missing -> emptyList<LibIcon>().also { libIndex[id] = it }
+            Durable.Read.Unreadable -> {
+                Log.e(TAG, "library $id can't be read")
+                unreadable += id
+                emptyList()
+            }
+        }
     }
 
     @WorkerThread
     fun writeLibrary(id: String, icons: List<LibIcon>) {
-        writeAtomic(File(librariesDir, "$id.json"), Config.libIconsToJson(icons).toString().toByteArray())
+        val f = File(librariesDir, "$id.json")
+        // (A file that couldn't be read is kept aside, not written over: it may still be recovered by hand.)
+        if (unreadable.remove(id)) Durable.setAside(f)
+        Durable.write(f, Config.libIconsToJson(icons).toString().toByteArray())
         libIndex[id] = icons
     }
 
@@ -398,7 +520,18 @@ object Store {
         }
     }
 
+    private val gcTask = Runnable {
+        io.execute { runCatching { collectGarbage(config) }.onFailure { Log.w(TAG, "clean-up failed", it) } }
+    }
+
+    /** Files nothing refers to are cleaned up a while after the last change, in both editions. */
+    private fun scheduleGc() {
+        main.removeCallbacks(gcTask)
+        main.postDelayed(gcTask, GC_DELAY_MS)
+    }
+
     fun schedulePublish() {
+        scheduleGc()
         // (The no-root edition has no launcher side: its icons go out as icon packs.)
         if (!Edition.MODULE) return
         main.removeCallbacks(publishTask)
@@ -437,7 +570,9 @@ object Store {
         pendingRearm = s == null
         if (s == null) return
         runCatching {
-            s.getRemotePreferences(Keys.GROUP).edit(commit = true) { putLong(Keys.GUARD_RESET, System.currentTimeMillis()) }
+            val prefs = s.getRemotePreferences(Keys.GROUP)
+            // (Always above the last one, also when the clock was set back: the launcher re-arms when it grows.)
+            prefs.edit(commit = true) { putLong(Keys.GUARD_RESET, maxOf(prefs.getLong(Keys.GUARD_RESET, 0) + 1, System.currentTimeMillis())) }
         }.onFailure { Log.w(TAG, "re-arm failed", it) }
     }
 
@@ -453,6 +588,8 @@ object Store {
 
     private fun publishLocked(force: Boolean): Boolean {
         if (!Edition.MODULE) return false
+        // (The launcher keeps what it was given last rather than the defaults shown in place of a damaged configuration.)
+        if (configUnreadable) return false
         val s = Xposed.service ?: return false
         val c = config
         return try {
@@ -497,11 +634,12 @@ object Store {
                 putLong("stamp", stamp)
                 putLong("rebuild", rebuild)
             }
-            // Masks the launcher no longer needs.
-            for (id in remote) {
-                if (Keys.isFileId(id) && id !in files || Config.isColorId(id) && id !in colorFiles) s.deleteRemoteFile(id)
+            // Masks the launcher no longer needs (none while an applied library can't be read: its masks would look unneeded).
+            if (c.libraries.none { it.enabled && it.id in unreadable }) {
+                for (id in remote) {
+                    if (Keys.isFileId(id) && id !in files || Config.isColorId(id) && id !in colorFiles) s.deleteRemoteFile(id)
+                }
             }
-            collectGarbage(c)
             true
         } catch (t: Throwable) {
             Log.w(TAG, "publish failed", t)
@@ -523,13 +661,29 @@ object Store {
         }
     }
 
+    /** Jobs running that save icons and refer to them only once done (see [holdingFiles]). */
+    private val filesHeld = AtomicInteger()
+
+    /** Runs [block] with clean-up held off: for jobs that save icons and refer to them only when done (library imports). */
+    fun <T> holdingFiles(block: () -> T): T {
+        filesHeld.incrementAndGet()
+        try {
+            return block()
+        } finally {
+            filesHeld.decrementAndGet()
+        }
+    }
+
     /**
      * Deletes local masks, sources and library files nothing refers to: only files older than a few minutes (in-flight
-     * edits survive), and nothing while an Undo may still need them.
+     * edits survive), and nothing while an Undo may still need them, while an import is saving icons, or while the
+     * configuration or one of its libraries can't be read (what they refer to is unknown then). Files kept aside
+     * because they couldn't be read stay.
      */
     @WorkerThread
-    private fun collectGarbage(c: Config) {
+    internal fun collectGarbage(c: Config) {
         if (System.currentTimeMillis() < gcHoldUntil) return
+        if (configUnreadable || filesHeld.get() > 0) return
         val keepIcons = HashSet<String>()
         val keepSources = HashSet<String>()
         c.rules.values.forEach { r ->
@@ -542,24 +696,19 @@ object Store {
             lib.cover?.let(keepColors::add)
         }
         c.colorRules.values.forEach { r -> r.file?.let(keepColors::add) }
-        // Versions before updates installed by themselves, while those can still be looked at and undone.
-        runCatching { LibraryUpdates.heldFiles(app) }.getOrNull()?.let { (masks, colors) ->
-            keepIcons += masks
-            keepColors += colors
-        }
+        if (c.libraries.any { it.id in unreadable }) return
+        // Versions before updates installed by themselves, while those can still be looked at and undone (when that
+        // list can't be read, what it holds is unknown: nothing is deleted).
+        val (heldMasks, heldColors) = runCatching { LibraryUpdates.heldFiles(app) }.getOrNull() ?: return
+        keepIcons += heldMasks
+        keepColors += heldColors
         val now = System.currentTimeMillis()
-        iconsDir.listFiles()?.forEach { f ->
-            if (f.name.removeSuffix(".png") !in keepIcons && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
+        fun sweep(dir: File, suffix: String, keep: Set<String>) = dir.listFiles()?.forEach { f ->
+            if (!Durable.isSetAside(f.name) && f.name.removeSuffix(suffix) !in keep && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
         }
-        sourcesDir.listFiles()?.forEach { f ->
-            if (f.name.removeSuffix(".png") !in keepSources && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
-        }
-        colorsDir.listFiles()?.forEach { f ->
-            if (f.name.removeSuffix(".png") !in keepColors && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
-        }
-        val libIds = c.libraries.mapTo(HashSet()) { it.id }
-        librariesDir.listFiles()?.forEach { f ->
-            if (f.name.removeSuffix(".json") !in libIds && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()
-        }
+        sweep(iconsDir, ".png", keepIcons)
+        sweep(sourcesDir, ".png", keepSources)
+        sweep(colorsDir, ".png", keepColors)
+        sweep(librariesDir, ".json", c.libraries.mapTo(HashSet()) { it.id })
     }
 }

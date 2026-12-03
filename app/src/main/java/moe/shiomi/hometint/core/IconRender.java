@@ -29,6 +29,12 @@ public final class IconRender {
     private static volatile Method build;
     private static volatile boolean unavailable;
     private static volatile boolean validated;
+    /**
+     * After the builder's setup failed for a reason that may pass (not a missing class or method): no new try before
+     * this uptime, renders fall back meanwhile and say so ({@link #degraded}); {@link #setupFailures} makes the wait longer.
+     */
+    private static volatile long retryAt;
+    private static int setupFailures;
     /** Set once the framework's icon config has been parsed; it stays parsed for the life of the process. */
     private static volatile boolean configParsed;
 
@@ -322,7 +328,13 @@ public final class IconRender {
     @SuppressLint("PrivateApi")
     private static Drawable buildFramework(Context ctx, Drawable fg, Drawable bg) {
         if (unavailable) return null;
+        if (retryAt != 0 && android.os.SystemClock.uptimeMillis() < retryAt) {
+            // The setup failed a moment ago for a passing reason: this render isn't the builder's, so it isn't kept.
+            degraded.get()[0] = true;
+            return null;
+        }
         synchronized (BUILD_LOCK) {
+            if (unavailable) return null;
             Object l;
             try {
                 l = loader;
@@ -348,9 +360,22 @@ public final class IconRender {
                         return null;
                     }
                 }
+                if (retryAt != 0) {
+                    retryAt = 0;
+                    setupFailures = 0;
+                }
             } catch (Throwable t) {
-                // The builder is missing or doesn't work here: plain adaptive icons from now on.
-                unavailable = true;
+                if (permanent(t)) {
+                    // The builder is missing here: plain adaptive icons from now on.
+                    unavailable = true;
+                    return null;
+                }
+                // Anything else may pass (the framework still starting, a call that failed once): tried again later,
+                // and until then nothing rendered without it is kept (a plate of the wrong shape would be).
+                validated = false;
+                setupFailures = Math.min(setupFailures + 1, 6);
+                retryAt = android.os.SystemClock.uptimeMillis() + retryDelay(setupFailures);
+                degraded.get()[0] = true;
                 return null;
             }
             try {
@@ -360,6 +385,22 @@ public final class IconRender {
                 return null;
             }
         }
+    }
+
+    /**
+     * Whether [t], from the builder's setup, means it can never work in this process: its class or a method is missing
+     * (or hidden), or it isn't what it was taken for. Anything else (a failure inside the framework's own code) may pass.
+     */
+    static boolean permanent(Throwable t) {
+        // (A call through reflection wraps what its code threw: a class that code needs and can't find is as permanent.)
+        Throwable c = t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null ? t.getCause() : t;
+        return c instanceof ClassNotFoundException || c instanceof NoSuchMethodException || c instanceof LinkageError
+                || c instanceof IllegalAccessException || c instanceof ClassCastException;
+    }
+
+    /** How long to wait before the [failures]th try of the setup: 1, 2, 4 … 32 s. */
+    static long retryDelay(int failures) {
+        return 1000L << Math.max(0, Math.min(failures, 6) - 1);
     }
 
     /** "framework" (ART+ builder), "adaptive" (plain AdaptiveIconDrawable) or "untested". */

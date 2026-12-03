@@ -223,6 +223,38 @@ class BackupTest {
         assertEquals(Config(), Store.config)
     }
 
+    /**
+     * A backup past a limit is refused whole: restoring it in part (a library or a picture left out) would replace the
+     * configuration with less, and the automatic backup would then replace the good copy with that.
+     */
+    @Test
+    fun aBackupPastALimitIsRefusedWhole() {
+        Store.replaceAll(config.copy(libraries = emptyList()))
+        val before = Store.config
+        val cfg = "config.json" to config.toJson().toString().toByteArray()
+        // A library listing more icons than a library holds (it would be cut when read).
+        val tooMany = Config.libIconsToJson(List(Config.MAX_LIBRARY_ICONS + 1) { LibIcon("x$it", mask, null) }).toString().toByteArray()
+        assertThrows(Backup.TooLargeException::class.java) { Backup.import(ByteArrayInputStream(zip(cfg, "libraries/L1.json" to tooMany))) }
+        // A picture past the size of any HomeTint writes.
+        val huge = ByteArray((4 shl 20) + 1)
+        assertThrows(Backup.TooLargeException::class.java) { Backup.import(ByteArrayInputStream(zip(cfg, "icons/$mask.png" to huge))) }
+        assertEquals(before, Store.config)
+    }
+
+    /** A large library's icon list (more than the 4 MB an image may have) comes back whole. */
+    @Test
+    fun aLargeLibraryComesBackWhole() {
+        here(Store.iconsDir, mask)
+        // (Long names as a library from elsewhere may have: some 5 MB in all.)
+        val icons = List(Config.MAX_LIBRARY_ICONS) { LibIcon("icon $it " + "名".repeat(80), mask, "com.app$it") }
+        val json = Config.libIconsToJson(icons).toString().toByteArray()
+        assertTrue(json.size > 4 shl 20)
+        val cfg = Config(libraries = listOf(LibraryRef("L1", "One", true, icons.size, 0)))
+        Backup.import(ByteArrayInputStream(zip("config.json" to cfg.toJson().toString().toByteArray(), "libraries/L1.json" to json)))
+        assertEquals(listOf("L1"), Store.config.libraries.map { it.id })
+        assertEquals(Config.MAX_LIBRARY_ICONS, Store.libraryIcons("L1").size)
+    }
+
     @Test
     fun entriesOutsideTheArchiveAreRefused() {
         for (name in listOf("../config.json", "/config.json", "icons/../../x.png", "a\\..\\config.json")) {

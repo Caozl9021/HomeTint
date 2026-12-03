@@ -41,6 +41,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -135,6 +137,7 @@ fun TextFieldRow(
     shapes: ListItemShapes,
     keyboardType: KeyboardType = KeyboardType.Text,
     error: String? = null,
+    check: (suspend (String) -> Boolean)? = null,
     valid: (String) -> Boolean = { true },
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -147,14 +150,17 @@ fun TextFieldRow(
         supportingContent = { Text(value.ifEmpty { stringResource(R.string.not_set) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
     ) { Text(label) }
     if (editing) {
-        TextFieldDialog(label, value, keyboardType, error, valid, onDismiss = { editing = false }) {
+        TextFieldDialog(label, value, keyboardType, error, valid, check, onDismiss = { editing = false }) {
             state.setTextAndPlaceCursorAtEnd(it)
             editing = false
         }
     }
 }
 
-/** m3 dialog with one text field: save (once the text is valid and changed) and cancel. */
+/**
+ * m3 dialog with one text field: save (once the text is valid and changed) and cancel. [check]: a slower test of a
+ * text [valid] accepts (one that asks the system), run off the main thread a moment after typing stops.
+ */
 @Composable
 private fun TextFieldDialog(
     title: String,
@@ -162,12 +168,22 @@ private fun TextFieldDialog(
     keyboardType: KeyboardType,
     error: String?,
     valid: (String) -> Boolean,
+    check: (suspend (String) -> Boolean)?,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
     val field = rememberTextFieldState(initial)
     val text = field.text.toString().trim()
-    val ok = valid(text)
+    val formOk = valid(text)
+    // (Null while checking: not an error yet, but not saved either.)
+    val checked by produceState<Boolean?>(if (check == null) true else null, text, formOk) {
+        if (check == null || !formOk) return@produceState
+        value = null
+        delay(250)
+        value = check(text)
+    }
+    val ok = formOk && checked == true
+    val wrong = !formOk || checked == false
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
@@ -184,8 +200,8 @@ private fun TextFieldDialog(
                         if (text != initial.trim()) onSave(text) else onDismiss()
                     }
                 },
-                isError = !ok,
-                supportingText = if (!ok && error != null) ({ Text(error) }) else null,
+                isError = wrong,
+                supportingText = if (wrong && error != null) ({ Text(error) }) else null,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         },

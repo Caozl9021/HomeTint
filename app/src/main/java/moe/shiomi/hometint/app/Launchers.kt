@@ -9,7 +9,8 @@ import moe.shiomi.hometint.core.Keys
 
 /**
  * Which launcher HomeTint works with here: the default home app when it is one the module supports (Keys.LAUNCHERS),
- * else the ColorOS launcher. Only the ColorOS launcher has every feature (home-screen-only Monet icons, system icon
+ * else the first of those installed (the ColorOS launcher first), else the ColorOS launcher's name (none installed:
+ * nothing answers to it). Only the ColorOS launcher has every feature (home-screen-only Monet icons, system icon
  * files); Launcher3-based ones (Pixel, AOSP) take Monet and colour icons through their own themed icons.
  */
 // (Holds the application context only, which lives as long as the process.)
@@ -28,7 +29,21 @@ object Launchers {
             c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
                 ?.activityInfo?.packageName
         }.getOrNull()
-        return home?.takeIf { it in Keys.LAUNCHERS } ?: Keys.LAUNCHER
+        return pick(home) { installed(c, it) }
+    }
+
+    /**
+     * The launcher to work with: [home] when the module supports it, else the first supported one [installed] says is
+     * there, else Keys.LAUNCHER.
+     */
+    internal fun pick(home: String?, installed: (String) -> Boolean): String =
+        home?.takeIf { it in Keys.LAUNCHERS } ?: Keys.LAUNCHERS.firstOrNull(installed) ?: Keys.LAUNCHER
+
+    private fun installed(ctx: Context, pkg: String): Boolean = try {
+        ctx.packageManager.getApplicationInfo(pkg, 0)
+        true
+    } catch (_: Exception) {
+        false
     }
 
     /** The home app the system starts (none while it asks which one). */

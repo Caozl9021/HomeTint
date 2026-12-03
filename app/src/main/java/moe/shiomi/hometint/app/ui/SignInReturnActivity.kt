@@ -24,15 +24,25 @@ class SignInReturnActivity : Activity() {
         val request = runCatching { uri?.getQueryParameter("request") }.getOrNull().orEmpty()
         val code = runCatching { uri?.getQueryParameter("code") }.getOrNull().orEmpty()
         val app = applicationContext
+        // The same link again (the browser opening it twice, or this window made anew when the phone turned): traded
+        // once only; the first one brings HomeTint back.
+        if (!claim(request)) {
+            finish()
+            return
+        }
         Thread({
             // (With the community switched off the link does nothing.)
             val r = CommunityFeature.finishSignIn(app, request, code)
+            val refused = (r?.error as? Community.ApiException)?.code == "elsewhere"
+            // (No sign-in under way and already signed in: a link for a sign-in that finished already, nothing to warn
+            // about.)
+            val stale = refused && r.source.isEmpty() && CommunityFeature.signedIn(app)
             runOnUiThread {
                 if (r == null) {
                     finish()
                     return@runOnUiThread
                 }
-                if ((r.error as? Community.ApiException)?.code == "elsewhere") {
+                if (refused && !stale) {
                     Toast.makeText(app, R.string.community_sign_in_elsewhere, Toast.LENGTH_LONG).show()
                 } else {
                     bringBack()
@@ -40,6 +50,20 @@ class SignInReturnActivity : Activity() {
                 finish()
             }
         }, "HomeTintSignIn").start()
+    }
+
+    private companion object {
+        /** Sign-in requests whose link was already handled in this process (the last few). */
+        private val handled = ArrayDeque<String>()
+
+        @Synchronized
+        fun claim(request: String): Boolean {
+            if (request.isEmpty()) return true
+            if (request in handled) return false
+            handled.addLast(request)
+            while (handled.size > 16) handled.removeFirst()
+            return true
+        }
     }
 
     /** HomeTint's task (the page waiting for the sign-in) to the front; the community page when there is none. */

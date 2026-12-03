@@ -323,9 +323,9 @@ object Community {
                     HttpURLConnection.HTTP_OK -> {
                         val b = c.inputStream.use { LibraryZip.readLimited(it, MAX_CATALOG_BYTES) } ?: throw IOException("catalog too large")
                         parse(source, b)
-                        cached.writeBytes(b)
+                        keep(cached, b)
                         val etag = c.getHeaderField("ETag")?.takeIf { it.length <= 100 && it.none(Char::isISOControl) }
-                        if (etag != null) tag.writeText(etag) else tag.delete()
+                        if (etag != null) keep(tag, etag.toByteArray()) else tag.delete()
                         b
                     }
                     else -> throw IOException("HTTP ${c.responseCode}")
@@ -618,9 +618,27 @@ object Community {
                 }
             }.getOrNull() ?: return null
             val png = (if (mono) Libraries.normalize(bytes) else Libraries.normalizeColor(bytes)) ?: return null
-            f.writeBytes(png)
+            if (!keep(f, png)) return BitmapFactory.decodeByteArray(png, 0, png.size)
         }
         return BitmapFactory.decodeFile(f.path)
+    }
+
+    /**
+     * [bytes] as cache file [f], whole: written to a file of its own (several pages may fetch the same picture at once)
+     * and moved into place in one step. False when it couldn't be kept (the caller uses the bytes it has).
+     */
+    private fun keep(f: File, bytes: ByteArray): Boolean {
+        val tmp = runCatching { File.createTempFile(f.name + ".", ".tmp", f.parentFile) }.getOrNull() ?: return false
+        return try {
+            tmp.writeBytes(bytes)
+            java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            tmp.delete()
+        }
     }
 
     /** Where payment code [id]'s picture is at [source] (named by its SHA-256, docs/COMMUNITY.md §4). */
@@ -634,21 +652,22 @@ object Community {
     fun code(ctx: Context, source: String, id: String, max: Int = CODE_SIDE): Bitmap? {
         if (!SHA256.matches(id)) return null
         val f = File(dir(ctx), "code-$id.png")
-        if (!f.isFile) {
-            val bytes = runCatching {
-                val c = open(source, codeUrl(source, id))
-                try {
-                    if (c.responseCode == HttpURLConnection.HTTP_OK) c.inputStream.use { LibraryZip.readLimited(it, MAX_CODE_BYTES) } else null
-                } finally {
-                    c.disconnect()
-                }
-            }.getOrNull() ?: return null
-            if (hex(MessageDigest.getInstance("SHA-256").digest(bytes)) != id) return null
-            val tmp = File(f.path + ".tmp")
-            tmp.writeBytes(bytes)
-            tmp.renameTo(f)
-        }
-        return Libraries.decodeSampled(f.readBytes(), max)
+        // (The copy kept here when there is one; else downloaded, and decoded from what came even if it can't be kept.)
+        val bytes = runCatching { f.takeIf { it.isFile }?.readBytes() }.getOrNull()?.takeIf { hex(MessageDigest.getInstance("SHA-256").digest(it)) == id }
+            ?: run {
+                val got = runCatching {
+                    val c = open(source, codeUrl(source, id))
+                    try {
+                        if (c.responseCode == HttpURLConnection.HTTP_OK) c.inputStream.use { LibraryZip.readLimited(it, MAX_CODE_BYTES) } else null
+                    } finally {
+                        c.disconnect()
+                    }
+                }.getOrNull() ?: return null
+                if (hex(MessageDigest.getInstance("SHA-256").digest(got)) != id) return null
+                keep(f, got)
+                got
+            }
+        return runCatching { Libraries.decodeSampled(bytes, max) }.getOrNull()
     }
 
     /** Where profile picture [id] is at [source] (named by its SHA-256, docs/COMMUNITY.md §4). */
@@ -695,9 +714,7 @@ object Community {
             }
         }.getOrNull() ?: return null
         if (hex(MessageDigest.getInstance("SHA-256").digest(bytes)) != id) return null
-        val tmp = File(f.path + ".tmp")
-        tmp.writeBytes(bytes)
-        return f.takeIf { tmp.renameTo(it) }
+        return f.takeIf { keep(it, bytes) }
     }
 
     /** Profile picture [id] from [source], [px] square (its middle square, if it isn't one); null if it can't be had. */
@@ -733,7 +750,8 @@ object Community {
         val dir = dir(ctx)
         val f = File(dir, "${e.sha256}.zip")
         if (f.isFile && f.length() == e.size && sha256(f) == e.sha256) return f.also { it.setLastModified(System.currentTimeMillis()) }
-        val part = File(dir, "${e.sha256}.part")
+        // (A file of its own for each download: two at once of the same library each hash what they themselves wrote.)
+        val part = File.createTempFile("${e.sha256}.", ".part", dir)
         try {
             // (Public libraries need no sign-in; a session, when there is one, goes along, to the source itself only:
             // the user's own private libraries, and more downloads a day.)
@@ -779,7 +797,12 @@ object Community {
             } finally {
                 c.disconnect()
             }
-            if (!part.renameTo(f)) throw IOException("could not keep the download")
+            try {
+                java.nio.file.Files.move(part.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            } catch (x: Exception) {
+                throw IOException("could not keep the download", x)
+            }
             return f
         } finally {
             part.delete()
@@ -804,7 +827,7 @@ object Community {
                 }
             }.getOrNull() ?: return null
             val png = Libraries.normalizeColor(bytes) ?: return null
-            f.writeBytes(png)
+            if (!keep(f, png)) return BitmapFactory.decodeByteArray(png, 0, png.size)?.let { if (it.width == px) it else it.scale(px, px) }
         }
         return BitmapFactory.decodeFile(f.path)?.let { if (it.width == px) it else it.scale(px, px) }
     }
@@ -863,11 +886,16 @@ object Community {
 
     enum class LoginState { PENDING, CONFIRMED }
 
-    /** A sign-in finished (or failed) by the link back from the browser: for the page that waits on it. */
-    class LoginResult(val source: String, val login: String?, val error: Throwable?)
+    /** A sign-in [request] finished (or failed) by the link back from the browser: for the page that waits on it. */
+    class LoginResult(val source: String, val request: String, val login: String?, val error: Throwable?)
 
-    /** The last sign-in result (the return link runs in its own activity; the waiting page collects this). */
+    /**
+     * The last result of this app's own sign-in (the return link runs in its own activity; the waiting page collects
+     * this). Refused links never land here, so they can't replace a result the page hasn't collected yet.
+     */
     val loginResults = kotlinx.coroutines.flow.MutableStateFlow<LoginResult?>(null)
+
+    private val loginLock = Any()
 
     /**
      * The browser came back with [request] and GitHub's one-time [code]: they are traded, with the secret kept at
@@ -876,29 +904,31 @@ object Community {
      */
     @WorkerThread
     fun finishLogin(ctx: Context, request: String, code: String): LoginResult {
-        val pending = prefs(ctx).getString(PENDING, null)?.let { runCatching { Json.obj(decrypt(it).toByteArray()) }.getOrNull() }
-        val source = pending?.str("source").orEmpty()
-        val result = when {
-            pending == null || pending.str("request") != request || !REQUEST.matches(request) || !CODE.matches(code) ->
-                LoginResult(source, null, ApiException("elsewhere", 0))
-            System.currentTimeMillis() > pending.long("until", 0) -> LoginResult(source, null, ApiException("expired", 410))
-            else -> try {
-                val o = call(source, "POST", "api/v1/login/$request/redeem",
-                    Json.write(mapOf("code" to code, "verifier" to pending.str("verifier"))).toByteArray(), null)
-                val login = o.str("login").takeIf { LOGIN.matches(it) } ?: throw IOException("bad answer")
-                val session = o.str("session").takeIf { it.length in 16..200 } ?: throw IOException("bad answer")
-                prefs(ctx).edit {
-                    putString("session:" + key(source), encrypt(session))
-                    putString("login:" + key(source), login)
-                    remove(PENDING)
-                }
-                LoginResult(source, login, null)
-            } catch (e: IOException) {
-                prefs(ctx).edit { remove(PENDING) }
-                LoginResult(source, null, e)
-            }
+        // The sign-in is taken out before its code is traded, under one lock: a second delivery of the same link (the
+        // return page made again, the link opened twice) finds nothing and is refused instead of redeeming twice.
+        val (pending, ours) = synchronized(loginLock) {
+            val p = prefs(ctx).getString(PENDING, null)?.let { runCatching { Json.obj(decrypt(it).toByteArray()) }.getOrNull() }
+            val ours = p != null && p.str("request") == request && REQUEST.matches(request) && CODE.matches(code)
+            if (ours) prefs(ctx).edit(commit = true) { remove(PENDING) }
+            p to ours
         }
-        // (A refused link leaves this app's own sign-in, if one is under way, as it was.)
+        val source = pending?.str("source").orEmpty()
+        // (A refused link leaves this app's own sign-in, if one is under way, as it was, and isn't posted.)
+        if (pending == null || !ours) return LoginResult(source, request, null, ApiException("elsewhere", 0))
+        val result = if (System.currentTimeMillis() > pending.long("until", 0)) LoginResult(source, request, null, ApiException("expired", 410))
+        else try {
+            val o = call(source, "POST", "api/v1/login/$request/redeem",
+                Json.write(mapOf("code" to code, "verifier" to pending.str("verifier"))).toByteArray(), null)
+            val login = o.str("login").takeIf { LOGIN.matches(it) } ?: throw IOException("bad answer")
+            val session = o.str("session").takeIf { it.length in 16..200 } ?: throw IOException("bad answer")
+            prefs(ctx).edit {
+                putString("session:" + key(source), encrypt(session))
+                putString("login:" + key(source), login)
+            }
+            LoginResult(source, request, login, null)
+        } catch (e: IOException) {
+            LoginResult(source, request, null, e)
+        }
         loginResults.value = result
         return result
     }
@@ -1068,7 +1098,8 @@ object Community {
      */
     @WorkerThread
     fun upload(ctx: Context, source: String, lib: LibraryRef, replace: String?, private: Boolean, progress: (UploadStage, Float) -> Unit): Entry {
-        val f = File(dir(ctx), "upload.zip")
+        // (A file of its own: two uploads at once don't write into one another's.)
+        val f = File.createTempFile("upload", ".zip", dir(ctx))
         try {
             progress(UploadStage.PREPARING, 0f)
             f.outputStream().use { out -> Libraries.writeZip(lib, out) { done, total -> progress(UploadStage.PREPARING, done.toFloat() / total) } }

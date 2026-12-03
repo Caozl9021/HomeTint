@@ -27,10 +27,18 @@ class PackInstallReceiver : BroadcastReceiver() {
         val done = goAsync()
         Thread({
             try {
-                when (status) {
+                // (commitPending and dropPending never throw; false: the record couldn't be saved, which the row says.)
+                val saved = when (status) {
                     PackageInstaller.STATUS_SUCCESS -> IconPackExport.commitPending(app, pkg)
                     else -> IconPackExport.dropPending(app, pkg)
                 }
+                if (!saved && status == PackageInstaller.STATUS_SUCCESS) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        states[pkg] = IconPackExport.State.Failed("installed, but its record couldn't be saved", false)
+                    }
+                }
+            } catch (t: Throwable) {
+                android.util.Log.w(IconPackExport.TAG, "icon pack: installer result not handled", t)
             } finally {
                 done.finish()
             }

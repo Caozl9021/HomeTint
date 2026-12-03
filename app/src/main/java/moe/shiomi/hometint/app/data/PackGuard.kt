@@ -39,20 +39,39 @@ object PackGuard {
         class Bad(val why: String) : Verdict
     }
 
-    /** Checks installed app [pkg] as a HomeTint pack (a copy of its APK, as installed). */
+    /**
+     * Checks installed app [pkg] as a HomeTint pack: a copy of its APK as installed, and the package as the system has
+     * it installed. A pack is one APK: split APKs (code and resources nobody checked) refuse it.
+     */
     @WorkerThread
     fun verifyInstalled(ctx: Context, pkg: String): Verdict {
-        val app = ctx.packageManager.getApplicationInfo(pkg, 0)
+        @Suppress("DEPRECATION")
+        val installed = ctx.packageManager.getPackageInfo(pkg, COMPONENTS)
         val dir = File(ctx.cacheDir, "verify").apply { deleteRecursively(); mkdirs() }
         val copy = File(dir, "pack.apk")
         return try {
+            val app = installed.applicationInfo ?: refuse("no application")
+            checkSplits(installed)
             File(app.sourceDir).copyTo(copy, overwrite = true)
             check(ctx, copy, pkg)
+            checkInfo(installed, pkg, installed = true)
             Verdict.Clean
         } catch (e: Refused) {
             if (e.template) Verdict.OtherTemplate else Verdict.Bad(e.why)
         } finally {
             dir.deleteRecursively()
+        }
+    }
+
+    /** What [checkInfo] looks at: every kind of component, permissions and instrumentation. */
+    private const val COMPONENTS = PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_PROVIDERS or
+        PackageManager.GET_RECEIVERS or PackageManager.GET_PERMISSIONS or PackageManager.GET_INSTRUMENTATION
+
+    /** An installed pack has its one APK only (HomeTint installs base.apk alone). */
+    internal fun checkSplits(info: PackageInfo) {
+        val app = info.applicationInfo
+        if (!info.splitNames.isNullOrEmpty() || !app?.splitSourceDirs.isNullOrEmpty() || !app?.splitNames.isNullOrEmpty()) {
+            refuse("it has split APKs")
         }
     }
 
@@ -95,14 +114,12 @@ object PackGuard {
     @WorkerThread
     fun check(ctx: Context, apk: File, pkg: String) {
         checkZip(apk, template(ctx))
-        val flags = PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_PROVIDERS or
-            PackageManager.GET_RECEIVERS or PackageManager.GET_PERMISSIONS or PackageManager.GET_INSTRUMENTATION
         // (Read by the system's own parser, as the installer will read it.)
         val info = if (Build.VERSION.SDK_INT >= 33) {
-            ctx.packageManager.getPackageArchiveInfo(apk.path, PackageManager.PackageInfoFlags.of(flags.toLong()))
+            ctx.packageManager.getPackageArchiveInfo(apk.path, PackageManager.PackageInfoFlags.of(COMPONENTS.toLong()))
         } else {
             @Suppress("DEPRECATION")
-            ctx.packageManager.getPackageArchiveInfo(apk.path, flags)
+            ctx.packageManager.getPackageArchiveInfo(apk.path, COMPONENTS)
         } ?: refuse("the system can't read its manifest")
         checkInfo(info, pkg)
     }
@@ -208,8 +225,11 @@ object PackGuard {
         read(zip, e)
     }
 
-    /** The manifest as the system parsed it: the package it was made for, the template's pages only, nothing more. */
-    internal fun checkInfo(info: PackageInfo, pkg: String) {
+    /**
+     * The manifest as the system parsed it: the package it was made for, the template's pages only, nothing more.
+     * [installed]: the package as installed (it may sit on adopted storage, which its flags say).
+     */
+    internal fun checkInfo(info: PackageInfo, pkg: String, installed: Boolean = false) {
         if (info.packageName != pkg) refuse("package ${info.packageName}")
         if (!info.requestedPermissions.isNullOrEmpty()) refuse("it asks for permissions: ${info.requestedPermissions!!.joinToString()}")
         if (!info.permissions.isNullOrEmpty()) refuse("it declares permissions")
@@ -223,7 +243,8 @@ object PackGuard {
         info.activities?.forEach { if (it.name !in pages) refuse("activity ${it.name}") }
         val app = info.applicationInfo ?: refuse("no application")
         val flags = ApplicationInfo.FLAG_DEBUGGABLE or ApplicationInfo.FLAG_ALLOW_BACKUP or ApplicationInfo.FLAG_TEST_ONLY or
-            ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC or ApplicationInfo.FLAG_EXTERNAL_STORAGE or ApplicationInfo.FLAG_LARGE_HEAP
+            ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC or ApplicationInfo.FLAG_LARGE_HEAP or
+            (if (installed) 0 else ApplicationInfo.FLAG_EXTERNAL_STORAGE)
         if (app.flags and flags != 0) refuse("application flags ${Integer.toHexString(app.flags and flags)}")
         if (app.className != null) refuse("an application class")
         if (app.backupAgentName != null) refuse("a backup agent")

@@ -76,10 +76,39 @@ object LogExport {
 
     private fun prop(key: String): String? = command("getprop", key)?.trim()?.ifEmpty { null }
 
-    private fun command(vararg cmd: String): String? = runCatching {
-        val p = ProcessBuilder(*cmd).redirectErrorStream(true).start()
-        val text = p.inputStream.bufferedReader().use { it.readText() }
-        p.waitFor(5, TimeUnit.SECONDS)
-        text
-    }.getOrNull()
+    private fun command(vararg cmd: String): String? = runCommand(cmd.toList(), COMMAND_TIMEOUT_MS)
+
+    private const val COMMAND_TIMEOUT_MS = 5_000L
+    private const val MAX_OUTPUT = 1 shl 20
+
+    /**
+     * [cmd]'s output (stdout and stderr), or null when it couldn't be started. Read on a thread of its own while the
+     * wait is bounded by [timeoutMs]: a command that hangs (or a child of it holding the output open) is ended and what
+     * it had written so far returned (null when nothing), so the export can't hang. At most [MAX_OUTPUT] characters.
+     */
+    internal fun runCommand(cmd: List<String>, timeoutMs: Long): String? {
+        val p = runCatching { ProcessBuilder(cmd).redirectErrorStream(true).start() }.getOrNull() ?: return null
+        val out = StringBuilder()
+        val reader = Thread({
+            runCatching {
+                p.inputStream.bufferedReader().use { r ->
+                    val buf = CharArray(8192)
+                    while (true) {
+                        val n = r.read(buf)
+                        if (n < 0) break
+                        synchronized(out) { if (out.length < MAX_OUTPUT) out.append(buf, 0, minOf(n, MAX_OUTPUT - out.length)) }
+                    }
+                }
+            }
+        }, "HomeTintLogRead").apply {
+            isDaemon = true
+            start()
+        }
+        runCatching { p.outputStream.close() }
+        val exited = runCatching { p.waitFor(timeoutMs, TimeUnit.MILLISECONDS) }.getOrDefault(false)
+        if (!exited) runCatching { p.destroyForcibly() }
+        // (After an exit the rest of the output comes at once; after a timeout only a moment more is waited for.)
+        runCatching { reader.join(if (exited) timeoutMs else 500) }
+        return synchronized(out) { out.toString() }.takeIf { exited || it.isNotEmpty() }
+    }
 }

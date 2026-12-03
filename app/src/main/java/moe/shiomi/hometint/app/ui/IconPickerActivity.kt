@@ -84,6 +84,7 @@ import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.data.IconPacks
 import moe.shiomi.hometint.app.data.Previews
 import moe.shiomi.hometint.app.data.Store
+import moe.shiomi.hometint.app.data.UiTasks
 import moe.shiomi.hometint.core.Rules
 import moe.shiomi.hometint.core.Resolver
 
@@ -120,29 +121,41 @@ class IconPickerActivity : ComposeActivity() {
         // Browsing a library: an icon replaced by an image the user picks (Undo in the message).
         val scope = rememberCoroutineScope()
         val snackbar = remember { SnackbarHostState() }
-        val resources = LocalResources.current
-        var pending by remember { mutableStateOf<Pair<Replace, String>?>(null) }
+        // The icon being replaced while the picker is open: library, icon (name, file, app, colour) and how, kept across
+        // rotation; the outcome and its Undo are held outside the page (UiTasks).
+        var pending by rememberSaveable { mutableStateOf<ArrayList<String?>?>(null) }
+        val held = heldKey("picker")
+        HeldMessages(held, snackbar)
         val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            val (r, how) = pending ?: return@rememberLauncherForActivityResult
+            val p = pending
             pending = null
             if (uri == null) return@rememberLauncherForActivityResult
-            scope.launch {
-                val before = withContext(Dispatchers.IO) { replaceIcon(ctx, r, uri, how) }
-                snackbar.currentSnackbarData?.dismiss()
+            val lib = p?.getOrNull(0)
+            val name = p?.getOrNull(1)
+            val file = p?.getOrNull(2)
+            val how = p?.getOrNull(5)
+            if (p == null || p.size != 6 || lib == null || name == null || file == null || how == null) {
+                UiTasks.say(held, UiTasks.Message({ it.getString(R.string.import_failed) }, dismissible = true))
+                return@rememberLauncherForActivityResult
+            }
+            val r = Replace(lib, LibIcon(name, file, p[3], color = p[4] == "1"))
+            val app = ctx.applicationContext
+            UiTasks.scope.launch {
+                val before = withContext(Dispatchers.IO) { replaceIcon(app, r, uri, how) }
                 if (before == null) {
-                    snackbar.showSnackbar(resources.getString(R.string.image_unusable), withDismissAction = true)
+                    UiTasks.say(held, UiTasks.Message({ it.getString(R.string.image_unusable) }, long = false, dismissible = true))
                     return@launch
                 }
-                val res = snackbar.showSnackbar(resources.getString(R.string.icon_replaced), actionLabel = resources.getString(R.string.undo),
-                    duration = SnackbarDuration.Long)
-                if (res == SnackbarResult.ActionPerformed) withContext(Dispatchers.IO) {
-                    Store.writeLibrary(r.lib, before)
-                    Store.touched()
-                }
+                UiTasks.say(held, UiTasks.Message({ it.getString(R.string.icon_replaced) }, action = R.string.undo, act = {
+                    withContext(Dispatchers.IO) {
+                        Store.writeLibrary(r.lib, before)
+                        Store.touched()
+                    }
+                }))
             }
         }
         val onReplace: (Replace, String) -> Unit = { r, how ->
-            pending = r to how
+            pending = arrayListOf(r.lib, r.icon.name, r.icon.file, r.icon.target, if (r.icon.color) "1" else "0", how)
             pickImage.launch(arrayOf("image/*"))
         }
         // Browsing one library: its name (the search searches it), rather than what every library is.
@@ -161,6 +174,7 @@ class IconPickerActivity : ComposeActivity() {
         val text = rememberTextFieldState()
         val searchState = rememberContainedSearchBarState()
         SearchShortcutEffect(searchState)
+        UndoShortcutEffect(snackbar)
         val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
         val (colors, expandedColors) = searchBarColors(searchState)
         val inputField = @Composable {
@@ -317,7 +331,8 @@ class IconPickerActivity : ComposeActivity() {
         val i = before.indexOfFirst { it.file == r.icon.file && it.name == r.icon.name && it.target == r.icon.target && it.color == r.icon.color }
         if (i < 0) return null
         Store.keepFilesForUndo()
-        Store.writeLibrary(r.lib, before.toMutableList().also { it[i] = r.icon.copy(file = id) })
+        // (The stored entry, with everything it holds: [r] may only name it, as kept across a rotation.)
+        Store.writeLibrary(r.lib, before.toMutableList().also { it[i] = before[i].copy(file = id) })
         Store.touched()
         before
     }.onFailure { android.util.Log.w("HomeTint", "replacing an icon failed", it) }.getOrNull()

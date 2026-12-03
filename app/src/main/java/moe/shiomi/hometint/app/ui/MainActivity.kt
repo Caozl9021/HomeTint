@@ -67,6 +67,7 @@ import moe.shiomi.hometint.app.data.Libraries
 import moe.shiomi.hometint.app.data.LibraryMaker
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Store
+import moe.shiomi.hometint.app.data.UiTasks
 
 /** Start page. On large screens it is the list pane, with the page opened from it beside it (see [Embedding]). */
 class MainActivity : ComposeActivity() {
@@ -146,6 +147,14 @@ fun MainScreen(nav: Nav) {
         value = withContext(Dispatchers.IO) { status(ctx) } ?: value
     }
     val snackbar = remember { SnackbarHostState() }
+    // Messages with an Undo, held outside the page so a rotation keeps them (UiTasks); the hint's Undo is the page's.
+    val held = heldKey("start")
+    HeldMessages(held, snackbar) { m ->
+        if (m.tag == TAG_HINT) {
+            UiPrefs.setMoveHint(ctx, true)
+            hintTick++
+        }
+    }
     val scope = rememberCoroutineScope()
     val c = Store.config
     val restartingText = stringResource(R.string.restarting)
@@ -217,15 +226,10 @@ fun MainScreen(nav: Nav) {
                 }
             }
             StatusAction.GET -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, (BuildConfig.REPO_URL + "/releases").toUri())) }
-            StatusAction.NOT_AGAIN -> scope.launch {
+            StatusAction.NOT_AGAIN -> {
                 UiPrefs.setMoveHint(ctx, false)
                 hintTick++
-                snackbar.currentSnackbarData?.dismiss()
-                val r = snackbar.showSnackbar(resources.getString(R.string.hint_hidden), actionLabel = resources.getString(R.string.undo))
-                if (r == SnackbarResult.ActionPerformed) {
-                    UiPrefs.setMoveHint(ctx, true)
-                    hintTick++
-                }
+                UiTasks.say(held, UiTasks.Message({ it.getString(R.string.hint_hidden) }, action = R.string.undo, tag = TAG_HINT, long = false))
             }
             StatusAction.RESTART -> scope.launch {
                 val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
@@ -291,7 +295,7 @@ fun MainScreen(nav: Nav) {
 
     // Library updates (new versions, changes in libraries a library made here took icons from, updates installed by
     // themselves): shown here and on the libraries page, never as notifications.
-    val notices = rememberLibraryNotices(snackbar, Libraries.Task.OWNER_START)
+    val notices = rememberLibraryNotices(snackbar, Libraries.Task.OWNER_START, held)
     val done = Libraries.Task.finished?.takeIf { it.owner == Libraries.Task.OWNER_START }
     LaunchedEffect(done) {
         if (done == null) return@LaunchedEffect
@@ -305,8 +309,9 @@ fun MainScreen(nav: Nav) {
             val r = snackbar.showSnackbar(text, actionLabel = if (before != null) resources.getString(R.string.undo) else null, duration = SnackbarDuration.Long)
             if (Libraries.Task.undo === before) Libraries.Task.undo = null
             if (r == SnackbarResult.ActionPerformed && before != null) withContext(Dispatchers.IO) { Libraries.undo(before) }
-        }.onFailure {
-            snackbar.showSnackbar(resources.getString(R.string.library_update_failed, name.orEmpty()), withDismissAction = true, duration = SnackbarDuration.Long)
+        }.onFailure { e ->
+            snackbar.showSnackbar(if (e is Libraries.TooLargeException) resources.getString(R.string.import_too_large)
+                else resources.getString(R.string.library_update_failed, name.orEmpty()), withDismissAction = true, duration = SnackbarDuration.Long)
         }
         if (Libraries.Task.finished === done) Libraries.Task.finished = null
     }
@@ -314,8 +319,31 @@ fun MainScreen(nav: Nav) {
     val task = LocalTaskId.current
     fun sel(d: Dest): Boolean? = if (listing) Embedding.isOpen(task, d.key) else null
 
+    // What is wrong with the saved settings (Store), as one notice, the most serious first. Settings that couldn't be
+    // read are restored from a backup (Settings restores it, with Undo).
+    val problem = Store.problem
+    val saveFailed = Store.saveFailed
+    val unreadable = remember(tick, resumed) {
+        Store.unreadableLibraries.mapNotNull { id -> Store.config.libraries.firstOrNull { it.id == id }?.title(resources.configuration.locales[0]) }
+    }
+    val restorePick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching { ctx.startActivity(SettingsActivity.restore(ctx, uri)) }
+    }
+    val trouble = when {
+        problem == Store.Problem.UNREADABLE -> Trouble(R.string.settings_unreadable_title, stringResource(R.string.settings_unreadable_body), true) {
+            restorePick.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+        }
+        saveFailed -> Trouble(R.string.settings_save_failed_title, stringResource(R.string.settings_save_failed_body), true)
+        unreadable.isNotEmpty() -> Trouble(R.string.libraries_unreadable_title, stringResource(R.string.libraries_unreadable_body,
+            android.icu.text.ListFormatter.getInstance(resources.configuration.locales[0]).format(unreadable)), true)
+        problem == Store.Problem.FROM_PREVIOUS -> Trouble(R.string.settings_previous_title, stringResource(R.string.settings_previous_body), false,
+            dismiss = { Store.dismissProblem() })
+        else -> null
+    }
+
     val guideHeader = stringResource(R.string.guide_header)
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
+        trouble?.let { t -> group(null, 1, id = "trouble") { _, shapes -> TroubleItem(t, shapes) } }
         // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump. (The no-root
         // edition has no module to report on.)
         if (Edition.MODULE && status?.tone != Tone.HIDDEN) {
@@ -381,6 +409,44 @@ fun MainScreen(nav: Nav) {
             }
         }
     }
+}
+
+/**
+ * Something wrong with the saved settings: [title] and [body], in the error colours when [bad] (else the warning ones,
+ * as the status card); [restore]: offer to restore a backup; [dismiss]: the notice can be put away.
+ */
+private class Trouble(val title: Int, val body: String, val bad: Boolean, val dismiss: (() -> Unit)? = null, val restore: (() -> Unit)? = null)
+
+@Composable
+private fun TroubleItem(t: Trouble, shapes: ListItemShapes) {
+    val scheme = MaterialTheme.colorScheme
+    val (bg, fg) = if (t.bad) scheme.errorContainer to scheme.onErrorContainer else scheme.tertiaryContainer to scheme.onTertiaryContainer
+    SegmentedListItem(
+        verticalAlignment = listItemAlignment(),
+        shapes = shapes,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = bg,
+            contentColor = fg,
+            leadingContentColor = fg,
+            trailingContentColor = fg,
+            supportingContentColor = fg,
+        ),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        leadingContent = { IconRes(R.drawable.ic_error) },
+        // (Buttons under the text, as on the status card.)
+        supportingContent = {
+            Column {
+                Text(t.body)
+                if (t.restore != null || t.dismiss != null) {
+                    Spacer(Modifier.height(Spacing.Space100))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
+                        t.restore?.let { FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = it) { Text(stringResource(R.string.import_backup)) } }
+                        t.dismiss?.let { TextButton(shapes = ButtonDefaults.shapes(), onClick = it) { Text(stringResource(android.R.string.ok)) } }
+                    }
+                }
+            }
+        },
+    ) { Text(stringResource(t.title)) }
 }
 
 /**
@@ -549,3 +615,6 @@ private fun liveStatus(ctx: Context, s: Xposed.Status): Status {
                 (live?.launcherVersion?.let { " · " + ctx.getString(R.string.launcher_version, it) } ?: ""), null)
     }
 }
+
+/** The start page's held message for the hidden move hint (its Undo shows the hint again). */
+private const val TAG_HINT = "hint"

@@ -149,7 +149,8 @@ object Contributors {
     /**
      * Asks GitHub again when the cached list is a week old, missing or another repository's: the list (with its ETag:
      * "not modified" costs nothing), then each avatar (with its own). True when what is cached changed. A request that got
-     * no answer leaves everything as it was, to be tried the next time; any answer counts as this week's.
+     * no answer leaves its part as it was, to be tried the next time: the week counts only once every request was
+     * answered. Never throws (a full disk or such leaves what was cached).
      */
     @WorkerThread
     fun refresh(
@@ -159,7 +160,9 @@ object Contributors {
         now: Long = System.currentTimeMillis(),
         get: Get = HTTP,
         isImage: (ByteArray) -> Boolean = { imageSize(it) != null },
-    ): Boolean = synchronized(lock) {
+    ): Boolean = runCatching { synchronized(lock) { refreshLocked(ctx, author, repoUrl, now, get, isImage) } }.getOrDefault(false)
+
+    private fun refreshLocked(ctx: Context, author: String, repoUrl: String, now: Long, get: Get, isImage: (ByteArray) -> Boolean): Boolean {
         val repo = repoPath(repoUrl) ?: return false
         val old = read(ctx)?.takeIf { it.repo == repo }
         if (!due(now, old?.checked)) return false
@@ -184,18 +187,18 @@ object Contributors {
             val a = if (answering && url != null) follow(get, url, previous?.etag, AVATAR_MAX_BYTES, AVATAR_HOSTS) else null
             if (a == null && url != null) answering = false
             val body = a?.body
-            people += if (a?.code == HttpURLConnection.HTTP_OK && body != null && isImage(body)) {
-                write(file, body)
+            people += if (a?.code == HttpURLConnection.HTTP_OK && body != null && isImage(body) && write(file, body)) {
                 changed = true
                 p.copy(etag = a.etag)
             } else p.copy(etag = previous?.etag)
         }
-        dir(ctx).mkdirs()
-        write(listFile(ctx), encode(Cached(repo, now, etag, people)).toByteArray())
+        // (Avatars that got no answer are asked for again the next time: kept as checked a week ago, so it is due.)
+        val checked = if (answering) now else now - MAX_AGE_MS
+        if (!write(listFile(ctx), encode(Cached(repo, checked, etag, people)).toByteArray())) return false
         // (Avatars of people no longer listed.)
         val keep = people.map { it.id.toString() }.toSet() + listFile(ctx).name
         dir(ctx).listFiles()?.forEach { if (it.name !in keep) it.delete() }
-        changed
+        return changed
     }
 
     /** [start] asked through [get], following up to three redirects on [hosts]; null when no answer came. */
@@ -259,13 +262,17 @@ object Contributors {
         }))
         .toString()
 
-    /** [bytes] into [file] whole or not at all (replacing it in one step). */
-    private fun write(file: File, bytes: ByteArray) {
-        file.parentFile?.mkdirs()
+    /**
+     * [bytes] into [file] whole or not at all (replacing it in one step); false when that failed (a full disk or such),
+     * the old file then as it was. Never throws.
+     */
+    private fun write(file: File, bytes: ByteArray): Boolean {
         val tmp = File(file.path + ".tmp")
-        tmp.writeBytes(bytes)
-        runCatching { Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE) }
-            .onFailure { tmp.delete() }
+        return runCatching {
+            file.parentFile?.mkdirs()
+            tmp.writeBytes(bytes)
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        }.onFailure { runCatching { tmp.delete() } }.isSuccess
     }
 
     /** Width and height of an image of sensible size, else null (whatever the server sent). */

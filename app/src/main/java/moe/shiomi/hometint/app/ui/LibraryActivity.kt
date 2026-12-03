@@ -85,6 +85,7 @@ import moe.shiomi.hometint.app.data.LibraryPacks
 import moe.shiomi.hometint.app.data.LibraryUpdates
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Store
+import moe.shiomi.hometint.app.data.UiTasks
 
 /** Icon libraries: enable, order (first match wins), browse, rename, delete; import a zip. */
 class LibraryActivity : ComposeActivity() {
@@ -186,29 +187,31 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     val failedText = stringResource(R.string.import_failed)
     // A zip to import: shown first (its info and icons); installed only when confirmed there. The file's name (read
     // off the main thread) stands in for a library without a name of its own.
-    fun preview(uri: Uri) = scope.launch {
+    // [handled]: once it was handed on (the preview opened, or the backup message answered).
+    fun preview(uri: Uri, handled: () -> Unit = {}) = scope.launch {
         // A HomeTint backup instead: restored in Settings (with Undo there) once asked here, as it replaces everything.
         val backup = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)?.use(Backup::isBackup) }.getOrNull() == true }
         if (backup) {
             snackbar.currentSnackbarData?.dismiss()
             val r = snackbar.showSnackbar(resources.getString(R.string.is_backup), actionLabel = resources.getString(R.string.restore),
                 withDismissAction = true, duration = SnackbarDuration.Long)
+            handled()
             if (r == SnackbarResult.ActionPerformed) runCatching { ctx.startActivity(SettingsActivity.restore(ctx, uri)) }
             return@launch
         }
         val name = withContext(Dispatchers.IO) { displayName(ctx, uri) } ?: resources.getString(R.string.libraries)
         ImportPreviewActivity.open(ctx, uri, name)
+        handled()
     }
     val pickZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) preview(uri)
     }
-    // A zip opened or shared from another app: asked about once (not again after rotating).
+    // A zip opened or shared from another app: asked about once (not again after rotating), counted as asked only once
+    // it was handed on: a rotation while the file is looked at asks again rather than dropping it.
     var asked by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(incoming) {
-        if (incoming != null && asked != incoming.at) {
-            asked = incoming.at
-            preview(incoming.uri)
-        }
+        val i = incoming
+        if (i != null && asked != i.at) preview(i.uri) { asked = i.at }
     }
     val shareText = stringResource(R.string.share)
     val applyText = stringResource(R.string.apply)
@@ -366,13 +369,21 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 duration = SnackbarDuration.Long)
             if (r == SnackbarResult.ActionPerformed) Store.config.libraries.firstOrNull { it.id == ref.id }?.let { apply(it) }
         }.onFailure { e ->
-            snackbar.showSnackbar(if (e is Libraries.NoIconsException) resources.getString(R.string.import_no_icons) else failedText)
+            snackbar.showSnackbar(when (e) {
+                is Libraries.NoIconsException -> resources.getString(R.string.import_no_icons)
+                is Libraries.TooLargeException -> resources.getString(R.string.import_too_large)
+                else -> failedText
+            })
         }
         if (Libraries.Task.finished === done) Libraries.Task.finished = null
     }
 
+    // Messages with an Undo (a library removed, settings replaced, an update ignored): held outside the page, so a
+    // rotation keeps them (UiTasks).
+    val held = heldKey("libraries")
+    HeldMessages(held, snackbar)
     // Library updates, as on the start page (outcomes of jobs started here are said here).
-    val notices = rememberLibraryNotices(snackbar, null)
+    val notices = rememberLibraryNotices(snackbar, null, held)
     // The libraries an icon pack was made of (one pack each).
     val recordsTick = moe.shiomi.hometint.app.data.IconPackExport.recordsTick.intValue
     val packed by produceState(emptySet<String>(), recordsTick) {
@@ -394,15 +405,11 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         if (on) Thread({ runCatching { LibraryUpdates.check(ctx.applicationContext, fetch = false) } }, "HomeTintLibraryUpdate").start()
     }
 
-    val undoText = stringResource(R.string.undo)
     // Removing (swipe or menu) takes effect at once; the snackbar offers Undo (m3 lists: swipe, snackbar: undo).
     fun delete(lib: LibraryRef) {
         val removed = Store.deleteLibrary(lib.id) ?: return
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val r = snackbar.showSnackbar(resources.getString(R.string.library_deleted, lib.title(resources.configuration.locales[0])), actionLabel = undoText, duration = SnackbarDuration.Long)
-            if (r == SnackbarResult.ActionPerformed) Store.restoreLibrary(removed)
-        }
+        UiTasks.say(held, UiTasks.Message({ it.getString(R.string.library_deleted, lib.title(it.configuration.locales[0])) },
+            action = R.string.undo, act = { Store.restoreLibrary(removed) }))
     }
 
     fun reorder(lib: LibraryRef, by: Int) = Store.update { c ->
@@ -688,7 +695,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         is LibDialog.Name -> RenameLibraryDialog(d.libId, d.initial) { dialog = null }
         is LibDialog.Apply -> {
             val lib = libs.firstOrNull { it.id == d.libId }
-            if (lib == null) dialog = null else ApplyLibraryDialog(lib, tick, snackbar, scope) { dialog = null }
+            if (lib == null) dialog = null else ApplyLibraryDialog(lib, tick, held) { dialog = null }
         }
         null -> Unit
     }

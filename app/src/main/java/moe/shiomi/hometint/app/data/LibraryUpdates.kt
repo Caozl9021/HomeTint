@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.annotation.WorkerThread
 import androidx.compose.runtime.mutableIntStateOf
 import java.io.File
+import java.io.IOException
 import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.format.Versions
 import org.json.JSONArray
@@ -61,6 +62,25 @@ object LibraryUpdates {
 
     private fun file(ctx: Context) = File(ctx.filesDir, "library_updates.json")
 
+    /**
+     * The records file is there but can't be read (nor its previous copy): no update is listed, nothing is saved over it
+     * (the updates' Undo would be lost), and nothing is cleaned up ([heldFiles] can't say what they need).
+     */
+    @Volatile
+    var recordsUnreadable = false
+        private set
+
+    /** The records file's content ({} when there is none yet), or null when it can't be read. */
+    private fun load(ctx: Context): JSONObject? {
+        val r = Durable.read(file(ctx)) { JSONObject(String(it, Charsets.UTF_8)) }
+        recordsUnreadable = r is Durable.Read.Unreadable
+        return when (r) {
+            is Durable.Read.Ok -> r.value
+            Durable.Read.Missing -> JSONObject()
+            Durable.Read.Unreadable -> null
+        }
+    }
+
     /** The records still kept (newest first). */
     @Synchronized
     fun records(ctx: Context): List<Record> {
@@ -69,20 +89,27 @@ object LibraryUpdates {
     }
 
     private fun read(ctx: Context): List<Record> = runCatching {
-        val a = JSONObject(file(ctx).readText()).optJSONArray("auto") ?: return emptyList()
+        val a = load(ctx)?.optJSONArray("auto") ?: return emptyList()
         (0 until minOf(a.length(), MAX_RECORDS)).mapNotNull { i -> a.optJSONObject(i)?.let(::recordFrom) }
     }.getOrElse { emptyList() }
 
+    /** Saves [list]; throws when that fails, or when the file there can't be read (its records would be lost). */
     @Synchronized
     private fun write(ctx: Context, list: List<Record>) {
-        val f = file(ctx)
-        val tmp = File(f.path + ".tmp")
-        tmp.writeText(JSONObject().put("auto", JSONArray().apply { list.take(MAX_RECORDS).forEach { put(recordJson(it)) } }).toString())
-        if (!tmp.renameTo(f)) {
-            f.delete()
-            tmp.renameTo(f)
-        }
+        // (The list was read as empty then: written, it would take every record with it.)
+        if (load(ctx) == null) throw IOException("library update records can't be read")
+        val json = JSONObject().put("auto", JSONArray().apply { list.take(MAX_RECORDS).forEach { put(recordJson(it)) } }).toString()
+        Durable.writeKeepingPrevious(file(ctx), json.toByteArray())
         main.post { tick.intValue++ }
+    }
+
+    /** [block] (which saves the records), never throwing: false when it failed (logged). */
+    private inline fun saving(block: () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (t: Throwable) {
+        Log.w(TAG, "library update records not saved", t)
+        false
     }
 
     /**
@@ -105,12 +132,15 @@ object LibraryUpdates {
         return out
     }
 
+    /** False when that couldn't be saved (never throws). */
     @Synchronized
-    fun markSeen(ctx: Context, lib: String, at: Long) =
+    fun markSeen(ctx: Context, lib: String, at: Long): Boolean = saving {
         write(ctx, records(ctx).map { if (it.lib == lib && it.at == at) Record(it.lib, it.from, it.to, it.at, it.undo, seen = true) else it })
+    }
 
+    /** False when that couldn't be saved (never throws). */
     @Synchronized
-    fun remove(ctx: Context, lib: String, at: Long) = write(ctx, records(ctx).filter { !(it.lib == lib && it.at == at) })
+    fun remove(ctx: Context, lib: String, at: Long): Boolean = saving { write(ctx, records(ctx).filter { !(it.lib == lib && it.at == at) }) }
 
     /**
      * Undoes update [r]: the library as it was, and that version ignored, so it isn't installed again by itself (it can
@@ -125,11 +155,17 @@ object LibraryUpdates {
         remove(ctx, r.lib, r.at)
     }
 
-    /** Icon files the kept records need (masks, colour icons), so they aren't cleaned up before their Undo. */
+    /**
+     * Icon files the kept records need (masks, colour icons), so they aren't cleaned up before their Undo. Throws when
+     * the records can't be read (what they need is unknown: the clean-up then deletes nothing).
+     */
+    @Synchronized
     fun heldFiles(ctx: Context): Pair<Set<String>, Set<String>> {
         val masks = HashSet<String>()
         val colors = HashSet<String>()
-        for (r in records(ctx)) {
+        val records = records(ctx)
+        if (recordsUnreadable) throw IOException("library update records can't be read")
+        for (r in records) {
             r.undo.icons.forEach { if (it.color) colors += it.file else masks += it.file }
             r.undo.lib.cover?.let(colors::add)
             r.undo.rules.values.forEach { (a, _) -> a?.takeIf { it.kind == moe.shiomi.hometint.core.Rules.Kind.FILE }?.arg?.let(masks::add) }
@@ -208,7 +244,7 @@ object LibraryUpdates {
         // (The same catalog entry, which only its uploader can replace: as sure as an update gets.)
         val same = Libraries.existing(s.meta, s.name, e.id)
         if (same == null || !same.second || same.first.id != lib.id) {
-            s.file.delete()
+            Libraries.discard(s)
             return false
         }
         val (ref, undo) = Libraries.updateNow(ctx, s, e.id, lib.id) ?: return false

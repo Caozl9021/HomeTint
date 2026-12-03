@@ -511,8 +511,9 @@ fun CreateLibraryScreen(nav: Nav, fromPack: Boolean, updateId: String?, migrate:
                             // The icon the library will hold for it: its Monet icon as shown now (same key as the apps
                             // list: the previews are shared), or its own colour icon when the library takes only those.
                             if (content.mono) {
-                                PreviewImage("app:$target:${cur.revision}:false", Spacing.Space700, { Previews.drawerIcon(ctx, cand.entry, size) }) {
-                                    Previews.forApp(ctx, cand.entry, cur.rules, size).bitmap
+                                val dark = androidx.compose.foundation.isSystemInDarkTheme()
+                                PreviewImage("app:$target:${cur.revision}:$dark", Spacing.Space700, { Previews.drawerIcon(ctx, cand.entry, size) }) {
+                                    Previews.forApp(ctx, cand.entry, cur.rules, size, dark).bitmap
                                 }
                             } else {
                                 PreviewImage("app-color:$target:$size", Spacing.Space700) { LibraryMaker.colorPreview(ctx, cand.entry, size) }

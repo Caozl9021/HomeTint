@@ -76,6 +76,7 @@ import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.PackKeys
 import moe.shiomi.hometint.app.data.PackNames
 import moe.shiomi.hometint.app.data.PackSupport
+import moe.shiomi.hometint.app.data.UiTasks
 import moe.shiomi.hometint.format.Safe
 import java.util.Locale
 
@@ -157,6 +158,16 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    // A support entry removed: its Undo held outside the page (a rotation keeps it), put back where it was in the list
+    // as it is then.
+    val held = heldKey("pack_edit")
+    HeldMessages(held, snackbar) { m ->
+        @Suppress("UNCHECKED_CAST")
+        val (at, e) = (m.data as? Pair<Int, PackSupport.Entry>) ?: return@HeldMessages
+        if (m.tag == TAG_SUPPORT && e !in support && support.size < PackSupport.MAX_ENTRIES) {
+            support = support.toMutableList().apply { add(at.coerceAtMost(size), e) }
+        }
+    }
     val uiLocale = LocalConfiguration.current.locales[0]
     fun languageName(tag: String) = Locale.forLanguageTag(tag).getDisplayName(uiLocale)
     val nameText = name.text.toString().trim()
@@ -166,10 +177,16 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
     val requestOk = requestText.isEmpty() || PackSupport.email(requestText) != null
     val busy = IconPackExport.Task.running != null
     val pkgText = packageName.text.toString().trim()
-    fun packageOk(p: String) = r != null || (p !in ownPackages && PackNames.free(ctx, p))
+    // A new pack's package: its form checked as typed; whether an app here has it asks the package manager, off the
+    // main thread (once per name), and again when the pack is made.
+    fun packageForm(p: String) = r != null || (PackNames.valid(p) && p !in ownPackages)
+    suspend fun packageFree(p: String) = r != null || withContext(Dispatchers.IO) { p !in ownPackages && PackNames.free(ctx, p) }
+    val pkgFree by produceState<Boolean?>(null, pkgText) { value = packageFree(pkgText) }
+    // (Made once: the check before it takes a moment.)
+    var making by remember { mutableStateOf(false) }
     val versionText = versionName.text.toString().trim()
     val versionOk = versionText.isEmpty() || PackNames.version(versionText) != null
-    val ready = nameText.isNotEmpty() && homepageOk && requestOk && packageOk(pkgText) && versionOk && !busy && (r != null || newSigner != null)
+    val ready = nameText.isNotEmpty() && homepageOk && requestOk && pkgFree == true && versionOk && !busy && (r != null || newSigner != null)
     val action = stringResource(if (r == null) R.string.create else R.string.update)
     val pageHeader = stringResource(R.string.pack_page)
     val supportHeader = stringResource(R.string.support_author)
@@ -185,30 +202,41 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
             if (ready) SmallExtendedFloatingActionButton(
                 text = { Text(action) },
                 icon = { Icon(painterResource(if (r == null) R.drawable.ic_add else R.drawable.ic_refresh), contentDescription = action) },
-                onClick = {
-                    val a = Safe.text(author.text.toString(), LibraryRef.AUTHOR_MAX)
-                    authorPrefs(ctx).edit { putString("author", a) }
-                    val made = (r ?: Record(pkgText, nameText, 0, style, hidden, 0, "", 0)).copy(
-                        name = nameText.take(LibraryRef.NAME_MAX),
-                        versionCode = (r?.versionCode ?: 0) + 1,
-                        style = style,
-                        hidden = if (r == null) hidden else r.hidden,
-                        auto = auto,
-                        author = a,
-                        description = Safe.text(description.text.toString(), LibraryRef.DESCRIPTION_MAX, multiline = true),
-                        homepage = Safe.https(homepageText),
-                        page = page,
-                        preview = preview,
-                        about = about,
-                        guide = guide,
-                        translations = translations,
-                        request = PackSupport.email(requestText),
-                        versionName = PackNames.version(versionText),
-                        signer = r?.signer ?: newSigner,
-                        support = support,
-                    )
-                    IconPackExport.Task.export(ctx, made)
-                    done()
+                onClick = click@{
+                    if (making) return@click
+                    making = true
+                    scope.launch {
+                        // (Installed meanwhile under that name: said, nothing made.)
+                        if (!packageFree(pkgText)) {
+                            making = false
+                            snackbar.currentSnackbarData?.dismiss()
+                            snackbar.showSnackbar(resources.getString(R.string.pack_package_invalid), withDismissAction = true, duration = SnackbarDuration.Long)
+                            return@launch
+                        }
+                        val a = Safe.text(author.text.toString(), LibraryRef.AUTHOR_MAX)
+                        authorPrefs(ctx).edit { putString("author", a) }
+                        val made = (r ?: Record(pkgText, nameText, 0, style, hidden, 0, "", 0)).copy(
+                            name = nameText.take(LibraryRef.NAME_MAX),
+                            versionCode = (r?.versionCode ?: 0) + 1,
+                            style = style,
+                            hidden = if (r == null) hidden else r.hidden,
+                            auto = auto,
+                            author = a,
+                            description = Safe.text(description.text.toString(), LibraryRef.DESCRIPTION_MAX, multiline = true),
+                            homepage = Safe.https(homepageText),
+                            page = page,
+                            preview = preview,
+                            about = about,
+                            guide = guide,
+                            translations = translations,
+                            request = PackSupport.email(requestText),
+                            versionName = PackNames.version(versionText),
+                            signer = r?.signer ?: newSigner,
+                            support = support,
+                        )
+                        IconPackExport.Task.export(ctx, made)
+                        done()
+                    }
                 },
             )
         },
@@ -266,7 +294,8 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
                 "package" -> TextFieldRow(
                     stringResource(R.string.pack_package), packageName, shapes, KeyboardType.Ascii,
                     error = stringResource(R.string.pack_package_invalid),
-                ) { packageOk(it.trim()) }
+                    check = { packageFree(it) },
+                ) { packageForm(it.trim()) }
                 "version" -> TextFieldRow(
                     stringResource(R.string.pack_version_name), versionName, shapes, KeyboardType.Ascii,
                     error = stringResource(R.string.pack_version_invalid),
@@ -314,15 +343,9 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
             supportHeader, support,
             onEdit = { i -> supportKind = support[i].kind; supportAt = i },
             onRemove = { i ->
-                val before = support
                 val e = support[i]
                 support = support.filterIndexed { j, _ -> j != i }
-                scope.launch {
-                    snackbar.currentSnackbarData?.dismiss()
-                    val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, e.label),
-                        actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
-                    if (a == SnackbarResult.ActionPerformed) support = before
-                }
+                UiTasks.say(held, UiTasks.Message({ it.getString(R.string.support_removed, e.label) }, action = R.string.undo, tag = TAG_SUPPORT, data = i to e))
             },
             onAdd = { choosingKind = true },
         )
@@ -427,3 +450,6 @@ private fun SwitchItem(label: String, on: Boolean, shapes: androidx.compose.mate
         trailingContent = { SettingSwitch(on) },
     ) { Text(label) }
 }
+
+/** The pack page's held message for a removed support entry (data: its place and the entry). */
+private const val TAG_SUPPORT = "support"

@@ -196,6 +196,8 @@ internal object IconPackBuild {
         // Calendars with a Monet icon per day: component and the prefix of its 31 drawables.
         val calendars = ArrayList<Pair<ComponentName, String>>()
         val map = ArrayList<Triple<ComponentName, String, String>>()
+        // Each icon's drawable resource by its name (the icon map writes both: see appfilterTree).
+        val drawableIds = HashMap<String, Int>()
         // The apps with a Monet icon, for the themed-icon map: component, glyph drawable, name.
         val themedIcons = ArrayList<Triple<ComponentName, Int, String>>()
         val glyphIds = HashMap<Int, Int>() // by mask
@@ -225,7 +227,7 @@ internal object IconPackBuild {
             return colorDrawables.getOrPut(Apps.targetOf(e)) {
                 val name = drawableName("c_", Apps.targetOf(e), usedNames)
                 val bytes = f.readBytes()
-                png(name, bytes, 'c')
+                drawableIds["ht_$name"] = png(name, bytes, 'c')
                 if (r.style == Style.COLOR && samples.size < 4 && sampled.add(id)) samples += bytes
                 "ht_$name"
             }
@@ -253,7 +255,7 @@ internal object IconPackBuild {
                     mask?.let { b ->
                         val target = Apps.targetOf(e)
                         val name = masks[target] ?: drawableName("a_", target, usedNames).also { name ->
-                            themed(name, b)
+                            drawableIds["ht_$name"] = themed(name, b)
                             if (samples.size < 4 && sampled.add(sha(b))) samples += b
                             masks[target] = name
                         }
@@ -375,19 +377,11 @@ internal object IconPackBuild {
 
         // The icon map, compiled (res/xml) and as text (assets), the two places launchers read it from.
         // (With the app's name, as Lawnicons writes it: the pack's page and launchers show it.)
-        val appfilter = Axml.tree {
-            element("resources") {
-                for ((cn, d, name) in map) element("item") {
-                    attr("component", "ComponentInfo{${cn.packageName}/${cn.className}}")
-                    attr("drawable", d)
-                    attr("name", name)
-                }
-                for ((cn, prefix) in calendars) element("calendar") {
-                    attr("component", "ComponentInfo{${cn.packageName}/${cn.className}}")
-                    attr("prefix", prefix)
-                }
-            }
-        }
+        val appfilter = appfilterTree(
+            map.map { (cn, d, name) -> Triple("${cn.packageName}/${cn.className}", d, name) },
+            calendars.map { (cn, prefix) -> "${cn.packageName}/${cn.className}" to prefix },
+            drawableIds::getValue,
+        )
         // Every icon once, for launchers' "choose an icon" pickers (res/xml/drawable.xml, as icon-pack dashboards write it).
         val drawables = Axml.tree {
             element("resources") {
@@ -506,6 +500,31 @@ internal object IconPackBuild {
     }
 
     private val DEX = Regex("classes\\d*\\.dex")
+
+    /**
+     * The compiled icon map (res/xml/appfilter): an item per app ([items]: "package/class", drawable name, app name) with
+     * its drawable's name, as launchers read it, and its resource id ([idOf] of the name) as "ht_drawable", a reference
+     * the pack's own page reads instead of looking thousands of names up; then the calendars ("package/class", prefix of
+     * their day drawables). In the Android project export the id is written "@drawable/<name>".
+     */
+    internal fun appfilterTree(items: List<Triple<String, String, String>>, calendars: List<Pair<String, String>>, idOf: (String) -> Int): Axml.Document =
+        Axml.tree {
+            element("resources") {
+                for ((component, d, name) in items) element("item") {
+                    attr("component", "ComponentInfo{$component}")
+                    attr("drawable", d)
+                    attr("name", name)
+                    attr(DRAWABLE_ID, ResValue.reference(idOf(d)))
+                }
+                for ((component, prefix) in calendars) element("calendar") {
+                    attr("component", "ComponentInfo{$component}")
+                    attr("prefix", prefix)
+                }
+            }
+        }
+
+    /** The icon map attribute with a drawable's id (the template's Pack.DRAWABLE_ID). */
+    internal const val DRAWABLE_ID = "ht_drawable"
 
     /** [files]' pictures ([kinds]: path -> kind) through Store.smallest on every core (cached); one that fails as it was. */
     private fun shrink(files: MutableMap<String, ByteArray>, kinds: Map<String, Char>) {

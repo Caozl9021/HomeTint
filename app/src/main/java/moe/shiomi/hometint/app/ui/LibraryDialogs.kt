@@ -40,6 +40,7 @@ import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.data.ColorShape
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Store
+import moe.shiomi.hometint.app.data.UiTasks
 
 /** Renaming library [libId] (its current name [initial], selected): the field focused, Done confirms. */
 @Composable
@@ -90,14 +91,12 @@ internal fun RenameLibraryDialog(libId: String, initial: String, onDone: () -> U
 
 /**
  * Turning library [lib] on: the colour icons' shape (when it has any) and, where apps were set one by one, whether
- * those keep their setting. Replacing them offers Undo in [snackbar], from the page's [scope] (this dialog is gone by
- * then).
+ * those keep their setting. Replacing them offers Undo in the page's message held for [held] (this dialog is gone by
+ * then; the message outlasts a rotation).
  */
 @Composable
-internal fun ApplyLibraryDialog(lib: LibraryRef, tick: Int, snackbar: SnackbarHostState, scope: CoroutineScope, onDone: () -> Unit) {
-    val resources = LocalResources.current
+internal fun ApplyLibraryDialog(lib: LibraryRef, tick: Int, held: String, onDone: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    val undoText = stringResource(R.string.undo)
     val (monoConflicts, colorConflicts) = remember(lib.id, tick) { conflictsOf(lib) }
     val conflicting = monoConflicts.map { it.substringBefore('/') }.toSet() + colorConflicts.map { it.substringBefore('/') }
     var shape by rememberSaveable { mutableStateOf(lib.shape) }
@@ -135,14 +134,11 @@ internal fun ApplyLibraryDialog(lib: LibraryRef, tick: Int, snackbar: SnackbarHo
                     )
                 }
                 // Settings replaced: Undo brings them back.
-                if (replacing) scope.launch {
-                    snackbar.currentSnackbarData?.dismiss()
-                    val r = snackbar.showSnackbar(resources.getString(R.string.library_applied, lib.title(resources.configuration.locales[0])), actionLabel = undoText,
-                        duration = SnackbarDuration.Long)
-                    if (r == SnackbarResult.ActionPerformed) {
+                if (replacing) UiTasks.say(held, UiTasks.Message({ it.getString(R.string.library_applied, lib.title(it.configuration.locales[0])) },
+                    action = R.string.undo, act = {
+                        Store.keepFilesForUndo()
                         Store.update { cfg -> cfg.copy(rules = cfg.rules + beforeMono, colorRules = cfg.colorRules + beforeColor) }
-                    }
-                }
+                    }))
             }) { Text(stringResource(R.string.apply)) }
         },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { onDone() }) { Text(stringResource(android.R.string.cancel)) } },

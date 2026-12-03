@@ -6,7 +6,9 @@ import android.graphics.BitmapFactory
 import androidx.annotation.WorkerThread
 import java.io.File
 import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.ZipFile
 
 /** Where one side of a change is shown from: an icon file HomeTint keeps, or a picture in a zip being looked at. */
@@ -99,15 +101,26 @@ object LibraryDiff {
      * pixel too: the same picture saved by another Android version can come out as other bytes.
      */
     @WorkerThread
-    fun ofInspection(s: Libraries.Inspection, lib: LibraryRef): Diff {
+    fun ofInspection(s: Libraries.Inspection, lib: LibraryRef, budgetBytes: Long = Libraries.MAX_TOTAL_BYTES): Diff {
         val old = stored(Store.libraryIcons(lib.id))
         val paths = (s.mono.map { it.path to false } + s.color.map { it.path to true }).distinct()
         val ids = HashMap<Pair<String, Boolean>, String>()
         val pool = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 8))
+        // (As installing reads it: at most so many bytes in all, each entry once; past that the comparison stops.)
+        val budget = ByteBudget(budgetBytes)
         try {
             ZipFile(s.file).use { z ->
-                val jobs = paths.map { p -> p to pool.submit(Callable { normalized(z, p.first, p.second)?.let { Store.idOf(if (p.second) 'c' else 'i', it) } }) }
-                for ((p, job) in jobs) runCatching { job.get() }.getOrNull()?.let { ids[p] = it }
+                val jobs = paths.map { p -> p to pool.submit(Callable { normalized(z, p.first, p.second, budget)?.let { Store.idOf(if (p.second) 'c' else 'i', it) } }) }
+                for ((p, job) in jobs) {
+                    val id = try {
+                        job.get()
+                    } catch (e: ExecutionException) {
+                        // (A picture that can't be read is left out; a zip past the budget is not compared at all.)
+                        if (e.cause is Libraries.TooLargeException) throw e.cause!!
+                        null
+                    }
+                    id?.let { ids[p] = it }
+                }
             }
         } finally {
             pool.shutdownNow()
@@ -115,25 +128,76 @@ object LibraryDiff {
         val new = s.mono.mapNotNull { e -> ids[e.path to false]?.let { DiffIcon(e.name, e.target, false, it, IconSrc.InZip(s.file, e.path)) } } +
             s.color.mapNotNull { e -> ids[e.path to true]?.let { DiffIcon(e.name, e.target, true, it, IconSrc.InZip(s.file, e.path)) } }
         val first = compare(old, new)
+        // (Pictures read again only where they differ: within a budget of their own, as large.)
+        val again = ByteBudget(budgetBytes)
         val diff = if (first.changed.isEmpty()) first else ZipFile(s.file).use { z ->
-            compare(old, new) { a, b -> a.id == b.id || samePixels(a, b, z) }
+            compare(old, new) { a, b -> a.id == b.id || samePixels(a, b, z, again) }
         }
         return diff.withMeta(meta(lib, s.name, s.meta.version, s.meta.author, s.meta.license, s.meta.homepage, s.meta.description))
     }
 
-    /** A zip entry as installing stores it, or null when it is no usable image. */
-    private fun normalized(z: ZipFile, path: String, color: Boolean): ByteArray? {
+    /**
+     * Bytes left to read of a zip, shared by the threads reading it: each read takes its share first (the entry's
+     * declared size, at most [maxEntry]) and gives back what it didn't use, so together they never read past [total].
+     */
+    internal class ByteBudget(total: Long, private val maxEntry: Int = moe.shiomi.hometint.format.LibraryZip.MAX_ENTRY_BYTES) {
+        private val left = AtomicLong(total)
+
+        /** Bytes not taken now. */
+        val remaining: Long get() = left.get()
+
+        /**
+         * An entry declaring [declared] bytes (-1: unknown), read by [read] (at most the bytes it is given, null when
+         * there are more): null when it is past its own limit or larger than it said; [Libraries.TooLargeException]
+         * when the budget has no room left for it.
+         */
+        fun read(declared: Long, read: (Int) -> ByteArray?): ByteArray? {
+            val want = if (declared in 0..maxEntry.toLong()) declared else maxEntry.toLong()
+            val got = take(want)
+            if (got < want) {
+                left.addAndGet(got)
+                throw Libraries.TooLargeException("more than ${Libraries.MAX_TOTAL_BYTES shr 20} MB of pictures")
+            }
+            val bytes = try {
+                read(got.toInt())
+            } catch (t: Throwable) {
+                left.addAndGet(got)
+                throw t
+            }
+            left.addAndGet(got - (bytes?.size ?: 0))
+            return bytes
+        }
+
+        private fun take(want: Long): Long {
+            while (true) {
+                val l = left.get()
+                val t = minOf(maxOf(l, 0), want)
+                if (left.compareAndSet(l, l - t)) return t
+            }
+        }
+    }
+
+    /** A zip entry as installing stores it, or null when it is no usable image; read within [budget]. */
+    private fun normalized(z: ZipFile, path: String, color: Boolean, budget: ByteBudget): ByteArray? {
         val e = z.getEntry(path) ?: return null
-        val bytes = z.getInputStream(e).use { Libraries.readLimited(it, moe.shiomi.hometint.format.LibraryZip.MAX_ENTRY_BYTES) } ?: return null
+        val bytes = budget.read(e.size) { max -> z.getInputStream(e).use { Libraries.readLimited(it, max) } } ?: return null
         return if (color) Libraries.normalizeColor(bytes) else Libraries.normalize(bytes)
     }
 
-    private fun samePixels(stored: DiffIcon, inZip: DiffIcon, z: ZipFile): Boolean = runCatching {
+    private fun samePixels(stored: DiffIcon, inZip: DiffIcon, z: ZipFile, budget: ByteBudget): Boolean {
         val src = inZip.src as? IconSrc.InZip ?: return false
-        val f = File(if (stored.color) Store.colorsDir else Store.iconsDir, stored.id + ".png")
-        val a = BitmapFactory.decodeFile(f.path) ?: return false
-        val bytes = normalized(z, src.path, inZip.color) ?: return false
-        val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
-        a.sameAs(b)
-    }.getOrDefault(false)
+        val bytes = try {
+            normalized(z, src.path, inZip.color, budget)
+        } catch (e: Libraries.TooLargeException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        return runCatching {
+            val f = File(if (stored.color) Store.colorsDir else Store.iconsDir, stored.id + ".png")
+            val a = BitmapFactory.decodeFile(f.path) ?: return false
+            val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
+            a.sameAs(b)
+        }.getOrDefault(false)
+    }
 }

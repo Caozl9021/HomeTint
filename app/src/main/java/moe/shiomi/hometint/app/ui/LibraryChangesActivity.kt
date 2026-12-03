@@ -102,14 +102,18 @@ private fun RecordChangesScreen(nav: Nav, libId: String, at: Long, done: () -> U
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
     val scope = rememberCoroutineScope()
-    val loaded by produceState<Pair<LibraryUpdates.Record, Diff>?>(null, libId, at) {
+    // Null while it is read; a failure when the update or the library is gone (undone or removed meanwhile).
+    val found by produceState<Result<Pair<LibraryUpdates.Record, Diff>>?>(null, libId, at) {
         value = withContext(Dispatchers.IO) {
-            val r = LibraryUpdates.records(ctx).firstOrNull { it.lib == libId && it.at == at } ?: return@withContext null
-            val lib = Store.config.libraries.firstOrNull { it.id == libId } ?: return@withContext null
-            if (!r.seen) LibraryUpdates.markSeen(ctx, libId, at)
-            r to LibraryDiff.ofStored(r.undo.lib, r.undo.icons, lib, Store.libraryIcons(libId))
+            runCatching {
+                val r = LibraryUpdates.records(ctx).firstOrNull { it.lib == libId && it.at == at } ?: throw NoSuchElementException("update")
+                val lib = Store.config.libraries.firstOrNull { it.id == libId } ?: throw NoSuchElementException("library")
+                if (!r.seen) LibraryUpdates.markSeen(ctx, libId, at)
+                r to LibraryDiff.ofStored(r.undo.lib, r.undo.icons, lib, Store.libraryIcons(libId))
+            }.onFailure { if (it !is NoSuchElementException) android.util.Log.w("HomeTint", "changes: unreadable", it) }
         }
     }
+    val loaded = found?.getOrNull()
     val lib = Store.config.libraries.firstOrNull { it.id == libId }
     val title = lib?.title(locale) ?: loaded?.first?.undo?.lib?.title(locale)
     val (columns, cell) = iconGridCells()
@@ -133,9 +137,14 @@ private fun RecordChangesScreen(nav: Nav, libId: String, at: Long, done: () -> U
             )
         },
     ) {
+        if (found == null) {
+            loading(resources.getString(R.string.loading))
+            return@Page
+        }
+        // (Nothing to show: the update was undone or the library removed meanwhile.)
         val l = loaded
         if (l == null) {
-            loading(resources.getString(R.string.loading))
+            item(contentType = "empty") { LaunchedEffect(Unit) { done() } }
             return@Page
         }
         val (r, diff) = l

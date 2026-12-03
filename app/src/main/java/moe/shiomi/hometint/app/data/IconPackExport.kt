@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import moe.shiomi.hometint.apk.ResConfig
 import moe.shiomi.hometint.format.Safe
 import java.io.File
+import java.io.IOException
 import java.math.BigInteger
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -138,6 +139,25 @@ object IconPackExport {
     /** Bumped whenever the records change (Compose reads it to count packs again). */
     val recordsTick = mutableIntStateOf(0)
 
+    /**
+     * The records file is there but can't be read (nor its previous copy): no pack is listed, and nothing is saved over
+     * it (making, installing or forgetting a pack fails) so the packs' records aren't lost. Compose reads it.
+     */
+    var recordsUnreadable by mutableStateOf(false)
+        private set
+
+    /** The records file's content ({} when there is none yet), or null when it can't be read. */
+    private fun load(ctx: Context): JSONObject? {
+        val r = Durable.read(file(ctx)) { JSONObject(String(it, Charsets.UTF_8)) }
+        val bad = r is Durable.Read.Unreadable
+        if (recordsUnreadable != bad) recordsUnreadable = bad
+        return when (r) {
+            is Durable.Read.Ok -> r.value
+            Durable.Read.Missing -> JSONObject()
+            Durable.Read.Unreadable -> null
+        }
+    }
+
     /** The packs made here, as installed. */
     @Synchronized
     fun records(ctx: Context): List<Record> = read(ctx, "packs")
@@ -147,7 +167,7 @@ object IconPackExport {
     fun pending(ctx: Context): List<Record> = read(ctx, "pending")
 
     private fun read(ctx: Context, key: String): List<Record> = runCatching {
-        val a = JSONObject(file(ctx).readText()).optJSONArray(key) ?: return emptyList()
+        val a = load(ctx)?.optJSONArray(key) ?: return emptyList()
         (0 until minOf(a.length(), 50)).mapNotNull { i ->
             val o = a.optJSONObject(i) ?: return@mapNotNull null
             val pkg = o.optString("pkg").takeIf(PackNames::valid) ?: return@mapNotNull null
@@ -187,8 +207,11 @@ object IconPackExport {
         return out
     }
 
+    /** Saves the records; throws when that fails, or when the file there can't be read (its records would be lost). */
     @Synchronized
     private fun save(ctx: Context, packs: List<Record>, pending: List<Record>) {
+        // (The lists were read as empty then: written, they would take every record with them.)
+        if (load(ctx) == null) throw IOException("icon pack records can't be read")
         fun json(list: List<Record>) = JSONArray().apply {
             list.forEach {
                 put(JSONObject().put("pkg", it.pkg).put("name", it.name).put("vc", it.versionCode).put("style", it.style.id)
@@ -209,10 +232,7 @@ object IconPackExport {
                     })
             }
         }
-        val f = file(ctx)
-        val tmp = File(f.path + ".tmp")
-        tmp.writeText(JSONObject().put("packs", json(packs)).put("pending", json(pending)).toString())
-        tmp.renameTo(f)
+        Durable.writeKeepingPrevious(file(ctx), JSONObject().put("packs", json(packs)).put("pending", json(pending)).toString().toByteArray())
         // (Payment codes no pack shows any more.)
         PackSupport.prune(ctx, (packs + pending).flatMap { it.support }.filter { it.kind == PackSupport.Kind.CODE }.mapTo(HashSet()) { it.value })
         main.post { recordsTick.intValue++ }
@@ -222,21 +242,33 @@ object IconPackExport {
     @Synchronized
     private fun savePending(ctx: Context, r: Record) = save(ctx, records(ctx), pending(ctx).filter { it.pkg != r.pkg } + r)
 
-    /** Pack [pkg] was installed: its pending record becomes its record. */
+    /** Pack [pkg] was installed: its pending record becomes its record. False when that couldn't be saved. */
     @Synchronized
-    fun commitPending(ctx: Context, pkg: String) {
-        val p = pending(ctx).firstOrNull { it.pkg == pkg } ?: return
+    fun commitPending(ctx: Context, pkg: String): Boolean = saving {
+        val p = pending(ctx).firstOrNull { it.pkg == pkg } ?: return@saving
         // (In its place in the list: rows don't move when a pack is updated.)
         val records = records(ctx)
         val next = if (records.any { it.pkg == pkg }) records.map { if (it.pkg == pkg) p else it } else records + p
         save(ctx, next, pending(ctx).filter { it.pkg != pkg })
     }
 
+    /** False when that couldn't be saved. */
     @Synchronized
-    fun dropPending(ctx: Context, pkg: String) = save(ctx, records(ctx), pending(ctx).filter { it.pkg != pkg })
+    fun dropPending(ctx: Context, pkg: String): Boolean = saving { save(ctx, records(ctx), pending(ctx).filter { it.pkg != pkg }) }
 
+    /** False when that couldn't be saved. */
     @Synchronized
-    fun forget(ctx: Context, pkg: String) = save(ctx, records(ctx).filter { it.pkg != pkg }, pending(ctx).filter { it.pkg != pkg })
+    fun forget(ctx: Context, pkg: String): Boolean =
+        saving { save(ctx, records(ctx).filter { it.pkg != pkg }, pending(ctx).filter { it.pkg != pkg }) }
+
+    /** [block] (which saves the records), never throwing: false when it failed (logged). */
+    private inline fun saving(block: () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (t: Throwable) {
+        Log.w(TAG, "icon pack records not saved", t)
+        false
+    }
 
     fun newPackage(): String = PACKAGE_PREFIX + "p" + ByteArray(4).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
@@ -262,31 +294,37 @@ object IconPackExport {
             progress = 0
             states[r.pkg] = State.Building
             Thread({
-                val result = runCatching {
+                // (Whatever fails, the task ends and the row says so: nothing may leave it running.)
+                val apk = try {
                     // (Above the installed version, whichever way that was installed: a lower one wouldn't install.)
                     val inst = installed(app, r.pkg)
                     val next = if (inst != null && r.versionCode <= inst.versionCode) r.copy(versionCode = inst.versionCode + 1) else r
-                    build(app, next) { n -> main.post { progress = n } }
-                }
-                result.onSuccess { (apk, made) ->
-                    savePending(app, made)
-                    main.post {
-                        running = null
-                        states[r.pkg] = State.Installing
-                    }
+                    val (file, made) = build(app, next) { n -> main.post { progress = n } }
                     try {
-                        Installer.install(app, apk, r.pkg)
+                        savePending(app, made)
                     } catch (e: Throwable) {
-                        Log.w(TAG, "icon pack: install failed", e)
-                        dropPending(app, r.pkg)
-                        main.post { states[r.pkg] = State.Failed(e.message ?: e.toString(), false) }
+                        file.parentFile?.deleteRecursively()
+                        throw e
                     }
-                }.onFailure { e ->
+                    file
+                } catch (e: Throwable) {
                     Log.w(TAG, "icon pack: build failed", e)
                     main.post {
                         running = null
                         states[r.pkg] = State.Failed(e.message ?: e.toString(), false)
                     }
+                    return@Thread
+                }
+                main.post {
+                    running = null
+                    states[r.pkg] = State.Installing
+                }
+                try {
+                    Installer.install(app, apk, r.pkg)
+                } catch (e: Throwable) {
+                    Log.w(TAG, "icon pack: install failed", e)
+                    dropPending(app, r.pkg)
+                    main.post { states[r.pkg] = State.Failed(e.message ?: e.toString(), false) }
                 }
             }, "HomeTintPack").start()
         }
@@ -388,14 +426,26 @@ object IconPackExport {
         appContext = appContext ?: ctx.applicationContext
         if (records(ctx).none { it.auto }) return
         val prefs = ctx.getSharedPreferences("icon_packs", Context.MODE_PRIVATE)
-        val seq = prefs.getInt("changed_seq", -1)
+        val boot = android.provider.Settings.Global.getInt(ctx.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1)
+        val seq = changedSince(prefs.getInt("changed_seq", -1), prefs.getInt("changed_boot", Int.MIN_VALUE), boot)
         val changed = ctx.packageManager.getChangedPackages(maxOf(seq, 0))
-        if (changed != null) prefs.edit { putInt("changed_seq", changed.sequenceNumber) }
         // (Nothing installed or removed since the last run: the packs still match; HomeTint's own changes are made
         // while it is open.)
         if (changed == null && seq >= 0) return
         updateStale(ctx)
+        // (Kept only once the packs are in step: a run stopped halfway is made again. The number from before the
+        // packs were made: their own installs show up next time, which finds them in step.)
+        prefs.edit {
+            putInt("changed_seq", changed?.sequenceNumber ?: 0)
+            putInt("changed_boot", boot)
+        }
     }
+
+    /**
+     * The changed-packages sequence number to ask from: [stored] when it was kept during this boot ([storedBoot] is
+     * [boot]), else -1 (the system counts from 0 again after each start, so a number from before means nothing).
+     */
+    internal fun changedSince(stored: Int, storedBoot: Int, boot: Int): Int = if (boot >= 0 && storedBoot == boot) stored else -1
 
     /**
      * Every pack that updates by itself and no longer matches what it is made of, made again and handed to the installer

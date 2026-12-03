@@ -63,6 +63,7 @@ import moe.shiomi.hometint.app.data.Covers
 import moe.shiomi.hometint.app.data.Libraries
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Store
+import moe.shiomi.hometint.app.data.UiTasks
 import moe.shiomi.hometint.format.Safe
 import moe.shiomi.hometint.format.Versions
 
@@ -112,9 +113,24 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     // A source being added that HomeTint doesn't run: asked about first.
     var pendingSource by rememberSaveable { mutableStateOf<String?>(null) }
-    var stage by remember { mutableStateOf<Community.UploadStage?>(null) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    val busy = stage != null
+    // The upload of this library, one at a time, outside the page (UiTasks): turning the phone or leaving the page
+    // doesn't stop it, and its outcome waits in the message held for this page until it was seen.
+    val job = "upload:" + lib.id
+    val held = heldKey(job)
+    HeldMessages(held, snackbar)
+    val running = UiTasks.running[job]
+    val stage = running?.let { Community.UploadStage.entries.getOrNull(it.step) }
+    val progress = running?.fraction?.coerceAtLeast(0f) ?: 0f
+    val busy = running != null
+    // (Finished while the page looks on: what the server has now is read again.)
+    var sawBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(busy) {
+        if (busy) sawBusy = true
+        else if (sawBusy) {
+            sawBusy = false
+            reload++
+        }
+    }
     // Who sees it: as the earlier upload, unless chosen here.
     var privateChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val private = privateChoice ?: online?.private ?: false
@@ -134,7 +150,6 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
     }
     val signIn = rememberSignIn(source, onError = ::failed) { reload++ }
     fun update(change: (LibraryRef) -> LibraryRef) = Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == lib.id) change(it) else it }) }
-    fun date(ms: Long) = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(ms))
 
     // The cover: a picture the user picks, made a square PNG of our own (as a cover read from a zip).
     val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -152,32 +167,28 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
     fun upload() {
         val s = source ?: return
         if (busy) return
-        stage = Community.UploadStage.PREPARING
-        progress = 0f
         if (version != lib.version) update { it.copy(version = version) }
         // (A library made before ids gets one: later versions, here and on other phones, are known by it.)
         if (lib.libId == null) update { it.copy(libId = Libraries.newLibId()) }
         val title = lib.title(locale)
-        scope.launch {
-            val current = Store.config.libraries.firstOrNull { it.id == lib.id } ?: lib
-            val r = withContext(Dispatchers.IO) {
-                runCatching {
-                    var shown = -1
-                    Community.upload(ctx, s, current, replace, private) { st, p ->
-                        val pct = (p * 100).toInt()
-                        if (st != stage || pct != shown) {
-                            shown = pct
-                            stage = st
-                            progress = p
-                        }
-                    }
-                }
-            }
-            stage = null
-            r.onSuccess { e ->
-                reload++
-                message(if (e.private) resources.getString(R.string.uploaded_private, title, date(e.expires)) else resources.getString(R.string.uploaded, title))
-            }.onFailure(::failed)
+        val current = Store.config.libraries.firstOrNull { it.id == lib.id } ?: lib
+        val app = ctx.applicationContext
+        val into = held
+        val asPrivate = private
+        UiTasks.start(job, { report ->
+            // (Whole percents: the bar doesn't need more, and the page isn't drawn again for less.)
+            Community.upload(app, s, current, replace, asPrivate) { st, p -> report(UiTasks.Progress(st.ordinal, (p * 100).toInt() / 100f)) }
+        }) { r ->
+            UiTasks.say(into, UiTasks.Message({ res ->
+                r.fold(
+                    { e ->
+                        if (e.private) res.getString(R.string.uploaded_private, title,
+                            java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(e.expires)))
+                        else res.getString(R.string.uploaded, title)
+                    },
+                    { e -> communityError(res, e) },
+                )
+            }, dismissible = true))
         }
     }
 
@@ -265,13 +276,14 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
                     trailingContent = {
                         val cover = lib.cover
                         if (cover != null) IconButton(shapes = IconButtonDefaults.shapes(), enabled = !busy, onClick = {
+                            // (The picture is kept a while for Undo: nothing refers to it any more.)
+                            Store.keepFilesForUndo()
                             update { it.copy(cover = null) }
-                            scope.launch {
-                                snackbar.currentSnackbarData?.dismiss()
-                                val a = snackbar.showSnackbar(resources.getString(R.string.cover_removed), actionLabel = resources.getString(R.string.undo),
-                                    duration = SnackbarDuration.Long)
-                                if (a == SnackbarResult.ActionPerformed) update { it.copy(cover = cover) }
-                            }
+                            val id = lib.id
+                            UiTasks.say(held, UiTasks.Message({ it.getString(R.string.cover_removed) }, action = R.string.undo, act = {
+                                Store.keepFilesForUndo()
+                                Store.update { c -> c.copy(libraries = c.libraries.map { l -> if (l.id == id && l.cover == null) l.copy(cover = cover) else l }) }
+                            }))
                         }) { Icon(painterResource(R.drawable.ic_delete), contentDescription = removeText) }
                     },
                 ) { Text(stringResource(R.string.cover)) }

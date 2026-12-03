@@ -155,4 +155,28 @@ class PackGuardTest {
         )
         for (b in bad) assertThrows(PackGuard.Refused::class.java) { PackGuard.checkInfo(info().apply(b), pkg) }
     }
+
+    /** An installed pack is one APK: split APKs (code nobody checked) refuse it, whatever base.apk holds. */
+    @Test
+    fun installedPackWithSplitsIsRefused() {
+        PackGuard.checkSplits(info())
+        val splits = listOf<PackageInfo.() -> Unit>(
+            { splitNames = arrayOf("config.arm64_v8a") },
+            { applicationInfo!!.splitSourceDirs = arrayOf("/data/app/x/split_evil.apk") },
+            { applicationInfo!!.splitNames = arrayOf("evil") },
+        )
+        for (s in splits) assertThrows(PackGuard.Refused::class.java) { PackGuard.checkSplits(info().apply(s)) }
+    }
+
+    /** The package as installed is checked as its file is; only where it is stored (adopted storage) may differ. */
+    @Test
+    fun installedPackageIsCheckedToo() {
+        val pkg = "moe.shiomi.hometint.iconpack.p01"
+        val adopted: PackageInfo.() -> Unit = { applicationInfo!!.flags = applicationInfo!!.flags or ApplicationInfo.FLAG_EXTERNAL_STORAGE }
+        PackGuard.checkInfo(info().apply(adopted), pkg, installed = true)
+        assertThrows(PackGuard.Refused::class.java) { PackGuard.checkInfo(info().apply(adopted), pkg) }
+        assertThrows(PackGuard.Refused::class.java) {
+            PackGuard.checkInfo(info().apply { receivers = arrayOf(ActivityInfo().apply { name = "x.R" }) }, pkg, installed = true)
+        }
+    }
 }
