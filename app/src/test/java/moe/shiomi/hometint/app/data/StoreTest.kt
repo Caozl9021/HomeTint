@@ -90,6 +90,21 @@ class StoreTest {
     }
 
     @Test
+    fun restoreOverAnUnreadableConfigurationLeavesAGoodPreviousCopy() {
+        configFile.writeText("{\"rules\": ")
+        Durable.previous(configFile).writeText("{\"scale\": ")
+        Store.init(ctx)
+        assertEquals(Store.Problem.UNREADABLE, Store.problem)
+        Store.replaceAll(c1)
+        // Both damaged copies are kept aside; damage before the next save falls back to the restored configuration.
+        assertEquals(2, ctx.filesDir.list()!!.count { Durable.isSetAside(it) })
+        configFile.writeText("{")
+        Store.init(ctx)
+        assertEquals(Store.Problem.FROM_PREVIOUS, Store.problem)
+        assertEquals(c1, Store.config)
+    }
+
+    @Test
     fun unreadableLibraryHoldsTheCleanUpAndIsKeptAside() {
         Store.replaceAll(Config(libraries = listOf(LibraryRef("L1", "One", true, 1, 0))))
         val lib = File(Store.librariesDir, "L1.json").apply { writeText("{\"icons\": [") }

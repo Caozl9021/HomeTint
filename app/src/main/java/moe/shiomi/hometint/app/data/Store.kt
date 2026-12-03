@@ -228,6 +228,10 @@ object Store {
             Durable.copyAside(configFile)
             Durable.copyAside(Durable.previous(configFile))
             Durable.write(configFile, bytes)
+            // The previous copy was unreadable as well: replaced too, so damage before the next save falls back to this
+            // configuration instead of reading as unreadable again.
+            val prev = Durable.previous(configFile)
+            runCatching { Durable.write(prev, bytes) }.onFailure { prev.delete() }
         } else {
             Durable.writeKeepingPrevious(configFile, bytes)
         }
