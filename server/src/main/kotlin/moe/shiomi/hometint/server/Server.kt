@@ -260,6 +260,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/" -> webCatalog(c)
             m == "GET" && p == "/sign-in" -> webSignIn(c)
             m == "GET" && p == "/language" -> webLanguage(c)
+            m == "GET" && p == "/regions" -> webRegions(c)
             m == "GET" && p == "/admin" -> webAdmin(c)
             m == "GET" && p == "/rules" -> docPage(c, RULES_DOCS, "rules", "community_rules")
             m == "POST" && p == "/sign-out" -> webSignOut(c)
@@ -372,6 +373,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     /** Moderation on the web, for admins (others: not found). */
+    /** Where the community is offered: all but the operator's list, its countries named in the page's language and sorted. */
+    private fun webRegions(c: Call) {
+        val lang = webLang(c)
+        val locale = java.util.Locale.forLanguageTag(lang.tag)
+        val names = regions.blocked.map { java.util.Locale.Builder().setRegion(it).build().getDisplayCountry(locale).ifEmpty { it } }
+            .sortedWith(java.text.Collator.getInstance(locale))
+        c.webHtml(200, web.page(lang, lang.t("srv_regions_title"), web.regions(lang, names), webViewer(c), bare = true), lang.tag)
+    }
+
     private fun webAdmin(c: Call) {
         val lang = webLang(c)
         val s = webSession(c) ?: return redirect(c, "sign-in?next=/admin")
@@ -2601,7 +2611,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * export, deleting their account and libraries, unlinking a repository, appealing).
          */
         private val REGION_FREE = setOf("/privacy", "/rules", "/web.css", "/web.js", "/api/v1/info", "/language", "/sign-in", "/sign-out", "/me",
-            "/login/callback", "/favicon.svg", "/account", "/me/export", "/me/delete-account", "/web/delete-account", "/web/restore-account", "/web/profile")
+            "/login/callback", "/favicon.svg", "/account", "/me/export", "/me/delete-account", "/web/delete-account", "/web/restore-account", "/web/profile",
+            "/regions")
 
         private fun regionFree(m: String, p: String): Boolean = p in REGION_FREE ||
             (m == "GET" && p in setOf("/api/v1/me", "/api/v1/me/export")) ||

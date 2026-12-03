@@ -325,9 +325,23 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
      */
     fun unavailable(lang: Lang): String = """<main class="page gate-page"><section class="gate-block">
 <div class="gate-art">$PIN_X</div>
-<h1 class="gate-title">${lang.t("err_region_unsupported")}</h1>
+<h1 class="gate-title">${lang.t("srv_unavailable_title")}</h1>
+<p class="gate-text">${lang.t("srv_unavailable_text")}</p>
+<p class="gate-actions"><a class="button" href="${esc(base)}regions">${lang.t("srv_view_regions")}</a></p>
 <p class="gate-credit"><a href="https://db-ip.com" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
 </section></main>"""
+
+    /**
+     * Where the community is offered (the gate's button leads here; open to those it turns away): everywhere but the
+     * operator's list, [countries] named in the page's language and sorted; anthropic.com's supported-regions page, the
+     * other way round, as this server keeps a list of where it isn't offered.
+     */
+    fun regions(lang: Lang, countries: List<String>): String = """<main class="page doc"><article class="sheet doc">
+<h1>${lang.t("srv_regions_title")}</h1>
+""" + (if (countries.isEmpty()) "<p>${lang.t("srv_regions_none")}</p>"
+        else "<p>${lang.t("srv_regions_text")}</p><ul class=\"regions\">" + countries.joinToString("") { "<li>${esc(it)}</li>" } + "</ul>") + """
+<p class="facts"><a href="https://db-ip.com" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
+</article></main>"""
 
     private fun counts(lang: Lang, l: Library): List<String> = buildList {
         if (l.mono > 0 || l.color == 0) add(lang.p("mono_count", l.mono))

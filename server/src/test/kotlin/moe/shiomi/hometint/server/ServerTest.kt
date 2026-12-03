@@ -1111,6 +1111,11 @@ class ServerTest {
         assertEquals(451, from("1.2.3.4", "").statusCode())
         assertEquals(200, from("1.2.3.4", "privacy").statusCode())
         assertEquals(200, from("1.2.3.4", "rules").statusCode())
+        // The gate says why and leads to where the community is offered, a page those it turns away can read too.
+        assertTrue(String(from("1.2.3.4", "").body()).contains("href=\"/regions\""))
+        val offered = from("1.2.3.4", "regions")
+        assertEquals(200, offered.statusCode())
+        assertTrue(String(offered.body()).contains("<li>XX</li>"))
         assertEquals(false, json(from("1.2.3.4", "api/v1/info"))["available"])
         assertEquals(200, from("5.6.7.8", "api/v1/catalog").statusCode())
         assertEquals(true, json(from(null, "api/v1/info"))["available"])
