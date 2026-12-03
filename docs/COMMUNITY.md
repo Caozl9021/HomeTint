@@ -79,7 +79,7 @@
 | `GET /privacy` | 否 | 隐私政策（填入本服务器的运营者和联系方式） |
 | `POST /api/v1/libraries[?replace=<id>][&private=1]` | 是 | 上传（请求体为 zip）；`replace` 更新自己的图标库（被下架的图标库不能更新：403 `taken_down`）；`private=1` 仅自己可见 |
 | `PUT /api/v1/libraries/<id>/visibility` | 是 | `{"private": true\|false}` 改变自己图标库的可见范围；返回 `library` |
-| `DELETE /api/v1/libraries/<id>` | 是 | 删除自己的图标库（管理员可删除任何图标库） |
+| `DELETE /api/v1/libraries/<id>` | 是 | 删除自己的图标库。管理员对别人的图标库这样做不会删除，而是下架，与下面的 `ban` 相同：请求体 `{"rule": "…", "note": "…"}`，缺少 `rule` 时返回 400 |
 | `POST /api/v1/libraries/<id>/report` | 是 | 举报：`{"reason": "copyright\|inappropriate\|broken\|other", "note": "…"}` |
 | `POST /api/v1/users/<login>/report` | 是 | 举报作者：`{"reason": "inappropriate\|other\|avatar", "note": "…"}`；`avatar` 是“头像不当”，其余针对昵称、简介和联系方式（`other` 须写 `note`） |
 | `GET /api/v1/authors[?q=&sort=&offset=&limit=]` | 否 | 有公开图标库的作者：`login`、`name`、`libraries`、`likes`、`downloads`（总数）、`week`（近 7 天下载）、`followers`、`updated`、`cover`、`avatar`（显示的头像地址，不显示时为 `null`）；`sort=popular\|likes\|downloads\|followers\|libraries\|new`，每次最多 100 位，`total` 为总数 |
@@ -90,7 +90,7 @@
 | `PUT` / `DELETE /api/v1/libraries/<id>/repo` | 是 | `{"repo": "owner/name"}` 把自己的图标库连接到仓库（立即取一次最新发行版）/ 断开 |
 | `POST /api/v1/libraries/<id>/repo/sync` | 是 | 立即检查新发行版；返回 `library` 和 `updated` |
 | `GET /api/v1/admin/reports` | 管理员 | 举报列表 |
-| `POST /api/v1/admin/libraries/<id>` | 管理员 | `{"action": "hide\|show\|delete"}` |
+| `POST /api/v1/admin/libraries/<id>` | 管理员 | `{"action": "hide\|show\|ban", "rule": "…", "note": "…"}`：暂时隐藏 / 恢复（同时撤销下架决定）/ 下架。`ban` 须写 `rule`（`copyright\|inappropriate\|broken\|other`，`other` 须写 `note`），形成上传者可以申诉的决定（已下架时返回 409 `already_banned`）。`delete` 视同 `ban`，不会删除图标库 |
 | `POST /api/v1/admin/users/<用户编号>` | 管理员 | `{"action": "ban\|remove-name\|show-name\|remove-avatar\|show-avatar\|allow-avatar", "rule": "…", "note": "…"}`：封禁账号；移除资料文字 / 恢复被举报隐藏的资料；移除头像并禁止显示 / 恢复被举报隐藏的头像 / 重新允许显示头像。`rule`（违反的类别）和 `note` 用于 `ban` 和 `remove-name` |
 
 登录凭证放在请求头 `Authorization: Bearer <session>` 中。
@@ -204,13 +204,13 @@ icons.example.org {
 - 管理页：管理员在网页上登录后打开 `/admin`。页面列出待审核的图标库（被举报隐藏或被管理员隐藏、尚未决定）、有举报但未隐藏的图标库、待处理的申诉、被举报的昵称、需要关注的账号，以及最近一个月作出的决定（可撤销）。每个图标库都附有下载链接、举报内容和对上传者不利的情况。
 - 处理方式（[RULES.md](RULES.md) 即《使用政策》是对用户的承诺）：
   - 举报和自动程序只会暂时隐藏；下架图标库、移除昵称、封禁账号都由管理员在 `/admin` 上确认，并选择违反的类别。选“其他”时必须写说明。
-  - 审核只隐藏，不删除用户的数据：被移除的资料文字（昵称、简介、联系方式和打赏方式）和头像都保留给本人，在决定有效期间不显示；决定被撤销、重新允许显示头像或解封后照原样显示。用户写了新的资料文字，新的会显示。数据只在用户自己删除或账户删除到期时删除。
+  - 审核只隐藏，不删除用户的数据：被下架的图标库（文件、点赞和收藏）、被移除的资料文字（昵称、简介、联系方式和打赏方式）和头像都保留给本人，在决定有效期间不显示；决定被撤销、重新允许显示头像或解封后照原样显示。用户写了新的资料文字，新的会显示。数据只在用户自己删除或账户删除到期时删除。管理员和运营者都没有删除别人图标库的途径：API 和网页上的“删除”对别人的图标库都是下架，管理员删除自己的图标库则照常删除。
   - 被下架的图标库不能上传新版本（403 `taken_down`），决定始终对应被下架时的内容。
   - 每项决定用户可以在 30 天内申诉一次；维持决定时必须写答复，答复即最终决定。管理员发现处理有误，可以随时在“已作出的决定”里撤销。
   - 被下架的内容（按文件哈希）在决定有效期间不能再次上传；被举报隐藏后由上传者自行删除的内容，再次上传时会直接进入待审核。
   - “需要关注的账号”按综合情况排序：被下架的图标库、被移除的昵称、待处理举报的人数、重新上传已下架内容、上传不安全文件、触及上传上限、经数据中心网络登录（权重最低）。这些只给管理员看，判定标准不对用户公开；是否封禁由管理员决定。
 - 应用里管理员只能隐藏图标库（可撤销）；下架要到 `/admin` 上做，这样上传者才能看到原因并申诉。
-- 命令行（写入类命令须先停止服务器，否则会被拒绝）：`list`、`reports`、`hide <id>`、`show <id>`（同时撤销该图标库的下架决定）、`delete <id>`。
+- 命令行（写入类命令须先停止服务器，否则会被拒绝）：`list`、`reports`、`hide <id>`、`show <id>`（同时撤销该图标库的下架决定）、`takedown <id> <rule> [note]`（下架，与管理员下架相同：记录为决定，上传者会看到通知并可以申诉，用 `show` 撤销；`rule` 为 `copyright`、`inappropriate`、`broken` 或 `other`，`other` 须写说明，说明可以是多个词）。没有删除命令，`delete` 会被拒绝并提示改用 `takedown`。`hide`、`show` 和 `takedown` 都记入管理页的操作记录，执行者编号为 `0`（运营者）。
 - 备份：所有数据都在 `dataDir` 中（`state.json`、它的上一份 `state.json.bak`、当天下载合计 `traffic.json` 和 `files/`），直接复制即可。`state.json` 损坏时服务器会读取 `state.json.bak`；两份都读不出时拒绝启动，不会从空数据开始。
 
 ### 6.5.1 公告
@@ -272,6 +272,6 @@ icons.example.org {
 
 ## 7. 合规提示
 
-- 用户上传的内容由上传者负责，但运营者需要处理侵权投诉。收到投诉时，可以用 `hide` 先隐藏，核实后 `delete`。
+- 用户上传的内容由上传者负责，但运营者需要处理侵权投诉。收到投诉时，可以用 `hide` 先隐藏，核实后用 `takedown <id> copyright <说明>` 下架；上传者申诉成立或发现有误时，用 `show` 恢复。
 - 服务器部署在中国大陆时，域名需要 ICP 备案；提供用户上传内容的平台还可能有实名认证和内容审核等义务，请在部署前自行确认。
 - 建议在服务器首页或项目说明中写明社区规则：只上传自己有权分享的图标，必须注明许可协议，以及侵权投诉的联系方式。

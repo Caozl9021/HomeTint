@@ -23,6 +23,7 @@ import javax.imageio.ImageIO
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -1528,11 +1529,15 @@ class ServerTest {
         assertEquals(null, QrSvg.svg("x".repeat(3000)))
     }
 
-    /** Stops the server and starts another on the same data folder (another port), configured by [make] for its address. */
+    /**
+     * Stops the server and starts another on the same data folder (another port), configured by [make] for its address;
+     * [offline] runs in between, while no server holds the data (as the operator's commands must).
+     */
     private fun restart(make: (port: Int, url: String) -> ServerConfig = { port, url ->
         ServerConfig(port = port, dataDir = dir, publicUrl = url, mockGithub = true, admins = setOf("admin"), hideAfterReports = 2, uploadsPerDay = 50)
-    }) {
+    }, offline: () -> Unit = {}) {
         server.stop()
+        offline()
         val port = nextPort()
         base = "http://127.0.0.1:$port/"
         server = Server(make(port, base), Store(dir)).also { it.start() }
@@ -1785,6 +1790,126 @@ class ServerTest {
         assertEquals(403, refused.statusCode())
         assertEquals("taken_down", json(refused).str("error"))
         assertEquals(null, entryOf(carols))
+    }
+
+    @Test
+    fun moderationTakesALibraryDownAndNeverDeletesIt() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val admin = signIn("admin")
+        val adminWeb = webSignIn("admin", "/")
+        fun lib(name: String, extra: String) = zip(mapOf(
+            "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to name, "license" to "CC0 1.0", "version" to "1.0")).toByteArray(),
+            "com.a$extra/monochrome.png" to png(64)))
+        fun up(bytes: ByteArray, who: String = alice) = json(send("POST", "api/v1/libraries", bytes, who, "application/zip")).obj("library")!!.str("id")
+        fun mine(who: String = alice) = json(send("GET", "api/v1/me", session = who))
+        fun decisions() = mine().list("decisions").map { it as Map<*, *> }
+        fun state(id: String) = mine().list("libraries").map { it as Map<*, *> }.firstOrNull { it["id"] == id }
+        fun admin(path: String, vararg pairs: Pair<String, Any?>) = send("POST", "api/v1/admin/$path", body(*pairs), admin).statusCode()
+        fun audit() = String(send("GET", "admin", cookie = adminWeb).body())
+
+        // The admin action "delete" is a take-down, as "ban" is: a rule (and for "other" a note), a decision, nothing deleted.
+        val bytes = lib("Asked to delete", "1")
+        val id = up(bytes)
+        assertEquals(1L, json(send("PUT", "api/v1/libraries/$id/like", ByteArray(0), bob)).long("likes"))
+        val before = entryOf(id)!!
+        assertEquals(400, admin("libraries/$id", "action" to "delete"))
+        assertEquals(400, admin("libraries/$id", "action" to "delete", "rule" to "other"))
+        assertEquals(204, admin("libraries/$id", "action" to "delete", "rule" to "copyright", "note" to "Not theirs"))
+        assertEquals(409, admin("libraries/$id", "action" to "delete", "rule" to "copyright"))
+        assertEquals(null, entryOf(id))
+        assertEquals(true, state(id)!!["hidden"])
+        assertTrue(File(dir, "files/${sha(bytes)}.zip").exists())
+        assertEquals(200, send("GET", "files/${sha(bytes)}.zip", session = alice).statusCode())
+        // Its uploader is told (the app's list and the web page) and may appeal; the admins' log says what was done.
+        val d = decisions().single()
+        assertEquals("library", d["kind"]); assertEquals(id, d["library"]); assertEquals("Not theirs", d["note"]); assertEquals(true, d["canAppeal"])
+        assertTrue(String(send("GET", "me", cookie = webSignIn("alice")).body()).let { it.contains("Not theirs") && it.contains("web/appeal/${d["id"]}") })
+        assertTrue(audit().contains("library:ban · $id"))
+        assertEquals(204, send("POST", "api/v1/decisions/${d["id"]}/appeal", body("text" to "I drew these"), alice).statusCode())
+        assertEquals("pending", decisions().single()["status"])
+        // Reversed: back as it was, the same file, its likes kept.
+        assertEquals(204, admin("decisions/${d["id"]}", "action" to "overturn", "answer" to "Licence found"))
+        val after = entryOf(id)!!
+        for (key in listOf("name", "version", "sha256", "size", "url", "previews", "likes", "updated")) assertEquals(key, before[key], after[key])
+        assertEquals(sha(bytes), sha(send("GET", after["url"] as String, session = bob).body()))
+        assertEquals("overturned", decisions().single()["status"])
+
+        // An admin's DELETE of someone else's library: the same take-down, the rule and note in the body.
+        val second = up(lib("Deleted by an admin", "2"))
+        assertEquals(400, send("DELETE", "api/v1/libraries/$second", session = admin).statusCode())
+        assertTrue(entryOf(second) != null)
+        assertEquals(204, send("DELETE", "api/v1/libraries/$second", body("rule" to "inappropriate"), admin).statusCode())
+        assertEquals(null, entryOf(second))
+        assertEquals(true, state(second)!!["hidden"])
+        assertEquals(true, decisions().single { it["library"] == second }["canAppeal"])
+        assertTrue(audit().contains("library:ban · $second"))
+        // ("show" reverses it.)
+        assertEquals(204, admin("libraries/$second", "action" to "show"))
+        assertTrue(entryOf(second) != null)
+        assertEquals("overturned", decisions().single { it["library"] == second }["status"])
+        // From the web form too: someone else's library is taken down, not deleted.
+        val third = up(lib("Deleted on the web", "3"))
+        val token = Regex("data-token=\"([0-9a-f]+)\"").find(String(send("GET", "me", cookie = adminWeb).body()))!!.groupValues[1]
+        assertEquals(400, post("web/delete/$third", mapOf("token" to token), adminWeb).statusCode())
+        assertEquals(303, post("web/delete/$third", mapOf("token" to token, "rule" to "broken", "note" to "Empty", "back" to "/admin"), adminWeb).statusCode())
+        assertEquals(true, state(third)!!["hidden"])
+        assertEquals("Empty", decisions().single { it["library"] == third }["note"])
+        // Not an admin: refused, as before.
+        assertEquals(403, send("DELETE", "api/v1/libraries/$third", body("rule" to "broken"), bob).statusCode())
+
+        // An admin's own library is theirs to delete: deleted, files and all, no decision.
+        val ownBytes = lib("The admin's own", "4")
+        val own = up(ownBytes, admin)
+        assertEquals(204, send("DELETE", "api/v1/libraries/$own", session = admin).statusCode())
+        assertTrue(mine(admin).list("libraries").isEmpty())
+        assertTrue(mine(admin).list("decisions").isEmpty())
+        assertFalse(File(dir, "files/${sha(ownBytes)}.zip").exists())
+    }
+
+    @Test
+    fun theOperatorsCommandLineTakesDownWithADecisionToo() {
+        val alice = signIn("alice")
+        fun mine() = json(send("GET", "api/v1/me", session = alice))
+        fun decisions() = mine().list("decisions").map { it as Map<*, *> }
+        val bytes = library("Operator's case")
+        val id = json(send("POST", "api/v1/libraries", bytes, alice, "application/zip")).obj("library")!!.str("id")
+        val before = entryOf(id)!!
+        // (Written while the server is stopped, as the command line requires.)
+        restart(offline = {
+            val store = Store(dir)
+            fun refused(vararg args: String) = assertThrows(IllegalArgumentException::class.java) { moderate(store, args.toList()) }
+            // There is no deleting; a take-down needs a known rule, and "other" a note.
+            refused("delete", id)
+            refused("takedown", id)
+            refused("takedown", id, "made-up")
+            refused("takedown", id, "other")
+            refused("takedown", "nope", "copyright")
+            assertTrue(store.get(id) != null && store.decisions().isEmpty())
+            assertEquals("takedown: $id", moderate(store, listOf("takedown", id, "copyright", "Reported", "by", "its", "author")))
+            refused("takedown", id, "copyright")
+            assertEquals(listOf(0L to "library:ban"), store.auditLog().map { it.admin to it.action })
+            store.flush()
+        })
+        // Hidden, kept, and its uploader told; they may appeal.
+        assertEquals(null, entryOf(id))
+        assertTrue(File(dir, "files/${sha(bytes)}.zip").exists())
+        val d = decisions().single()
+        assertEquals(id, d["library"]); assertEquals("Reported by its author", d["note"]); assertEquals(true, d["canAppeal"])
+        assertEquals("copyright", (json(send("GET", "api/v1/me/export", session = alice)).list("decisions").single() as Map<*, *>)["rule"])
+        assertEquals(204, send("POST", "api/v1/decisions/${d["id"]}/appeal", body("text" to "It is mine"), alice).statusCode())
+        assertEquals("pending", decisions().single()["status"])
+        // "show" from the command line reverses it: back as it was, the same file.
+        restart(offline = {
+            val store = Store(dir)
+            assertEquals("show: $id", moderate(store, listOf("show", id)))
+            assertEquals(listOf(0L to "library:show", 0L to "library:ban"), store.auditLog().map { it.admin to it.action })
+            store.flush()
+        })
+        val after = entryOf(id)!!
+        for (key in listOf("name", "version", "sha256", "size", "updated")) assertEquals(key, before[key], after[key])
+        assertEquals(sha(bytes), sha(send("GET", after["url"] as String).body()))
+        assertEquals("overturned", decisions().single()["status"])
     }
 
     @Test

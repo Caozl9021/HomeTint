@@ -8,7 +8,10 @@ import kotlin.system.exitProcess
 /**
  * java -jar hometint-community.jar [--config community.properties] [command]
  *
- * Commands: serve (default); list; reports; hide <id>; show <id>; delete <id>;
+ * Commands: serve (default); list; reports; hide <id>; show <id> (a take-down reversed with it);
+ * takedown <id> <rule> [note]: takes library <id> down as an admin does, a decision its uploader is told of and may appeal
+ * (rule: copyright, inappropriate, broken or other; "other" needs a note, which may be several words). None of them
+ * deletes a library: only its uploader does;
  * add <zip> <user name> <user number> [--private] [--replace <id>]: publishes a library as that account (checked as an
  * upload is; a negative number makes a local account no GitHub user has, e.g. for test libraries), or a new version of
  * that account's library <id>;
@@ -28,7 +31,7 @@ fun main(args: Array<String>) {
     val config = ServerConfig.load(configFile)
     val store = Store(config.dataDir)
     // (The operator's commands write the state the running server would overwrite: only while it is stopped.)
-    if ((rest.firstOrNull() ?: "serve") !in setOf("serve", "list", "reports") && runCatching {
+    if ((rest.firstOrNull() ?: "serve") !in setOf("serve", "list", "reports", "delete") && runCatching {
             java.net.ServerSocket(config.port, 1, java.net.InetAddress.getByName(config.bind)).close() }.isFailure)
         fail("the server is running on port ${config.port}: stop it first (systemctl stop hometint-community)")
     when (rest.firstOrNull() ?: "serve") {
@@ -42,21 +45,15 @@ fun main(args: Array<String>) {
         }
         "list" -> store.all().forEach { println("${it.id}  ${if (it.hidden) "hidden " else ""}@${it.owner}  ${it.name}  ${it.size} B") }
         "reports" -> store.reports().forEach { println("${it.library}  @${it.by}  ${it.reason}  ${it.note.replace('\n', ' ')}") }
-        "hide", "show", "delete" -> {
-            val id = rest.getOrNull(1) ?: fail("missing library id")
-            val l = store.get(id) ?: fail("no library $id")
-            when (rest[0]) {
-                "hide" -> store.put(l.copy(hidden = true))
-                "show" -> {
-                    // (Shown again for good: a decision that took it down is reversed with it.)
-                    store.libraryBan(id)?.let { ban -> store.changeDecision(ban.id) { it.copy(status = "overturned", answeredAt = System.currentTimeMillis()) } }
-                    store.put(l.copy(hidden = false))
-                    store.clearReports(id)
-                }
-                else -> store.remove(id)
-            }
-            println("${rest[0]}: $id")
-        }
+        "hide", "show", "takedown", "delete" -> println(
+            try {
+                moderate(store, rest)
+            } catch (e: IllegalArgumentException) {
+                fail(e.message ?: "bad arguments")
+            } catch (e: Rejected) {
+                fail("refused: ${e.code}")
+            },
+        )
         "add" -> {
             val zip = File(rest.getOrNull(1) ?: fail("missing zip"))
             val login = rest.getOrNull(2)?.takeIf { LOGIN.matches(it) } ?: fail("missing or bad user name")
@@ -122,6 +119,42 @@ fun main(args: Array<String>) {
         else -> fail("unknown command ${rest[0]}")
     }
 }
+
+/**
+ * The operator's moderation commands ([args]: the command and its arguments) on [store], the server stopped: hide <id>,
+ * show <id>, takedown <id> <rule> [note]. What was done, in a line; refused: [IllegalArgumentException] (saying why) or
+ * [Rejected]. Each is noted in the admins' log (/admin) as by user number 0, the operator.
+ */
+internal fun moderate(store: Store, args: List<String>): String {
+    val command = args.firstOrNull().orEmpty()
+    // (Moderation hides, it never deletes: what an admin may not do, the operator's command line doesn't either.)
+    require(command != "delete") { "there is no delete: takedown <id> <rule> [note] takes a library down (its uploader may appeal; show puts it back)" }
+    require(command in setOf("hide", "show", "takedown")) { "unknown command $command" }
+    val id = args.getOrNull(1) ?: throw IllegalArgumentException("missing library id")
+    val l = store.get(id) ?: throw IllegalArgumentException("no library $id")
+    when (command) {
+        "hide" -> store.put(l.copy(hidden = true))
+        "show" -> {
+            // (Shown again for good: a decision that took it down is reversed with it.)
+            store.libraryBan(id)?.let { ban -> store.changeDecision(ban.id) { it.copy(status = "overturned", answeredAt = System.currentTimeMillis()) } }
+            store.put(l.copy(hidden = false))
+            store.clearReports(id)
+        }
+        else -> {
+            val rule = args.getOrNull(2) ?: throw IllegalArgumentException("missing rule: ${Server.REASONS.joinToString()}")
+            require(rule in Server.REASONS) { "unknown rule $rule: ${Server.REASONS.joinToString()}" }
+            val note = args.drop(3).joinToString(" ")
+            require(rule != "other" || note.isNotBlank()) { "the rule other needs a note" }
+            if (store.libraryBan(id) != null) throw IllegalArgumentException("already taken down: $id")
+            Server.takeDown(store, id, rule, note)
+        }
+    }
+    store.audit(AdminAction(System.currentTimeMillis(), OPERATOR, "library:" + if (command == "takedown") "ban" else command, id))
+    return "$command: $id"
+}
+
+/** Who the operator's commands are by, in the admins' log (no GitHub user has number 0). */
+private const val OPERATOR = 0L
 
 private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
 

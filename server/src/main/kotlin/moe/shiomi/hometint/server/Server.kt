@@ -549,7 +549,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "like" -> setLike(s, id, f["on"] == "1")
                 "keep" -> setFavorite(s, id, f["on"] == "1")
                 "visibility" -> setVisibility(s, id, f["private"] == "1")
-                "delete" -> deleteLibrary(s, id)
+                "delete" -> deleteLibrary(s, id, f["rule"].orEmpty(), f["note"].orEmpty())
                 "profile" -> {
                     // (One field for the contacts, one per line: an https link, else an email address; the label one
                     // gave a contact in the app is kept while the contact stays, looked up on the profile as it is when
@@ -575,7 +575,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 else -> throw Rejected("not_found", 404)
             }
             val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/me"
-            redirect(c, if (action.startsWith("delete/")) "me?done=deleted" else back.removePrefix("/"))
+            // (An admin's "delete" of someone else's library took it down: it is still there, not deleted.)
+            redirect(c, if (action.startsWith("delete/") && store.get(action.substringAfter('/')) == null) "me?done=deleted" else back.removePrefix("/"))
         } catch (e: Rejected) {
             val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/"
             c.webHtml(e.status, web.page(lang, config.name, web.problem(lang, messages.text(lang.tag, Web.errorKey(e.code)), back), webViewer(c)), lang.tag)
@@ -589,7 +590,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun formMax(action: String): Int = when {
         action == "appeal" -> 24 shl 10
         action == "profile" -> 16 shl 10
-        action.startsWith("admin-") -> 12 shl 10
+        action.startsWith("admin-") || action == "delete" -> 12 shl 10
         action == "report" || action == "report-name" -> 8 shl 10
         else -> 2 shl 10
     }
@@ -1317,22 +1318,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         } ?: throw Rejected("not_found", 404)
     }
 
-    /** What an admin tells the user with a decision for [rule]: needed when the rule alone ("other") says nothing. */
-    private fun said(rule: String, note: String): String {
-        val text = Safe.text(note, NOTE_MAX, multiline = true).trim()
-        if (rule == "other" && text.isEmpty()) throw Rejected("note_required", 400)
-        return text
-    }
-
-    /** An admin takes library [id] down for [rule]: a decision its uploader sees (and may appeal); its reports are done. */
+    /** An admin takes library [id] down for [rule] (see [takeDown]). */
     private fun banLibrary(id: String, rule: String, note: String) {
-        val l = store.get(id) ?: throw Rejected("not_found", 404)
-        if (rule !in REASONS) throw Rejected("bad_request")
-        if (store.libraryBan(id) != null) throw Rejected("already_banned", 409)
-        store.addDecision(Decision(store.newId(), "library", l.ownerId, l.owner, id, l.name, rule,
-            said(rule, note), System.currentTimeMillis(), sha = l.sha256))
-        store.update(id) { it.copy(hidden = true) }
-        store.clearReports(id)
+        takeDown(store, id, rule, note)
     }
 
     /** An admin bans user [userId] for [rule]: their libraries leave the catalog; they may appeal. */
@@ -2321,17 +2309,27 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
     }
 
+    /** Deletes the user's library; an admin's on someone else's takes it down, with `{"rule", "note"}` as "ban" takes them. */
     private fun delete(c: Call, id: String) {
-        deleteLibrary(user(c), id)
+        val s = user(c)
+        val o = Json.obj(c.body(16 shl 10)) ?: emptyMap()
+        deleteLibrary(s, id, o.str("rule"), o.str("note"))
         c.send(204, null, ByteArray(0))
     }
 
-    private fun deleteLibrary(s: Session, id: String) {
+    /**
+     * [s]'s library [id] deleted, for good. Someone else's, by an admin, is not deleted but taken down for [rule] ([note]:
+     * what its uploader is told), as the admin action "ban" does: a decision they may appeal, reversed by an overturn.
+     */
+    private fun deleteLibrary(s: Session, id: String, rule: String, note: String) {
         val l = store.get(id) ?: throw Rejected("not_found", 404)
-        if (!owns(s, l) && !isAdmin(s)) throw Rejected("not_owner", 403)
-        if (!owns(s, l)) audited(s, "library:delete", id)
+        if (!owns(s, l)) {
+            if (!isAdmin(s)) throw Rejected(if (adminAccount(s)) "admin_reauth" else "not_owner", 403)
+            audited(s, "library:ban", id)
+            return banLibrary(id, rule, note)
+        }
         // (Hidden and not decided yet, deleted by its uploader: remembered, so sending it again doesn't clear the case.)
-        if (owns(s, l) && l.hidden && store.libraryBan(id) == null) store.withdraw(l.sha256)
+        if (l.hidden && store.libraryBan(id) == null) store.withdraw(l.sha256)
         store.remove(id)
     }
 
@@ -2456,12 +2454,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val s = admin(user(c))
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
-        audited(s, "library:" + o.str("action"), id)
-        when (o.str("action")) {
+        // (Moderation hides, it never deletes: "delete" takes the library down as "ban" does, with a rule and note.)
+        val action = o.str("action").let { if (it == "delete") "ban" else it }
+        audited(s, "library:$action", id)
+        when (action) {
             "hide" -> store.update(id) { it.copy(hidden = true) }
             "show" -> showLibrary(l)
             "ban" -> banLibrary(id, o.str("rule"), o.str("note"))
-            "delete" -> store.remove(id)
             else -> throw Rejected("bad_request")
         }
         c.send(204, null, ByteArray(0))
@@ -2755,7 +2754,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * that people must agree to again (docs/PRIVACY*.md, docs/RULES*.md).
          */
         const val POLICIES_VERSION = "2026-12-03"
-        private val REASONS = setOf("copyright", "inappropriate", "broken", "other")
+        /** What a library is reported for, and taken down for. */
+        internal val REASONS = setOf("copyright", "inappropriate", "broken", "other")
         /** Rules an account is banned for: those a library breaks, or breaking them again and again. */
         private val ACCOUNT_RULES = REASONS + "repeated"
         /** How long after a decision it may be appealed. */
@@ -2883,6 +2883,30 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
 
         fun sha256(b: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+        /** What an admin tells the user with a decision for [rule]: needed when the rule alone ("other") says nothing. */
+        private fun said(rule: String, note: String): String {
+            val text = Safe.text(note, NOTE_MAX, multiline = true).trim()
+            if (rule == "other" && text.isEmpty()) throw Rejected("note_required", 400)
+            return text
+        }
+
+        /**
+         * Library [id] taken down for [rule] (one of [REASONS]; [note], what its uploader is told): a decision they see and
+         * may appeal; hidden, not deleted (its files, likes and favourites stay), shown again as it was when the decision
+         * is reversed; its reports are done. The one way moderation removes a library, for admins (the API, the web page)
+         * and for the operator (Main's "takedown"): no one but its uploader deletes one.
+         */
+        internal fun takeDown(store: Store, id: String, rule: String, note: String): Decision {
+            val l = store.get(id) ?: throw Rejected("not_found", 404)
+            if (rule !in REASONS) throw Rejected("bad_request")
+            if (store.libraryBan(id) != null) throw Rejected("already_banned", 409)
+            val d = Decision(store.newId(), "library", l.ownerId, l.owner, id, l.name, rule, said(rule, note), System.currentTimeMillis(), sha = l.sha256)
+            store.addDecision(d)
+            store.update(id) { it.copy(hidden = true) }
+            store.clearReports(id)
+            return d
+        }
     }
 }
 
