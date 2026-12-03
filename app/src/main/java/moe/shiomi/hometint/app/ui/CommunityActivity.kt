@@ -66,6 +66,8 @@ import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.data.Community
+import moe.shiomi.hometint.app.data.Libraries
+import moe.shiomi.hometint.app.data.LibraryUpdates
 import moe.shiomi.hometint.app.data.Store
 import moe.shiomi.hometint.format.Versions
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +144,17 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         val s = source
         Store.config.libraries.flatMap { l -> listOfNotNull(l.community, s?.let { Community.uploaded(ctx, l.id, it) }).distinct().map { it to l } }
             .groupBy({ it.first }, { it.second })
+    }
+
+    // Libraries here an icon pack was made of.
+    val recordsTick = moe.shiomi.hometint.app.data.IconPackExport.recordsTick.intValue
+    val packed by produceState(emptySet<String>(), recordsTick) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                (moe.shiomi.hometint.app.data.IconPackExport.records(ctx) + moe.shiomi.hometint.app.data.IconPackExport.pending(ctx))
+                    .mapNotNullTo(HashSet()) { it.library }
+            }.getOrDefault(emptySet())
+        }
     }
 
     fun message(text: String) = scope.launch {
@@ -279,6 +292,42 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         }
     }
 
+    /**
+     * Library [e] as an icon pack of its own: the copy here if there is one, else downloaded (checked as every download
+     * is) and installed switched off first. The icon pack page shows how it goes.
+     */
+    fun getAsPack(s: String, e: Community.Entry) {
+        locals[e.id]?.firstOrNull()?.let { l ->
+            moe.shiomi.hometint.app.data.LibraryPacks.install(ctx, l.id)
+            nav.open(Dest.IconPacks)
+            return
+        }
+        if (downloading != null || Libraries.Task.running) return
+        downloading = e.id
+        progress = 0f
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    val f = Community.download(ctx, s, e) { p -> progress = p }
+                    Libraries.inspectFile(ctx, f, e.title(locale))
+                }
+            }
+            downloading = null
+            r.onSuccess { inspection ->
+                Libraries.Task.install(ctx, inspection, e.id, asPack = true)
+                nav.open(Dest.IconPacks)
+            }.onFailure {
+                if (login == null && (it as? Community.ApiException)?.code == "signed_out") signInAsked() else failed(it)
+            }
+        }
+    }
+
+    // Opening the page checks for updates: libraries set to update by themselves install a newer version the catalog
+    // now lists (the start page says so afterwards).
+    LaunchedEffect(catalog) {
+        if (catalog?.isSuccess == true) withContext(Dispatchers.IO) { runCatching { LibraryUpdates.check(ctx.applicationContext, fetch = false) } }
+    }
+
     val mineHeader = stringResource(R.string.community_mine)
     val accountHeader = stringResource(R.string.community_account)
     val catalogHeader = stringResource(R.string.libraries)
@@ -386,6 +435,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 }
                 val isKept = e.id in kept
                 add(Triple(if (isKept) R.string.community_unfavorite else R.string.community_favorite, if (isKept) R.drawable.ic_bookmark_fill else R.drawable.ic_bookmark) { keep(e, !isKept) })
+                // An icon pack of its own (not for one already made into one).
+                if (local.none { it.id in packed }) add(Triple(R.string.install_as_pack, R.drawable.ic_grid_view) { getAsPack(src, e) })
                 // (Not for one's own library: supporting oneself is no use.)
                 if (!mine && e.support.isNotEmpty()) add(Triple(R.string.community_tip, R.drawable.ic_volunteer_activism) { supporting = e.id })
                 // (Not on that uploader's own page.)

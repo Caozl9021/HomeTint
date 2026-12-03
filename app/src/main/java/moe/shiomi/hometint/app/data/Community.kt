@@ -363,6 +363,16 @@ object Community {
         return out
     }
 
+    /**
+     * The sources whose catalog libraries [ids] (community entries installed here) may come from: those whose last copy
+     * lists one of them, and those with no copy yet.
+     */
+    @WorkerThread
+    fun sourcesFor(ctx: Context, ids: Set<String>): List<String> = if (ids.isEmpty()) emptyList() else sources(ctx).filter { source ->
+        val file = File(dir(ctx, source), "catalog.json").takeIf { it.isFile } ?: return@filter true
+        runCatching { parse(source, file.readBytes(), stale = true).entries.any { it.id in ids } }.getOrDefault(true)
+    }
+
     internal fun parse(source: String, bytes: ByteArray, stale: Boolean = false): Catalog {
         val o = Json.obj(bytes) ?: throw IOException("not a catalog")
         val format = o.int("format")

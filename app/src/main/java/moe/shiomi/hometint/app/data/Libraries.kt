@@ -101,12 +101,38 @@ object Libraries {
 
         /**
          * [community]: the catalog entry the zip came from (docs/COMMUNITY.md), recorded on the library. [replace]: the
-         * installed library this zip updates (its icons replaced, its place, switch and choices kept).
+         * installed library this zip updates (its icons replaced, its place, switch and choices kept). [asPack]: then
+         * made into an icon pack of its own (LibraryPacks), the library itself staying switched off.
          */
-        fun install(ctx: Context, inspection: Inspection, community: String? = null, replace: String? = null) {
+        fun install(ctx: Context, inspection: Inspection, community: String? = null, replace: String? = null, asPack: Boolean = false,
+                    from: String? = null) {
             val app = ctx.applicationContext
             val id = Safe.communityId(community)
-            run(if (replace != null) Kind.UPDATE else Kind.INSTALL, replace) { p -> fromZip(app, inspection, id, p).copy(zip = true) }
+            val then: ((LibraryRef) -> Unit)? = if (asPack) ({ ref -> LibraryPacks.install(app, ref.id) }) else null
+            run(if (replace != null) Kind.UPDATE else Kind.INSTALL, replace, from, then) { p -> fromZip(app, inspection, id, p).copy(zip = true) }
+        }
+
+        /**
+         * Library [own]'s icons that came from library [source] made what they are there now (Provenance.applied): a new
+         * version of [own], with Undo. [from]: the page that says how it went.
+         */
+        fun applySource(ctx: Context, own: String, source: String, from: String? = null) {
+            val app = ctx.applicationContext
+            run(Kind.UPDATE, own, from) { _ ->
+                val c = Store.config
+                val o = c.libraries.firstOrNull { it.id == own } ?: throw IllegalStateException("library removed")
+                val s = c.libraries.firstOrNull { it.id == source } ?: throw IllegalStateException("library removed")
+                val icons = Provenance.applied(o, Store.libraryIcons(own), s, Store.libraryIcons(source), c.libraries) { icon, now ->
+                    LibraryMaker.ownCopy(app, icon, now)
+                }
+                val installed = launcherActivities(app).keys
+                Made(icons) { id, old ->
+                    val base = old ?: o
+                    base.copy(id = id, version = moe.shiomi.hometint.format.Versions.next(base.version), count = icons.count { !it.color },
+                        color = icons.count { it.color },
+                        matched = icons.mapNotNullTo(HashSet()) { it.target?.substringBefore('/')?.takeIf(installed::contains) }.size)
+                }
+            }
         }
 
         /** A library of [apps]' icons: as HomeTint shows them now, or from icon pack [pack]; [replace]: updates that library. */
@@ -115,7 +141,7 @@ object Libraries {
             val app = ctx.applicationContext
             val what = if (replace != null) Kind.UPDATE else if (pack == null) Kind.CREATE else Kind.CONVERT
             // (A new version made on the create page: its name and shape are what the user left there.)
-            if (pack == null) run(what, replace, from) { p -> create(app, info, content, apps, p).copy(edited = true) }
+            if (pack == null) run(what, replace, from) { p -> create(app, info, content, apps, p, self = replace).copy(edited = true) }
             else run(what, replace, from) { p -> createFromPack(app, info, content, pack, apps, p).copy(edited = true) }
         }
 
@@ -131,7 +157,8 @@ object Libraries {
             }
         }
 
-        private fun run(what: Kind, replace: String?, from: String? = null, job: ((Int) -> Unit) -> Made) {
+        /** [then]: run on the main thread after the job succeeded, with the library it made or updated. */
+        private fun run(what: Kind, replace: String?, from: String? = null, then: ((LibraryRef) -> Unit)? = null, job: ((Int) -> Unit) -> Made) {
             if (running) return
             running = true
             kind = what
@@ -139,22 +166,61 @@ object Libraries {
             finished = null
             progress = 0
             Thread({
+                // (One library job at a time, also against an update installed in the background: LibraryUpdates.)
                 val r = runCatching {
-                    val made = job { n -> main.post { progress = n } }
-                    if (made.icons.isEmpty()) throw NoIconsException()
-                    if (replace != null) replaceLibrary(replace, made)
-                    else {
-                        val id = newId()
-                        Store.writeLibrary(id, made.icons)
-                        made.entry(id, null).also { ref -> Store.update { it.copy(libraries = it.libraries + ref) } }
+                    synchronized(lock) {
+                        val made = job { n -> main.post { progress = n } }
+                        if (made.icons.isEmpty()) throw NoIconsException()
+                        if (replace != null) replaceLibrary(replace, made).let { (ref, u) -> undo = u; ref }
+                        else {
+                            val id = newId()
+                            Store.writeLibrary(id, made.icons)
+                            made.entry(id, null).also { ref -> Store.update { it.copy(libraries = it.libraries + ref) } }
+                        }
                     }
                 }
                 main.post {
                     running = false
                     replacing = null
                     finished = Finished(r, what, from, replace)
+                    r.getOrNull()?.let { ref -> then?.invoke(ref) }
                 }
             }, "HomeTintLibrary").start()
+        }
+    }
+
+    /** Held while a library is made, installed or updated (Task's thread, or LibraryUpdates in the background). */
+    internal val lock = Any()
+
+    /**
+     * Inspected zip [s] installed over library [replace] at once, on the calling thread (an update installed by itself,
+     * LibraryUpdates): the same as Task.install does, without a page. Returns the library as updated and its Undo, or
+     * null while Task is busy (it is tried again next time).
+     */
+    @WorkerThread
+    fun updateNow(ctx: Context, s: Inspection, community: String?, replace: String): Pair<LibraryRef, UpdateUndo>? {
+        if (Task.running) {
+            s.file.delete()
+            return null
+        }
+        return synchronized(lock) {
+            val made = fromZip(ctx.applicationContext, s, Safe.communityId(community)) { }.copy(zip = true)
+            if (made.icons.isEmpty()) throw NoIconsException()
+            replaceLibrary(replace, made)
+        }
+    }
+
+    /** A zip already on this device (a checked download) read as [inspect] reads one: a copy of it in the cache. */
+    @WorkerThread
+    fun inspectFile(ctx: Context, zip: File, fallbackName: String): Inspection {
+        val dir = File(ctx.cacheDir, "incoming").apply { mkdirs() }
+        val file = File(dir, newId() + ".zip")
+        zip.copyTo(file)
+        try {
+            return read(ctx, file, fallbackName)
+        } catch (t: Throwable) {
+            file.delete()
+            throw t
         }
     }
 
@@ -180,10 +246,10 @@ object Libraries {
     /**
      * Replaces library [id]'s icons with [made]'s: its place in the list, its switch, the shape chosen when it was applied
      * and a name the user gave stay (see [merged]); per-app settings that use its icons move to the same app's (or
-     * name's) new icon. What changed is kept for [Task.undo].
+     * name's) new icon. Returns it and what changed, for its Undo.
      */
     @WorkerThread
-    private fun replaceLibrary(id: String, made: Made): LibraryRef {
+    private fun replaceLibrary(id: String, made: Made): Pair<LibraryRef, UpdateUndo> {
         if (Store.config.libraries.none { it.id == id }) throw IllegalStateException("library removed")
         val oldIcons = Store.libraryIcons(id)
         Store.keepFilesForUndo()
@@ -201,8 +267,7 @@ object Libraries {
         // The icons changed even when the entry didn't: previews and the launcher read them again.
         Store.touched()
         val result = ref ?: throw IllegalStateException("library removed")
-        Task.undo = undo
-        return result
+        return result to undo!!
     }
 
     private fun <V> diff(before: Map<String, V>, after: Map<String, V>): Map<String, Pair<V?, V?>> =
@@ -244,6 +309,10 @@ object Libraries {
             community = new.community ?: old.community,
             libId = new.libId ?: old.libId,
             source = if (zip) null else new.source ?: old.source,
+            autoUpdate = old.autoUpdate,
+            // (A version ignored before stays ignored only while it is still ahead of this one.)
+            ignored = old.ignored?.takeIf { v -> moe.shiomi.hometint.format.Versions.compare(v, new.version)?.let { it > 0 } ?: (v != new.version) },
+            skip = old.skip,
         )
     }
 

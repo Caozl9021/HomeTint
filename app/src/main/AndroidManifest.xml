@@ -13,7 +13,9 @@
     <!-- Later versions of a pack HomeTint installed go through without asking again (Android 12+). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!-- PackRefreshJob stays scheduled across restarts of the phone. -->
+    <!-- LibraryUpdateJob waits for a network (JobScheduler asks for this to accept a job with that constraint). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- PackRefreshJob and LibraryUpdateJob stay scheduled across restarts of the phone. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Settings moving between the two editions (MoveSettings): only apps signed with HomeTint's key may hand them over. -->
     <permission
@@ -169,9 +171,15 @@
             android:name=".app.data.PackRefreshJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Once a day: community libraries' updates checked, and installed where the user switched that on (JobScheduler only). -->
+        <service
+            android:name=".app.data.LibraryUpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.LicenseActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.CreateLibraryActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.ImportPreviewActivity" android:exported="false" />
+        <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.LibraryChangesActivity" android:exported="false" />
 
         <!-- Shared libraries: a zip in the cache that the chosen app may read (Share in the library menu). -->
         <provider

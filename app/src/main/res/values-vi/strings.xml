@@ -237,6 +237,21 @@
     <string name="update_notice_guess">Có thể là phiên bản mới của “%1$s” đã cài đặt.</string>
     <string name="install_as_new">Cài đặt thành thư viện mới</string>
     <string name="update_instead">Cập nhật “%1$s” hiện có</string>
+    <string name="install_as_pack">Cài đặt thành gói biểu tượng</string>
+    <string name="ignore">Bỏ qua</string>
+    <string name="update_ignored">Đã bỏ qua bản cập nhật</string>
+    <string name="view_changes">Xem thay đổi</string>
+    <string name="recently_updated">Mới cập nhật</string>
+    <string name="auto_updated_from_to">Đã tự động cập nhật từ %1$s lên %2$s</string>
+    <string name="auto_updated">Đã tự động cập nhật</string>
+    <string name="update_undone">Đã hoàn tác bản cập nhật</string>
+    <string name="preview_and_update">Xem trước và cập nhật</string>
+    <string name="library_changes">Thay đổi</string>
+    <string name="changes_of">Thay đổi trong “%1$s”</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">Đang so sánh biểu tượng…</string>
+    <string name="diff_no_icon_changes">Không có biểu tượng nào thay đổi</string>
+    <string name="pack_library_removed">Thư viện biểu tượng của gói đã bị xóa</string>
     <string name="library_info_unreadable">Không đọc được tệp thông tin thư viện (hometint-library.json). Tên và thông tin chi tiết có thể không đầy đủ.</string>
     <string name="library_description">Mô tả</string>
     <string name="pack_languages">Ngôn ngữ khác</string>
@@ -576,6 +591,21 @@
     <string name="repo_authorize_body">Máy chủ cộng đồng sẽ đọc các bản phát hành công khai của kho đã chọn và đăng mỗi bản mới ở đây thành một phiên bản mới. Máy chủ không xin GitHub quyền nào khác, và bạn có thể hủy liên kết bất cứ lúc nào trong menu của thư viện.</string>
     <string name="repo_none">Tài khoản GitHub của bạn không có kho công khai nào</string>
     <string name="repo_already">Đã liên kết</string>
+    <plurals name="diff_added">
+        <item quantity="other">%d biểu tượng mới</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="other">%d biểu tượng đã thay đổi</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="other">%d biểu tượng đã bị xóa</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="other">%d biểu tượng không đổi</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="other">%1$d biểu tượng đã thay đổi trong phiên bản mới của “%2$s”</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="other">Đã tùy chỉnh %d</item>
     </plurals>

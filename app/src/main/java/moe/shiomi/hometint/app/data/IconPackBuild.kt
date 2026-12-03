@@ -32,6 +32,7 @@ import moe.shiomi.hometint.app.data.IconPackExport.Style
 import moe.shiomi.hometint.app.data.IconPackExport.TAG
 import moe.shiomi.hometint.app.data.IconPackExport.TEMPLATE
 import moe.shiomi.hometint.app.data.IconPackExport.THEME
+import moe.shiomi.hometint.app.data.IconPackExport.configFor
 import moe.shiomi.hometint.app.data.IconPackExport.configOf
 import moe.shiomi.hometint.app.data.IconPackExport.stamp
 import moe.shiomi.hometint.core.Resolver
@@ -102,7 +103,9 @@ internal object IconPackBuild {
      * APK is left unsigned (only checked) and the pack's own files go into [project] as source too.
      */
     @WorkerThread
-    fun build(ctx: Context, r: Record, progress: (Int) -> Unit, project: Project? = null): Pair<File, Record> {
+    fun build(ctx: Context, input: Record, progress: (Int) -> Unit, project: Project? = null): Pair<File, Record> {
+        // (What it is made with; [input] is what is kept as its record.)
+        var r = input
         val t0 = android.os.SystemClock.elapsedRealtime()
         // A folder of its own (another pack may be installing from its folder); folders left by a stopped build go.
         val root = File(ctx.cacheDir, "iconpack")
@@ -112,12 +115,25 @@ internal object IconPackBuild {
             deleteRecursively()
             mkdirs()
         }
-        val c = Store.config
+        // (A pack of one library: that library alone, and what the record leaves empty said as the library says it.)
+        val c = configFor(r) ?: error(ctx.getString(R.string.pack_library_removed))
+        val lib = r.library?.let { id -> c.libraries.firstOrNull { it.id == id } }
+        if (lib != null) r = r.copy(
+            author = r.author.ifEmpty { lib.author },
+            description = r.description.ifEmpty { lib.description },
+            homepage = r.homepage ?: lib.homepage,
+            translations = r.translations.ifEmpty {
+                lib.translations.mapNotNull { (tag, t) ->
+                    LANGUAGES.firstOrNull { it.equals(tag, ignoreCase = true) }?.let { it to IconPackExport.Text(t.name.orEmpty(), t.description.orEmpty()) }
+                }.toMap()
+            },
+            versionName = r.versionName ?: PackNames.version(lib.version),
+        )
         val rules = Store.previewRules(c)
         val apps = Apps.load(ctx, refresh = true)
         val installed = apps.mapTo(HashSet()) { it.pkg }
         val colors = Store.colorMap(c, installed)
-        val stamp = stamp(ctx, r.style)
+        val stamp = stamp(ctx, r.style, r.library)
         // The template: its resources (the dialog's theme, strings, MDC's own) under the pack's package, ids unchanged
         // (its code refers to them), and the pack's own added after them.
         val template = template(ctx)
@@ -479,14 +495,14 @@ internal object IconPackBuild {
         }
         if (project != null) {
             sources(ctx, project, r.pkg, table, files, docs, manifest, text)
-            return unsigned to r
+            return unsigned to input
         }
         // The key it was signed with before (a pack never changes signer); missing here, it can't be made.
         val (key, cert) = PackKeys.signerFor(ctx, r) ?: error(ctx.getString(moe.shiomi.hometint.R.string.pack_key_missing))
         ApkWriter.sign(unsigned, signed, key, cert)
         unsigned.delete()
         Log.i(TAG, "icon pack: ${map.size} icons from ${apps.size} apps built in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
-        return signed to r.copy(icons = map.size, missing = apps.size - map.size, stamp = stamp, at = System.currentTimeMillis())
+        return signed to input.copy(icons = map.size, missing = apps.size - map.size, stamp = stamp, at = System.currentTimeMillis())
     }
 
     private val DEX = Regex("classes\\d*\\.dex")

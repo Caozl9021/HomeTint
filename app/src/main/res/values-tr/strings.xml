@@ -237,6 +237,21 @@
     <string name="update_notice_guess">Yüklü “%1$s” kitaplığının yeni bir sürümü olabilir.</string>
     <string name="install_as_new">Yeni kitaplık olarak yükle</string>
     <string name="update_instead">“%1$s” kitaplığını güncelle</string>
+    <string name="install_as_pack">Simge paketi olarak yükle</string>
+    <string name="ignore">Yoksay</string>
+    <string name="update_ignored">Güncelleme yok sayıldı</string>
+    <string name="view_changes">Değişiklikleri gör</string>
+    <string name="recently_updated">Son güncellenenler</string>
+    <string name="auto_updated_from_to">%1$s sürümünden %2$s sürümüne otomatik güncellendi</string>
+    <string name="auto_updated">Otomatik güncellendi</string>
+    <string name="update_undone">Güncelleme geri alındı</string>
+    <string name="preview_and_update">Önizle ve güncelle</string>
+    <string name="library_changes">Değişiklikler</string>
+    <string name="changes_of">“%1$s” değişiklikleri</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">Simgeler karşılaştırılıyor…</string>
+    <string name="diff_no_icon_changes">Simgelerde değişiklik yok</string>
+    <string name="pack_library_removed">Simge kitaplığı kaldırıldı</string>
     <string name="library_info_unreadable">Kitaplık bilgi dosyası (hometint-library.json) okunamadı. Ad ve ayrıntılar eksik olabilir.</string>
     <string name="library_description">Açıklama</string>
     <string name="pack_languages">Diğer diller</string>
@@ -576,6 +591,26 @@
     <string name="repo_authorize_body">Topluluk sunucusu seçilen deponun herkese açık sürümlerini okur ve her yenisini burada yeni bir sürüm olarak yayınlar. GitHub\'dan başka bir şey istemez; bağlantıyı kitaplığın menüsünden istediğin zaman kaldırabilirsin.</string>
     <string name="repo_none">GitHub hesabında herkese açık depo yok</string>
     <string name="repo_already">Zaten bağlı</string>
+    <plurals name="diff_added">
+        <item quantity="one">%d yeni simge</item>
+        <item quantity="other">%d yeni simge</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="one">%d değişen simge</item>
+        <item quantity="other">%d değişen simge</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="one">%d kaldırılan simge</item>
+        <item quantity="other">%d kaldırılan simge</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="one">%d simge değişmedi</item>
+        <item quantity="other">%d simge değişmedi</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="one">Simgelerinden %1$d tanesi “%2$s” yeni sürümünde değişti</item>
+        <item quantity="other">Simgelerinden %1$d tanesi “%2$s” yeni sürümünde değişti</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="one">%d özelleştirildi</item>
         <item quantity="other">%d özelleştirildi</item>

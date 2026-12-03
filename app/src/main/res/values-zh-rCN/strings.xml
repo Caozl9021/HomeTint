@@ -237,6 +237,21 @@
     <string name="update_notice_guess">可能是已安装的“%1$s”的新版本。</string>
     <string name="install_as_new">安装为新图标库</string>
     <string name="update_instead">改为更新“%1$s”</string>
+    <string name="install_as_pack">安装为图标包</string>
+    <string name="ignore">忽略</string>
+    <string name="update_ignored">已忽略更新</string>
+    <string name="view_changes">查看变动</string>
+    <string name="recently_updated">最近更新</string>
+    <string name="auto_updated_from_to">已自动从 %1$s 更新到 %2$s</string>
+    <string name="auto_updated">已自动更新</string>
+    <string name="update_undone">已撤销更新</string>
+    <string name="preview_and_update">预览并更新</string>
+    <string name="library_changes">变动</string>
+    <string name="changes_of">“%1$s”的变动</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">正在比较图标…</string>
+    <string name="diff_no_icon_changes">图标没有变动</string>
+    <string name="pack_library_removed">它的图标库已被删除</string>
     <string name="library_info_unreadable">无法读取图标库信息文件（hometint-library.json），名称和详细信息可能不完整。</string>
     <string name="library_description">简介</string>
     <string name="pack_languages">其他语言</string>
@@ -576,6 +591,21 @@
     <string name="repo_authorize_body">社区服务器将读取所选仓库的公开发行版，每有新发行版就作为新版本发布到社区。它不会向 GitHub 索取其他权限；你可以随时在图标库的菜单中断开。</string>
     <string name="repo_none">你的 GitHub 帐户下没有公开仓库</string>
     <string name="repo_already">已连接</string>
+    <plurals name="diff_added">
+        <item quantity="other">%d 个新增图标</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="other">%d 个更改的图标</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="other">%d 个移除的图标</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="other">%d 个图标未变</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="other">其中 %1$d 个图标在“%2$s”的新版本里有变动</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="other">已自定义 %d 个</item>
     </plurals>

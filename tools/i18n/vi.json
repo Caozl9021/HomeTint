@@ -255,6 +255,21 @@
   "update_notice_guess": "Có thể là phiên bản mới của “%1$s” đã cài đặt.",
   "install_as_new": "Cài đặt thành thư viện mới",
   "update_instead": "Cập nhật “%1$s” hiện có",
+  "install_as_pack": "Cài đặt thành gói biểu tượng",
+  "ignore": "Bỏ qua",
+  "update_ignored": "Đã bỏ qua bản cập nhật",
+  "view_changes": "Xem thay đổi",
+  "recently_updated": "Mới cập nhật",
+  "auto_updated_from_to": "Đã tự động cập nhật từ %1$s lên %2$s",
+  "auto_updated": "Đã tự động cập nhật",
+  "update_undone": "Đã hoàn tác bản cập nhật",
+  "preview_and_update": "Xem trước và cập nhật",
+  "library_changes": "Thay đổi",
+  "changes_of": "Thay đổi trong “%1$s”",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "Đang so sánh biểu tượng…",
+  "diff_no_icon_changes": "Không có biểu tượng nào thay đổi",
+  "pack_library_removed": "Thư viện biểu tượng của gói đã bị xóa",
   "library_info_unreadable": "Không đọc được tệp thông tin thư viện (hometint-library.json). Tên và thông tin chi tiết có thể không đầy đủ.",
   "library_description": "Mô tả",
   "pack_languages": "Ngôn ngữ khác",
@@ -690,6 +705,21 @@
   "srv_page_not_found": "Trang này không tồn tại"
  },
  "plurals": {
+  "diff_added": {
+   "other": "%d biểu tượng mới"
+  },
+  "diff_changed": {
+   "other": "%d biểu tượng đã thay đổi"
+  },
+  "diff_removed": {
+   "other": "%d biểu tượng đã bị xóa"
+  },
+  "diff_unchanged": {
+   "other": "%d biểu tượng không đổi"
+  },
+  "source_icons_changed": {
+   "other": "%1$d biểu tượng đã thay đổi trong phiên bản mới của “%2$s”"
+  },
   "custom_count": {
    "other": "Đã tùy chỉnh %d"
   },

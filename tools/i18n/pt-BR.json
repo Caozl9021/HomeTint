@@ -255,6 +255,21 @@
   "update_notice_guess": "Pode ser uma nova versão da biblioteca instalada “%1$s”.",
   "install_as_new": "Instalar como nova biblioteca",
   "update_instead": "Atualizar “%1$s” em vez disso",
+  "install_as_pack": "Instalar como pacote de ícones",
+  "ignore": "Ignorar",
+  "update_ignored": "Atualização ignorada",
+  "view_changes": "Ver alterações",
+  "recently_updated": "Atualizadas recentemente",
+  "auto_updated_from_to": "Atualizada automaticamente de %1$s para %2$s",
+  "auto_updated": "Atualizada automaticamente",
+  "update_undone": "Atualização desfeita",
+  "preview_and_update": "Revisar e atualizar",
+  "library_changes": "Alterações",
+  "changes_of": "Alterações em “%1$s”",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "Comparando ícones…",
+  "diff_no_icon_changes": "Nenhum ícone mudou",
+  "pack_library_removed": "A biblioteca de ícones dele foi removida",
   "library_info_unreadable": "Não foi possível ler o arquivo de informações da biblioteca (hometint-library.json). O nome e os detalhes podem estar incompletos.",
   "library_description": "Descrição",
   "pack_languages": "Outros idiomas",
@@ -690,6 +705,31 @@
   "srv_page_not_found": "Esta página não existe"
  },
  "plurals": {
+  "diff_added": {
+   "one": "%d ícone novo",
+   "many": "%d ícones novos",
+   "other": "%d ícones novos"
+  },
+  "diff_changed": {
+   "one": "%d ícone alterado",
+   "many": "%d ícones alterados",
+   "other": "%d ícones alterados"
+  },
+  "diff_removed": {
+   "one": "%d ícone removido",
+   "many": "%d ícones removidos",
+   "other": "%d ícones removidos"
+  },
+  "diff_unchanged": {
+   "one": "%d ícone sem alterações",
+   "many": "%d ícones sem alterações",
+   "other": "%d ícones sem alterações"
+  },
+  "source_icons_changed": {
+   "one": "%1$d dos ícones mudou na nova versão de “%2$s”",
+   "many": "%1$d dos ícones mudaram na nova versão de “%2$s”",
+   "other": "%1$d dos ícones mudaram na nova versão de “%2$s”"
+  },
   "custom_count": {
    "one": "%d personalizado",
    "many": "%d personalizados",

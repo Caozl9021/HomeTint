@@ -255,6 +255,21 @@
   "update_notice_guess": "可能是已安裝的「%1$s」的新版本。",
   "install_as_new": "安裝為新圖示庫",
   "update_instead": "改為更新「%1$s」",
+  "install_as_pack": "安裝為圖示包",
+  "ignore": "忽略",
+  "update_ignored": "已忽略更新",
+  "view_changes": "查看變更",
+  "recently_updated": "最近更新",
+  "auto_updated_from_to": "已自動從 %1$s 更新至 %2$s",
+  "auto_updated": "已自動更新",
+  "update_undone": "已復原更新",
+  "preview_and_update": "預覽並更新",
+  "library_changes": "變更",
+  "changes_of": "「%1$s」的變更",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "正在比較圖示…",
+  "diff_no_icon_changes": "圖示沒有變更",
+  "pack_library_removed": "它的圖示庫已被刪除",
   "library_info_unreadable": "無法讀取圖示庫資訊檔案（hometint-library.json），名稱和詳細資訊可能不完整。",
   "library_description": "簡介",
   "pack_languages": "其他語言",
@@ -690,6 +705,21 @@
   "srv_page_not_found": "找不到這個頁面"
  },
  "plurals": {
+  "diff_added": {
+   "other": "%d 個新增圖示"
+  },
+  "diff_changed": {
+   "other": "%d 個變更的圖示"
+  },
+  "diff_removed": {
+   "other": "%d 個移除的圖示"
+  },
+  "diff_unchanged": {
+   "other": "%d 個圖示未變更"
+  },
+  "source_icons_changed": {
+   "other": "其中 %1$d 個圖示在「%2$s」的新版本中有變更"
+  },
   "custom_count": {
    "other": "已自訂 %d 個"
   },

@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.app.data
+
+import java.io.File
+import moe.shiomi.hometint.app.TestContext
+import moe.shiomi.hometint.core.Rules
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Updates of community libraries: what is offered, what installs by itself, and what an update installed by itself keeps. */
+class LibraryUpdatesTest {
+    private val ctx = TestContext()
+
+    @After
+    fun tearDown() {
+        ctx.delete()
+    }
+
+    // (A valid id per letter: 40 hex digits.)
+    private fun mask(c: Char) = "i" + "%02x".format(c.code).repeat(20)
+    private fun color(c: Char) = "c" + "%02x".format(c.code).repeat(20)
+
+    private val lib = LibraryRef("La", "Theirs", true, 2, 2, version = "1.0", community = "theirs")
+
+    @Test
+    fun whatIsDoneAboutANewerVersion() {
+        assertEquals(LibraryUpdates.Offer.SHOW, LibraryUpdates.decide(lib, "1.1"))
+        assertEquals(LibraryUpdates.Offer.INSTALL, LibraryUpdates.decide(lib.copy(autoUpdate = true), "1.1"))
+        // Not newer, or the version the user ignored: nothing (not even installed by itself).
+        assertEquals(LibraryUpdates.Offer.NONE, LibraryUpdates.decide(lib, "1.0"))
+        assertEquals(LibraryUpdates.Offer.NONE, LibraryUpdates.decide(lib, "0.9"))
+        assertEquals(LibraryUpdates.Offer.NONE, LibraryUpdates.decide(lib.copy(autoUpdate = true, ignored = "1.1"), "1.1"))
+        // A later version than the ignored one is offered again.
+        assertEquals(LibraryUpdates.Offer.INSTALL, LibraryUpdates.decide(lib.copy(autoUpdate = true, ignored = "1.1"), "1.2"))
+        // Versions without numbers: any other one counts as new.
+        assertEquals(LibraryUpdates.Offer.SHOW, LibraryUpdates.decide(lib.copy(version = "spring"), "summer"))
+        // Only libraries from a catalog install by themselves.
+        assertEquals(LibraryUpdates.Offer.SHOW, LibraryUpdates.decide(lib.copy(autoUpdate = true, community = null), "1.1"))
+        assertEquals(LibraryUpdates.Offer.NONE, LibraryUpdates.decide(lib, ""))
+    }
+
+    @Test
+    fun aRecordKeepsWhatItsUndoNeeds() {
+        val rule = AppRule(Rules.Kind.FILE, mask('o'), origin = Origin(Origin.KIND_LIBRARY, library = "La", name = "A"))
+        val undo = Libraries.UpdateUndo(
+            lib.copy(cover = color('v')),
+            listOf(LibIcon("A", mask('o'), "com.a"), LibIcon("A", color('o'), "com.a", color = true)),
+            mapOf("com.a" to (rule to rule.copy(arg = mask('n'))), "com.b" to (null to AppRule(Rules.Kind.GENERATED))),
+            mapOf("com.a" to (ColorRule(color('o'), from = "library") to ColorRule(color('n'), from = "library"))),
+        )
+        val now = System.currentTimeMillis()
+        LibraryUpdates.add(ctx, LibraryUpdates.Record("La", "1.0", "1.1", now, undo))
+        val back = LibraryUpdates.records(ctx).single()
+        assertEquals("1.0", back.from)
+        assertEquals("1.1", back.to)
+        assertFalse(back.seen)
+        assertEquals(undo.lib, back.undo.lib)
+        assertEquals(undo.icons, back.undo.icons)
+        assertEquals(undo.rules, back.undo.rules)
+        assertEquals(undo.colorRules, back.undo.colorRules)
+        // Its files stay until it goes.
+        val (masks, colors) = LibraryUpdates.heldFiles(ctx)
+        assertEquals(setOf(mask('o')), masks)
+        assertEquals(setOf(color('o'), color('v')), colors)
+
+        // A second update of the same library before the first was looked at: one record, from the first version, its
+        // Undo back to before the first.
+        val second = Libraries.UpdateUndo(lib.copy(version = "1.1"), listOf(LibIcon("A", mask('n'), "com.a")),
+            mapOf("com.a" to (rule.copy(arg = mask('n')) to rule.copy(arg = mask('p')))), emptyMap())
+        LibraryUpdates.add(ctx, LibraryUpdates.Record("La", "1.1", "1.2", now + 1, second))
+        val merged = LibraryUpdates.records(ctx).single()
+        assertEquals("1.0", merged.from)
+        assertEquals("1.2", merged.to)
+        assertEquals("1.0", merged.undo.lib.version)
+        assertEquals(rule to rule.copy(arg = mask('p')), merged.undo.rules["com.a"])
+
+        // Looked at: kept (for its Undo there), no longer new; the next update starts a record of its own.
+        LibraryUpdates.markSeen(ctx, "La", now + 1)
+        assertTrue(LibraryUpdates.records(ctx).single().seen)
+        LibraryUpdates.add(ctx, LibraryUpdates.Record("La", "1.2", "1.3", now + 2, second.let { Libraries.UpdateUndo(lib.copy(version = "1.2"), it.icons, it.rules, it.colorRules) }))
+        val fresh = LibraryUpdates.records(ctx).single()
+        assertEquals("1.2", fresh.from)
+        assertEquals("1.2", fresh.undo.lib.version)
+        assertFalse(fresh.seen)
+
+        LibraryUpdates.remove(ctx, "La", now + 2)
+        assertTrue(LibraryUpdates.records(ctx).isEmpty())
+    }
+
+    @Test
+    fun oldRecordsGo() {
+        val undo = Libraries.UpdateUndo(lib, emptyList(), emptyMap(), emptyMap())
+        LibraryUpdates.add(ctx, LibraryUpdates.Record("La", "1.0", "1.1", System.currentTimeMillis() - LibraryUpdates.KEEP_MS - 1, undo))
+        assertTrue(LibraryUpdates.records(ctx).isEmpty())
+        assertTrue(File(ctx.filesDir, "library_updates.json").isFile)
+    }
+}

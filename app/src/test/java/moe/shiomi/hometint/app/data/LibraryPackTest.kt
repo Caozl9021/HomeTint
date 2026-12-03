@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.app.data
+
+import java.io.File
+import moe.shiomi.hometint.app.TestContext
+import moe.shiomi.hometint.core.Rules
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** An icon pack of one library: what it is made from, and when it is made again. */
+class LibraryPackTest {
+    private val ctx = TestContext()
+
+    // (A valid id per letter: 40 hex digits.)
+    private fun mask(c: Char) = "i" + "%02x".format(c.code).repeat(20)
+    private fun color(c: Char) = "c" + "%02x".format(c.code).repeat(20)
+
+    private val mine = LibraryRef("La", "Theirs", false, 2, 2, color = 1, version = "1.0", author = "Mio", license = "CC-BY-4.0")
+    private val other = LibraryRef("Lb", "Applied", true, 1, 1)
+
+    @Before
+    fun setUp() {
+        Store.init(ctx)
+        // (See BackupTest: files the store saves are written once per test on Windows.)
+        File(ctx.filesDir, "config.json").delete()
+        Store.writeLibrary("La", listOf(LibIcon("A", mask('a'), "com.a"), LibIcon("B", mask('b'), "com.b"), LibIcon("A", color('a'), "com.a", color = true)))
+        Store.writeLibrary("Lb", listOf(LibIcon("A", mask('x'), "com.a"), LibIcon("C", mask('c'), "com.c")))
+    }
+
+    @After
+    fun tearDown() {
+        ctx.delete()
+    }
+
+    /** HomeTint's own settings: another library applied first, a per-app setting, a colour icon set by hand. */
+    private val config = Config(
+        libraries = listOf(other, mine),
+        rules = mapOf("com.b" to AppRule(Rules.Kind.GENERATED)),
+        colorRules = mapOf("com.a" to ColorRule(color('z'), from = "image")),
+        scale = 0.9f,
+    )
+
+    @Test
+    fun madeOfTheLibraryAlone() {
+        val c = IconPackExport.libraryConfig(mine)
+        // Switched on in what the pack is made from, whether it is here or not; nothing else.
+        assertEquals(listOf(mine.copy(enabled = true)), c.libraries)
+        assertTrue(c.rules.isEmpty())
+        assertTrue(c.colorRules.isEmpty())
+        assertEquals(1f, c.scale)
+        assertEquals("library", c.chainText())
+        assertEquals(mapOf("com.a" to mask('a'), "com.b" to mask('b')), Store.libraryMap(c, null))
+        assertEquals(mapOf("com.a" to color('a') + ":keep"), Store.colorMap(c, null))
+        // Its credits: that library only.
+        assertEquals(listOf("La"), Store.creditedLibraries(c, null).map { it.id })
+        // HomeTint's own icons would give com.a another library's icon.
+        assertEquals(mask('x'), Store.libraryMap(config, null)["com.a"])
+    }
+
+    @Test
+    fun madeAgainWhenTheLibraryChanges() {
+        val apps = setOf("com.a", "com.b", "com.c")
+        val targets = listOf("com.a/com.a.Main", "com.b/com.b.Main", "com.c/com.c.Main")
+        fun stamp(lib: LibraryRef) = IconPackExport.stampOf(IconPackExport.libraryConfig(lib), apps, targets, IconPackExport.Style.MONET, 1, lib)
+        val first = stamp(mine)
+        assertEquals(first, stamp(mine))
+        // Another library, or HomeTint's settings, changing: the pack stays as it is.
+        Store.writeLibrary("Lb", listOf(LibIcon("C", mask('d'), "com.c")))
+        assertEquals(first, stamp(mine))
+        // Its icons changing (an update): made again.
+        Store.writeLibrary("La", listOf(LibIcon("A", mask('e'), "com.a"), LibIcon("B", mask('b'), "com.b")))
+        val second = stamp(mine)
+        assertNotEquals(first, second)
+        // What its page and credits say changing too.
+        assertNotEquals(second, stamp(mine.copy(version = "1.1")))
+        assertNotEquals(second, stamp(mine.copy(license = "CC0-1.0")))
+        // (A pack of HomeTint's icons keeps the stamp it had before packs of one library existed.)
+        assertEquals(
+            IconPackExport.stampOf(config, apps, targets, IconPackExport.Style.MONET, 1),
+            java.security.MessageDigest.getInstance("SHA-1").digest(listOf(
+                config.rulesText(), Store.libraryMap(config, apps).toString(), config.chainText(), config.scale, config.genMode.id,
+                Store.colorMap(config, apps).toString(), targets.sorted(), "monet", 1,
+            ).toString().toByteArray()).joinToString("") { "%02x".format(it) },
+        )
+    }
+
+    @Test
+    fun aNewPackRecord() {
+        val r = LibraryPacks.record(mine, "moe.shiomi.hometint.iconpack.p01020304", "ab".repeat(32))
+        assertEquals("La", r.library)
+        assertEquals("Theirs", r.name)
+        assertEquals(IconPackExport.Style.MONET, r.style)
+        assertTrue(r.auto)
+        // Author, description and the like come from the library each time it is made.
+        assertEquals("", r.author)
+        assertEquals(IconPackExport.Style.COLOR, LibraryPacks.record(mine.copy(count = 0), "moe.shiomi.hometint.iconpack.p01020305", null).style)
+    }
+}

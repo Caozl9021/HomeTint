@@ -335,8 +335,12 @@ object Store {
         return used.mapNotNull { byId[it] }
     }
 
-    fun libraryMap(c: Config, installed: Set<String>?): LinkedHashMap<String, String> {
-        val out = LinkedHashMap<String, String>()
+    fun libraryMap(c: Config, installed: Set<String>?): LinkedHashMap<String, String> =
+        libraryOwners(c, installed).mapValuesTo(LinkedHashMap()) { it.value.second }
+
+    /** As [libraryMap], with the library each mask comes from: target -> (library id, mask id). */
+    fun libraryOwners(c: Config, installed: Set<String>?): LinkedHashMap<String, Pair<String, String>> {
+        val out = LinkedHashMap<String, Pair<String, String>>()
         for (lib in c.libraries) {
             if (!lib.enabled) continue
             for (icon in libraryIcons(lib.id)) {
@@ -345,7 +349,7 @@ object Store {
                 if (installed != null && t.substringBefore('/') !in installed) continue
                 // A borrowed icon's copy stands in only for the rule it was saved with.
                 if (icon.source != null && c.rules[t]?.line()?.substringBefore(' ') != icon.source) continue
-                out.putIfAbsent(t, icon.file)
+                out.putIfAbsent(t, lib.id to icon.file)
             }
         }
         return out
@@ -538,6 +542,11 @@ object Store {
             lib.cover?.let(keepColors::add)
         }
         c.colorRules.values.forEach { r -> r.file?.let(keepColors::add) }
+        // Versions before updates installed by themselves, while those can still be looked at and undone.
+        runCatching { LibraryUpdates.heldFiles(app) }.getOrNull()?.let { (masks, colors) ->
+            keepIcons += masks
+            keepColors += colors
+        }
         val now = System.currentTimeMillis()
         iconsDir.listFiles()?.forEach { f ->
             if (f.name.removeSuffix(".png") !in keepIcons && now - f.lastModified() > GC_MIN_AGE_MS) f.delete()

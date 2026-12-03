@@ -255,6 +255,21 @@
   "update_notice_guess": "Puede ser una nueva versión de la biblioteca instalada “%1$s”.",
   "install_as_new": "Instalar como biblioteca nueva",
   "update_instead": "Actualizar “%1$s” en su lugar",
+  "install_as_pack": "Instalar como paquete de iconos",
+  "ignore": "Ignorar",
+  "update_ignored": "Se ha ignorado la actualización",
+  "view_changes": "Ver cambios",
+  "recently_updated": "Actualizadas recientemente",
+  "auto_updated_from_to": "Actualizada automáticamente de %1$s a %2$s",
+  "auto_updated": "Actualizada automáticamente",
+  "update_undone": "Se ha deshecho la actualización",
+  "preview_and_update": "Revisar y actualizar",
+  "library_changes": "Cambios",
+  "changes_of": "Cambios en “%1$s”",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "Comparando iconos…",
+  "diff_no_icon_changes": "Ningún icono ha cambiado",
+  "pack_library_removed": "Se ha quitado su biblioteca de iconos",
   "library_info_unreadable": "No se pudo leer el archivo de información de la biblioteca (hometint-library.json). Es posible que el nombre y los detalles estén incompletos.",
   "library_description": "Descripción",
   "pack_languages": "Otros idiomas",
@@ -690,6 +705,31 @@
   "srv_page_not_found": "Esta página no existe"
  },
  "plurals": {
+  "diff_added": {
+   "one": "%d icono nuevo",
+   "many": "%d iconos nuevos",
+   "other": "%d iconos nuevos"
+  },
+  "diff_changed": {
+   "one": "%d icono cambiado",
+   "many": "%d iconos cambiados",
+   "other": "%d iconos cambiados"
+  },
+  "diff_removed": {
+   "one": "%d icono quitado",
+   "many": "%d iconos quitados",
+   "other": "%d iconos quitados"
+  },
+  "diff_unchanged": {
+   "one": "%d icono sin cambios",
+   "many": "%d iconos sin cambios",
+   "other": "%d iconos sin cambios"
+  },
+  "source_icons_changed": {
+   "one": "%1$d de sus iconos cambió en la nueva versión de “%2$s”",
+   "many": "%1$d de sus iconos cambiaron en la nueva versión de “%2$s”",
+   "other": "%1$d de sus iconos cambiaron en la nueva versión de “%2$s”"
+  },
   "custom_count": {
    "one": "%d personalizada",
    "many": "%d personalizadas",

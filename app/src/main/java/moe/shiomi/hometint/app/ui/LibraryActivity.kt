@@ -81,6 +81,8 @@ import moe.shiomi.hometint.app.data.LauncherOverrides
 import moe.shiomi.hometint.app.data.LibSource
 import moe.shiomi.hometint.app.data.Libraries
 import moe.shiomi.hometint.app.data.LibraryMaker
+import moe.shiomi.hometint.app.data.LibraryPacks
+import moe.shiomi.hometint.app.data.LibraryUpdates
 import moe.shiomi.hometint.app.data.LibraryRef
 import moe.shiomi.hometint.app.data.Store
 
@@ -369,6 +371,29 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
         if (Libraries.Task.finished === done) Libraries.Task.finished = null
     }
 
+    // Library updates, as on the start page (outcomes of jobs started here are said here).
+    val notices = rememberLibraryNotices(snackbar, null)
+    // The libraries an icon pack was made of (one pack each).
+    val recordsTick = moe.shiomi.hometint.app.data.IconPackExport.recordsTick.intValue
+    val packed by produceState(emptySet<String>(), recordsTick) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                (moe.shiomi.hometint.app.data.IconPackExport.records(ctx) + moe.shiomi.hometint.app.data.IconPackExport.pending(ctx))
+                    .mapNotNullTo(HashSet()) { it.library }
+            }.getOrDefault(emptySet())
+        }
+    }
+    /** Library [lib] as an icon pack of its own (made and installed on the icon pack page, which shows how it goes). */
+    fun installAsPack(lib: LibraryRef) {
+        LibraryPacks.install(ctx, lib.id)
+        nav.open(Dest.IconPacks)
+    }
+    /** Whether [lib] (from a community catalog) installs its new versions by itself; switched on, one known now goes at once. */
+    fun setAutoUpdate(lib: LibraryRef, on: Boolean) {
+        Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == lib.id) it.copy(autoUpdate = on) else it }) }
+        if (on) Thread({ runCatching { LibraryUpdates.check(ctx.applicationContext, fetch = false) } }, "HomeTintLibraryUpdate").start()
+    }
+
     val undoText = stringResource(R.string.undo)
     // Removing (swipe or menu) takes effect at once; the snackbar offers Undo (m3 lists: swipe, snackbar: undo).
     fun delete(lib: LibraryRef) {
@@ -495,6 +520,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                 }
             }
         }
+        libraryNotices(notices, resources)
         // Each opens the create page with the pack chosen and its details filled in: creating is the last step. (Its
         // licence, when HomeTint knows it, is said here and on that page; converted libraries aren't offered for
         // sharing.)
@@ -613,6 +639,8 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     })
                     // Made here: a new version can be made (from the same apps or the same pack, which may be newer).
                     if (lib.source != null) add(Triple(R.string.update, R.drawable.ic_refresh) { update(lib) })
+                    // An icon pack of its own (one per library), which other launchers apply.
+                    if (lib.id !in packed && lib.count + lib.color > 0) add(Triple(R.string.install_as_pack, R.drawable.ic_grid_view) { installAsPack(lib) })
                     add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(lib.id, lib.title(locale)) })
                     add(Triple(R.string.share, R.drawable.ic_share) { share(lib) })
                     // Unless switched off; one installed from the community is there already.
@@ -627,9 +655,16 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     if (i < libs.lastIndex) add(Triple(R.string.move_down, R.drawable.ic_arrow_downward) { reorder(lib, 1) })
                     add(Triple(R.string.delete, R.drawable.ic_delete) { delete(lib) })
                 }
+                // From a community catalog: whether its new versions install by themselves (a checkable item, after
+                // the actions that make or update it).
+                val auto = lib.community != null && CommunityFeature.enabled
+                val count = actions.size + if (auto) 1 else 0
+                val autoAt = actions.indexOfFirst { it.first == R.string.rename }.coerceAtLeast(0)
                 DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                         actions.forEachIndexed { index, (label, icon, run) ->
+                            if (auto && index == autoAt) AutoUpdateItem(lib.autoUpdate, MenuDefaults.itemShape(index, count)) { setAutoUpdate(lib, it) }
+                            val at = if (auto && index >= autoAt) index + 1 else index
                             DropdownMenuItem(
                                 onClick = {
                                     menu = false
@@ -637,7 +672,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                                 },
                                 text = { Text(stringResource(label)) },
                                 leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
-                                shape = MenuDefaults.itemShape(index, actions.size).shape,
+                                shape = MenuDefaults.itemShape(at, count).shape,
                             )
                         }
                     }
@@ -659,6 +694,19 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
     }
 }
 
+
+/** The menu's "update automatically" item: checked while the library installs its new versions by itself. */
+@Composable
+private fun AutoUpdateItem(on: Boolean, shapes: androidx.compose.material3.MenuItemShapes, change: (Boolean) -> Unit) {
+    androidx.compose.material3.CheckableDropdownMenuItem(
+        checked = on,
+        onCheckedChange = change,
+        text = { Text(stringResource(R.string.pack_auto_update)) },
+        shapes = shapes,
+        leadingIcon = { Icon(painterResource(R.drawable.ic_sync), contentDescription = null) },
+        checkedLeadingIcon = { Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
+    )
+}
 
 /** A heading above a group of choices in a dialog. */
 @Composable

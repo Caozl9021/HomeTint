@@ -237,6 +237,21 @@
     <string name="update_notice_guess">Möglicherweise eine neue Version der installierten Bibliothek „%1$s“.</string>
     <string name="install_as_new">Als neue Bibliothek installieren</string>
     <string name="update_instead">Stattdessen „%1$s“ aktualisieren</string>
+    <string name="install_as_pack">Als Symbolpaket installieren</string>
+    <string name="ignore">Ignorieren</string>
+    <string name="update_ignored">Update ignoriert</string>
+    <string name="view_changes">Änderungen ansehen</string>
+    <string name="recently_updated">Kürzlich aktualisiert</string>
+    <string name="auto_updated_from_to">Automatisch von %1$s auf %2$s aktualisiert</string>
+    <string name="auto_updated">Automatisch aktualisiert</string>
+    <string name="update_undone">Update rückgängig gemacht</string>
+    <string name="preview_and_update">Ansehen und aktualisieren</string>
+    <string name="library_changes">Änderungen</string>
+    <string name="changes_of">Änderungen an „%1$s“</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">Symbole werden verglichen…</string>
+    <string name="diff_no_icon_changes">Keine Symbole geändert</string>
+    <string name="pack_library_removed">Seine Symbolbibliothek wurde entfernt</string>
     <string name="library_info_unreadable">Die Infodatei der Bibliothek (hometint-library.json) konnte nicht gelesen werden. Name und Details sind eventuell unvollständig.</string>
     <string name="library_description">Beschreibung</string>
     <string name="pack_languages">Weitere Sprachen</string>
@@ -576,6 +591,26 @@
     <string name="repo_authorize_body">Der Community-Server liest die öffentlichen Releases des gewählten Repositorys und veröffentlicht jedes neue hier als neue Version. Er verlangt von GitHub nichts weiter; du kannst die Verknüpfung jederzeit im Menü der Bibliothek lösen.</string>
     <string name="repo_none">Dein GitHub-Konto hat keine öffentlichen Repositorys</string>
     <string name="repo_already">Bereits verknüpft</string>
+    <plurals name="diff_added">
+        <item quantity="one">%d neues Symbol</item>
+        <item quantity="other">%d neue Symbole</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="one">%d geändertes Symbol</item>
+        <item quantity="other">%d geänderte Symbole</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="one">%d entferntes Symbol</item>
+        <item quantity="other">%d entfernte Symbole</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="one">%d Symbol unverändert</item>
+        <item quantity="other">%d Symbole unverändert</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="one">%1$d seiner Symbole wurde in der neuen Version von „%2$s“ geändert</item>
+        <item quantity="other">%1$d seiner Symbole wurden in der neuen Version von „%2$s“ geändert</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="one">%d angepasst</item>
         <item quantity="other">%d angepasst</item>

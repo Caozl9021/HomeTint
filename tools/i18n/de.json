@@ -255,6 +255,21 @@
   "update_notice_guess": "Möglicherweise eine neue Version der installierten Bibliothek „%1$s“.",
   "install_as_new": "Als neue Bibliothek installieren",
   "update_instead": "Stattdessen „%1$s“ aktualisieren",
+  "install_as_pack": "Als Symbolpaket installieren",
+  "ignore": "Ignorieren",
+  "update_ignored": "Update ignoriert",
+  "view_changes": "Änderungen ansehen",
+  "recently_updated": "Kürzlich aktualisiert",
+  "auto_updated_from_to": "Automatisch von %1$s auf %2$s aktualisiert",
+  "auto_updated": "Automatisch aktualisiert",
+  "update_undone": "Update rückgängig gemacht",
+  "preview_and_update": "Ansehen und aktualisieren",
+  "library_changes": "Änderungen",
+  "changes_of": "Änderungen an „%1$s“",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "Symbole werden verglichen…",
+  "diff_no_icon_changes": "Keine Symbole geändert",
+  "pack_library_removed": "Seine Symbolbibliothek wurde entfernt",
   "library_info_unreadable": "Die Infodatei der Bibliothek (hometint-library.json) konnte nicht gelesen werden. Name und Details sind eventuell unvollständig.",
   "library_description": "Beschreibung",
   "pack_languages": "Weitere Sprachen",
@@ -690,6 +705,26 @@
   "srv_page_not_found": "Diese Seite gibt es nicht"
  },
  "plurals": {
+  "diff_added": {
+   "one": "%d neues Symbol",
+   "other": "%d neue Symbole"
+  },
+  "diff_changed": {
+   "one": "%d geändertes Symbol",
+   "other": "%d geänderte Symbole"
+  },
+  "diff_removed": {
+   "one": "%d entferntes Symbol",
+   "other": "%d entfernte Symbole"
+  },
+  "diff_unchanged": {
+   "one": "%d Symbol unverändert",
+   "other": "%d Symbole unverändert"
+  },
+  "source_icons_changed": {
+   "one": "%1$d seiner Symbole wurde in der neuen Version von „%2$s“ geändert",
+   "other": "%1$d seiner Symbole wurden in der neuen Version von „%2$s“ geändert"
+  },
   "custom_count": {
    "one": "%d angepasst",
    "other": "%d angepasst"

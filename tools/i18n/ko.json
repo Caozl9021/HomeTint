@@ -255,6 +255,21 @@
   "update_notice_guess": "설치된 ‘%1$s’ 라이브러리의 새 버전일 수 있습니다.",
   "install_as_new": "새 라이브러리로 설치",
   "update_instead": "대신 ‘%1$s’ 업데이트",
+  "install_as_pack": "아이콘 팩으로 설치",
+  "ignore": "무시",
+  "update_ignored": "업데이트를 무시했습니다",
+  "view_changes": "변경 사항 보기",
+  "recently_updated": "최근 업데이트",
+  "auto_updated_from_to": "%1$s에서 %2$s 버전으로 자동 업데이트됨",
+  "auto_updated": "자동 업데이트됨",
+  "update_undone": "업데이트를 실행취소했습니다",
+  "preview_and_update": "미리 보고 업데이트",
+  "library_changes": "변경 사항",
+  "changes_of": "‘%1$s’ 변경 사항",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "아이콘 비교 중…",
+  "diff_no_icon_changes": "아이콘 변경 없음",
+  "pack_library_removed": "원본 아이콘 라이브러리가 삭제됨",
   "library_info_unreadable": "라이브러리 정보 파일(hometint-library.json)을 읽을 수 없습니다. 이름과 세부정보가 불완전할 수 있습니다.",
   "library_description": "설명",
   "pack_languages": "다른 언어",
@@ -690,6 +705,21 @@
   "srv_page_not_found": "페이지를 찾을 수 없습니다"
  },
  "plurals": {
+  "diff_added": {
+   "other": "새 아이콘 %d개"
+  },
+  "diff_changed": {
+   "other": "변경된 아이콘 %d개"
+  },
+  "diff_removed": {
+   "other": "삭제된 아이콘 %d개"
+  },
+  "diff_unchanged": {
+   "other": "변경 없음 %d개"
+  },
+  "source_icons_changed": {
+   "other": "아이콘 %1$d개가 ‘%2$s’ 새 버전에서 변경됨"
+  },
   "custom_count": {
    "other": "%d개 사용자 지정됨"
   },

@@ -255,6 +255,21 @@
   "update_notice_guess": "インストール済みの「%1$s」の新しいバージョンかもしれません。",
   "install_as_new": "新しいライブラリとしてインストール",
   "update_instead": "代わりに「%1$s」を更新",
+  "install_as_pack": "アイコンパックとしてインストール",
+  "ignore": "無視",
+  "update_ignored": "更新を無視しました",
+  "view_changes": "変更内容を見る",
+  "recently_updated": "最近の更新",
+  "auto_updated_from_to": "%1$s から %2$s に自動で更新しました",
+  "auto_updated": "自動で更新しました",
+  "update_undone": "更新を元に戻しました",
+  "preview_and_update": "確認して更新",
+  "library_changes": "変更内容",
+  "changes_of": "「%1$s」の変更内容",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "アイコンを比較しています…",
+  "diff_no_icon_changes": "アイコンの変更はありません",
+  "pack_library_removed": "元のアイコンライブラリが削除されています",
   "library_info_unreadable": "アイコンライブラリの情報ファイル（hometint-library.json）を読み込めませんでした。名前と詳細が不完全な場合があります。",
   "library_description": "説明",
   "pack_languages": "他の言語",
@@ -690,6 +705,21 @@
   "srv_page_not_found": "このページは存在しません"
  },
  "plurals": {
+  "diff_added": {
+   "other": "新しいアイコン %d 個"
+  },
+  "diff_changed": {
+   "other": "変更されたアイコン %d 個"
+  },
+  "diff_removed": {
+   "other": "削除されたアイコン %d 個"
+  },
+  "diff_unchanged": {
+   "other": "変更なし %d 個"
+  },
+  "source_icons_changed": {
+   "other": "%1$d 個のアイコンが「%2$s」の新しいバージョンで変更されています"
+  },
   "custom_count": {
    "other": "%d 件をカスタマイズ"
   },

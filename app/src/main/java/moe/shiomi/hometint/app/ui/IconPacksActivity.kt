@@ -83,7 +83,9 @@ class IconPacksActivity : ComposeActivity() {
 }
 
 /** One row: a pack this phone made (with its record), or one installed without a record here. */
-private class PackRow(val pkg: String, val record: Record?, val installed: IconPackExport.Installed?, val changed: Boolean)
+/** [libraryGone]: a pack of one library that was removed since (it can't be made again). */
+private class PackRow(val pkg: String, val record: Record?, val installed: IconPackExport.Installed?, val changed: Boolean,
+                      val libraryGone: Boolean = false)
 
 @Composable
 fun IconPacksScreen(nav: Nav) {
@@ -101,9 +103,11 @@ fun IconPacksScreen(nav: Nav) {
     val rows by produceState<List<PackRow>?>(null, tick, resumed, running, reload, recordsTick, keyTick, states.values.toList()) {
         value = withContext(Dispatchers.IO) {
             val records = IconPackExport.records(ctx)
-            val stamps = HashMap<Style, String>()
+            val stamps = HashMap<Pair<Style, String?>, String>()
             records.map { r ->
-                PackRow(r.pkg, r, IconPackExport.installed(ctx, r.pkg), stamps.getOrPut(r.style) { IconPackExport.stamp(ctx, r.style) } != r.stamp)
+                PackRow(r.pkg, r, IconPackExport.installed(ctx, r.pkg),
+                    stamps.getOrPut(r.style to r.library) { IconPackExport.stamp(ctx, r.style, r.library) } != r.stamp,
+                    r.library != null && Store.config.libraries.none { it.id == r.library })
             } +
                 // A new pack still being installed.
                 IconPackExport.pending(ctx).filter { p -> records.none { it.pkg == p.pkg } }.map { PackRow(it.pkg, it, null, false) } +
@@ -150,7 +154,8 @@ fun IconPacksScreen(nav: Nav) {
         snackbar.showSnackbar(text, withDismissAction = true, duration = SnackbarDuration.Long)
     }
     fun share(pkg: String) = scope.launch {
-        val risky = withContext(Dispatchers.IO) { IconPackExport.licenceWarnings() }
+        val record = rows?.firstOrNull { it.pkg == pkg }?.record
+        val risky = withContext(Dispatchers.IO) { IconPackExport.licenceWarnings(record) }
         if (risky.isEmpty()) shareNow(pkg) else licenceWarning = pkg to risky
     }
     // A pack as an Android project (for app bundles): made from the icons as they are now, saved where the user picks;
@@ -336,6 +341,7 @@ fun IconPacksScreen(nav: Nav) {
                                         !inst.ours && r.signer != null -> add(stringResource(R.string.pack_key_missing))
                                         !inst.ours -> add(stringResource(R.string.pack_conflict))
                                         inst.versionCode < r.versionCode -> add(stringResource(R.string.pack_not_installed))
+                                        row.libraryGone -> add(stringResource(R.string.pack_library_removed))
                                         row.changed -> add(stringResource(R.string.pack_changed))
                                     }
                                 }
@@ -346,7 +352,7 @@ fun IconPacksScreen(nav: Nav) {
                 ) { Text(r?.name ?: inst?.label ?: row.pkg) }
                 val actions = buildList<Triple<Int, Int, () -> Unit>> {
                     val busy = running != null
-                    if (r != null && !busy && (inst == null || inst.ours)) {
+                    if (r != null && !busy && !row.libraryGone && (inst == null || inst.ours)) {
                         // Made again from the icons as they are now, as its next version.
                         add(Triple(if (inst == null) R.string.install else R.string.update, R.drawable.ic_refresh) {
                             IconPackExport.Task.export(ctx, r.copy(versionCode = maxOf(r.versionCode, inst?.versionCode ?: 0) + 1))
@@ -359,7 +365,7 @@ fun IconPacksScreen(nav: Nav) {
                         add(Triple(R.string.pack_share_apk, R.drawable.ic_share) { share(row.pkg) })
                     }
                     // Its Android project, for stores that take app bundles only (Google Play).
-                    if (r != null && !busy && exporting == null) add(Triple(R.string.pack_export_project, R.drawable.ic_code) { exportProject(r) })
+                    if (r != null && !busy && !row.libraryGone && exporting == null) add(Triple(R.string.pack_export_project, R.drawable.ic_code) { exportProject(r) })
                     if (inst != null) {
                         // Whether it is a HomeTint pack as HomeTint makes them (a pack someone shared, too).
                         add(Triple(R.string.pack_verify, R.drawable.ic_check_circle) { verify(row.pkg) })

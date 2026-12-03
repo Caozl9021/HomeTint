@@ -289,37 +289,9 @@ fun MainScreen(nav: Nav) {
         value = withContext(Dispatchers.IO) { runCatching { Guide.of(ctx) }.getOrNull() }
     }
 
-    // Libraries with a new version, one tap each. Converted from an icon pack updated since: made again with the
-    // choices they were made with (as the create page starts an update), said here with Undo. From a community catalog
-    // whose copy from the last visit lists a newer version (nothing is fetched for this): downloaded and shown in the
-    // import preview first, as every download is.
-    val updates by produceState<List<Triple<LibraryRef, String, Boolean>>>(emptyList(), tick, resumed) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val libs = Store.config.libraries
-                val packs = LibraryMaker.packUpdates(ctx, libs)
-                val community = CommunityFeature.updates(ctx, libs)
-                libs.mapNotNull { l -> packs[l.id]?.let { Triple(l, it, false) } ?: community[l.id]?.let { Triple(l, it, true) } }
-            }.getOrDefault(emptyList())
-        }
-    }
-    var downloading by remember { mutableStateOf<String?>(null) }
-    fun download(lib: LibraryRef) {
-        if (downloading != null) return
-        downloading = lib.id
-        scope.launch {
-            val intent = withContext(Dispatchers.IO) { CommunityFeature.downloadUpdate(ctx, lib.id) }
-            downloading = null
-            if (intent != null) runCatching { ctx.startActivity(intent) }
-            else if (!CommunityFeature.signedIn(ctx)) {
-                // (Signed out, the server may ask for an account beyond a day's downloads.)
-                val r = snackbar.showSnackbar(resources.getString(R.string.community_sign_in_to_download), actionLabel = resources.getString(R.string.community_sign_in_short),
-                    withDismissAction = true, duration = SnackbarDuration.Long)
-                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) CommunityFeature.signIn(ctx)
-            } else snackbar.showSnackbar(resources.getString(R.string.library_update_failed, lib.title(resources.configuration.locales[0])),
-                withDismissAction = true, duration = SnackbarDuration.Long)
-        }
-    }
+    // Library updates (new versions, changes in libraries a library made here took icons from, updates installed by
+    // themselves): shown here and on the libraries page, never as notifications.
+    val notices = rememberLibraryNotices(snackbar, Libraries.Task.OWNER_START)
     val done = Libraries.Task.finished?.takeIf { it.owner == Libraries.Task.OWNER_START }
     LaunchedEffect(done) {
         if (done == null) return@LaunchedEffect
@@ -338,13 +310,10 @@ fun MainScreen(nav: Nav) {
         }
         if (Libraries.Task.finished === done) Libraries.Task.finished = null
     }
-    // (On the job's own thread, so leaving or rotating the page doesn't stop it.)
-    fun update(lib: LibraryRef) = Libraries.Task.updateFromPack(ctx, lib, from = Libraries.Task.OWNER_START)
     val listing = LocalPane.current == Embedding.Pane.LIST
     val task = LocalTaskId.current
     fun sel(d: Dest): Boolean? = if (listing) Embedding.isOpen(task, d.key) else null
 
-    val updateHeader = stringResource(R.string.update_available)
     val guideHeader = stringResource(R.string.guide_header)
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
         // Until the first answer: a checking row in the list colours (as NavTint), so the menu doesn't jump. (The no-root
@@ -390,11 +359,7 @@ fun MainScreen(nav: Nav) {
                 }
             }
         }
-        group(updateHeader, updates.size, key = { updates[it].first.id }, id = "updates") { i, shapes ->
-            val (lib, version, community) = updates[i]
-            UpdateItem(lib, version, busy = downloading == lib.id || Libraries.Task.running && Libraries.Task.replacing == lib.id,
-                enabled = !Libraries.Task.running && downloading == null, shapes = shapes) { if (community) download(lib) else update(lib) }
-        }
+        libraryNotices(notices, resources)
         // (The community libraries, unless switched off: beside the libraries they add to.)
         val community = CommunityFeature.enabled
         group(iconsHeader, if (community) 5 else 4) { i, shapes ->
@@ -472,36 +437,6 @@ private fun GuideItem(g: Guide, shapes: ListItemShapes, onAction: () -> Unit) {
         supportingContent = { Text(summary) },
         trailingContent = action?.let { label -> { FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onAction) { Text(label) } } },
     ) { Text(title) }
-}
-
-/**
- * A library with a new version: its pack's icon, its name, the version it goes from and to, and the button that makes
- * it (a loading indicator while it is made).
- */
-@Composable
-private fun UpdateItem(lib: LibraryRef, version: String, busy: Boolean, enabled: Boolean, shapes: ListItemShapes, onUpdate: () -> Unit) {
-    val ctx = LocalContext.current
-    val pack = lib.source?.pack
-    SegmentedListItem(
-        verticalAlignment = listItemAlignment(),
-        shapes = shapes,
-        colors = segmentedColors(),
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        // Its pack's icon, or for a library from a catalog its cover (as on the libraries page).
-        leadingContent = {
-            val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
-            PreviewImage("update:${lib.id}:$pack:$version:${lib.cover}", Spacing.Space700) {
-                if (pack != null) runCatching { ctx.packageManager.getApplicationIcon(pack).toBitmap(px, px) }.getOrNull()
-                else Covers.forLibrary(ctx, lib, px)
-            }
-        },
-        // (A pack may raise only its version code: then its version name says it once.)
-        supportingContent = { Text(if (lib.version.isEmpty() || lib.version == version) version else lib.version + " → " + version) },
-        trailingContent = {
-            if (busy) LoadingIndicator(Modifier.size(Spacing.Space600))
-            else FilledTonalButton(shapes = ButtonDefaults.shapes(), enabled = enabled, onClick = onUpdate) { Text(stringResource(R.string.update)) }
-        },
-    ) { Text(lib.title(LocalResources.current.configuration.locales[0])) }
 }
 
 @Composable

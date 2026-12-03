@@ -150,17 +150,26 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
         replaces != null -> R.string.update
         else -> R.string.install
     })
-    fun start(replace: String?) {
+    /** [asPack]: installed switched off and made into an icon pack of its own (the icon pack page shows how it goes). */
+    fun start(replace: String?, asPack: Boolean = false) {
         val i = s ?: return
         Inspections.take(uri)
-        Libraries.Task.install(ctx, i, community, replace)
+        Libraries.Task.install(ctx, i, community, replace, asPack)
+        if (asPack) runCatching { ctx.startActivity(Dest.IconPacks.intent(ctx)) }
         installed()
+    }
+    // An update: what it changes against the installed version (worked out off the main thread; every picture made
+    // into HomeTint's own as installing makes it, nothing saved).
+    val diff by produceState<moe.shiomi.hometint.app.data.Diff?>(null, s, replaces?.id) {
+        val lib = replaces
+        if (s != null && lib != null) value = withContext(Dispatchers.IO) {
+            runCatching { moe.shiomi.hometint.app.data.LibraryDiff.ofInspection(s, lib) }
+                .onFailure { Log.w("HomeTint", "import: no comparison", it) }.getOrNull()
+        }
     }
     // Cells per row from the pane's width: at least 64 dp each with 8 dp between them inside the margins, widened so
     // the row fills the width (no strip left over on the end side).
-    val width = (windowWidthDp() - windowMargin() * 2).value.toInt()
-    val columns = maxOf(4, (width + 8) / 72)
-    val cell = ((width - 8 * (columns - 1)) / columns).coerceAtLeast(48).dp
+    val (columns, cell) = iconGridCells()
 
     Page(
         title = s?.title(locale) ?: stringResource(R.string.import_title),
@@ -242,6 +251,17 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                     ) { Text(if (sure) stringResource(R.string.install_as_new) else stringResource(R.string.update_instead, title)) }
                 }
             }
+        }
+        // What the update changes: its info, then the icons added, changed and removed.
+        if (replaces != null) diffSections(diff, columns, cell, "diff", resources)
+        // Installed as an icon pack of its own (the library itself switched off), the other way to install it.
+        if (replaces == null) group(null, 1, id = "as_pack") { _, shapes ->
+            SegmentedListItem(
+                onClick = { if (!busy) start(null, asPack = true) },
+                enabled = !busy,
+                shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                leadingContent = { IconRes(R.drawable.ic_grid_view) },
+            ) { Text(stringResource(R.string.install_as_pack)) }
         }
         // Info: what it is and who made it, what it holds, what it covers here.
         val about = s.about(locale)

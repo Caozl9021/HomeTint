@@ -255,6 +255,21 @@
   "update_notice_guess": "Peut-être une nouvelle version de la bibliothèque installée « %1$s ».",
   "install_as_new": "Installer comme nouvelle bibliothèque",
   "update_instead": "Mettre à jour « %1$s » à la place",
+  "install_as_pack": "Installer comme pack d'icônes",
+  "ignore": "Ignorer",
+  "update_ignored": "Mise à jour ignorée",
+  "view_changes": "Voir les changements",
+  "recently_updated": "Mises à jour récentes",
+  "auto_updated_from_to": "Mise à jour automatiquement de %1$s vers %2$s",
+  "auto_updated": "Mise à jour automatiquement",
+  "update_undone": "Mise à jour annulée",
+  "preview_and_update": "Voir et mettre à jour",
+  "library_changes": "Changements",
+  "changes_of": "Changements dans « %1$s »",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "Comparaison des icônes…",
+  "diff_no_icon_changes": "Aucune icône modifiée",
+  "pack_library_removed": "Sa bibliothèque d'icônes a été supprimée",
   "library_info_unreadable": "Impossible de lire le fichier d'informations de la bibliothèque (hometint-library.json). Le nom et les détails peuvent être incomplets.",
   "library_description": "Description",
   "pack_languages": "Autres langues",
@@ -690,6 +705,31 @@
   "srv_page_not_found": "Cette page n'existe pas"
  },
  "plurals": {
+  "diff_added": {
+   "one": "%d nouvelle icône",
+   "many": "%d nouvelles icônes",
+   "other": "%d nouvelles icônes"
+  },
+  "diff_changed": {
+   "one": "%d icône modifiée",
+   "many": "%d icônes modifiées",
+   "other": "%d icônes modifiées"
+  },
+  "diff_removed": {
+   "one": "%d icône supprimée",
+   "many": "%d icônes supprimées",
+   "other": "%d icônes supprimées"
+  },
+  "diff_unchanged": {
+   "one": "%d icône inchangée",
+   "many": "%d icônes inchangées",
+   "other": "%d icônes inchangées"
+  },
+  "source_icons_changed": {
+   "one": "%1$d de ses icônes a changé dans la nouvelle version de « %2$s »",
+   "many": "%1$d de ses icônes ont changé dans la nouvelle version de « %2$s »",
+   "other": "%1$d de ses icônes ont changé dans la nouvelle version de « %2$s »"
+  },
   "custom_count": {
    "one": "%d personnalisée",
    "many": "%d personnalisées",

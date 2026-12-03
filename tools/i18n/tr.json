@@ -255,6 +255,21 @@
   "update_notice_guess": "Yüklü “%1$s” kitaplığının yeni bir sürümü olabilir.",
   "install_as_new": "Yeni kitaplık olarak yükle",
   "update_instead": "“%1$s” kitaplığını güncelle",
+  "install_as_pack": "Simge paketi olarak yükle",
+  "ignore": "Yoksay",
+  "update_ignored": "Güncelleme yok sayıldı",
+  "view_changes": "Değişiklikleri gör",
+  "recently_updated": "Son güncellenenler",
+  "auto_updated_from_to": "%1$s sürümünden %2$s sürümüne otomatik güncellendi",
+  "auto_updated": "Otomatik güncellendi",
+  "update_undone": "Güncelleme geri alındı",
+  "preview_and_update": "Önizle ve güncelle",
+  "library_changes": "Değişiklikler",
+  "changes_of": "“%1$s” değişiklikleri",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "Simgeler karşılaştırılıyor…",
+  "diff_no_icon_changes": "Simgelerde değişiklik yok",
+  "pack_library_removed": "Simge kitaplığı kaldırıldı",
   "library_info_unreadable": "Kitaplık bilgi dosyası (hometint-library.json) okunamadı. Ad ve ayrıntılar eksik olabilir.",
   "library_description": "Açıklama",
   "pack_languages": "Diğer diller",
@@ -690,6 +705,26 @@
   "srv_page_not_found": "Bu sayfa yok"
  },
  "plurals": {
+  "diff_added": {
+   "one": "%d yeni simge",
+   "other": "%d yeni simge"
+  },
+  "diff_changed": {
+   "one": "%d değişen simge",
+   "other": "%d değişen simge"
+  },
+  "diff_removed": {
+   "one": "%d kaldırılan simge",
+   "other": "%d kaldırılan simge"
+  },
+  "diff_unchanged": {
+   "one": "%d simge değişmedi",
+   "other": "%d simge değişmedi"
+  },
+  "source_icons_changed": {
+   "one": "Simgelerinden %1$d tanesi “%2$s” yeni sürümünde değişti",
+   "other": "Simgelerinden %1$d tanesi “%2$s” yeni sürümünde değişti"
+  },
   "custom_count": {
    "one": "%d özelleştirildi",
    "other": "%d özelleştirildi"

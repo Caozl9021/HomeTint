@@ -237,6 +237,21 @@
     <string name="update_notice_guess">インストール済みの「%1$s」の新しいバージョンかもしれません。</string>
     <string name="install_as_new">新しいライブラリとしてインストール</string>
     <string name="update_instead">代わりに「%1$s」を更新</string>
+    <string name="install_as_pack">アイコンパックとしてインストール</string>
+    <string name="ignore">無視</string>
+    <string name="update_ignored">更新を無視しました</string>
+    <string name="view_changes">変更内容を見る</string>
+    <string name="recently_updated">最近の更新</string>
+    <string name="auto_updated_from_to">%1$s から %2$s に自動で更新しました</string>
+    <string name="auto_updated">自動で更新しました</string>
+    <string name="update_undone">更新を元に戻しました</string>
+    <string name="preview_and_update">確認して更新</string>
+    <string name="library_changes">変更内容</string>
+    <string name="changes_of">「%1$s」の変更内容</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">アイコンを比較しています…</string>
+    <string name="diff_no_icon_changes">アイコンの変更はありません</string>
+    <string name="pack_library_removed">元のアイコンライブラリが削除されています</string>
     <string name="library_info_unreadable">アイコンライブラリの情報ファイル（hometint-library.json）を読み込めませんでした。名前と詳細が不完全な場合があります。</string>
     <string name="library_description">説明</string>
     <string name="pack_languages">他の言語</string>
@@ -576,6 +591,21 @@
     <string name="repo_authorize_body">コミュニティサーバーは選んだリポジトリの公開リリースを読み取り、新しいリリースが出るたびに新しいバージョンとして公開します。GitHub にそれ以外の権限は求めません。連携はライブラリのメニューからいつでも解除できます。</string>
     <string name="repo_none">GitHub アカウントに公開リポジトリがありません</string>
     <string name="repo_already">連携済み</string>
+    <plurals name="diff_added">
+        <item quantity="other">新しいアイコン %d 個</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="other">変更されたアイコン %d 個</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="other">削除されたアイコン %d 個</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="other">変更なし %d 個</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="other">%1$d 個のアイコンが「%2$s」の新しいバージョンで変更されています</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="other">%d 件をカスタマイズ</item>
     </plurals>

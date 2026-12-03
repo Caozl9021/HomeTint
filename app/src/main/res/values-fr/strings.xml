@@ -237,6 +237,21 @@
     <string name="update_notice_guess">Peut-être une nouvelle version de la bibliothèque installée « %1$s ».</string>
     <string name="install_as_new">Installer comme nouvelle bibliothèque</string>
     <string name="update_instead">Mettre à jour « %1$s » à la place</string>
+    <string name="install_as_pack">Installer comme pack d\'icônes</string>
+    <string name="ignore">Ignorer</string>
+    <string name="update_ignored">Mise à jour ignorée</string>
+    <string name="view_changes">Voir les changements</string>
+    <string name="recently_updated">Mises à jour récentes</string>
+    <string name="auto_updated_from_to">Mise à jour automatiquement de %1$s vers %2$s</string>
+    <string name="auto_updated">Mise à jour automatiquement</string>
+    <string name="update_undone">Mise à jour annulée</string>
+    <string name="preview_and_update">Voir et mettre à jour</string>
+    <string name="library_changes">Changements</string>
+    <string name="changes_of">Changements dans « %1$s »</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">Comparaison des icônes…</string>
+    <string name="diff_no_icon_changes">Aucune icône modifiée</string>
+    <string name="pack_library_removed">Sa bibliothèque d\'icônes a été supprimée</string>
     <string name="library_info_unreadable">Impossible de lire le fichier d\'informations de la bibliothèque (hometint-library.json). Le nom et les détails peuvent être incomplets.</string>
     <string name="library_description">Description</string>
     <string name="pack_languages">Autres langues</string>
@@ -576,6 +591,31 @@
     <string name="repo_authorize_body">Le serveur de la communauté lira les versions publiques du dépôt choisi et publiera chaque nouvelle ici comme nouvelle version. Il ne demande rien d\'autre à GitHub, et vous pouvez le dissocier à tout moment depuis le menu de la bibliothèque.</string>
     <string name="repo_none">Votre compte GitHub n\'a aucun dépôt public</string>
     <string name="repo_already">Déjà associé</string>
+    <plurals name="diff_added">
+        <item quantity="one">%d nouvelle icône</item>
+        <item quantity="many">%d nouvelles icônes</item>
+        <item quantity="other">%d nouvelles icônes</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="one">%d icône modifiée</item>
+        <item quantity="many">%d icônes modifiées</item>
+        <item quantity="other">%d icônes modifiées</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="one">%d icône supprimée</item>
+        <item quantity="many">%d icônes supprimées</item>
+        <item quantity="other">%d icônes supprimées</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="one">%d icône inchangée</item>
+        <item quantity="many">%d icônes inchangées</item>
+        <item quantity="other">%d icônes inchangées</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="one">%1$d de ses icônes a changé dans la nouvelle version de « %2$s »</item>
+        <item quantity="many">%1$d de ses icônes ont changé dans la nouvelle version de « %2$s »</item>
+        <item quantity="other">%1$d de ses icônes ont changé dans la nouvelle version de « %2$s »</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="one">%d personnalisée</item>
         <item quantity="many">%d personnalisées</item>

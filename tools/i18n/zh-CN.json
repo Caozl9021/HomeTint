@@ -255,6 +255,21 @@
   "update_notice_guess": "可能是已安装的“%1$s”的新版本。",
   "install_as_new": "安装为新图标库",
   "update_instead": "改为更新“%1$s”",
+  "install_as_pack": "安装为图标包",
+  "ignore": "忽略",
+  "update_ignored": "已忽略更新",
+  "view_changes": "查看变动",
+  "recently_updated": "最近更新",
+  "auto_updated_from_to": "已自动从 %1$s 更新到 %2$s",
+  "auto_updated": "已自动更新",
+  "update_undone": "已撤销更新",
+  "preview_and_update": "预览并更新",
+  "library_changes": "变动",
+  "changes_of": "“%1$s”的变动",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "正在比较图标…",
+  "diff_no_icon_changes": "图标没有变动",
+  "pack_library_removed": "它的图标库已被删除",
   "library_info_unreadable": "无法读取图标库信息文件（hometint-library.json），名称和详细信息可能不完整。",
   "library_description": "简介",
   "pack_languages": "其他语言",
@@ -690,6 +705,21 @@
   "srv_page_not_found": "找不到此页面"
  },
  "plurals": {
+  "diff_added": {
+   "other": "%d 个新增图标"
+  },
+  "diff_changed": {
+   "other": "%d 个更改的图标"
+  },
+  "diff_removed": {
+   "other": "%d 个移除的图标"
+  },
+  "diff_unchanged": {
+   "other": "%d 个图标未变"
+  },
+  "source_icons_changed": {
+   "other": "其中 %1$d 个图标在“%2$s”的新版本里有变动"
+  },
   "custom_count": {
    "other": "已自定义 %d 个"
   },

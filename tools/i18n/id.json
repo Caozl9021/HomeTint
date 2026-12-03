@@ -255,6 +255,21 @@
   "update_notice_guess": "Mungkin versi baru dari “%1$s” yang terinstal.",
   "install_as_new": "Instal sebagai pustaka baru",
   "update_instead": "Perbarui “%1$s” saja",
+  "install_as_pack": "Instal sebagai paket ikon",
+  "ignore": "Abaikan",
+  "update_ignored": "Pembaruan diabaikan",
+  "view_changes": "Lihat perubahan",
+  "recently_updated": "Baru diperbarui",
+  "auto_updated_from_to": "Diperbarui otomatis dari %1$s ke %2$s",
+  "auto_updated": "Diperbarui otomatis",
+  "update_undone": "Pembaruan diurungkan",
+  "preview_and_update": "Pratinjau dan perbarui",
+  "library_changes": "Perubahan",
+  "changes_of": "Perubahan di “%1$s”",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "Membandingkan ikon…",
+  "diff_no_icon_changes": "Tidak ada ikon yang berubah",
+  "pack_library_removed": "Pustaka ikonnya telah dihapus",
   "library_info_unreadable": "File informasi pustaka (hometint-library.json) tidak dapat dibaca. Nama dan detailnya mungkin tidak lengkap.",
   "library_description": "Deskripsi",
   "pack_languages": "Bahasa lain",
@@ -690,6 +705,21 @@
   "srv_page_not_found": "Halaman ini tidak ada"
  },
  "plurals": {
+  "diff_added": {
+   "other": "%d ikon baru"
+  },
+  "diff_changed": {
+   "other": "%d ikon berubah"
+  },
+  "diff_removed": {
+   "other": "%d ikon dihapus"
+  },
+  "diff_unchanged": {
+   "other": "%d ikon tidak berubah"
+  },
+  "source_icons_changed": {
+   "other": "%1$d ikonnya berubah di versi baru “%2$s”"
+  },
   "custom_count": {
    "other": "%d disesuaikan"
   },

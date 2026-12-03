@@ -237,6 +237,21 @@
     <string name="update_notice_guess">Mungkin versi baru dari “%1$s” yang terinstal.</string>
     <string name="install_as_new">Instal sebagai pustaka baru</string>
     <string name="update_instead">Perbarui “%1$s” saja</string>
+    <string name="install_as_pack">Instal sebagai paket ikon</string>
+    <string name="ignore">Abaikan</string>
+    <string name="update_ignored">Pembaruan diabaikan</string>
+    <string name="view_changes">Lihat perubahan</string>
+    <string name="recently_updated">Baru diperbarui</string>
+    <string name="auto_updated_from_to">Diperbarui otomatis dari %1$s ke %2$s</string>
+    <string name="auto_updated">Diperbarui otomatis</string>
+    <string name="update_undone">Pembaruan diurungkan</string>
+    <string name="preview_and_update">Pratinjau dan perbarui</string>
+    <string name="library_changes">Perubahan</string>
+    <string name="changes_of">Perubahan di “%1$s”</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">Membandingkan ikon…</string>
+    <string name="diff_no_icon_changes">Tidak ada ikon yang berubah</string>
+    <string name="pack_library_removed">Pustaka ikonnya telah dihapus</string>
     <string name="library_info_unreadable">File informasi pustaka (hometint-library.json) tidak dapat dibaca. Nama dan detailnya mungkin tidak lengkap.</string>
     <string name="library_description">Deskripsi</string>
     <string name="pack_languages">Bahasa lain</string>
@@ -576,6 +591,21 @@
     <string name="repo_authorize_body">Server komunitas akan membaca rilis publik repositori yang dipilih dan menerbitkan setiap rilis baru di sini sebagai versi baru. Server tidak meminta izin lain dari GitHub, dan Anda dapat melepas tautannya kapan saja dari menu pustaka.</string>
     <string name="repo_none">Akun GitHub Anda tidak punya repositori publik</string>
     <string name="repo_already">Sudah ditautkan</string>
+    <plurals name="diff_added">
+        <item quantity="other">%d ikon baru</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="other">%d ikon berubah</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="other">%d ikon dihapus</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="other">%d ikon tidak berubah</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="other">%1$d ikonnya berubah di versi baru “%2$s”</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="other">%d disesuaikan</item>
     </plurals>

@@ -124,6 +124,11 @@ object IconPackExport {
         val signer: String? = null,
         /** Apps on this phone it had no icon for when it was made (their launcher entries). */
         val missing: Int = 0,
+        /**
+         * The icon library it is made of (its id here), alone: none of HomeTint's other settings, whether the library is
+         * applied or not (LibraryPacks). Null: HomeTint's icons as they are.
+         */
+        val library: String? = null,
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
@@ -154,7 +159,7 @@ object IconPackExport {
                 o.optBoolean("guide", true), translations(o.optJSONObject("tr")),
                 PackSupport.email(o.optString("req").ifEmpty { null }), support(ctx, o.optJSONArray("sup")),
                 PackNames.version(o.optString("vn").ifEmpty { null }), o.optString("sg").takeIf(PackKeys::isFingerprint),
-                o.optInt("miss").coerceAtLeast(0))
+                o.optInt("miss").coerceAtLeast(0), o.optString("lib").takeIf(Config::isLibraryId))
         }
     }.getOrElse { emptyList() }
 
@@ -197,6 +202,7 @@ object IconPackExport {
                         it.request?.let { e -> put("req", e) }
                         it.versionName?.let { v -> put("vn", v) }
                         it.signer?.let { f -> put("sg", f) }
+                        it.library?.let { l -> put("lib", l) }
                         if (it.support.isNotEmpty()) put("sup", JSONArray().apply {
                             it.support.forEach { s -> put(JSONObject().put("k", s.kind.id).put("l", s.label).put("v", s.value)) }
                         })
@@ -357,13 +363,17 @@ object IconPackExport {
         }, "HomeTintPackAuto").start()
     }
 
-    /** The first pack that updates by itself whose icons no longer match HomeTint's, as its next version; or null. */
+    /**
+     * The first pack that updates by itself whose icons no longer match HomeTint's (or its library's), as its next
+     * version; or null. (A pack whose library was removed stays as it is.)
+     */
     @WorkerThread
     private fun nextStale(ctx: Context): Record? = runCatching {
         records(ctx).firstNotNullOfOrNull { r ->
             if (!r.auto || Task.states[r.pkg].let { it != null && it !is State.Done && it !is State.Failed }) return@firstNotNullOfOrNull null
+            if (r.library != null && Store.config.libraries.none { it.id == r.library }) return@firstNotNullOfOrNull null
             val inst = installed(ctx, r.pkg) ?: return@firstNotNullOfOrNull null
-            if (!inst.ours || !installedByUs(ctx, r.pkg) || stamp(ctx, r.style) == r.stamp) null
+            if (!inst.ours || !installedByUs(ctx, r.pkg) || stamp(ctx, r.style, r.library) == r.stamp) null
             else r.copy(versionCode = maxOf(r.versionCode, inst.versionCode) + 1)
         }
     }.getOrNull()
@@ -384,6 +394,17 @@ object IconPackExport {
         // (Nothing installed or removed since the last run: the packs still match; HomeTint's own changes are made
         // while it is open.)
         if (changed == null && seq >= 0) return
+        updateStale(ctx)
+    }
+
+    /**
+     * Every pack that updates by itself and no longer matches what it is made of, made again and handed to the installer
+     * one after the other (at most eight minutes); waits for each. For background work: PackRefreshJob, and
+     * LibraryUpdateJob after libraries updated by themselves.
+     */
+    @WorkerThread
+    fun updateStale(ctx: Context) {
+        appContext = appContext ?: ctx.applicationContext
         val end = android.os.SystemClock.uptimeMillis() + java.util.concurrent.TimeUnit.MINUTES.toMillis(8)
         val done = HashSet<String>()
         while (android.os.SystemClock.uptimeMillis() < end) {
@@ -454,10 +475,12 @@ object IconPackExport {
      * Applied libraries whose icons may not be shared or sold as they are: no licence given, or one that forbids commercial
      * use or changes (CC NC / ND). Said before a pack is shared; the author decides.
      */
-    fun licenceWarnings(): List<String> = Store.config.libraries.filter { it.enabled }.filter { lib ->
-        val l = lib.license.uppercase()
-        l.isBlank() || Regex("(^|[^A-Z])(NC|ND)([^A-Z]|$)").containsMatchIn(l)
-    }.map { it.name }
+    fun licenceWarnings(r: Record? = null): List<String> = Store.config.libraries
+        .filter { if (r?.library != null) it.id == r.library else it.enabled }
+        .filter { lib ->
+            val l = lib.license.uppercase()
+            l.isBlank() || Regex("(^|[^A-Z])(NC|ND)([^A-Z]|$)").containsMatchIn(l)
+        }.map { it.name }
 
     /** Packs from HomeTint installed here that it has no record of (made before its data was cleared, or elsewhere). */
     @WorkerThread
@@ -475,19 +498,42 @@ object IconPackExport {
      * icon isn't noticed).
      */
     @WorkerThread
-    fun stamp(ctx: Context, style: Style): String {
-        val c = Store.config
+    fun stamp(ctx: Context, style: Style, library: String? = null): String {
+        val lib = library?.let { id -> Store.config.libraries.firstOrNull { it.id == id } }
+        // (A pack of a library that was removed matches nothing: it is made of nothing any more.)
+        if (library != null && lib == null) return ""
         val apps = Apps.load(ctx)
-        val installed = apps.mapTo(HashSet()) { it.pkg }
-        // (HomeTint's version too: a pack carries this version's page template, its text and languages, so an update
-        // of HomeTint makes the packs that update by themselves again.)
+        return stampOf(if (lib != null) libraryConfig(lib) else Store.config, apps.mapTo(HashSet()) { it.pkg }, apps.map { it.activityTarget },
+            style, moe.shiomi.hometint.BuildConfig.VERSION_CODE, lib)
+    }
+
+    /**
+     * The stamp of a pack made from [c] for the apps [installed] (packages) and [targets] (their entry points): its
+     * settings and the icons they give, [style] and HomeTint's [version] (a pack carries this version's page template, its
+     * text and languages, so an update of HomeTint makes the packs that update by themselves again). A pack of library
+     * [lib] adds what its credits and page say about it.
+     */
+    internal fun stampOf(c: Config, installed: Set<String>, targets: List<String>, style: Style, version: Int, lib: LibraryRef? = null): String {
         val text = listOf(
             c.rulesText(), Store.libraryMap(c, installed).toString(), c.chainText(), c.scale, c.genMode.id,
-            Store.colorMap(c, installed).toString(), apps.map { it.activityTarget }.sorted(), style.id,
-            moe.shiomi.hometint.BuildConfig.VERSION_CODE,
-        ).toString()
-        return MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+            Store.colorMap(c, installed).toString(), targets.sorted(), style.id, version,
+        ) + listOfNotNull(lib?.let { listOf(it.name, it.author, it.license, it.homepage, it.version, it.description, it.translations).toString() })
+        return MessageDigest.getInstance("SHA-1").digest(text.toString().toByteArray()).joinToString("") { "%02x".format(it) }
     }
+
+    /**
+     * What a pack of library [lib] alone is made from: that library, applied (whether it is here or not), its Monet icons
+     * the only source, at their own size; no per-app settings, no other library, nothing generated.
+     */
+    fun libraryConfig(lib: LibraryRef): Config = Config(
+        chain = Config.DEFAULT_CHAIN.map { StageEntry(it.stage, it.stage == moe.shiomi.hometint.core.Rules.Stage.LIBRARY) },
+        scale = 1f,
+        libraries = listOf(lib.copy(enabled = true)),
+    )
+
+    /** What pack [r] is made from now: its library alone, or HomeTint's configuration; null when its library was removed. */
+    fun configFor(r: Record): Config? =
+        if (r.library == null) Store.config else Store.config.libraries.firstOrNull { it.id == r.library }?.let(::libraryConfig)
 
     // ---- making a pack (IconPackBuild.kt) ------------------------------------------------------------------
 

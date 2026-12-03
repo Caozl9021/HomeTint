@@ -237,6 +237,21 @@
     <string name="update_notice_guess">قد يكون إصدارًا جديدًا من «%1$s» المثبّتة.</string>
     <string name="install_as_new">التثبيت كمكتبة جديدة</string>
     <string name="update_instead">تحديث «%1$s» بدلًا من ذلك</string>
+    <string name="install_as_pack">التثبيت كحزمة أيقونات</string>
+    <string name="ignore">تجاهل</string>
+    <string name="update_ignored">تم تجاهل التحديث</string>
+    <string name="view_changes">عرض التغييرات</string>
+    <string name="recently_updated">المحدَّثة مؤخرًا</string>
+    <string name="auto_updated_from_to">تم التحديث تلقائيًا من %1$s إلى %2$s</string>
+    <string name="auto_updated">تم التحديث تلقائيًا</string>
+    <string name="update_undone">تم التراجع عن التحديث</string>
+    <string name="preview_and_update">معاينة وتحديث</string>
+    <string name="library_changes">التغييرات</string>
+    <string name="changes_of">التغييرات في «%1$s»</string>
+    <string name="value_change">من %1$s إلى %2$s</string>
+    <string name="diff_comparing">جارٍ مقارنة الأيقونات…</string>
+    <string name="diff_no_icon_changes">لم تتغيّر أي أيقونة</string>
+    <string name="pack_library_removed">تمت إزالة مكتبة الأيقونات الخاصة بها</string>
     <string name="library_info_unreadable">تعذّرت قراءة ملف معلومات المكتبة (hometint-library.json). قد تكون معلومات الاسم والتفاصيل ناقصة.</string>
     <string name="library_description">الوصف</string>
     <string name="pack_languages">لغات أخرى</string>
@@ -576,6 +591,46 @@
     <string name="repo_authorize_body">سيقرأ خادم المجتمع الإصدارات العامة للمستودع المختار وينشر كل إصدار جديد هنا كنسخة جديدة. لا يطلب من GitHub أي شيء آخر، ويمكنك إلغاء الربط في أي وقت من قائمة المكتبة.</string>
     <string name="repo_none">لا توجد مستودعات عامة في حسابك على GitHub</string>
     <string name="repo_already">مرتبط بالفعل</string>
+    <plurals name="diff_added">
+        <item quantity="zero">لا توجد أيقونات جديدة</item>
+        <item quantity="one">أيقونة جديدة واحدة</item>
+        <item quantity="two">أيقونتان جديدتان</item>
+        <item quantity="few">%d أيقونات جديدة</item>
+        <item quantity="many">%d أيقونة جديدة</item>
+        <item quantity="other">%d أيقونة جديدة</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="zero">لم تتغيّر أي أيقونة</item>
+        <item quantity="one">أيقونة واحدة متغيّرة</item>
+        <item quantity="two">أيقونتان متغيّرتان</item>
+        <item quantity="few">%d أيقونات متغيّرة</item>
+        <item quantity="many">%d أيقونة متغيّرة</item>
+        <item quantity="other">%d أيقونة متغيّرة</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="zero">لم تُحذف أي أيقونة</item>
+        <item quantity="one">أيقونة واحدة محذوفة</item>
+        <item quantity="two">أيقونتان محذوفتان</item>
+        <item quantity="few">%d أيقونات محذوفة</item>
+        <item quantity="many">%d أيقونة محذوفة</item>
+        <item quantity="other">%d أيقونة محذوفة</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="zero">لا توجد أيقونات دون تغيير</item>
+        <item quantity="one">أيقونة واحدة دون تغيير</item>
+        <item quantity="two">أيقونتان دون تغيير</item>
+        <item quantity="few">%d أيقونات دون تغيير</item>
+        <item quantity="many">%d أيقونة دون تغيير</item>
+        <item quantity="other">%d أيقونة دون تغيير</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="zero">تغيّرت %1$d من أيقوناتها في الإصدار الجديد من «%2$s»</item>
+        <item quantity="one">تغيّرت %1$d من أيقوناتها في الإصدار الجديد من «%2$s»</item>
+        <item quantity="two">تغيّرت %1$d من أيقوناتها في الإصدار الجديد من «%2$s»</item>
+        <item quantity="few">تغيّرت %1$d من أيقوناتها في الإصدار الجديد من «%2$s»</item>
+        <item quantity="many">تغيّرت %1$d من أيقوناتها في الإصدار الجديد من «%2$s»</item>
+        <item quantity="other">تغيّرت %1$d من أيقوناتها في الإصدار الجديد من «%2$s»</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="zero">لا تخصيصات</item>
         <item quantity="one">تخصيص واحد</item>

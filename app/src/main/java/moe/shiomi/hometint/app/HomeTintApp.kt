@@ -5,6 +5,7 @@ package moe.shiomi.hometint.app
 import android.app.Application
 import moe.shiomi.hometint.app.data.AutoBackup
 import moe.shiomi.hometint.app.data.IconPackExport
+import moe.shiomi.hometint.app.data.LibraryUpdateJob
 import moe.shiomi.hometint.app.data.PackRefreshJob
 import moe.shiomi.hometint.app.data.Store
 import moe.shiomi.hometint.app.ui.Embedding
@@ -19,6 +20,7 @@ class HomeTintApp : Application() {
         Embedding.setUp(this)
         IconPackExport.startAuto(this)
         PackRefreshJob.schedule(this)
+        LibraryUpdateJob.schedule(this)
         AutoBackup.start(this)
     }
 }

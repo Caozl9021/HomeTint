@@ -76,6 +76,27 @@ object CommunityFeature {
     fun finishSignIn(ctx: Context, request: String, code: String): Community.LoginResult? = if (!enabled) null else
         Community.finishLogin(ctx, request, code)
 
+    /**
+     * The catalogs libraries [ids] (community entries installed here) may come from, fetched again (each only re-sent
+     * when it changed), for LibraryUpdates' daily check. Nothing with the community switched off.
+     */
+    @WorkerThread
+    fun refreshCatalogs(ctx: Context, ids: Set<String>) {
+        if (!enabled) return
+        for (source in Community.sourcesFor(ctx, ids)) {
+            runCatching { Community.catalog(ctx, source) }.onFailure { android.util.Log.w("HomeTint", "community: catalog unavailable", it) }
+        }
+    }
+
+    /** Libraries from a catalog with a newer version in its last copy: id -> the source and its entry there. */
+    @WorkerThread
+    fun newerVersions(ctx: Context, libraries: List<LibraryRef>): Map<String, Pair<String, Community.Entry>> = if (!enabled) emptyMap() else
+        runCatching { Community.cachedUpdates(ctx, libraries) }.getOrDefault(emptyMap())
+
+    /** Entry [e]'s zip from [source], its size and SHA-256 checked against the catalog; null with the community off. */
+    @WorkerThread
+    fun download(ctx: Context, source: String, e: Community.Entry): java.io.File? = if (!enabled) null else Community.download(ctx, source, e) { }
+
     @WorkerThread
     fun downloadUpdate(ctx: Context, libraryId: String): Intent? = if (!enabled) null else runCatching {
         val (source, e) = Community.cachedUpdates(ctx, Store.config.libraries)[libraryId] ?: return null

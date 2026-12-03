@@ -255,6 +255,21 @@
   "update_notice_guess": "May be a new version of the installed “%1$s”.",
   "install_as_new": "Install as a new library",
   "update_instead": "Update “%1$s” instead",
+  "install_as_pack": "Install as icon pack",
+  "ignore": "Ignore",
+  "update_ignored": "Update ignored",
+  "view_changes": "See changes",
+  "recently_updated": "Recently updated",
+  "auto_updated_from_to": "Updated automatically from %1$s to %2$s",
+  "auto_updated": "Updated automatically",
+  "update_undone": "Update undone",
+  "preview_and_update": "Preview and update",
+  "library_changes": "Changes",
+  "changes_of": "Changes in “%1$s”",
+  "value_change": "%1$s → %2$s",
+  "diff_comparing": "Comparing icons…",
+  "diff_no_icon_changes": "No icon changes",
+  "pack_library_removed": "Its icon library was removed",
   "library_info_unreadable": "The library information file (hometint-library.json) could not be read. The name and details may be incomplete.",
   "library_description": "Description",
   "pack_languages": "Other languages",
@@ -690,6 +705,26 @@
   "srv_page_not_found": "This page doesn't exist"
  },
  "plurals": {
+  "diff_added": {
+   "one": "%d new icon",
+   "other": "%d new icons"
+  },
+  "diff_changed": {
+   "one": "%d changed icon",
+   "other": "%d changed icons"
+  },
+  "diff_removed": {
+   "one": "%d removed icon",
+   "other": "%d removed icons"
+  },
+  "diff_unchanged": {
+   "one": "%d icon unchanged",
+   "other": "%d icons unchanged"
+  },
+  "source_icons_changed": {
+   "one": "%1$d of its icons changed in the new version of “%2$s”",
+   "other": "%1$d of its icons changed in the new version of “%2$s”"
+  },
   "custom_count": {
    "one": "%d customized",
    "other": "%d customized"

@@ -237,6 +237,21 @@
     <string name="update_notice_guess">Возможно, это новая версия установленной библиотеки «%1$s».</string>
     <string name="install_as_new">Установить как новую библиотеку</string>
     <string name="update_instead">Обновить «%1$s»</string>
+    <string name="install_as_pack">Установить как набор значков</string>
+    <string name="ignore">Игнорировать</string>
+    <string name="update_ignored">Обновление проигнорировано</string>
+    <string name="view_changes">Изменения</string>
+    <string name="recently_updated">Недавно обновлённые</string>
+    <string name="auto_updated_from_to">Обновлена автоматически с %1$s до %2$s</string>
+    <string name="auto_updated">Обновлена автоматически</string>
+    <string name="update_undone">Обновление отменено</string>
+    <string name="preview_and_update">Просмотреть и обновить</string>
+    <string name="library_changes">Изменения</string>
+    <string name="changes_of">Изменения в «%1$s»</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">Сравнение значков…</string>
+    <string name="diff_no_icon_changes">Значки не изменились</string>
+    <string name="pack_library_removed">Его библиотека значков удалена</string>
     <string name="library_info_unreadable">Не удалось прочитать файл сведений о библиотеке (hometint-library.json). Название и сведения могут быть неполными.</string>
     <string name="library_description">Описание</string>
     <string name="pack_languages">Другие языки</string>
@@ -576,6 +591,36 @@
     <string name="repo_authorize_body">Сервер сообщества будет читать публичные выпуски выбранного репозитория и публиковать каждый новый здесь как новую версию. Других прав у GitHub он не запрашивает; связь можно разорвать в любой момент в меню библиотеки.</string>
     <string name="repo_none">В вашем аккаунте GitHub нет публичных репозиториев</string>
     <string name="repo_already">Уже связан</string>
+    <plurals name="diff_added">
+        <item quantity="one">%d новый значок</item>
+        <item quantity="few">%d новых значка</item>
+        <item quantity="many">%d новых значков</item>
+        <item quantity="other">%d нового значка</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="one">%d изменённый значок</item>
+        <item quantity="few">%d изменённых значка</item>
+        <item quantity="many">%d изменённых значков</item>
+        <item quantity="other">%d изменённого значка</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="one">%d удалённый значок</item>
+        <item quantity="few">%d удалённых значка</item>
+        <item quantity="many">%d удалённых значков</item>
+        <item quantity="other">%d удалённого значка</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="one">%d значок без изменений</item>
+        <item quantity="few">%d значка без изменений</item>
+        <item quantity="many">%d значков без изменений</item>
+        <item quantity="other">%d значка без изменений</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="one">%1$d значок изменён в новой версии «%2$s»</item>
+        <item quantity="few">%1$d значка изменены в новой версии «%2$s»</item>
+        <item quantity="many">%1$d значков изменены в новой версии «%2$s»</item>
+        <item quantity="other">%1$d значка изменены в новой версии «%2$s»</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="one">Настроено: %d</item>
         <item quantity="few">Настроено: %d</item>

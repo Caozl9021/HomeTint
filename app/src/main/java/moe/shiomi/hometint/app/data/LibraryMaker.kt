@@ -120,17 +120,28 @@ object LibraryMaker {
      * A library of these apps' icons as HomeTint shows them now, each matched to its app: to share (it starts
      * switched off, so nothing changes here). Monet icons: own masks are copied as they are, other glyphs are drawn
      * without the app's size setting (a per-app setting, as with every library). Colour icons: the app's own icon.
+     * A Monet icon that comes from another library records which (LibIcon.from), so that library's later changes to it
+     * can be offered here (Provenance); [self]: the library this makes a new version of, whose own records carry over.
      */
     @WorkerThread
-    internal fun create(ctx: Context, info: NewLibrary, content: Content, apps: List<AppEntry>, progress: (Int) -> Unit): Made {
+    internal fun create(ctx: Context, info: NewLibrary, content: Content, apps: List<AppEntry>, progress: (Int) -> Unit, self: String? = null): Made {
         val c = Store.config
         val rules = Store.previewRules(c)
+        val owners = Store.libraryOwners(c, null)
+        val selfIcons = self?.let { Store.libraryIcons(it) }.orEmpty()
         val icons = ArrayList<LibIcon>()
         for (e in apps) {
             val target = Apps.targetOf(e)
             if (content.mono) {
-                runCatching { currentMask(ctx, e, Apps.ruleFor(c, e).second, rules) }.getOrNull()?.let {
-                    icons += LibIcon(e.label, Store.saveMask(it), target)
+                val rule = Apps.ruleFor(c, e).second
+                runCatching { currentMask(ctx, e, rule, rules) }.getOrNull()?.let { (bytes, source) ->
+                    val gave = when (source) {
+                        Resolver.Source.RULE_FILE -> Gave.OWN_MASK
+                        Resolver.Source.LIBRARY -> Gave.LIBRARY
+                        else -> Gave.OTHER
+                    }
+                    val from = runCatching { origin(c, e.activityTarget, e.pkg, rule, gave, owners, self, selfIcons) }.getOrNull()
+                    icons += LibIcon(e.label, Store.saveMask(bytes), target, from = from)
                 }
             }
             if (content.color) {
@@ -264,13 +275,63 @@ object LibraryMaker {
     /** A monochrome pack's glyph is drawn at this size before it is placed. */
     private const val GLYPH_SOURCE = 384
 
-    private fun currentMask(ctx: Context, e: AppEntry, rule: AppRule?, rules: Rules): ByteArray? {
+    /** App [e]'s Monet icon as HomeTint shows it (a PNG mask) and what gave it ([Resolver.Source.RULE_FILE]: its own mask). */
+    private fun currentMask(ctx: Context, e: AppEntry, rule: AppRule?, rules: Rules): Pair<ByteArray, Resolver.Source>? {
         if (rule?.kind == Rules.Kind.FILE) {
-            rule.arg?.let { id -> File(Store.iconsDir, "$id.png").takeIf { it.isFile }?.let { return it.readBytes() } }
+            rule.arg?.let { id -> File(Store.iconsDir, "$id.png").takeIf { it.isFile }?.let { return it.readBytes() to Resolver.Source.RULE_FILE } }
         }
         val r = Resolver.resolve(ctx, e.component, e.info, rules, Store.localFiles)
         val glyph = r.glyph?.let { if (r.scale != 1f && it is InsetDrawable) it.drawable else it } ?: return null
-        return Glyphs.render(glyph)
+        return Glyphs.render(glyph) to r.source
+    }
+
+    /** What gave an app its Monet icon, as far as where it came from goes. */
+    internal enum class Gave { OWN_MASK, LIBRARY, OTHER }
+
+    /**
+     * Which library an app's Monet icon came from ([activityTarget] and [pkg]: the app's entry point and package), if
+     * another one gave it: a mask set for the app from a library ([Gave.OWN_MASK], its rule's origin), or the applied
+     * library the source order took it from ([Gave.LIBRARY]; [owners] as Store.libraryOwners lists them: the entry point
+     * first, then the package). Not HomeTint's own saved library (it has no versions). An icon of [self] (a new version
+     * of the same library) keeps the origin it had ([selfIcons]). [icons]: a library's icons by id.
+     */
+    internal fun origin(
+        c: Config, activityTarget: String, pkg: String, rule: AppRule?, gave: Gave, owners: Map<String, Pair<String, String>>,
+        self: String?, selfIcons: List<LibIcon>, icons: (String) -> List<LibIcon> = Store::libraryIcons,
+    ): LibFrom? {
+        val (libId, file, key) = when (gave) {
+            Gave.OWN_MASK -> {
+                val o = rule?.origin?.takeIf { it.kind == Origin.KIND_LIBRARY } ?: return null
+                Triple<String, String, String?>(o.library ?: return null, rule.arg ?: return null, null)
+            }
+            Gave.LIBRARY -> {
+                val key = if (activityTarget in owners) activityTarget else pkg
+                val (lib, f) = owners[key] ?: return null
+                Triple<String, String, String?>(lib, f, key)
+            }
+            Gave.OTHER -> return null
+        }
+        val lib = c.libraries.firstOrNull { it.id == libId } ?: return null
+        if (lib.saved) return null
+        fun pick(list: List<LibIcon>): LibIcon? {
+            val same = list.filter { !it.color && it.file == file }
+            return same.firstOrNull { it.target == key || it.target == activityTarget || it.target == pkg } ?: same.firstOrNull()
+        }
+        if (libId == self) return pick(selfIcons)?.from
+        val icon = pick(icons(libId))
+        return LibFrom(lib.id, lib.libId, lib.community, lib.version, file, icon?.target ?: key, icon?.name.orEmpty())
+    }
+
+    /**
+     * The Monet icon a library made here takes from [now] (another library's new icon) in place of its [icon]: the same
+     * file when [icon] was that library's file as it was (a mask set from a library is copied as it is), else drawn as
+     * [create] draws a glyph from an applied library.
+     */
+    @WorkerThread
+    internal fun ownCopy(ctx: Context, icon: LibIcon, now: LibIcon): String {
+        if (icon.file == icon.from?.file) return now.file
+        val b = Store.mask(now.file) ?: return now.file
+        return Store.saveMask(Glyphs.render(b.toDrawable(ctx.resources)))
     }
 
     /** The app's own icon, full colour, as a square PNG. */

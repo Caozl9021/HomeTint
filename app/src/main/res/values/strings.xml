@@ -241,6 +241,21 @@
     <string name="update_notice_guess">May be a new version of the installed “%1$s”.</string>
     <string name="install_as_new">Install as a new library</string>
     <string name="update_instead">Update “%1$s” instead</string>
+    <string name="install_as_pack">Install as icon pack</string>
+    <string name="ignore">Ignore</string>
+    <string name="update_ignored">Update ignored</string>
+    <string name="view_changes">See changes</string>
+    <string name="recently_updated">Recently updated</string>
+    <string name="auto_updated_from_to">Updated automatically from %1$s to %2$s</string>
+    <string name="auto_updated">Updated automatically</string>
+    <string name="update_undone">Update undone</string>
+    <string name="preview_and_update">Preview and update</string>
+    <string name="library_changes">Changes</string>
+    <string name="changes_of">Changes in “%1$s”</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">Comparing icons…</string>
+    <string name="diff_no_icon_changes">No icon changes</string>
+    <string name="pack_library_removed">Its icon library was removed</string>
     <string name="library_info_unreadable">The library information file (hometint-library.json) could not be read. The name and details may be incomplete.</string>
     <string name="library_description">Description</string>
     <string name="pack_languages">Other languages</string>
@@ -580,6 +595,26 @@
     <string name="repo_authorize_body">The community server will read the chosen repository\'s public releases and publish each new one here as a new version. It asks GitHub for nothing else, and you can unlink it any time from the library\'s menu.</string>
     <string name="repo_none">Your GitHub account has no public repositories</string>
     <string name="repo_already">Already linked</string>
+    <plurals name="diff_added">
+        <item quantity="one">%d new icon</item>
+        <item quantity="other">%d new icons</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="one">%d changed icon</item>
+        <item quantity="other">%d changed icons</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="one">%d removed icon</item>
+        <item quantity="other">%d removed icons</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="one">%d icon unchanged</item>
+        <item quantity="other">%d icons unchanged</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="one">%1$d of its icons changed in the new version of “%2$s”</item>
+        <item quantity="other">%1$d of its icons changed in the new version of “%2$s”</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="one">%d customized</item>
         <item quantity="other">%d customized</item>

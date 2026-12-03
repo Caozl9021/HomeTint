@@ -110,6 +110,15 @@ data class LibraryRef(
     val source: LibSource? = null,
     /** The user renamed it: an update keeps that name. */
     val renamed: Boolean = false,
+    /** From a community catalog: a newer version there is installed by itself (LibraryUpdates), off until switched on. */
+    val autoUpdate: Boolean = false,
+    /** A version the user chose not to update to (its update is no longer offered, nor installed by itself). */
+    val ignored: String? = null,
+    /**
+     * Changes in other libraries this one has icons from that the user chose to leave as they are: that library's id ->
+     * what was ignored (Provenance.token: its version, or the changed icons when it has none).
+     */
+    val skip: Map<String, String> = emptyMap(),
 ) {
     /** The name to show in [locale]: its translation if the library has one, else [name]. */
     fun title(locale: Locale): String = local(locale)?.name ?: name
@@ -165,7 +174,50 @@ data class LibraryRef(
  */
 data class ColorRule(val file: String?, val shape: ColorShape = ColorShape.KEEP, val from: String = "", val label: String = "")
 
-data class LibIcon(val name: String, val file: String, val target: String?, val source: String? = null, val color: Boolean = false)
+data class LibIcon(
+    val name: String,
+    val file: String,
+    val target: String?,
+    val source: String? = null,
+    val color: Boolean = false,
+    /** A Monet icon made from another library's icon (a library created here): which one, so its changes can be offered. */
+    val from: LibFrom? = null,
+)
+
+/**
+ * Where an icon of a library made here came from: library [lib] (its id here, its own [libId] and [community] entry, so
+ * it is found again after a reinstall) at [version], its icon [file] for app [target] (or named [name] when it has no
+ * app). Only ever written here; read back from this app's own files.
+ */
+data class LibFrom(
+    val lib: String,
+    val libId: String? = null,
+    val community: String? = null,
+    val version: String = "",
+    val file: String,
+    val target: String? = null,
+    val name: String = "",
+) {
+    fun toJson(): JSONObject = JSONObject().put("l", lib).put("f", file).apply {
+        libId?.let { put("i", it) }
+        community?.let { put("c", it) }
+        if (version.isNotEmpty()) put("v", version)
+        target?.let { put("t", it) }
+        if (name.isNotEmpty()) put("n", name)
+    }
+
+    companion object {
+        fun from(o: JSONObject?): LibFrom? {
+            if (o == null) return null
+            val lib = o.optString("l").takeIf(Config::isLibraryId) ?: return null
+            val file = o.optString("f").takeIf(Keys::isFileId) ?: return null
+            return LibFrom(
+                lib, Safe.libraryId(o.optString("i")), Safe.communityId(o.optString("c")),
+                Safe.text(o.optString("v"), LibraryRef.VERSION_MAX), file, Safe.target(o.optString("t")), Safe.text(o.optString("n"), 120),
+            )
+        }
+    }
+}
 
 /**
  * How a library was made on this phone: [CREATED] from the icons HomeTint shows, [PACK] from installed icon pack [pack]
@@ -253,6 +305,9 @@ data class Config(
                         it.libId?.let { id -> put("lib_id", id) }
                         it.source?.let { s -> put("src", s.toJson()) }
                         if (it.renamed) put("renamed", true)
+                        if (it.autoUpdate) put("auto_update", true)
+                        it.ignored?.let { v -> put("ignored", v) }
+                        if (it.skip.isNotEmpty()) put("skip", JSONObject().apply { it.skip.forEach { (k, v) -> put(k, v) } })
                     })
             }
         })
@@ -305,7 +360,10 @@ data class Config(
                         community = Safe.communityId(e.optString("community")),
                         libId = Safe.libraryId(e.optString("lib_id")),
                         source = LibSource.from(e.optJSONObject("src")),
-                        renamed = e.optBoolean("renamed", false))
+                        renamed = e.optBoolean("renamed", false),
+                        autoUpdate = e.optBoolean("auto_update", false),
+                        ignored = Safe.text(e.optString("ignored"), LibraryRef.VERSION_MAX).ifEmpty { null },
+                        skip = skipFrom(e.optJSONObject("skip")))
                 }
             }
             return Config(
@@ -350,6 +408,19 @@ data class Config(
         fun isColorId(s: String?) = s != null && s.length == 41 && s[0] == 'c' && s.drop(1).all { it in '0'..'9' || it in 'a'..'f' }
 
         fun isLibraryId(s: String?) = s != null && s.length in 2..40 && s[0] == 'L' && s.drop(1).all { it in '0'..'9' || it in 'a'..'f' }
+
+        /** Ignored changes of other libraries: library ids and short tokens only, a bounded number. */
+        private fun skipFrom(o: JSONObject?): Map<String, String> {
+            if (o == null) return emptyMap()
+            val out = LinkedHashMap<String, String>()
+            for (k in o.keys()) {
+                if (out.size >= 200) break
+                if (!isLibraryId(k)) continue
+                val v = Safe.text(o.optString(k), 64)
+                if (v.isNotEmpty()) out[k] = v
+            }
+            return out
+        }
 
         private fun ruleJson(r: AppRule) = JSONObject().apply {
             put("kind", r.kind.name.lowercase())
@@ -403,6 +474,7 @@ data class Config(
                     it.target?.let { t -> put("t", t) }
                     it.source?.let { s -> put("s", s) }
                     if (it.color) put("k", "c")
+                    it.from?.let { f -> put("o", f.toJson()) }
                 })
             }
         })
@@ -416,7 +488,8 @@ data class Config(
                 val color = e.optString("k") == "c"
                 if (if (color) isColorId(f) else Keys.isFileId(f)) {
                     // (An invalid target leaves the icon unmatched; it can still be picked by hand.)
-                    out += LibIcon(Safe.text(e.optString("n"), 120), f, Safe.target(e.optString("t")), sourceOf(e.optString("s")), color)
+                    out += LibIcon(Safe.text(e.optString("n"), 120), f, Safe.target(e.optString("t")), sourceOf(e.optString("s")), color,
+                        if (color) null else LibFrom.from(e.optJSONObject("o")))
                 }
             }
             return out

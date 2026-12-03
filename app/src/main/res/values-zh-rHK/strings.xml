@@ -237,6 +237,21 @@
     <string name="update_notice_guess">可能是已安裝的「%1$s」的新版本。</string>
     <string name="install_as_new">安裝為新圖示庫</string>
     <string name="update_instead">改為更新「%1$s」</string>
+    <string name="install_as_pack">安裝為圖示包</string>
+    <string name="ignore">忽略</string>
+    <string name="update_ignored">已忽略更新</string>
+    <string name="view_changes">查看變更</string>
+    <string name="recently_updated">最近更新</string>
+    <string name="auto_updated_from_to">已自動由 %1$s 更新至 %2$s</string>
+    <string name="auto_updated">已自動更新</string>
+    <string name="update_undone">已復原更新</string>
+    <string name="preview_and_update">預覽並更新</string>
+    <string name="library_changes">變更</string>
+    <string name="changes_of">「%1$s」的變更</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">正在比較圖示…</string>
+    <string name="diff_no_icon_changes">圖示沒有變更</string>
+    <string name="pack_library_removed">它的圖示庫已被刪除</string>
     <string name="library_info_unreadable">無法讀取圖示庫資訊檔案（hometint-library.json），名稱和詳細資料可能不完整。</string>
     <string name="library_description">簡介</string>
     <string name="pack_languages">其他語言</string>
@@ -576,6 +591,21 @@
     <string name="repo_authorize_body">社群伺服器將讀取所選存放庫的公開發佈版本，每有新版本就作為新版本發佈到社群。它不會向 GitHub 要求其他權限；你可以隨時在圖示庫的選單中取消連結。</string>
     <string name="repo_none">你的 GitHub 帳戶下沒有公開存放庫</string>
     <string name="repo_already">已連結</string>
+    <plurals name="diff_added">
+        <item quantity="other">%d 個新增圖示</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="other">%d 個變更的圖示</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="other">%d 個移除的圖示</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="other">%d 個圖示未變更</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="other">其中 %1$d 個圖示在「%2$s」的新版本中有變更</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="other">已自訂 %d 個</item>
     </plurals>

@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.app.data
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import androidx.annotation.WorkerThread
+import androidx.compose.runtime.mutableIntStateOf
+import java.io.File
+import moe.shiomi.hometint.app.CommunityFeature
+import moe.shiomi.hometint.format.Versions
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Updates of libraries from a community catalog: which are offered, which install by themselves (LibraryRef.autoUpdate,
+ * off until the user switches it on), and the ones that did, so the start page can say so, show what changed and undo
+ * it. Checked once a day in the background (LibraryUpdateJob) and when the community page opens; nothing is shown
+ * outside HomeTint (no notifications).
+ */
+object LibraryUpdates {
+    private const val TAG = "HomeTint"
+    /** How long an update installed by itself is shown, and its earlier version kept for its Undo. */
+    internal const val KEEP_MS = 3L * 24 * 3600 * 1000
+    private const val MAX_RECORDS = 20
+
+    /** What to do about a newer version [available] of a library. */
+    enum class Offer { NONE, SHOW, INSTALL }
+
+    /**
+     * [lib] and a version [available] in its catalog: nothing when it isn't newer or the user ignored that version; else
+     * installed by itself when the library is set to, otherwise offered.
+     */
+    fun decide(lib: LibraryRef, available: String): Offer {
+        if (available.isEmpty() || available == lib.ignored) return Offer.NONE
+        val c = Versions.compare(available, lib.version)
+        val newer = if (c != null) c > 0 else available != lib.version
+        return when {
+            !newer -> Offer.NONE
+            lib.autoUpdate && lib.community != null -> Offer.INSTALL
+            else -> Offer.SHOW
+        }
+    }
+
+    // ---- updates installed by themselves --------------------------------------------------------------------------
+
+    /**
+     * Library [lib] updated by itself from [from] to [to] at [at]; [undo] puts back what it replaced. [seen]: its changes
+     * were looked at, so the start page no longer shows it.
+     */
+    class Record(val lib: String, val from: String, val to: String, val at: Long, val undo: Libraries.UpdateUndo, val seen: Boolean = false)
+
+    /** Bumped when the records change (Compose reads it). */
+    val tick = mutableIntStateOf(0)
+
+    /** An update undone on the changes page, for the page it returns to to say so (cleared once said). */
+    val undone = androidx.compose.runtime.mutableStateOf<String?>(null)
+    private val main = Handler(Looper.getMainLooper())
+
+    private fun file(ctx: Context) = File(ctx.filesDir, "library_updates.json")
+
+    /** The records still kept (newest first). */
+    @Synchronized
+    fun records(ctx: Context): List<Record> {
+        val now = System.currentTimeMillis()
+        return read(ctx).filter { now - it.at in 0..KEEP_MS }
+    }
+
+    private fun read(ctx: Context): List<Record> = runCatching {
+        val a = JSONObject(file(ctx).readText()).optJSONArray("auto") ?: return emptyList()
+        (0 until minOf(a.length(), MAX_RECORDS)).mapNotNull { i -> a.optJSONObject(i)?.let(::recordFrom) }
+    }.getOrElse { emptyList() }
+
+    @Synchronized
+    private fun write(ctx: Context, list: List<Record>) {
+        val f = file(ctx)
+        val tmp = File(f.path + ".tmp")
+        tmp.writeText(JSONObject().put("auto", JSONArray().apply { list.take(MAX_RECORDS).forEach { put(recordJson(it)) } }).toString())
+        if (!tmp.renameTo(f)) {
+            f.delete()
+            tmp.renameTo(f)
+        }
+        main.post { tick.intValue++ }
+    }
+
+    /**
+     * Adds [r], in place of an earlier record of the same library: one not looked at yet is merged into it (its Undo goes
+     * back to before the first, and "from" says that version); one already looked at just makes way.
+     */
+    @Synchronized
+    fun add(ctx: Context, r: Record) {
+        val old = records(ctx)
+        val earlier = old.firstOrNull { it.lib == r.lib && !it.seen }
+        val merged = if (earlier == null) r else Record(r.lib, earlier.from, r.to, r.at, Libraries.UpdateUndo(
+            earlier.undo.lib, earlier.undo.icons, combine(earlier.undo.rules, r.undo.rules), combine(earlier.undo.colorRules, r.undo.colorRules),
+        ))
+        write(ctx, listOf(merged) + old.filter { it.lib != r.lib })
+    }
+
+    private fun <V> combine(first: Map<String, Pair<V?, V?>>, second: Map<String, Pair<V?, V?>>): Map<String, Pair<V?, V?>> {
+        val out = LinkedHashMap(first)
+        for ((k, v) in second) out[k] = (first[k]?.first ?: v.first) to v.second
+        return out
+    }
+
+    @Synchronized
+    fun markSeen(ctx: Context, lib: String, at: Long) =
+        write(ctx, records(ctx).map { if (it.lib == lib && it.at == at) Record(it.lib, it.from, it.to, it.at, it.undo, seen = true) else it })
+
+    @Synchronized
+    fun remove(ctx: Context, lib: String, at: Long) = write(ctx, records(ctx).filter { !(it.lib == lib && it.at == at) })
+
+    /**
+     * Undoes update [r]: the library as it was, and that version ignored, so it isn't installed again by itself (it can
+     * still be installed from the community page).
+     */
+    @WorkerThread
+    fun undo(ctx: Context, r: Record) {
+        synchronized(Libraries.lock) {
+            Libraries.undo(r.undo)
+            Store.update { c -> c.copy(libraries = c.libraries.map { if (it.id == r.lib) it.copy(ignored = r.to) else it }) }
+        }
+        remove(ctx, r.lib, r.at)
+    }
+
+    /** Icon files the kept records need (masks, colour icons), so they aren't cleaned up before their Undo. */
+    fun heldFiles(ctx: Context): Pair<Set<String>, Set<String>> {
+        val masks = HashSet<String>()
+        val colors = HashSet<String>()
+        for (r in records(ctx)) {
+            r.undo.icons.forEach { if (it.color) colors += it.file else masks += it.file }
+            r.undo.lib.cover?.let(colors::add)
+            r.undo.rules.values.forEach { (a, _) -> a?.takeIf { it.kind == moe.shiomi.hometint.core.Rules.Kind.FILE }?.arg?.let(masks::add) }
+            r.undo.colorRules.values.forEach { (a, _) -> a?.file?.let(colors::add) }
+        }
+        return masks to colors
+    }
+
+    // (Stored with the configuration's own JSON for libraries, rules and colour rules: a configuration of one library.)
+    private fun recordJson(r: Record): JSONObject {
+        val keys = (r.undo.rules.keys + r.undo.colorRules.keys)
+        fun rules(pick: (Pair<AppRule?, AppRule?>) -> AppRule?) = r.undo.rules.mapNotNull { (k, v) -> pick(v)?.let { k to it } }.toMap()
+        fun colors(pick: (Pair<ColorRule?, ColorRule?>) -> ColorRule?) = r.undo.colorRules.mapNotNull { (k, v) -> pick(v)?.let { k to it } }.toMap()
+        val before = Config(libraries = listOf(r.undo.lib), rules = rules { it.first }, colorRules = colors { it.first }).toJson()
+        val after = Config(rules = rules { it.second }, colorRules = colors { it.second }).toJson()
+        return JSONObject().put("lib", r.lib).put("from", r.from).put("to", r.to).put("at", r.at).put("seen", r.seen)
+            .put("keys", JSONArray(keys.toList())).put("before", before).put("after", after)
+            .put("icons", Config.libIconsToJson(r.undo.icons))
+    }
+
+    private fun recordFrom(o: JSONObject): Record? {
+        val lib = o.optString("lib").takeIf(Config::isLibraryId) ?: return null
+        val before = Config.fromJson(o.optJSONObject("before") ?: return null)
+        val after = Config.fromJson(o.optJSONObject("after") ?: JSONObject())
+        val entry = before.libraries.firstOrNull { it.id == lib } ?: return null
+        val keys = o.optJSONArray("keys")?.let { a -> (0 until minOf(a.length(), 5000)).map { a.optString(it) } }.orEmpty().toSet()
+        val rules = keys.filter { it in before.rules || it in after.rules }.associateWith { before.rules[it] to after.rules[it] }
+        val colors = keys.filter { it in before.colorRules || it in after.colorRules }.associateWith { before.colorRules[it] to after.colorRules[it] }
+        val icons = Config.libIconsFromJson(o.optJSONObject("icons") ?: JSONObject())
+        return Record(lib, moe.shiomi.hometint.format.Safe.text(o.optString("from"), LibraryRef.VERSION_MAX),
+            moe.shiomi.hometint.format.Safe.text(o.optString("to"), LibraryRef.VERSION_MAX), o.optLong("at"),
+            Libraries.UpdateUndo(entry, icons, rules, colors), o.optBoolean("seen", false))
+    }
+
+    // ---- checking -------------------------------------------------------------------------------------------------
+
+    /**
+     * Libraries with a newer version in their catalog's last copy that are offered (not ignored, not set to install by
+     * themselves): library id -> that version.
+     */
+    @WorkerThread
+    fun offered(ctx: Context, libs: List<LibraryRef>): Map<String, String> =
+        CommunityFeature.updates(ctx, libs).filter { (id, v) -> libs.firstOrNull { it.id == id }?.let { decide(it, v) } != Offer.NONE }
+
+    /**
+     * Fetches the catalogs ([fetch]: the ones libraries here come from, each only re-sent when it changed) and installs
+     * the newer versions of libraries set to update by themselves, each checked as every download is and recorded for
+     * the start page. Returns how many were installed. (Does nothing with the community switched off.)
+     */
+    @WorkerThread
+    fun check(ctx: Context, fetch: Boolean): Int = synchronized(checking) { checkNow(ctx, fetch) }
+
+    /** One check at a time (the daily job and the community page may overlap): the second finds the update installed. */
+    private val checking = Any()
+
+    private fun checkNow(ctx: Context, fetch: Boolean): Int {
+        if (!CommunityFeature.enabled) return 0
+        val libs = Store.config.libraries
+        if (libs.none { it.community != null }) return 0
+        if (fetch) CommunityFeature.refreshCatalogs(ctx, libs.mapNotNullTo(HashSet()) { it.community })
+        var n = 0
+        for ((id, found) in CommunityFeature.newerVersions(ctx, Store.config.libraries)) {
+            val lib = Store.config.libraries.firstOrNull { it.id == id } ?: continue
+            val (source, entry) = found
+            if (decide(lib, entry.version) != Offer.INSTALL) continue
+            runCatching { if (install(ctx, lib, source, entry)) n++ }.onFailure { Log.w(TAG, "library updates: ${lib.id} not updated", it) }
+        }
+        return n
+    }
+
+    /** Downloads [e] (size and SHA-256 checked), reads it and installs it over [lib] when it is that library's next version. */
+    @WorkerThread
+    private fun install(ctx: Context, lib: LibraryRef, source: String, e: Community.Entry): Boolean {
+        val zip = CommunityFeature.download(ctx, source, e) ?: return false
+        val s = Libraries.inspectFile(ctx, zip, e.name)
+        // (The same catalog entry, which only its uploader can replace: as sure as an update gets.)
+        val same = Libraries.existing(s.meta, s.name, e.id)
+        if (same == null || !same.second || same.first.id != lib.id) {
+            s.file.delete()
+            return false
+        }
+        val (ref, undo) = Libraries.updateNow(ctx, s, e.id, lib.id) ?: return false
+        add(ctx, Record(lib.id, lib.version, ref.version, System.currentTimeMillis(), undo))
+        return true
+    }
+}

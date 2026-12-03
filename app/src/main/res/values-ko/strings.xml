@@ -237,6 +237,21 @@
     <string name="update_notice_guess">설치된 ‘%1$s’ 라이브러리의 새 버전일 수 있습니다.</string>
     <string name="install_as_new">새 라이브러리로 설치</string>
     <string name="update_instead">대신 ‘%1$s’ 업데이트</string>
+    <string name="install_as_pack">아이콘 팩으로 설치</string>
+    <string name="ignore">무시</string>
+    <string name="update_ignored">업데이트를 무시했습니다</string>
+    <string name="view_changes">변경 사항 보기</string>
+    <string name="recently_updated">최근 업데이트</string>
+    <string name="auto_updated_from_to">%1$s에서 %2$s 버전으로 자동 업데이트됨</string>
+    <string name="auto_updated">자동 업데이트됨</string>
+    <string name="update_undone">업데이트를 실행취소했습니다</string>
+    <string name="preview_and_update">미리 보고 업데이트</string>
+    <string name="library_changes">변경 사항</string>
+    <string name="changes_of">‘%1$s’ 변경 사항</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">아이콘 비교 중…</string>
+    <string name="diff_no_icon_changes">아이콘 변경 없음</string>
+    <string name="pack_library_removed">원본 아이콘 라이브러리가 삭제됨</string>
     <string name="library_info_unreadable">라이브러리 정보 파일(hometint-library.json)을 읽을 수 없습니다. 이름과 세부정보가 불완전할 수 있습니다.</string>
     <string name="library_description">설명</string>
     <string name="pack_languages">다른 언어</string>
@@ -576,6 +591,21 @@
     <string name="repo_authorize_body">커뮤니티 서버가 선택한 저장소의 공개 릴리스를 읽고, 새 릴리스가 나올 때마다 새 버전으로 게시합니다. GitHub에 다른 권한은 요청하지 않으며, 라이브러리 메뉴에서 언제든 연결을 해제할 수 있습니다.</string>
     <string name="repo_none">GitHub 계정에 공개 저장소가 없습니다</string>
     <string name="repo_already">연결됨</string>
+    <plurals name="diff_added">
+        <item quantity="other">새 아이콘 %d개</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="other">변경된 아이콘 %d개</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="other">삭제된 아이콘 %d개</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="other">변경 없음 %d개</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="other">아이콘 %1$d개가 ‘%2$s’ 새 버전에서 변경됨</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="other">%d개 사용자 지정됨</item>
     </plurals>

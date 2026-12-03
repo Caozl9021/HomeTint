@@ -237,6 +237,21 @@
     <string name="update_notice_guess">Pode ser uma nova versão da biblioteca instalada “%1$s”.</string>
     <string name="install_as_new">Instalar como nova biblioteca</string>
     <string name="update_instead">Atualizar “%1$s” em vez disso</string>
+    <string name="install_as_pack">Instalar como pacote de ícones</string>
+    <string name="ignore">Ignorar</string>
+    <string name="update_ignored">Atualização ignorada</string>
+    <string name="view_changes">Ver alterações</string>
+    <string name="recently_updated">Atualizadas recentemente</string>
+    <string name="auto_updated_from_to">Atualizada automaticamente de %1$s para %2$s</string>
+    <string name="auto_updated">Atualizada automaticamente</string>
+    <string name="update_undone">Atualização desfeita</string>
+    <string name="preview_and_update">Revisar e atualizar</string>
+    <string name="library_changes">Alterações</string>
+    <string name="changes_of">Alterações em “%1$s”</string>
+    <string name="value_change">%1$s → %2$s</string>
+    <string name="diff_comparing">Comparando ícones…</string>
+    <string name="diff_no_icon_changes">Nenhum ícone mudou</string>
+    <string name="pack_library_removed">A biblioteca de ícones dele foi removida</string>
     <string name="library_info_unreadable">Não foi possível ler o arquivo de informações da biblioteca (hometint-library.json). O nome e os detalhes podem estar incompletos.</string>
     <string name="library_description">Descrição</string>
     <string name="pack_languages">Outros idiomas</string>
@@ -576,6 +591,31 @@
     <string name="repo_authorize_body">O servidor da comunidade vai ler as versões públicas do repositório escolhido e publicar cada nova aqui como uma nova versão. Ele não pede mais nada ao GitHub, e você pode desvincular a qualquer momento no menu da biblioteca.</string>
     <string name="repo_none">Sua conta do GitHub não tem repositórios públicos</string>
     <string name="repo_already">Já vinculado</string>
+    <plurals name="diff_added">
+        <item quantity="one">%d ícone novo</item>
+        <item quantity="many">%d ícones novos</item>
+        <item quantity="other">%d ícones novos</item>
+    </plurals>
+    <plurals name="diff_changed">
+        <item quantity="one">%d ícone alterado</item>
+        <item quantity="many">%d ícones alterados</item>
+        <item quantity="other">%d ícones alterados</item>
+    </plurals>
+    <plurals name="diff_removed">
+        <item quantity="one">%d ícone removido</item>
+        <item quantity="many">%d ícones removidos</item>
+        <item quantity="other">%d ícones removidos</item>
+    </plurals>
+    <plurals name="diff_unchanged">
+        <item quantity="one">%d ícone sem alterações</item>
+        <item quantity="many">%d ícones sem alterações</item>
+        <item quantity="other">%d ícones sem alterações</item>
+    </plurals>
+    <plurals name="source_icons_changed">
+        <item quantity="one">%1$d dos ícones mudou na nova versão de “%2$s”</item>
+        <item quantity="many">%1$d dos ícones mudaram na nova versão de “%2$s”</item>
+        <item quantity="other">%1$d dos ícones mudaram na nova versão de “%2$s”</item>
+    </plurals>
     <plurals name="custom_count">
         <item quantity="one">%d personalizado</item>
         <item quantity="many">%d personalizados</item>
