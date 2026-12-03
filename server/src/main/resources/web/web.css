@@ -194,6 +194,7 @@ img { display: block; }
 .button.tonal[aria-pressed="true"] { --ring: var(--btn); background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
 .button.text { --ring: transparent; background: none; border-color: transparent; color: var(--text); padding: 0 12px; }
 .button.text:hover { background: var(--surface-2); color: var(--ink); }
+.button.text:has(> .icon:first-child) { padding-inline-start: 12px; }
 .button.danger { --ring: var(--danger); background: var(--danger); border-color: var(--danger); color: #fff; }
 @media (prefers-color-scheme: dark) { .button.danger { color: #141413; } }
 .row-actions, .sheet-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -532,6 +533,8 @@ a.li:hover, label.li:hover, button.li:hover { background: var(--surface-2); }
 /* Folded away until asked for (reporting; the admins' log). */
 .disclosure { margin: 40px 0 0; }
 .disclosure > summary { list-style: none; width: fit-content; }
+/* (A text button's 12 px of padding sits outside the column: its words line up with the text above.) */
+.disclosure > summary.button.text { margin-inline-start: -12px; }
 .disclosure > summary::-webkit-details-marker { display: none; }
 .disclosure-arrow { width: 16px !important; height: 16px !important; }
 .disclosure[open] .disclosure-arrow { transform: rotate(180deg); }
