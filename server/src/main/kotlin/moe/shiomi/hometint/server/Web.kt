@@ -946,7 +946,7 @@ ${back(lang, from.ifEmpty { "/" })}
         val masthead = """<header class="masthead${if (search != null) " has-search" else ""}"><div class="masthead-inner"><a class="brand" href="${esc(base)}">$logo<span>HomeTint</span></a>""" +
             nav + (search?.let(::searchBar) ?: "") + """<div class="tools">${if (viewer != null) "" else language}$account</div></div></header>"""
         val head = """<!doctype html><html lang="${esc(lang.tag)}" dir="${if (lang.rtl) "rtl" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta name="referrer" content="same-origin">""" +
-            """<meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#262624" media="(prefers-color-scheme: dark)">""" +
+            """<meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1f1e1d" media="(prefers-color-scheme: dark)">""" +
             """<title>${esc(title)}</title><link rel="icon" href="${esc(base)}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="${esc(base)}web.css?v=${esc(cssVersion)}">""" +
             (if (preview == null) "" else """<meta name="description" content="${esc(preview.description)}"><meta property="og:type" content="website">""" +
                 """<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(preview.description)}">""" +
