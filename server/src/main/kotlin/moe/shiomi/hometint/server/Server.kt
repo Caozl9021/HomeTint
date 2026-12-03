@@ -103,12 +103,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     fun start(): HttpServer {
         fillPreviewKinds()
+        // (Libraries and decisions from before fingerprints were kept: worked out from the zips kept.)
+        store.fillPrints { Validator.printOf(File(store.files, it.sha256 + ".zip")) }
         // (Uploads, fetches and saves a crash broke off, left in the data folder.)
         store.cleanStale()
         seedUploads()
         // The JDK server's own limits, read once when the first server is made (an operator's -D… wins):
-        // - a request still arriving after five minutes is dropped: clients sending slowly can't hold the server; a large
-        //   library from a slow phone still gets in;
+        // - a request still arriving after its time (the largest zip at 32 KB/s, plus two minutes) is dropped: a large
+        //   library from a slow phone still gets in, and clients sending slowly can't hold the server for ever (each
+        //   client has a few requests at once, a dozen uploads arrive at once in all, the connections are capped);
         // - an answer still being sent after its time (the largest zip at 16 KB/s) is dropped: a client that reads slowly,
         //   or not at all, can't hold a thread for ever;
         // - a request's headers are 32 KB at most (the proxy lets through 1 MB: kept in memory, a few hundred such would
@@ -120,7 +123,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         fun limit(key: String, value: Any) {
             if (System.getProperty(key) == null) System.setProperty(key, value.toString())
         }
-        limit("sun.net.httpserver.maxReqTime", 300)
+        limit("sun.net.httpserver.maxReqTime", requestSeconds(config.maxZipBytes))
         limit("sun.net.httpserver.maxRspTime", maxOf(600L, 120 + config.maxZipBytes / MIN_SEND_RATE))
         limit("sun.net.httpserver.maxReqHeaderSize", 32 shl 10)
         limit("sun.net.httpserver.drainAmount", 0)
@@ -255,9 +258,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
         store.pruneReports(now - REPORT_MS)
         store.pruneIncidents(now - STRIKE_MS)
         store.pruneAudit(now - STRIKE_MS)
-        store.pruneWithdrawn(now - STRIKE_MS)
-        // (Counts older than a day count for nothing: the maps keep only the recent.)
-        limiter.prune(now, 86_400_000)
+        // (Who withdrew something is needed only while their uploads wait for an admin for it.)
+        store.pruneWithdrawn(now - STRIKE_MS, now - config.moderation.holdDays * 86_400_000L)
+        store.pruneOverruled(now - REPORT_MS)
+        store.pruneSessions(now)
+        // (Counts older than their window count for nothing: the maps keep only the recent.)
+        limiter.prune(now)
         uploads.values.removeIf { list -> synchronized(list) { list.removeAll { now - it > 86_400_000 }; list.isEmpty() } }
     }
 
@@ -628,7 +634,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     private fun webCatalog(c: Call) {
-        limiter.check("web:" + c.ip, 600, 60_000)
+        limiter.check("web:" + c.client, 600, 60_000)
         val lang = webLang(c)
         val sort = c.query["sort"]?.takeIf { it in setOf("new", "likes", "downloads", "name") } ?: "new"
         val q = c.query["q"].orEmpty()
@@ -639,7 +645,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     private fun webLibrary(c: Call, id: String) {
-        limiter.check("web:" + c.ip, 600, 60_000)
+        limiter.check("web:" + c.client, 600, 60_000)
         val lang = webLang(c)
         val viewer = webViewer(c)
         val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "err_not_found"), viewer, current = "catalog"), lang.tag)
@@ -651,7 +657,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** An uploader's page: found while they have public libraries. */
     private fun webUser(c: Call, login: String) {
-        limiter.check("web:" + c.ip, 600, 60_000)
+        limiter.check("web:" + c.client, 600, 60_000)
         val lang = webLang(c)
         val a = authorStats().firstOrNull { it.login.equals(login, ignoreCase = true) }
         val items = a?.libraries.orEmpty().map(::webItem)
@@ -665,7 +671,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** The authors: searched, ranked ([AUTHOR_SORTS]). */
     private fun webAuthors(c: Call) {
-        limiter.check("web:" + c.ip, 600, 60_000)
+        limiter.check("web:" + c.client, 600, 60_000)
         val lang = webLang(c)
         val sort = c.query["sort"]?.takeIf { it in AUTHOR_SORTS } ?: "popular"
         val q = c.query["q"].orEmpty().take(moe.shiomi.hometint.format.Search.MAX_QUERY)
@@ -730,7 +736,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val catalogLock = Any()
 
     private fun catalog(c: Call) {
-        limiter.check("catalog:" + c.ip, 600, 60_000)
+        limiter.check("catalog:" + c.client, 600, 60_000)
         // (Made again after a change to the state or to the announcement, and each day: an announcement ends on its day.)
         val version = "${store.version}:${File(config.dataDir, "notice.json").lastModified()}:${System.currentTimeMillis() / 86_400_000}"
         // (Made by one request at a time: after a change, the others wait for it rather than each making their own.)
@@ -800,8 +806,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 name.endsWith(".png") -> "image/png"
                 else -> "image/webp"
             }
-            // Named by content: never changes. (Restricted ones are for some only: no shared cache may keep those.)
-            c.ex.responseHeaders.add("Cache-Control", if (restricted) "private, no-store" else "public, max-age=31536000, immutable")
+            c.ex.responseHeaders.add("Cache-Control", cacheControl(zip, restricted, shown != null))
             c.ex.responseHeaders.add("Content-Type", type)
             if (zip) c.ex.responseHeaders.add("Content-Disposition", "attachment")
             if (c.method == "HEAD") {
@@ -831,6 +836,19 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (zip && shown != null && sent == size && (viewer == null || !owns(viewer, shown))) {
             countDownload(shown.id, viewer?.let { "u" + it.userId } ?: ("a" + sha256((daySalt + c.client).toByteArray()).take(20)))
         }
+    }
+
+    /**
+     * How long a file may be kept, named by content though it is (its bytes never change, but whether it may be shown
+     * does): one [restricted] to some people, by nobody but their own browser, not even for later; a zip of a library in
+     * the catalog ([listed]) for a year, by the downloader's own browser only (they have the file anyway; a shared cache
+     * would go on handing it out after a take-down, and around the day's download allowances); previews and pictures
+     * for a day by anyone, so one taken down or removed is gone from caches within a day; any other zip not at all.
+     */
+    internal fun cacheControl(zip: Boolean, restricted: Boolean, listed: Boolean): String = when {
+        restricted -> "private, no-store"
+        zip -> if (listed) "private, max-age=31536000, immutable" else "no-store"
+        else -> "public, max-age=86400"
     }
 
     /**
@@ -874,7 +892,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * link scheme ("app", its package name). An app without them (before 0.6.0's sign-in rework) is told to update.
      */
     private fun loginStart(c: Call) {
-        limiter.check("login:" + c.ip, 30, 3_600_000)
+        limiter.check("login:" + c.client, 30, 3_600_000)
         val o = Json.obj(c.body(1024)) ?: emptyMap()
         val challenge = o.str("challenge").takeIf { CHALLENGE.matches(it) } ?: return c.error(400, "update_required")
         val app = o.str("app").takeIf { it.length <= 100 && APP_SCHEME.matches(it) } ?: return c.error(400, "update_required")
@@ -891,7 +909,25 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** The cookie binding a sign-in to the browser that first opened its page (sent back on GitHub's redirect: Lax). */
     private fun browserCookie(c: Call): String? = c.header("Cookie").orEmpty().split(';').map { it.trim() }
-        .firstOrNull { it.startsWith("$LOGIN_COOKIE=") }?.substringAfter('=')?.takeIf { it.length in 16..100 }
+        .firstOrNull { it.startsWith("$loginCookie=") }?.substringAfter('=')?.takeIf { it.length in 16..100 }
+
+    /**
+     * That cookie's name: on https with the __Host- prefix, which browsers take only when Secure, for Path=/ and without a
+     * Domain, so no other site (a subdomain neither) can set or overwrite it and plant its own sign-in; plain on http
+     * (testing on this machine).
+     */
+    private val loginCookie get() = if (https) "__Host-$LOGIN_COOKIE" else LOGIN_COOKIE
+
+    /** Binds a sign-in to this browser by [nonce] (for as long as a sign-in lasts). */
+    private fun setLoginCookie(c: Call, nonce: String) {
+        c.ex.responseHeaders.add("Set-Cookie", "$loginCookie=$nonce; Path=/; Max-Age=${LOGIN_MS / 1000}; HttpOnly; SameSite=Lax$secureCookie")
+        // (The cookie of before the prefix, kept at /login: gone. It is no longer read.)
+        if (https) c.ex.responseHeaders.add("Set-Cookie", "$LOGIN_COOKIE=; Path=/login; Max-Age=0; HttpOnly; SameSite=Lax; Secure")
+    }
+
+    private fun clearLoginCookie(c: Call) {
+        c.ex.responseHeaders.add("Set-Cookie", "$loginCookie=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax$secureCookie")
+    }
 
     private fun loginPage(c: Call, id: String) {
         val r = live(id) ?: return c.page(410, config.name) { t -> stepDone(t, "srv_expired") }
@@ -905,8 +941,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 if (r.browser == null) r.browser = sha256(nonce.toByteArray())
             }
             if (r.browser != sha256(nonce.toByteArray())) return c.page(409, config.name) { t -> stepDone(t, "srv_other_browser") }
-            val secure = if (config.publicUrl.startsWith("https://")) "; Secure" else ""
-            c.ex.responseHeaders.add("Set-Cookie", "$LOGIN_COOKIE=$nonce; Path=/login; Max-Age=${LOGIN_MS / 1000}; HttpOnly; SameSite=Lax$secure")
+            setLoginCookie(c, nonce)
         } else if (browserCookie(c)?.let { sha256(it.toByteArray()) } != held) {
             return c.page(409, config.name) { t -> stepDone(t, "srv_other_browser") }
         }
@@ -1044,7 +1079,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             r.code = sha256(one.toByteArray())
             r.codeUntil = System.currentTimeMillis() + CODE_MS
             r.login = login
-            c.ex.responseHeaders.add("Set-Cookie", "$LOGIN_COOKIE=; Path=/login; Max-Age=0; HttpOnly; SameSite=Lax")
+            clearLoginCookie(c)
             if (r.web) {
                 // Started in this very browser (its cookie said so above): the session goes straight into another cookie.
                 logins.remove(r.id)
@@ -1088,7 +1123,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * start ("verifier"). Both must match; a few wrong tries end the request. Only then is a session made.
      */
     private fun loginRedeem(c: Call, id: String) {
-        limiter.check("redeem:" + c.ip, 60, 3_600_000)
+        limiter.check("redeem:" + c.client, 60, 3_600_000)
         val r = live(id) ?: return c.error(410, "expired")
         val o = Json.obj(c.body(1024)) ?: return c.error(400, "bad_request")
         val code = o.str("code")
@@ -1164,17 +1199,31 @@ class Server(private val config: ServerConfig, private val store: Store) {
         return s
     }
 
-    /** Starts a sign-in in this browser; [next]: the page to come back to (one of this site's own). */
+    /**
+     * Starts a sign-in in this browser; [next]: the page to come back to (one of this site's own). Started from this
+     * site's pages, a page next door (same site) or the app opening the browser on it; not by another site's picture,
+     * frame or script (refused), nor by a link on another site by itself (a page here asks first): those would only use
+     * up the sign-ins an address may start (counted apart from the app's).
+     */
     private fun webSignIn(c: Call) {
-        limiter.check("login:" + c.ip, 30, 3_600_000)
+        // (What browsers say of a request since 2023: absent, as from older browsers and other clients, nothing is told.)
+        val dest = c.header("Sec-Fetch-Dest")
+        if (dest != null && dest != "document") throw Rejected("bad_origin", 403)
         val next = c.query["next"]?.takeIf { WEB_NEXT.matches(it) } ?: "/me"
+        if (c.header("Sec-Fetch-Site") == "cross-site") {
+            val again = config.publicUrl + "sign-in?" + form("next" to next)
+            return c.page(200, config.name) { t ->
+                """<h1>${esc(t("srv_sign_in"))}</h1><div class="sheet-actions"><a class="button" href="${esc(again)}">${esc(t("srv_continue"))}</a></div>"""
+            }
+        }
+        limiter.check("web-sign-in:" + c.client, 30, 3_600_000)
         val now = System.currentTimeMillis()
         logins.values.removeIf { now - it.created > LOGIN_MS }
         val r = LoginRequest(store.token(24), now, "", "", web = true, next = next)
         // (Held by this browser at once: a sign-in started elsewhere can't be finished in someone else's browser.)
         val nonce = store.token(24)
         r.browser = sha256(nonce.toByteArray())
-        c.ex.responseHeaders.add("Set-Cookie", "$LOGIN_COOKIE=$nonce; Path=/login; Max-Age=${LOGIN_MS / 1000}; HttpOnly; SameSite=Lax$secureCookie")
+        setLoginCookie(c, nonce)
         logins[r.id] = r
         c.ex.responseHeaders.add("Location", config.publicUrl + "login/" + r.id)
         c.send(303, null, ByteArray(0))
@@ -1351,7 +1400,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 else -> throw Rejected("bad_request")
             }
         } ?: throw Rejected("not_found", 404)
-        if (!d.standing && d.kind == "library" && store.update(d.library) { it.copy(hidden = false) } != null) store.clearReports(d.library)
+        if (!d.standing && d.kind == "library") store.update(d.library) { it.copy(hidden = false) }?.let { store.dismissReports(it.id, it.sha256) }
         // (The text removed shows again as it was, unless they wrote another meanwhile. Removed before the server kept it,
         // the name is given back, unless they chose another; a profile with nothing in it is not kept, so there may be
         // none to give it back to: made again.)
@@ -1634,7 +1683,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** `?q=&sort=&offset=&limit=`: authors with public libraries, found and ranked. */
     private fun authors(c: Call) {
-        limiter.check("authors:" + c.ip, 600, 60_000)
+        limiter.check("authors:" + c.client, 600, 60_000)
         val sort = c.query["sort"]?.takeIf { it in AUTHOR_SORTS } ?: "popular"
         val offset = c.query["offset"]?.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
         val limit = c.query["limit"]?.toIntOrNull()?.coerceIn(1, AUTHORS_PAGE) ?: AUTHORS_PAGE
@@ -1644,7 +1693,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** One author: what lists say, and their bio, contacts, ways to support them, libraries; whether the asker follows them. */
     private fun author(c: Call, login: String) {
-        limiter.check("authors:" + c.ip, 600, 60_000)
+        limiter.check("authors:" + c.client, 600, 60_000)
         if (!LOGIN.matches(login)) return c.error(404, "not_found")
         val a = authorStats().firstOrNull { it.login.equals(login, ignoreCase = true) } ?: return c.error(404, "not_found")
         val viewer = c.bearer()?.let(store::session)
@@ -2047,9 +2096,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         changeProfile(userId, store.logins()[userId]) { it.copy(avatarLocked = true, avatarHidden = false) } ?: throw Rejected("not_found", 404)
     }
 
-    /** An admin found nothing wrong with user [userId]'s picture: shown again, the reports done. */
+    /** An admin found nothing wrong with user [userId]'s picture: shown again, the reports done (and overruled: [Store.dismissReports]). */
     private fun showAvatar(userId: Long) {
-        store.clearAvatarReports(userId)
+        store.dismissAvatarReports(userId)
         changeProfile(userId, null) { it.copy(avatarHidden = false) }
     }
 
@@ -2160,7 +2209,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun upload(c: Call, s: Session = user(c), keepVisibility: Boolean = false) {
         active(s)
-        limiter.check("upload:" + c.ip, 60, 3_600_000)
+        limiter.check("upload:" + c.client, 60, 3_600_000)
         val replace = c.query["replace"]?.let { id -> store.get(id) ?: throw Rejected("not_found", 404) }
         // ("private=1": only the uploader sees it, for [ServerConfig.privateDays] from this upload; then it is deleted.)
         val private = if (keepVisibility && replace != null) replace.private else c.query["private"] == "1"
@@ -2237,11 +2286,17 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /**
      * Publishes zip [tmp] (received or fetched: SHA-256 [sha], [total] bytes) for [s]: the same zip again changes only
-     * who sees it; content taken down, over the quota or failing the checks is refused. The answer's status and the library.
+     * who sees it (as a new upload, or as a new version of the library holding it); content taken down, over the quota
+     * or failing the checks is refused. Hidden from the start for an admin: content its uploader withdrew while hidden,
+     * sent again, and anything from an uploader with a case open or just closed ([Store.underReview]). The answer's
+     * status and the library.
      */
     private fun place(s: Session, tmp: File, sha: String, total: Long, replace: Library?, private: Boolean): Pair<Int, Library> {
             val same = store.withSha(sha)
             same.firstOrNull { owns(s, it) }?.let { mine ->
+                // (The uploader's other library holds this very zip: not made a version of this one, and nothing about
+                // the other one changes.)
+                if (replace != null && mine.id != replace.id) throw Rejected("duplicate", 409)
                 // (The same zip again: only who sees it can have changed, on the library as it is at this moment.)
                 val seen = changeVisibility(mine.id, private) { it.sha256 == sha }
                 // (Deleted or replaced meanwhile: published anew below.)
@@ -2261,15 +2316,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // (Checking holds a zip's directory in memory: a few at once. Taken only now, with the whole body here:
             // uploads arriving slowly can't keep others out.)
             if (!uploadGate.tryAcquire(20, java.util.concurrent.TimeUnit.SECONDS)) throw Rejected("busy", 503)
-            var lib = try {
-                publish(store, config, tmp, sha, total, s.login, s.userId, replace, private)
+            val lib = try {
+                publish(store, config, tmp, sha, total, s.login, s.userId, replace, private) { checked ->
+                    // (The same icons in another zip are the same content: one byte changed, the info rewritten, files
+                    // renamed or added.)
+                    if (store.takenDown(sha, checked.print)) {
+                        store.addIncident(s.userId, "reupload")
+                        throw Rejected("taken_down", 403)
+                    }
+                    // (Deleted by its uploader while hidden and sent again: hidden again, for the admin it never reached.)
+                    val again = store.wasWithdrawn(sha, checked.print)
+                    if (again) store.addIncident(s.userId, "reupload")
+                    // (While a case against the uploader is open, or one went against them lately, what they send waits for
+                    // an admin: content changed past recognition is looked at too.)
+                    again || store.underReview(s.userId, System.currentTimeMillis() - config.moderation.holdDays * 86_400_000L)
+                }
             } finally {
                 uploadGate.release()
-            }
-            // (Deleted by its uploader while hidden and sent again: hidden again, for the admin it never reached.)
-            if (!lib.hidden && store.wasWithdrawn(sha)) {
-                store.addIncident(s.userId, "reupload")
-                lib = store.update(lib.id) { it.copy(hidden = true) } ?: lib
             }
             return 201 to lib
     }
@@ -2303,7 +2366,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val now = System.currentTimeMillis()
         return store.update(id) { cur ->
             if (!still(cur) || cur.private == private) return@update cur
-            if (!private && store.takenDown(cur.sha256)) throw Rejected("taken_down", 403)
+            if (!private && store.takenDown(cur.sha256, cur.print)) throw Rejected("taken_down", 403)
             if (!private && store.withSha(cur.sha256).any { it.id != id && !it.private }) throw Rejected("duplicate", 409)
             cur.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
         }
@@ -2329,7 +2392,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             return banLibrary(id, rule, note)
         }
         // (Hidden and not decided yet, deleted by its uploader: remembered, so sending it again doesn't clear the case.)
-        if (l.hidden && store.libraryBan(id) == null) store.withdraw(l.sha256)
+        if (l.hidden && store.libraryBan(id) == null) store.withdraw(l.sha256, l.print, s.userId)
         store.remove(id)
     }
 
@@ -2349,7 +2412,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val reason = why.takeIf { it in REASONS } ?: throw Rejected("bad_request")
         val note = Safe.text(said, Limits.DESCRIPTION_MAX, multiline = true)
         if (reason == "other" && note.isBlank()) throw Rejected("note_required", 400)
-        val count = store.report(Report(id, s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s)))
+        val count = store.report(Report(id, s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s)), l.sha256)
         if (count >= config.hideAfterReports) store.update(id) { it.copy(hidden = true) }
     }
 
@@ -2367,10 +2430,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.send(204, null, ByteArray(0))
     }
 
+    /**
+     * Reports what author [login] shows others: their profile's text, or their picture ([why] "avatar"). Only an author
+     * (someone with libraries in the catalog, as the authors' list has them) and only what is shown now: anyone else, or
+     * nothing shown, is the same 404, so a report can't tell whether someone signed in here, nor file reports against
+     * people who show nothing.
+     */
     private fun reportName(s: Session, login: String, why: String, said: String) {
         active(s)
         limiter.check("report:" + s.userId, 30, 86_400_000)
-        val userId = store.userId(login).takeIf { it != 0L } ?: throw Rejected("not_found", 404)
+        val userId = authorStats().firstOrNull { it.userId != 0L && it.login.equals(login, ignoreCase = true) }?.userId ?: throw Rejected("not_found", 404)
         if (userId == s.userId) throw Rejected("own_library", 403)
         val reason = why.takeIf { it in USER_REPORT_REASONS } ?: throw Rejected("bad_request")
         val note = Safe.text(said, Limits.DESCRIPTION_MAX, multiline = true)
@@ -2378,13 +2447,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (reason == "avatar") {
             // (The picture shown now, counted apart from any they show later.)
             val sha = store.profile(userId)?.takeIf { shownAvatar(it) != null }?.picture ?: throw Rejected("not_found", 404)
-            val count = store.report(Report(Store.avatarKey(userId, sha), s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), sha))
+            val count = store.report(Report(Store.avatarKey(userId, sha), s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), sha), sha)
             if (count >= config.hideAfterReports) store.hideAvatar(userId, sha)
             return
         }
         // (On the profile as it is now, in one step: a change made meanwhile is not written over.)
-        val text = store.profile(userId)?.takeIf { it.text.isNotEmpty() && !it.textHidden }?.text ?: throw Rejected("not_found", 404)
-        val count = store.report(Report("user:$userId", s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), text.take(SUBJECT_MAX)))
+        val text = shownProfile(userId)?.text?.takeIf { it.isNotEmpty() } ?: throw Rejected("not_found", 404)
+        val count = store.report(Report("user:$userId", s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), text.take(SUBJECT_MAX)), text)
         if (count >= config.hideAfterReports) store.hideName(userId, text)
     }
 
@@ -2407,10 +2476,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
         store.clearReports("user:$userId")
     }
 
-    /** An admin found nothing wrong with user [userId]'s display name: shown again, its reports done. */
+    /**
+     * An admin found nothing wrong with user [userId]'s display name: shown again, its reports done (their reporters
+     * can't hide that same text again by reporting it again).
+     */
     private fun showName(userId: Long) {
-        changeProfile(userId, null) { it.copy(nameHidden = false) }
-        store.clearReports("user:$userId")
+        val p = changeProfile(userId, null) { it.copy(nameHidden = false) }
+        store.dismissReports("user:$userId", p?.text.orEmpty())
     }
 
     /**
@@ -2466,12 +2538,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.send(204, null, ByteArray(0))
     }
 
-    /** Puts library [l] back (a decision taking it down is reversed). */
+    /**
+     * Puts library [l] back (a decision taking it down is reversed); its reporters can't hide that same content again by
+     * reporting it again ([Store.dismissReports]).
+     */
     private fun showLibrary(l: Library) {
         val ban = store.libraryBan(l.id)
         if (ban != null) return decide(ban.id, "overturn", "")
-        store.update(l.id) { it.copy(hidden = false) }
-        store.clearReports(l.id)
+        val shown = store.update(l.id) { it.copy(hidden = false) } ?: return
+        store.dismissReports(l.id, shown.sha256)
     }
 
     // ---- development stand-in for GitHub ---------------------------------------------------------------------------
@@ -2753,7 +2828,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * The privacy policy's and the Usage Policy's version (their "last updated" date): raised with every change
          * that people must agree to again (docs/PRIVACY*.md, docs/RULES*.md).
          */
-        const val POLICIES_VERSION = "2026-12-03"
+        const val POLICIES_VERSION = "2026-12-03.2"
         /** What a library is reported for, and taken down for. */
         internal val REASONS = setOf("copyright", "inappropriate", "broken", "other")
         /** Rules an account is banned for: those a library breaks, or breaking them again and again. */
@@ -2787,6 +2862,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val DOWNLOADS_AT_ONCE = 24
         /** The slowest an answer may be read, in bytes a second (beyond, it is broken off: see [start]). */
         private const val MIN_SEND_RATE = 16L shl 10
+        /** The slowest a request may arrive, in bytes a second, for the largest upload (see [requestSeconds]). */
+        private const val MIN_RECEIVE_RATE = 32L shl 10
+
+        /**
+         * How long a request may take to arrive, in seconds ("sun.net.httpserver.maxReqTime"): the largest upload
+         * ([maxZipBytes]) at [MIN_RECEIVE_RATE], plus two minutes; five minutes at least.
+         */
+        internal fun requestSeconds(maxZipBytes: Long): Long = maxOf(300L, 120 + maxZipBytes / MIN_RECEIVE_RATE)
         /** Zips a signed-in user may download a day (their bytes are limited too: [ServerConfig.userBytesPerDay]). */
         private const val USER_DOWNLOADS_PER_DAY = 500
         /** The day's library bytes: to everyone in all, and to signed-out visitors in all (kept in dataDir/traffic.json). */
@@ -2901,7 +2984,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val l = store.get(id) ?: throw Rejected("not_found", 404)
             if (rule !in REASONS) throw Rejected("bad_request")
             if (store.libraryBan(id) != null) throw Rejected("already_banned", 409)
-            val d = Decision(store.newId(), "library", l.ownerId, l.owner, id, l.name, rule, said(rule, note), System.currentTimeMillis(), sha = l.sha256)
+            val d = Decision(store.newId(), "library", l.ownerId, l.owner, id, l.name, rule, said(rule, note), System.currentTimeMillis(), sha = l.sha256, print = l.print)
             store.addDecision(d)
             store.update(id) { it.copy(hidden = true) }
             store.clearReports(id)
@@ -2913,24 +2996,40 @@ class Server(private val config: ServerConfig, private val store: Store) {
 /**
  * Publishes zip [tmp] (SHA-256 [sha], [size] bytes) for [owner] ([ownerId]): checked ([Validator]), its previews and
  * itself moved into the files, its library put in the catalog, replacing [replace] (which keeps its likes and its
- * places in favourites). For uploads, and for an operator adding one by hand (Main's "add").
+ * places in favourites); hidden from the start, for an admin to look at first, when [hide] says so of what was checked
+ * (it may refuse it by throwing). For uploads, and for an operator adding one by hand (Main's "add").
  */
 internal fun publish(store: Store, config: ServerConfig, tmp: File, sha: String, size: Long, owner: String, ownerId: Long,
-                     replace: Library?, private: Boolean): Library {
+                     replace: Library?, private: Boolean, hide: (Checked) -> Boolean = { false }): Library {
     val checked = Validator.check(tmp)
     // A new version says so: installed copies are told of it only by a higher version.
     if (replace != null && replace.version.isNotEmpty() &&
         (checked.info.version.isEmpty() || (moe.shiomi.hometint.format.Versions.compare(checked.info.version, replace.version) ?: 1) <= 0)) {
         throw Rejected("version_not_higher", 409)
     }
-    val previews = checked.previews.mapIndexed { i, (ext, bytes) ->
-        val name = "$sha-$i.$ext"
-        val f = File.createTempFile("preview", ".tmp", store.files)
-        f.writeBytes(bytes)
-        store.keep(f, name)
-        name
+    // (Hidden from the start when [hide] says so: never in the catalog before an admin saw it. It may refuse by throwing.)
+    val hidden = hide(checked)
+    // Files on the disk first, moved in with the library in one step ([Store.publish]).
+    val files = ArrayList<Pair<File, String>>()
+    try {
+        checked.previews.forEachIndexed { i, (ext, bytes) ->
+            val f = File.createTempFile("preview", ".tmp", store.files)
+            files += f to "$sha-$i.$ext"
+            f.writeBytes(bytes)
+            Store.sync(f)
+        }
+        Store.sync(tmp)
+        files += tmp to "$sha.zip"
+        return publishChecked(store, config, checked, files, sha, size, owner, ownerId, replace, private, hidden)
+    } finally {
+        // (Not moved in, for whatever reason: gone. The upload's own file is its caller's.)
+        files.forEach { (f, _) -> if (f != tmp) f.delete() }
     }
-    store.keep(tmp, "$sha.zip")
+}
+
+private fun publishChecked(store: Store, config: ServerConfig, checked: Checked, files: List<Pair<File, String>>, sha: String, size: Long,
+                           owner: String, ownerId: Long, replace: Library?, private: Boolean, hidden: Boolean): Library {
+    val previews = files.map { it.second }.filter { it != "$sha.zip" }
     val now = System.currentTimeMillis()
     val info = checked.info
     val lib = Library(
@@ -2941,13 +3040,10 @@ internal fun publish(store: Store, config: ServerConfig, tmp: File, sha: String,
         created = replace?.created ?: now, updated = now,
         private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0,
         // (Hidden by reports or an admin stays hidden: only an admin shows it again.)
-        hidden = replace?.hidden ?: false,
+        hidden = hidden || replace?.hidden == true,
+        print = checked.print,
     )
-    if (replace == null) {
-        store.put(lib)
-        return lib
-    }
-    return store.replace(replace, lib) ?: throw Rejected("not_found", 404)
+    return store.publish(files, lib, replace) ?: throw Rejected("not_found", 404)
 }
 
 /**

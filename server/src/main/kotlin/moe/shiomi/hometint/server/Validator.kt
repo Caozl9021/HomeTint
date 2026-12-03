@@ -16,7 +16,9 @@ open class Rejected(val code: String, val status: Int = 400) : Exception(code)
  * What an accepted upload holds. [previews]: (file extension, bytes), cover first; [kinds] says what each one is:
  * "cover", "color" (a colour icon) or "mono" (a Monet icon: a white glyph on transparency, to be drawn in colours).
  */
-class Checked(val info: LibraryInfo, val mono: Int, val color: Int, val previews: List<Pair<String, ByteArray>>, val kinds: List<String> = emptyList())
+class Checked(val info: LibraryInfo, val mono: Int, val color: Int, val previews: List<Pair<String, ByteArray>>, val kinds: List<String> = emptyList(),
+              /** The icons' fingerprint ([Validator.print]). */
+              val print: String = "")
 
 /**
  * Checks an uploaded zip with the same code the app imports with (":format"): entries outside the archive, names,
@@ -91,7 +93,7 @@ object Validator {
             if (z.size() != declared) throw Rejected("not_a_zip")
             if (z.entries().asSequence().sumOf { it.size.coerceAtLeast(0) } > MAX_UNPACKED) throw Rejected("too_large", 413)
             val scan = try {
-                LibraryZip.scan(z) { e -> runCatching { z.getInputStream(e).use(ImageHeader::usable) }.getOrDefault(false) }
+                LibraryZip.scan(z, usable(z))
             } catch (e: Safe.UnsafeZipException) {
                 throw Rejected("unsafe_paths")
             }
@@ -99,6 +101,9 @@ object Validator {
             if (info.format < 2 || info.broken) throw Rejected("no_info")
             if (info.name == null) throw Rejected("no_name")
             if (info.license.isEmpty()) throw Rejected("no_license")
+            // (Aliases adding more images than any library needs: every app would make them all, counted first. The count
+            // is at least what any phone's would be.)
+            if (LibraryZip.aliasCount(scan) > LibraryZip.MAX_ALIASED) throw Rejected("too_large", 413)
             // (Apps sharing another's icons through aliases count as icons too, as the app counts them.)
             val aliased = LibraryZip.aliased(scan)
             val mono = scan.items.count { it.kind == LibraryZip.Kind.MONO } + aliased.count { it.second.kind == LibraryZip.Kind.MONO }
@@ -120,7 +125,31 @@ object Validator {
                 }
                 if (item.kind == LibraryZip.Kind.COVER) break
             }
-            return Checked(info, mono, color, previews, kinds)
+            return Checked(info, mono, color, previews, kinds, print(z, scan))
         }
     }
+
+    /**
+     * The zip's icons as a fingerprint: the SHA-256 of each Monet and colour icon's path in the library, CRC-32 and size
+     * (from the zip's directory), sorted. The same icons under the same names give the same one whatever else changed:
+     * the info file (name, version, aliases), other files, a top folder, "\" for "/", the entries' order, the zip's
+     * comment, times or compression. Content taken down or withdrawn is recognised by it as by its hash. "" for a zip
+     * without icons.
+     */
+    internal fun print(z: java.util.zip.ZipFile, scan: LibraryZip.Scan): String {
+        val icons = scan.items.filter { it.kind != LibraryZip.Kind.COVER }
+            .mapNotNull { item -> z.getEntry(item.raw)?.let { "%s\t%08x\t%d".format(item.path, it.crc, it.size) } }.sorted()
+        if (icons.isEmpty()) return ""
+        return java.security.MessageDigest.getInstance("SHA-256").digest(icons.joinToString("\n").toByteArray())
+            .joinToString("") { "%02x".format(it) }
+    }
+
+    /** Whether an image entry of [z] may be used: its header says a PNG or WebP of a size readers take. */
+    private fun usable(z: java.util.zip.ZipFile): (java.util.zip.ZipEntry) -> Boolean =
+        { e -> runCatching { z.getInputStream(e).use(ImageHeader::usable) }.getOrDefault(false) }
+
+    /** [print] of the library zip [file] already kept (one from before fingerprints were kept); "" when it can't be read. */
+    fun printOf(file: File): String = runCatching {
+        LibraryZip.open(file).use { z -> print(z, LibraryZip.scan(z, usable(z))) }
+    }.getOrDefault("")
 }

@@ -30,6 +30,11 @@ data class Moderation(
     val anonymousDownloadsPerDay: Int = 100,
     val anonymousMbPerDay: Int = 1024,
     val adminFreshHours: Int = 24,
+    /**
+     * For this many days after a library of theirs was taken down (or one hidden was deleted by them before anyone
+     * decided), and while one waits for an admin, a user's uploads start hidden.
+     */
+    val holdDays: Int = 30,
 ) {
     companion object {
         /** [file]'s values over the defaults (a missing file or key: the default). */
@@ -53,6 +58,7 @@ data class Moderation(
                 anonymousDownloadsPerDay = i("anonymousDownloadsPerDay", d.anonymousDownloadsPerDay),
                 anonymousMbPerDay = i("anonymousMbPerDay", d.anonymousMbPerDay),
                 adminFreshHours = i("adminFreshHours", d.adminFreshHours),
+                holdDays = i("holdDays", d.holdDays),
             )
         }
     }

@@ -39,9 +39,12 @@ object Safe {
 
     /**
      * Text to show: control characters and the invisible ones that reorder or hide text (bidirectional overrides and
-     * isolates, zero-width spaces, BOM) removed, line breaks only when [multiline] (at most two in a row), spaces
-     * squeezed, trimmed, cut to [max] characters (whole code points). The zero-width joiner and non-joiner stay: emoji
-     * sequences and scripts such as Persian and the Indic ones need them (paths and links refuse them, see [hidden]).
+     * isolates, zero-width spaces, BOM, and every other format character: soft hyphens, tag characters, the Mongolian
+     * vowel separator…) removed, line breaks only when [multiline] (at most two in a row), spaces squeezed, trimmed,
+     * cut to [max] characters (whole code points). The zero-width joiner and non-joiner stay: emoji sequences and
+     * scripts such as Persian and the Indic ones need them (paths and links refuse them, see [hidden]); so do tag
+     * characters in a flag's tag sequence (U+1F3F4 and its tags, as in the flag of Scotland). Text with nothing visible
+     * in it (only joiners, marks or blank-looking letters such as the Hangul filler) is "".
      */
     fun text(s: String?, max: Int, multiline: Boolean = false): String {
         if (s.isNullOrEmpty()) return ""
@@ -64,19 +67,69 @@ object Safe {
                 }
                 cp == '\t'.code || Character.isSpaceChar(cp) -> if (out.isNotEmpty() && !out.endsWith(" ") && !out.endsWith("\n")) out.append(' ')
                 Character.isISOControl(cp) || (hidden(cp) && cp != ZWNJ && cp != ZWJ) -> Unit
+                cp == BLACK_FLAG -> {
+                    out.appendCodePoint(cp)
+                    newlines = 0
+                    // (Its tags and their end, when they make a whole sequence: a subdivision's flag. Else the flag alone.)
+                    val end = tagSequenceEnd(s, i)
+                    if (end > i) {
+                        out.append(s, i, end)
+                        i = end
+                    }
+                }
+                cp != ZWNJ && cp != ZWJ && Character.getType(cp) == Character.FORMAT.toInt() -> Unit
                 else -> {
                     out.appendCodePoint(cp)
                     newlines = 0
                 }
             }
         }
-        val trimmed = out.toString().trim()
-        return if (trimmed.codePointCount(0, trimmed.length) <= max) trimmed
-        else trimmed.substring(0, trimmed.offsetByCodePoints(0, max)).trimEnd()
+        var trimmed = out.toString().trim()
+        if (trimmed.codePointCount(0, trimmed.length) > max) {
+            trimmed = trimmed.substring(0, trimmed.offsetByCodePoints(0, max))
+            // (A flag's tag sequence cut short: its tags go, the flag stays.)
+            var cut = trimmed.length
+            while (cut > 0 && Character.codePointBefore(trimmed, cut).let { it in TAG_FIRST..TAG_LAST }) cut -= 2
+            trimmed = trimmed.substring(0, cut).trimEnd()
+        }
+        return if (trimmed.codePoints().anyMatch { visible(it) }) trimmed else ""
     }
 
     private const val ZWNJ = 0x200C
     private const val ZWJ = 0x200D
+    /** U+1F3F4 WAVING BLACK FLAG, which tag characters follow in a subdivision's flag (U+E0020–E007E, then U+E007F). */
+    private const val BLACK_FLAG = 0x1F3F4
+    private const val TAG_FIRST = 0xE0020
+    private const val TAG_LAST = 0xE007E
+    private const val CANCEL_TAG = 0xE007F
+
+    /** Where a flag's tag sequence starting at [from] in [s] ends (after its U+E007F); [from] when there is none. */
+    private fun tagSequenceEnd(s: String, from: Int): Int {
+        var j = from
+        var tags = 0
+        while (j < s.length) {
+            val cp = s.codePointAt(j)
+            when {
+                cp in TAG_FIRST..TAG_LAST && tags < 32 -> tags++
+                cp == CANCEL_TAG && tags > 0 -> return j + Character.charCount(cp)
+                else -> return from
+            }
+            j += Character.charCount(cp)
+        }
+        return from
+    }
+
+    /** Letters and symbols that show as blank space: Hangul fillers, the blank Braille pattern. */
+    private val BLANK = setOf(0x115F, 0x1160, 0x3164, 0xFFA0, 0x2800)
+
+    /** Whether [cp] shows something by itself (not a space, joiner, mark, format or blank-looking character). */
+    private fun visible(cp: Int): Boolean {
+        if (Character.isWhitespace(cp) || Character.isSpaceChar(cp) || cp in BLANK) return false
+        return when (Character.getType(cp)) {
+            Character.FORMAT.toInt(), Character.NON_SPACING_MARK.toInt(), Character.ENCLOSING_MARK.toInt(), Character.CONTROL.toInt() -> false
+            else -> true
+        }
+    }
 
     /**
      * Characters that change or hide what text looks like: direction marks, embeddings, isolates, zero-width
@@ -86,18 +139,19 @@ object Safe {
         cp == 0x061C || cp == 0xFEFF || cp in 0x2060..0x2064 || cp in 0xFFF9..0xFFFB
 
     /**
-     * A web link to show and open: https only, a host, no user name or password, no spaces or control characters,
-     * at most 300 characters; null otherwise.
+     * A web link to show and open: https only (its scheme written "https://", however it was given), a host, no user
+     * name or password, no spaces, control or format characters, at most 300 characters; null otherwise.
      */
     fun https(s: String?): String? {
         val url = s?.trim() ?: return null
         if (url.length > 300 || !url.startsWith("https://", ignoreCase = true)) return null
         if (url.any { it.isWhitespace() || it.isISOControl() || hidden(it.code) || it == '\\' }) return null
+        if (url.codePoints().anyMatch { Character.getType(it) == Character.FORMAT.toInt() }) return null
         val host = url.substring(8).substringBefore('/').substringBefore('?').substringBefore('#')
         if (host.isEmpty() || '@' in host) return null
         val name = host.substringBefore(':')
         if (!Regex("^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$").matches(name)) return null
-        return url
+        return "https://" + url.substring(8)
     }
 
     private val COMMUNITY_ID = Regex("^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
@@ -163,8 +217,11 @@ object Safe {
         return n.startsWith("/") || n.split('/').any { it == ".." }
     }
 
-    /** Thrown for an archive with an entry that [escapes]; [zipError] turns the platform's own refusal into it. */
-    class UnsafeZipException : java.io.IOException("zip entry outside the archive")
+    /**
+     * Thrown for an archive with an entry that [escapes]; [zipError] turns the platform's own refusal into it. Also the
+     * kind of every other refusal of a whole archive for its names ([LibraryZip.DuplicateEntryException]).
+     */
+    open class UnsafeZipException(message: String = "zip entry outside the archive") : java.io.IOException(message)
 
     /** [t], or [UnsafeZipException] when it is Android's refusal of an entry that [escapes] (java.util.zip, API 34+). */
     fun zipError(t: java.util.zip.ZipException): java.io.IOException =

@@ -143,6 +143,11 @@ object LibraryZip {
     /** The info file: room for an alias for every image (HomeTint writes one for each app sharing another's icons). */
     const val MAX_INFO_BYTES = 1 shl 20
     const val MAX_ALIASES = MAX_ENTRIES
+    /**
+     * Images aliases may add in all ([aliasCount]): room for every alias of an exported library (each app's Monet and
+     * colour icon), while an alias naming an app with thousands of images can't multiply a small zip into millions.
+     */
+    const val MAX_ALIASED = 2 * MAX_ENTRIES
     /** Images declaring a larger side are refused unread (a small file can declare an enormous picture). */
     const val MAX_IMAGE_SIDE = 4096
     const val MIN_IMAGE_SIDE = 16
@@ -157,25 +162,29 @@ object LibraryZip {
 
     class Scan(val base: String, val info: LibraryInfo, val items: List<Item>)
 
+    /** Thrown for an archive naming one entry twice (also as "a\b" and "a/b"): two readers could each take another one. */
+    class DuplicateEntryException : Safe.UnsafeZipException("zip entry named twice")
+
     /**
      * Reads [zip]'s layout (nothing is decoded): an entry outside the archive refuses it ([Safe.UnsafeZipException]),
-     * the top folder is found, the info file read, the images classified. [usable] decides whether an image entry may
-     * be used (its size and header).
+     * as does an entry named twice ([DuplicateEntryException], also when only "\\" and "/" tell them apart: the entry
+     * checked and the one read by name could otherwise differ); the top folder is found, the info file read, the
+     * images classified. [usable] decides whether an image entry may be used (its size and header).
      */
     fun scan(zip: ZipFile, usable: (ZipEntry) -> Boolean): Scan {
-        if (zip.entries().asSequence().any { Safe.escapes(it.name) }) throw Safe.UnsafeZipException()
-        val base = baseFolder(zip)
-        val infoEntry = zip.getEntry(base + INFO)
+        val entries = entries(zip)
+        val base = baseFolder(entries)
+        val infoEntry = entries[base + INFO]
         // (An info file that is there but unreadable means a format 2 library with a typo: not a plain zip.)
         val info = if (infoEntry == null) LibraryInfo.PLAIN
         else zip.getInputStream(infoEntry).use { readLimited(it, MAX_INFO_BYTES) }?.let(LibraryInfo::parse) ?: LibraryInfo.BROKEN
         val v2 = info.format >= 2
         val items = ArrayList<Item>()
         var images = 0
-        for (e in zip.entries()) {
+        for ((name, e) in entries) {
             if (e.isDirectory) continue
             // Classified by its path with "/" (zips made on Windows may use "\\"); read later by its own name.
-            val path = Safe.zipPath(e.name.replace('\\', '/').removePrefix(base)) ?: continue
+            val path = Safe.zipPath(name.removePrefix(base)) ?: continue
             val kind = kind(path, v2) ?: continue
             if (++images > MAX_ENTRIES) break
             if (e.size > MAX_ENTRY_BYTES || !usable(e)) continue
@@ -184,24 +193,88 @@ object LibraryZip {
         return Scan(base, info, items)
     }
 
-    /** The app an image is for, as aliases name apps (§4.3): its package folder's file names say it; null otherwise. */
-    fun target(item: Item): String? = when (item.kind) {
+    /**
+     * [zip]'s entries by their names with "/" (in the zip's order): [Safe.UnsafeZipException] for one outside the
+     * archive, [DuplicateEntryException] for a name given twice.
+     */
+    private fun entries(zip: ZipFile): Map<String, ZipEntry> {
+        val out = LinkedHashMap<String, ZipEntry>()
+        for (e in zip.entries()) {
+            if (Safe.escapes(e.name)) throw Safe.UnsafeZipException()
+            if (out.put(e.name.replace('\\', '/'), e) != null) throw DuplicateEntryException()
+        }
+        return out
+    }
+
+    /**
+     * The app an image is for, as readers match images to apps: a colour icon by its package folder ([colorTarget]), a
+     * Monet icon by its path ([monoTarget]: also the older layout's "com.example.png", in any folder); null for a cover
+     * and for names that say nothing. The one rule for it: [target], [aliased], [aliasCount] and the app's own import
+     * (which passes its [dialer]) all go by it.
+     */
+    fun appOf(item: Item, dialer: (String) -> String? = { null }): String? = when (item.kind) {
         Kind.COLOR -> colorTarget(item.path)
-        Kind.MONO -> item.path.split('/').filter { it.isNotEmpty() }.takeIf { it.size == 2 && Safe.PACKAGE.matches(it[0]) }
-            ?.let { monoTarget(item.path) }
+        Kind.MONO -> monoTarget(item.path, dialer)
         Kind.COVER -> null
     }
 
     /**
-     * What [scan]'s aliases add (§4.3): for each alias whose app has images, those images again under the alias (the
-     * same [Item] and the alias as its app). An alias names an app by its exact spelling; one naming an app without
-     * images adds nothing.
+     * [appOf] for an image in the package-folder layout (§2.1: "<package>/…", as HomeTint writes every icon of an app);
+     * null for any other. Where it is not null it is what [appOf] says.
      */
-    fun aliased(scan: Scan): List<Pair<String, Item>> {
+    fun target(item: Item): String? =
+        appOf(item)?.takeIf { item.kind != Kind.MONO || item.path.split('/').filter(String::isNotEmpty).let { it.size == 2 && Safe.PACKAGE.matches(it[0]) } }
+
+    /** The Contacts package, whose "dialer" Monet icon names an activity only the phone knows ([monoTarget]). */
+    private const val CONTACTS = "com.android.contacts"
+    private val NO_DIALER: (String) -> String? = { null }
+
+    private fun isDialer(item: Item): Boolean {
+        if (item.kind != Kind.MONO) return false
+        val parts = item.path.split('/').filter { it.isNotEmpty() }
+        return parts.getOrNull(parts.size - 2) == CONTACTS && parts.last().substringBeforeLast('.') == "dialer_monochrome"
+    }
+
+    /**
+     * How many images [scan]'s aliases add ([aliased] without its cap), counted without making them: a reader refuses a
+     * zip with more than [MAX_ALIASED] (an alias adds every image of its app, and one app can own thousands of files).
+     * [dialer] as [appOf] takes it; null (a server: no phone's activities known) counts each "dialer" image for every
+     * alias of a Contacts activity, so the count is at least what any phone's would be.
+     */
+    fun aliasCount(scan: Scan, dialer: ((String) -> String?)? = null): Long {
+        if (scan.info.aliases.isEmpty()) return 0
+        val perApp = HashMap<String, Long>()
+        var dialers = 0L
+        for (item in scan.items) {
+            if (dialer == null && isDialer(item)) dialers++
+            else appOf(item, dialer ?: NO_DIALER)?.let { perApp.merge(it, 1L, Long::plus) }
+        }
+        var n = 0L
+        for ((_, of) in scan.info.aliases) {
+            n += perApp[of] ?: 0L
+            if (dialers > 0 && of.startsWith("$CONTACTS/")) n += dialers
+        }
+        return n
+    }
+
+    /**
+     * What [scan]'s aliases add (§4.3): for each alias whose app has images ([appOf], with [dialer] as it takes it), those
+     * images again under the alias (the same [Item] and the alias as its app); at most [max] of them, in the aliases'
+     * order (a zip whose [aliasCount] is over [MAX_ALIASED] is refused by readers before this). An alias names an app by
+     * its exact spelling; one naming an app without images adds nothing.
+     */
+    fun aliased(scan: Scan, dialer: ((String) -> String?)? = null, max: Int = MAX_ALIASED): List<Pair<String, Item>> {
         if (scan.info.aliases.isEmpty()) return emptyList()
-        val byTarget = HashMap<String, MutableList<Item>>()
-        for (item in scan.items) target(item)?.let { byTarget.getOrPut(it) { ArrayList() } += item }
-        return scan.info.aliases.flatMap { (alias, of) -> byTarget[of].orEmpty().map { alias to it } }
+        val byApp = HashMap<String, MutableList<Item>>()
+        for (item in scan.items) appOf(item, dialer ?: NO_DIALER)?.let { byApp.getOrPut(it) { ArrayList() } += item }
+        val out = ArrayList<Pair<String, Item>>()
+        for ((alias, of) in scan.info.aliases) {
+            for (item in byApp[of] ?: continue) {
+                if (out.size >= max) return out
+                out += alias to item
+            }
+        }
+        return out
     }
 
     /** Opens [file] as a zip, turning Android's own refusal of entries outside the archive into ours. */
@@ -211,12 +284,21 @@ object LibraryZip {
         throw Safe.zipError(e)
     }
 
-    /** "<folder>/" when every entry of [z] is in that one folder and the info file is in it; "" otherwise. */
+    /**
+     * "<folder>/" when every entry of [z] is in that one folder and the info file is in it; "" otherwise. Names are
+     * compared with "/" (a folder zipped on Windows may say "Folder\hometint-library.json").
+     */
     fun baseFolder(z: ZipFile): String {
-        if (z.getEntry(INFO) != null) return ""
+        val names = LinkedHashMap<String, ZipEntry>()
+        for (e in z.entries()) names.putIfAbsent(e.name.replace('\\', '/'), e)
+        return baseFolder(names)
+    }
+
+    /** [baseFolder] of entries by their names with "/". */
+    private fun baseFolder(entries: Map<String, ZipEntry>): String {
+        if (INFO in entries) return ""
         var folder: String? = null
-        for (e in z.entries()) {
-            val name = e.name.replace('\\', '/')
+        for ((name, e) in entries) {
             val first = name.substringBefore('/', "")
             if (first.isEmpty() || first == "__MACOSX") {
                 if (first.isEmpty() && !e.isDirectory) return ""
@@ -225,7 +307,7 @@ object LibraryZip {
             if (folder == null) folder = first else if (folder != first) return ""
         }
         val f = folder ?: return ""
-        return if (z.getEntry("$f/$INFO") != null) "$f/" else ""
+        return if ("$f/$INFO" in entries) "$f/" else ""
     }
 
     /** What the file at [path] is in a library ([v2]: the zip has an info file), or null if it is not one of its images. */

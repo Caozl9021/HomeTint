@@ -54,15 +54,37 @@ class RawZip(file: File) : Closeable {
         return ChannelInput(channel, start, e.compressedSize)
     }
 
-    /** The entry's content. */
+    /**
+     * The entry's content: read up to one byte past the size it declares (a deflated entry that inflates to more is
+     * refused, not read to its end), its inflater ended (its native memory freed) however reading ends.
+     */
     fun bytes(e: Entry): ByteArray {
-        require(e.size <= Int.MAX_VALUE) { "entry ${e.name} too large" }
-        val input = when (e.method) {
-            ApkWriter.STORED -> raw(e)
-            ApkWriter.DEFLATED -> InflaterInputStream(raw(e), Inflater(true))
-            else -> throw IllegalArgumentException("method ${e.method} of ${e.name}")
+        require(e.size < Int.MAX_VALUE - 8) { "entry ${e.name} too large" }
+        val inflater = if (e.method == ApkWriter.DEFLATED) Inflater(true) else null
+        try {
+            val input = when (e.method) {
+                ApkWriter.STORED -> raw(e)
+                ApkWriter.DEFLATED -> InflaterInputStream(raw(e), inflater)
+                else -> throw IllegalArgumentException("method ${e.method} of ${e.name}")
+            }
+            return input.use { readAtMost(it, e.size.toInt() + 1) }.also { require(it.size.toLong() == e.size) { "size of ${e.name}" } }
+        } finally {
+            inflater?.end()
         }
-        return input.use { it.readBytes() }.also { require(it.size.toLong() == e.size) { "size of ${e.name}" } }
+    }
+
+    /** At most [max] bytes of [input] (fewer when it ends first). */
+    private fun readAtMost(input: InputStream, max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream(minOf(max, 1 shl 16))
+        val buf = ByteArray(8192)
+        var left = max
+        while (left > 0) {
+            val n = input.read(buf, 0, minOf(buf.size, left))
+            if (n < 0) break
+            out.write(buf, 0, n)
+            left -= n
+        }
+        return out.toByteArray()
     }
 
     override fun close() = channel.close()

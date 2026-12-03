@@ -67,4 +67,55 @@ class AliasesTest {
             assertEquals(null, LibraryZip.target(scan.items.single { it.path == "icons/star.png" }))
         }
     }
+
+    @Test
+    fun aliasesAddWhatAReaderGivesTheirAppEvenOutsideItsFolder() {
+        // (A reader gives "com.a.png" in any folder to com.a, as the older layout names it: so do aliases.)
+        val f = zip("""{"format":2,"name":"L","aliases":{"com.b":"com.a"}}""", "com.a/monochrome.png", "d1/com.a.png", "d2/com.a_monochrome.png", "icons/star.png")
+        ZipFile(f).use { z ->
+            val scan = LibraryZip.scan(z) { true }
+            assertEquals(3L, LibraryZip.aliasCount(scan))
+            assertEquals(setOf("com.a/monochrome.png", "d1/com.a.png", "d2/com.a_monochrome.png"), LibraryZip.aliased(scan).map { it.second.path }.toSet())
+            // One rule for which app an image is for: where target names one (the package-folder layout), appOf names the same.
+            for (item in scan.items) {
+                LibraryZip.target(item)?.let { assertEquals(it, LibraryZip.appOf(item)) }
+                if (item.kind == LibraryZip.Kind.MONO) assertEquals(LibraryZip.monoTarget(item.path), LibraryZip.appOf(item))
+            }
+            assertEquals(null, LibraryZip.target(scan.items.single { it.path == "d1/com.a.png" }))
+            assertEquals("com.a", LibraryZip.appOf(scan.items.single { it.path == "d1/com.a.png" }))
+        }
+    }
+
+    @Test
+    fun aliasesCantMultiplyASmallZip() {
+        // 20 000 aliases of one app with 3 000 images: 60 million pairs from a zip of a few hundred KB.
+        val aliases = (1..LibraryZip.MAX_ALIASES).joinToString(",") { "\"com.example.a$it\":\"com.a\"" }
+        val f = zip("""{"format":2,"name":"Bomb","aliases":{$aliases}}""", *Array(3000) { "d$it/com.a.png" })
+        ZipFile(f).use { z ->
+            val scan = LibraryZip.scan(z) { true }
+            assertEquals(LibraryZip.MAX_ALIASES, scan.info.aliases.size)
+            assertEquals(LibraryZip.MAX_ALIASES * 3000L, LibraryZip.aliasCount(scan))
+            assertTrue(LibraryZip.aliasCount(scan) > LibraryZip.MAX_ALIASED)
+            // (Made, the pairs stop at the cap: a reader that goes on anyway still can't run out of memory.)
+            assertEquals(LibraryZip.MAX_ALIASED, LibraryZip.aliased(scan).size)
+            assertEquals(10, LibraryZip.aliased(scan, max = 10).size)
+        }
+    }
+
+    @Test
+    fun theDialerIconCountsForEveryContactsAliasWhenThePhoneIsUnknown() {
+        val dialtacts = "com.android.contacts/com.android.contacts.activities.DialtactsActivity"
+        val f = zip("""{"format":2,"name":"L","aliases":{"com.b":"$dialtacts","com.c":"com.android.contacts/com.x.Other"}}""",
+            "x/com.android.contacts/dialer_monochrome.png", "y/com.android.contacts/dialer_monochrome.png", "com.android.contacts/monochrome.png")
+        ZipFile(f).use { z ->
+            val scan = LibraryZip.scan(z) { true }
+            // A server can't know the phone's dialer activity: it counts the dialer icons for every Contacts alias.
+            assertEquals(4L, LibraryZip.aliasCount(scan))
+            assertTrue(LibraryZip.aliased(scan).isEmpty())
+            // A phone knows it: exactly what it adds, never more than the server counted.
+            val dialer = { _: String -> "com.android.contacts.activities.DialtactsActivity" }
+            assertEquals(2L, LibraryZip.aliasCount(scan, dialer))
+            assertEquals(listOf("com.b", "com.b"), LibraryZip.aliased(scan, dialer).map { it.first })
+        }
+    }
 }

@@ -567,6 +567,13 @@ class ServerTest {
         assertEquals(429, start("203.0.113.7"))
         // Another client is not held up by the first one's limit.
         assertEquals(200, start("198.51.100.2"))
+        // An IPv6 client is its /64 (one household or server holds a whole one): the next address in it is held up too.
+        repeat(30) { assertEquals(200, start("2001:db8:1:2::1")) }
+        assertEquals(429, start("2001:db8:1:2::ffff"))
+        assertEquals(200, start("2001:db8:1:3::1"))
+        // Signing in on the web counts apart from the app's sign-ins: the address held up above still may.
+        val web = http.send(HttpRequest.newBuilder(URI(base + "sign-in")).header("X-Forwarded-For", "203.0.113.7").build(), HttpResponse.BodyHandlers.ofByteArray())
+        assertEquals(303, web.statusCode())
     }
 
     @Test
@@ -846,6 +853,9 @@ class ServerTest {
         val other = json(send("POST", "web/upload?token=$token", zip(mapOf(
             "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to "Second one", "license" to "CC0 1.0")).toByteArray(),
             "com.b/monochrome.png" to png(64))), type = "application/zip", cookie = alice)).obj("library")!!.str("id")
+        // (Sent while a take-down of hers stands: it waits for an admin, who shows it.)
+        assertTrue(String(send("GET", "admin", cookie = admin).body()).contains("web/admin-show/$other"))
+        assertEquals(204, send("POST", "api/v1/admin/libraries/$other", body("action" to "show"), signIn("admin")).statusCode())
         val libPage = String(send("GET", "library/$other", cookie = bob).body())
         assertTrue(libPage.contains("web/report/$other"))
         assertFalse(String(send("GET", "library/$other", cookie = alice).body()).contains("web/report/"))
@@ -1348,7 +1358,8 @@ class ServerTest {
         val file = send("GET", github)
         assertEquals(200, file.statusCode())
         assertEquals("image/png", file.headers().firstValue("Content-Type").orElse(""))
-        assertTrue(file.headers().firstValue("Cache-Control").orElse("").contains("immutable"))
+        // (Kept a day at most: a picture removed is gone from caches within the day.)
+        assertEquals("public, max-age=86400", file.headers().firstValue("Cache-Control").orElse(""))
         assertEquals(288, ImageIO.read(file.body().inputStream()).width)
         // Fetched once a day at most: signing in again or using the app within the day asks GitHub nothing.
         val fetchedAt = (savedProfile("alice")!!["githubAvatarAt"] as Number).toLong()
@@ -1965,5 +1976,329 @@ class ServerTest {
         store.remove(l.id)
         assertEquals(null, store.update(l.id) { it.copy(private = true) })
         assertEquals(null, store.get(l.id))
+    }
+
+    /** [b] with every [from] (ASCII, as long as [to]) written as [to]: two entries given one name, as no zip tool writes. */
+    private fun renamedIn(b: ByteArray, from: String, to: String): ByteArray {
+        require(from.length == to.length)
+        val f = from.toByteArray()
+        val out = b.copyOf()
+        for (i in 0..out.size - f.size) if (f.indices.all { out[i + it] == f[it] }) to.toByteArray().copyInto(out, i)
+        return out
+    }
+
+    @Test
+    fun aliasBombsAndNamesGivenTwiceAreRefused() {
+        val alice = signIn("alice")
+        val icon = png(64)
+        fun info(name: String, aliases: Map<String, String> = emptyMap()) =
+            Json.write(mapOf("format" to 2, "name" to name, "license" to "CC0 1.0", "aliases" to aliases)).toByteArray()
+        // 20 000 aliases of an app with 3 000 images: a zip of a few hundred KB every app would make 60 million icons of.
+        val bomb = zip(mapOf("hometint-library.json" to info("Bomb", (1..20_000).associate { "com.example.a$it" to "com.a" })) +
+            (0 until 3000).associate { "d$it/com.a.png" to icon })
+        val refused = send("POST", "api/v1/libraries", bomb, alice, "application/zip")
+        assertEquals(413, refused.statusCode())
+        assertEquals("too_large", json(refused).str("error"))
+        // Within reach, aliases count as the app counts them: also images outside their app's folder.
+        val few = zip(mapOf("hometint-library.json" to info("Few", mapOf("com.b" to "com.a")), "com.a/monochrome.png" to icon, "d1/com.a.png" to icon))
+        assertEquals(4L, json(send("POST", "api/v1/libraries", few, alice, "application/zip")).obj("library")!!["mono"])
+        // One name given twice: the small cover checked, a 9000 px one under that name read for the preview. Refused.
+        val big = icon.copyOf().also { b -> for (i in 16..23 step 4) { b[i] = 0; b[i + 1] = 0; b[i + 2] = 0x23; b[i + 3] = 0x28 } }
+        val twice = renamedIn(zip(mapOf("hometint-library.json" to info("Twice"), "cover.png" to icon, "covex.png" to big, "com.a/icon.png" to icon)),
+            "covex.png", "cover.png")
+        val f = File(dir, "twice.zip").apply { writeBytes(twice) }
+        assertEquals("unsafe_paths", runCatching { Validator.check(f) }.exceptionOrNull()?.let { (it as Rejected).code })
+        assertEquals("unsafe_paths", json(send("POST", "api/v1/libraries", twice, alice, "application/zip")).str("error"))
+        // ("\" and "/" telling two names apart: the same.)
+        val slashes = zip(mapOf("hometint-library.json" to info("Slashes"), "com.a/icon.png" to icon, "com.a\\icon.png" to big))
+        assertEquals("unsafe_paths", json(send("POST", "api/v1/libraries", slashes, alice, "application/zip")).str("error"))
+    }
+
+    @Test
+    fun contentTakenDownIsKnownByItsIconsAndItsUploaderWaitsForAnAdmin() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        val dave = signIn("dave")
+        val admin = signIn("admin")
+        fun lib(name: String, icon: ByteArray = png(64), top: String = "") = zip(mapOf(
+            top + "hometint-library.json" to Json.write(mapOf("format" to 2, "name" to name, "license" to "CC0 1.0")).toByteArray(),
+            top + "com.a/monochrome.png" to icon, top + "com.b/icon.png" to icon))
+        fun up(bytes: ByteArray, who: String) = json(send("POST", "api/v1/libraries", bytes, who, "application/zip"))
+        fun listed() = json(send("GET", "api/v1/catalog")).list("libraries").map { (it as Map<*, *>)["id"] }
+        fun admin(path: String, vararg pairs: Pair<String, Any?>) = send("POST", "api/v1/admin/$path", body(*pairs), admin).statusCode()
+        fun reuploads(who: String) = json(send("GET", "api/v1/me/export", session = who)).list("incidents").count { (it as Map<*, *>)["kind"] == "reupload" }
+        val reason = body("reason" to "inappropriate")
+
+        // Taken down: the same icons in another zip (another name, in a top folder: other bytes) are refused from anyone.
+        val first = up(lib("Original"), alice).obj("library")!!.str("id")
+        assertEquals(204, admin("libraries/$first", "action" to "ban", "rule" to "copyright", "note" to "Not theirs"))
+        assertEquals("taken_down", up(lib("Not the same at all"), bob).str("error"))
+        assertEquals("taken_down", up(lib("Wrapped", top = "Wrapped/"), carol).str("error"))
+        assertEquals(1, reuploads(bob))
+        // Its uploader, with a take-down this month: what she sends waits for an admin, even what is changed past recognition.
+        val next = up(lib("Something else", png(48)), alice).obj("library")!!
+        assertEquals(true, next["hidden"])
+        assertFalse(next.str("id") in listed())
+
+        // Hidden by reports, deleted by its uploader before anyone decided, a byte changed and sent again by another
+        // account: hidden again, for the admin it never reached.
+        val second = up(lib("Second", png(80)), dave).obj("library")!!.str("id")
+        assertTrue(second in listed())
+        assertEquals(204, send("POST", "api/v1/libraries/$second/report", reason, bob).statusCode())
+        assertEquals(204, send("POST", "api/v1/libraries/$second/report", reason, carol).statusCode())
+        assertFalse(second in listed())
+        assertEquals(204, send("DELETE", "api/v1/libraries/$second", session = dave).statusCode())
+        val frank = signIn("frank")
+        val again = up(lib("Second, changed", png(80)), frank).obj("library")!!
+        assertEquals(true, again["hidden"])
+        assertEquals(1, reuploads(frank))
+        // Dave, who deleted his while it waited, waits for an admin with what he sends next, for a while.
+        assertEquals(true, up(lib("Fresh", png(96)), dave).obj("library")!!["hidden"])
+        // As does anyone with a library waiting for an admin (frank's above): until an admin decided.
+        val waiting = up(lib("Frank's own", png(112)), frank).obj("library")!!
+        assertEquals(true, waiting["hidden"])
+        assertEquals(204, admin("libraries/${again.str("id")}", "action" to "show"))
+        assertEquals(204, admin("libraries/${waiting.str("id")}", "action" to "show"))
+        val later = up(lib("Frank's later", png(120)), frank).obj("library")!!
+        assertEquals(false, later["hidden"])
+        assertTrue(later.str("id") in listed())
+        // Libraries and decisions kept before fingerprints were: worked out from the zips at start.
+        restart(offline = {
+            val state = File(dir, "state.json")
+            state.writeText(state.readText().replace(Regex(",\"print\":\"[0-9a-f]*\""), ""))
+            assertFalse(state.readText().contains("\"print\""))
+        })
+        assertEquals("taken_down", up(lib("After a restart"), signIn("erin")).str("error"))
+        assertTrue(File(dir, "state.json").readText().contains("\"print\""))
+    }
+
+    @Test
+    fun onlyAuthorsAreReportedAndOnlyForWhatTheyShow() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        server.awaitBackground()
+        val text = body("reason" to "inappropriate", "note" to "rude")
+        val avatar = body("reason" to "avatar")
+        fun report(login: String, b: ByteArray, who: String = alice) = send("POST", "api/v1/users/$login/report", b, who).statusCode()
+        // Bob signed in (he has a profile: his picture was fetched) and wrote a name, but has no library in the catalog:
+        // the same 404 as someone who never came, for his text and his picture.
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("name" to "Bob B"), bob).statusCode())
+        assertEquals(404, report("bob", text))
+        assertEquals(404, report("bob", avatar))
+        assertEquals(404, report("nobody", text))
+        // A library only he sees: still not an author.
+        assertEquals(201, send("POST", "api/v1/libraries?private=1", library("Bob's"), bob, "application/zip").statusCode())
+        assertEquals(404, report("bob", text))
+        // In the catalog: what he shows may be reported.
+        assertEquals(201, send("POST", "api/v1/libraries", library("Bob's public"), bob, "application/zip").statusCode())
+        assertEquals(204, report("bob", text))
+        assertEquals(204, report("bob", avatar))
+        // An author who shows no text: nothing of it to report; their picture, yes.
+        assertEquals(201, send("POST", "api/v1/libraries", library("Alice's"), alice, "application/zip").statusCode())
+        assertEquals(404, report("alice", text, bob))
+        assertEquals(204, report("alice", avatar, bob))
+        // A picture they chose not to show: nothing to report.
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("avatar" to "none"), alice).statusCode())
+        assertEquals(404, report("alice", avatar, signIn("carol")))
+    }
+
+    @Test
+    fun aZipAnotherLibraryOfTheirsHoldsIsNoNewVersionOfThisOne() {
+        val alice = signIn("alice")
+        val held = library("Held")
+        val kept = json(send("POST", "api/v1/libraries?private=1", held, alice, "application/zip")).obj("library")!!.str("id")
+        val other = json(send("POST", "api/v1/libraries", library("Other"), alice, "application/zip")).obj("library")!!.str("id")
+        fun state(id: String) = json(send("GET", "api/v1/me", session = alice)).list("libraries").map { it as Map<*, *> }.single { it["id"] == id }
+        // As a new version of the other (public) library: refused, and the library holding that zip stays as it was.
+        val r = send("POST", "api/v1/libraries?replace=$other", held, alice, "application/zip")
+        assertEquals(409, r.statusCode())
+        assertEquals("duplicate", json(r).str("error"))
+        assertEquals(true, state(kept)["private"])
+        assertEquals("Other", state(other)["name"])
+        // From a repository linked to it, the same: its release is that zip, and nothing about the one holding it changes.
+        File(dir, "mock-releases/alice/held").apply { mkdirs() }.resolve("held.hometint.zip").writeBytes(held)
+        val linked = send("PUT", "api/v1/libraries/$other/repo", body("repo" to "alice/held"), alice)
+        assertEquals(409, linked.statusCode())
+        assertEquals("duplicate", json(linked).str("error"))
+        assertEquals(true, state(kept)["private"])
+        assertEquals("Other", state(other)["name"])
+        // The same zip as a new upload: only who sees it changes, as before.
+        assertEquals(200, send("POST", "api/v1/libraries", held, alice, "application/zip").statusCode())
+        assertEquals(false, state(kept)["private"])
+    }
+
+    @Test
+    fun aUserKeepsTheirNewestSessionsAndExpiredOnesGo() {
+        val store = Store(File(dir, "sessions"))
+        val secrets = (1..12).map { store.newSession("alice", 7, 90).first }
+        val other = store.newSession("bob", 8, 90).first
+        assertEquals(Store.SESSIONS_PER_USER, store.sessionsOf(7).size)
+        // (The oldest went; the newest and another user's stay.)
+        assertEquals(null, store.session(secrets[0]))
+        assertEquals(null, store.session(secrets[1]))
+        assertTrue(store.session(secrets[2]) != null && store.session(secrets[11]) != null && store.session(other) != null)
+        // Expired ones are forgotten, not only refused.
+        store.newSession("carol", 9, -1)
+        assertEquals(1, store.sessionsOf(9).size)
+        store.pruneSessions()
+        assertEquals(0, store.sessionsOf(9).size)
+        assertEquals(Store.SESSIONS_PER_USER, Store(File(dir, "sessions")).sessionsOf(7).size)
+    }
+
+    @Test
+    fun aFileSharedWithALibraryBeingRemovedStaysWithTheOnePublished() {
+        val store = Store(File(dir, "race"))
+        val sha = "a".repeat(64)
+        fun lib(id: String) = Library(id, "dora", 77, "Shared", "", "", emptyMap(), "CC0 1.0", null, "1", 1, 0, 10, sha, emptyList(), created = 1, updated = 1)
+        repeat(40) { i ->
+            File(store.files, "$sha.zip").writeBytes(byteArrayOf(1))
+            store.put(lib("x$i"))
+            val tmp = File.createTempFile("upload", ".zip", store.files).apply { writeBytes(byteArrayOf(1)) }
+            // (Published while the only other library holding the file is removed: never left without it.)
+            val publish = Thread { store.publish(listOf(tmp to "$sha.zip"), lib("y$i"), null) }
+            val remove = Thread { store.remove("x$i") }
+            publish.start(); remove.start()
+            publish.join(); remove.join()
+            assertTrue("round $i", File(store.files, "$sha.zip").isFile)
+            store.remove("y$i")
+            assertFalse(File(store.files, "$sha.zip").exists())
+        }
+    }
+
+    @Test
+    fun limitsCountEachKeyForItsOwnWindow() {
+        val limiter = RateLimiter()
+        assertTrue(limiter.allows("minute", 1, 60_000))
+        assertTrue(limiter.allows("day", 1, 86_400_000))
+        assertFalse(limiter.allows("minute", 1, 60_000))
+        // Ten minutes on: the minute's count is gone, the day's stays.
+        limiter.prune(System.currentTimeMillis() + 600_000)
+        assertEquals(1, limiter.size())
+        assertTrue(limiter.allows("minute", 1, 60_000))
+        assertFalse(limiter.allows("day", 1, 86_400_000))
+    }
+
+    @Test
+    fun signInsAreHeldByCookiesOnlyThisSiteSetsAndOtherSitesCantStartThem() {
+        fun get(path: String, vararg headers: Pair<String, String>) = http.send(HttpRequest.newBuilder(URI(base + path))
+            .apply { headers.forEach { (k, v) -> header(k, v) } }.build(), HttpResponse.BodyHandlers.ofByteArray())
+        // Another site's picture, frame or script asking for a sign-in: refused, nothing started.
+        val image = get("sign-in", "Sec-Fetch-Dest" to "image", "Sec-Fetch-Site" to "cross-site", "Sec-Fetch-Mode" to "no-cors")
+        assertEquals(403, image.statusCode())
+        assertTrue(image.headers().allValues("Set-Cookie").isEmpty())
+        assertEquals(403, get("sign-in", "Sec-Fetch-Dest" to "iframe", "Sec-Fetch-Site" to "cross-site").statusCode())
+        assertEquals(403, get("sign-in", "Sec-Fetch-Dest" to "empty", "Sec-Fetch-Site" to "cross-site").statusCode())
+        // A link on another site: a page here asks first (its button, a link of this site's own, starts it).
+        val link = get("sign-in?next=/saved", "Sec-Fetch-Dest" to "document", "Sec-Fetch-Site" to "cross-site", "Sec-Fetch-Mode" to "navigate")
+        assertEquals(200, link.statusCode())
+        assertTrue(link.headers().allValues("Set-Cookie").isEmpty())
+        assertTrue(String(link.body()).contains("sign-in?next=%2Fsaved"))
+        // From this site's pages, the site next door, or the app opening the browser: started.
+        for (site in listOf("same-origin", "same-site", "none")) {
+            assertEquals(303, get("sign-in", "Sec-Fetch-Dest" to "document", "Sec-Fetch-Site" to site, "Sec-Fetch-Mode" to "navigate").statusCode())
+        }
+        // On http (this machine): a plain cookie for the whole site.
+        val plain = get("sign-in").headers().allValues("Set-Cookie").single()
+        assertTrue(plain.startsWith("ht_login=") && plain.contains("; Path=/;") && !plain.contains("Secure"))
+
+        // On https: __Host-ht_login (Secure, Path=/, no Domain); the cookie of before goes; only the new one holds a sign-in.
+        restart(make = { port, _ ->
+            ServerConfig(port = port, dataDir = dir, publicUrl = "https://hometint.test/", githubClientId = "id", githubClientSecret = "secret")
+        })
+        val start = get("sign-in")
+        assertEquals(303, start.statusCode())
+        val cookies = start.headers().allValues("Set-Cookie")
+        val held = cookies.single { it.startsWith("__Host-ht_login=") }
+        assertTrue(held.contains("; Path=/;") && held.endsWith("; Secure") && !held.contains("Domain"))
+        assertTrue(cookies.any { it.startsWith("ht_login=;") && it.contains("Path=/login") && it.contains("Max-Age=0") })
+        val page = start.headers().firstValue("Location").get().removePrefix("https://hometint.test/")
+        val nonce = held.substringBefore(';').substringAfter('=')
+        assertEquals(200, get(page, "Cookie" to "__Host-ht_login=$nonce").statusCode())
+        assertEquals(409, get(page, "Cookie" to "ht_login=$nonce").statusCode())
+        // The app's sign-in page takes its browser the same way.
+        val app = json(send("POST", "api/v1/login", body("challenge" to Server.challengeOf(rnd(48)), "app" to APP)))
+        val opened = get(app.str("url").removePrefix("https://hometint.test/"))
+        assertEquals(200, opened.statusCode())
+        assertTrue(opened.headers().allValues("Set-Cookie").any { it.startsWith("__Host-ht_login=") && it.endsWith("; Secure") })
+    }
+
+    @Test
+    fun reportsAnAdminOverruledDontHideTheSameContentAgain() {
+        val alice = signIn("alice")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        val admin = signIn("admin")
+        val reason = body("reason" to "inappropriate")
+        fun listed() = json(send("GET", "api/v1/catalog")).list("libraries").map { (it as Map<*, *>)["id"] }
+        fun report(id: String, who: String) = assertEquals(204, send("POST", "api/v1/libraries/$id/report", reason, who).statusCode())
+        val lib = json(send("POST", "api/v1/libraries", library("Fine"), alice, "application/zip")).obj("library")!!.str("id")
+        report(lib, bob)
+        report(lib, carol)
+        assertFalse(lib in listed())
+        assertEquals(204, send("POST", "api/v1/admin/libraries/$lib", body("action" to "show"), admin).statusCode())
+        assertTrue(lib in listed())
+        // The same accounts at once again: kept for the admin, but the same content stays in the catalog.
+        report(lib, bob)
+        report(lib, carol)
+        assertTrue(lib in listed())
+        assertEquals(2, json(send("GET", "api/v1/admin/reports", session = admin)).list("reports").count { (it as Map<*, *>)["library"] == lib })
+        // Others still count.
+        report(lib, signIn("dave"))
+        report(lib, signIn("erin"))
+        assertFalse(lib in listed())
+        // A new version is new content: what they say of it counts again.
+        assertEquals(204, send("POST", "api/v1/admin/libraries/$lib", body("action" to "show"), admin).statusCode())
+        assertEquals(201, send("POST", "api/v1/libraries?replace=$lib", library("Fine, changed"), alice, "application/zip").statusCode())
+        report(lib, bob)
+        report(lib, carol)
+        assertFalse(lib in listed())
+
+        // A name the same way.
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("name" to "Plain Name"), alice).statusCode())
+        fun name() = json(send("GET", "api/v1/authors/alice"))["name"]
+        fun reportName(who: String) = assertEquals(204, send("POST", "api/v1/users/alice/report", reason, who).statusCode())
+        // (Her library shown again, so she is an author.)
+        assertEquals(204, send("POST", "api/v1/admin/libraries/$lib", body("action" to "show"), admin).statusCode())
+        reportName(bob)
+        reportName(carol)
+        assertEquals(null, name())
+        val user = (json(send("GET", "api/v1/admin/queue", session = admin)).list("names").single() as Map<*, *>)["user"]
+        assertEquals(204, send("POST", "api/v1/admin/users/$user", body("action" to "show-name"), admin).statusCode())
+        assertEquals("Plain Name", name())
+        reportName(bob)
+        reportName(carol)
+        assertEquals("Plain Name", name())
+        // Written anew, it is new text.
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("name" to "Other Name"), alice).statusCode())
+        reportName(bob)
+        reportName(carol)
+        assertEquals(null, name())
+    }
+
+    @Test
+    fun filesOthersMaySeeAreCachedOnlyAsLongAsTheyMayBeShown() {
+        val alice = signIn("alice")
+        val lib = json(send("POST", "api/v1/libraries", library("Cached"), alice, "application/zip")).obj("library")!!
+        fun cache(url: String, who: String? = null) = send("GET", url, session = who).headers().firstValue("Cache-Control").orElse("")
+        val zipUrl = lib.str("url")
+        val preview = (lib["previews"] as List<*>).first() as String
+        // In the catalog: the zip for a year in the downloader's own browser only, previews for a day anywhere.
+        assertEquals("private, max-age=31536000, immutable", cache(zipUrl))
+        assertEquals("public, max-age=86400", cache(preview))
+        // Taken out of the catalog: for its uploader (and admins) only, kept nowhere.
+        assertEquals(200, send("PUT", "api/v1/libraries/${lib.str("id")}/visibility", body("private" to true), alice).statusCode())
+        assertEquals("private, no-store", cache(zipUrl, alice))
+        assertEquals("private, no-store", cache(preview, alice))
+        assertEquals(404, send("GET", preview).statusCode())
+    }
+
+    @Test
+    fun aRequestMayTakeAsLongAsTheLargestUploadAtThirtyTwoKilobytesASecond() {
+        assertEquals(920L, Server.requestSeconds(25L shl 20))
+        assertEquals(300L, Server.requestSeconds(1L shl 20))
+        assertEquals(3320L, Server.requestSeconds(100L shl 20))
+        // (Set for the JDK's server when the first one started, unless an operator set it.)
+        assertEquals(Server.requestSeconds(ServerConfig().maxZipBytes).toString(), System.getProperty("sun.net.httpserver.maxReqTime"))
     }
 }

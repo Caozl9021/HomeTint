@@ -837,11 +837,11 @@ public final class PackActivity extends AppCompatActivity {
      * user's mail app shows it before it goes) with each app's name and the component an icon pack maps.
      */
     private void request(String to) {
-        Set<ComponentName> covered = new HashSet<>();
-        for (Pack.Icon i : Pack.icons(this)) covered.add(i.component);
         PackageManager pm = getPackageManager();
         String own = getPackageName();
         worker.execute(() -> {
+            Set<ComponentName> covered = new HashSet<>();
+            for (Pack.Icon i : Pack.icons(this)) covered.add(i.component);
             List<ComponentName> apps = new ArrayList<>();
             Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {

@@ -124,4 +124,16 @@ class ResTableTest {
         }
         fail("expected IllegalArgumentException")
     }
+
+    @Test
+    fun aTypeHoldsEntries0ToFFFEOnly() {
+        val t = ResTable("com.example.pack")
+        var last = 0
+        for (i in 0 until 0xFFFF) last = t.id("drawable", "d$i")
+        assertEquals(0x7f01fffe, last)
+        // (Entry 0xFFFF is never given out.)
+        expect { t.id("drawable", "one_more") }
+        // Other types are counted apart.
+        assertEquals(0x7f040000, t.string("s", "a"))
+    }
 }

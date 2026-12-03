@@ -15,7 +15,12 @@ import java.util.concurrent.ConcurrentHashMap
  * promises these counts (per address or person) never reach the disk and go with a restart.
  */
 class RateLimiter {
-    private val hits = ConcurrentHashMap<String, MutableList<Long>>()
+    /** A key's hits and its window (a key is always checked with the same one). */
+    private class Hits(@Volatile var windowMs: Long) {
+        val times = ArrayList<Long>()
+    }
+
+    private val hits = ConcurrentHashMap<String, Hits>()
 
     fun check(key: String, max: Int, windowMs: Long) {
         if (!allows(key, max, windowMs)) throw Rejected("rate_limited", 429)
@@ -24,19 +29,23 @@ class RateLimiter {
     /** Counts a hit for [key] if fewer than [max] were in the last [windowMs]; false (nothing counted) otherwise. */
     fun allows(key: String, max: Int, windowMs: Long): Boolean {
         val now = System.currentTimeMillis()
-        val list = hits.computeIfAbsent(key) { mutableListOf() }
-        synchronized(list) {
-            list.removeAll { now - it > windowMs }
-            if (list.size >= max) return false
-            list += now
+        val h = hits.computeIfAbsent(key) { Hits(windowMs) }
+        synchronized(h) {
+            if (windowMs > h.windowMs) h.windowMs = windowMs
+            h.times.removeAll { now - it > windowMs }
+            if (h.times.size >= max) return false
+            h.times += now
         }
         return true
     }
 
-    /** Forgets keys with no hit in the last [keepMs] (every window is at most that long). */
-    fun prune(now: Long, keepMs: Long) {
-        hits.values.removeIf { list -> synchronized(list) { list.removeAll { now - it > keepMs }; list.isEmpty() } }
+    /** Forgets the hits older than their key's window, and keys with none left: a minute's counts don't stay for a day. */
+    fun prune(now: Long) {
+        hits.values.removeIf { h -> synchronized(h) { h.times.removeAll { now - it > h.windowMs }; h.times.isEmpty() } }
     }
+
+    /** Keys counted now (for tests). */
+    internal fun size(): Int = hits.size
 }
 
 /**

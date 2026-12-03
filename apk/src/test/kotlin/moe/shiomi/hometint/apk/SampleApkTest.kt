@@ -65,6 +65,8 @@ class SampleApkTest {
                     element("item") {
                         attr("component", "ComponentInfo{com.example/com.example.Main}")
                         attr("drawable", "x")
+                        // (Its id too, as the pack's own page reads it: iconpack's Pack.DRAWABLE_ID.)
+                        attr("ht_drawable", ResValue.reference(icons.getValue("x")))
                     }
                 }
             }
@@ -194,6 +196,7 @@ class SampleApkTest {
         assertTrue(filter.contains("E: resources"))
         assertTrue(filter.contains("A: component=\"ComponentInfo{com.example/com.example.Main}\""))
         assertTrue(filter.contains("A: drawable=\"x\""))
+        assertTrue(filter, filter.contains("A: ht_drawable=@0x7f010001"))
         val icon = aapt2("dump", "xmltree", "--file", "res/mipmap-anydpi/ic_launcher.xml")
         assertTrue(icon.contains("E: adaptive-icon"))
         assertTrue(icon.contains("android:drawable(0x01010199)=@0x7f050000"))

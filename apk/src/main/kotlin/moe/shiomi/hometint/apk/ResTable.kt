@@ -239,7 +239,7 @@ class ResTable private constructor(val packageName: String, val packageId: Int, 
         val t = typesByName[type] ?: if (loaded && type in TYPES) newType(type) else {
             throw IllegalArgumentException("unsupported resource type $type")
         }
-        require(t.entries.size < 0x10000) { "too many $type resources" }
+        require(t.entries.size < MAX_ENTRIES) { "too many $type resources" }
         return Entry(t, t.entries.size, name).also {
             t.entries += it
             byName[key] = it
@@ -258,6 +258,12 @@ class ResTable private constructor(val packageName: String, val packageId: Int, 
     private fun resId(e: Entry) = (packageId shl 24) or (e.type.id shl 16) or e.index
 
     companion object {
+        /**
+         * Entries a type has at most: indices 0..0xFFFE. 0xFFFF is left unused, the value 16-bit entry fields use for
+         * "none" (as the 16-bit offsets of a type chunk do, see [load]).
+         */
+        const val MAX_ENTRIES = 0xFFFF
+
         /** Types of a new table in type-id order: drawable = 0x01, mipmap = 0x02 … integer = 0x08. */
         val TYPES = listOf("drawable", "mipmap", "xml", "string", "color", "bool", "raw", "integer")
 
@@ -348,7 +354,7 @@ class ResTable private constructor(val packageName: String, val packageId: Int, 
                         val t = types[tid - 1]
                         require(!t.fromTable) { "two typeSpec chunks for type $tid" }
                         val n = u32(p + 12)
-                        require(n in 0..0x10000 && p + 16 + 4L * n <= next) { "bad typeSpec for type $tid" }
+                        require(n in 0..MAX_ENTRIES && p + 16 + 4L * n <= next) { "bad typeSpec for type $tid" }
                         t.fromTable = true
                         t.res0 = u8(p + 9)
                         t.oldFlags = IntArray(n) { u32(p + 16 + 4 * it) }

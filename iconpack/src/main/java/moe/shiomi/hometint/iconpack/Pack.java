@@ -15,6 +15,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,9 +93,34 @@ final class Pack {
         return id == 0 ? 0 : ctx.getResources().getInteger(id);
     }
 
-    /** The pack's icons, one per app (activity), in the order of its icon map (xml/appfilter). */
+    /**
+     * The attribute of an icon map's item holding its drawable's resource id (a reference, "@drawable/…"), which HomeTint
+     * writes beside the drawable's name: the pack finds its icons by id, without looking each name up. Launchers read the
+     * name ("drawable") and leave this one alone.
+     */
+    static final String DRAWABLE_ID = "ht_drawable";
+
+    /** [icons] as first read (a pack's resources don't change while it runs: an update starts a new process). */
+    private static volatile List<Icon> icons;
+
+    /**
+     * The pack's icons, one per app (activity), in the order of its icon map (xml/appfilter); read once, then kept. Each
+     * drawable by the id written with it ([DRAWABLE_ID]); a pack made before it was written, by name, each name looked up
+     * once (Resources.getIdentifier searches the pack's names one by one: a few thousand icons sharing a few thousand
+     * drawables would otherwise take seconds).
+     */
     static List<Icon> icons(Context ctx) {
+        List<Icon> known = icons;
+        if (known != null) return known;
+        synchronized (Pack.class) {
+            if (icons == null) icons = Collections.unmodifiableList(readIcons(ctx.getApplicationContext()));
+            return icons;
+        }
+    }
+
+    private static List<Icon> readIcons(Context ctx) {
         Map<ComponentName, Icon> byApp = new LinkedHashMap<>();
+        Map<String, Integer> byName = new HashMap<>();
         int xml = id(ctx, "appfilter", "xml");
         if (xml != 0) {
             Resources res = ctx.getResources();
@@ -103,7 +130,16 @@ final class Pack {
                     ComponentName c = component(p.getAttributeValue(null, "component"));
                     String drawable = p.getAttributeValue(null, "drawable");
                     if (c == null || drawable == null || byApp.containsKey(c)) continue;
-                    int id = id(ctx, drawable, "drawable");
+                    // (Only an id of the pack's own: 0x7f… .)
+                    int id = p.getAttributeResourceValue(null, DRAWABLE_ID, 0);
+                    if ((id >>> 24) != 0x7f) {
+                        Integer found = byName.get(drawable);
+                        if (found == null) {
+                            found = id(ctx, drawable, "drawable");
+                            byName.put(drawable, found);
+                        }
+                        id = found;
+                    }
                     String name = p.getAttributeValue(null, "name");
                     if (id != 0) byApp.put(c, new Icon(id, c, name == null ? "" : name));
                 }

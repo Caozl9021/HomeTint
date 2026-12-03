@@ -138,7 +138,8 @@ internal fun moderate(store: Store, args: List<String>): String {
             // (Shown again for good: a decision that took it down is reversed with it.)
             store.libraryBan(id)?.let { ban -> store.changeDecision(ban.id) { it.copy(status = "overturned", answeredAt = System.currentTimeMillis()) } }
             store.put(l.copy(hidden = false))
-            store.clearReports(id)
+            // (Its reporters overruled on this content: reporting it again doesn't hide it again.)
+            store.dismissReports(id, l.sha256)
         }
         else -> {
             val rule = args.getOrNull(2) ?: throw IllegalArgumentException("missing rule: ${Server.REASONS.joinToString()}")
