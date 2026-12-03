@@ -282,6 +282,7 @@
     <string name="source_code">Código-fonte</string>
     <string name="about_translation">Informar problema de tradução</string>
     <string name="about_support">Apoiar o desenvolvimento</string>
+    <string name="about_contributors">Colaboradores</string>
     <string name="license">Licença</string>
     <string name="open_source">Licenças de código aberto</string>
     <string name="loading">Carregando</string>

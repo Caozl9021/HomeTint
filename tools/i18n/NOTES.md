@@ -86,3 +86,5 @@ unlike English's, or plural forms Android doesn't use for it.
 - `srv_login_time`: %1$s is a time like 14:05.
 - `srv_signed_in`: %1$s is "@login" in bold.
 - `copyright`: same in every language.
+- `about_contributors`: About's section title over the GitHub avatars of the people who worked on the app's repository
+  (GitHub's "Contributors"; glossary "Contributors").

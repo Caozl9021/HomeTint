@@ -36,17 +36,26 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,14 +72,18 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -81,7 +94,9 @@ import androidx.core.text.BidiFormatter
 import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
+import kotlin.math.roundToInt
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.Contributors
 
 /** The author as About shows them: name, GitHub account and profile (the avatar: AuthorAvatar, loaded from there). */
 const val AUTHOR_NAME = "汐見未央"
@@ -153,6 +168,89 @@ fun AuthorCard(avatar: ImageBitmap?, onSupport: (() -> Unit)?) {
 }
 
 private val AVATAR = 72.dp
+
+/**
+ * The repository's other contributors (Contributors: GitHub's list without the author and bots), avatars only, on a
+ * container like the author card's above it. Each is a circle of the list avatar size (m3 Lists: "an expressive,
+ * circular avatar to represent a person") in a standard icon button, which gives it the 48 dp target, the pressed shape
+ * morph and the focus ring; its tooltip and its description say the login, a tap opens the GitHub profile. Their initial
+ * stands in for an avatar not loaded (Monogram).
+ *
+ * Laid out as a grid (ContributorGrid): the circles 16 dp from every edge of the container (m3 Cards specs: 16 dp
+ * left/right padding; the same above and below), the targets at least 8 dp apart (m3 Accessibility › Target spacing),
+ * as many columns as fit that way, the space left shared out between them so the first and last columns sit on the
+ * padding. Every row uses the same columns; the last one fills them from the start.
+ */
+@Composable
+fun ContributorsCard(people: List<Pair<Contributors.Person, ImageBitmap?>>) {
+    val ctx = LocalContext.current
+    val target = LocalMinimumInteractiveComponentSize.current
+    // (The circles sit on the padding; the part of each target around its circle reaches into it.)
+    val inset = CARD_PADDING - (target - LIST_AVATAR) / 2
+    ContributorGrid(
+        target = target,
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.surfaceBright).padding(inset),
+    ) {
+        people.forEach { (p, picture) ->
+            key(p.id) {
+                ContributorAvatar(p, picture) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, p.profile.toUri())) } }
+            }
+        }
+    }
+}
+
+/** m3 Cards specs: left/right padding 16 dp. */
+private val CARD_PADDING = Spacing.Space200
+
+/** m3 Accessibility › Target spacing: "targets separated by 8dp of space or more". */
+private val TARGET_GAP = Spacing.Space100
+
+/**
+ * [content]'s items, each centred in a [target]-sized cell, in rows of as many cells as fit with [TARGET_GAP] or more
+ * between them; the width left over goes evenly between the columns, so the first cell starts and the last one ends on
+ * the edges. Rows are [TARGET_GAP] apart. Mirrored in right-to-left layouts.
+ */
+@Composable
+private fun ContributorGrid(target: Dp, modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val cell = target.roundToPx()
+        val gap = TARGET_GAP.roundToPx()
+        val width = constraints.maxWidth
+        val columns = gridColumns(width, cell, gap)
+        val placeables = measurables.map { it.measure(Constraints(maxWidth = cell, maxHeight = cell)) }
+        val rows = (placeables.size + columns - 1) / columns
+        layout(width, if (rows == 0) 0 else rows * cell + (rows - 1) * gap) {
+            placeables.forEachIndexed { i, p ->
+                val x = gridCellStart(i % columns, columns, width, cell) + (cell - p.width) / 2
+                val y = (i / columns) * (cell + gap) + (cell - p.height) / 2
+                p.placeRelative(x, y)
+            }
+        }
+    }
+}
+
+/** How many [cell]-wide cells fit in [width] with at least [gap] between each two (one at least). */
+internal fun gridColumns(width: Int, cell: Int, gap: Int): Int = ((width + gap) / (cell + gap)).coerceAtLeast(1)
+
+/** Where the cell of [column] (of [columns]) starts: the first on 0, the last ending on [width], the rest evenly between. */
+internal fun gridCellStart(column: Int, columns: Int, width: Int, cell: Int): Int =
+    if (columns <= 1) 0 else (column * (width - cell).toFloat() / (columns - 1)).roundToInt()
+
+@Composable
+private fun ContributorAvatar(p: Contributors.Person, picture: ImageBitmap?, onClick: () -> Unit) {
+    // (Kept left-to-right in RTL languages, as the author's account.)
+    val login = ltr(p.login)
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(login) } },
+        state = rememberTooltipState(),
+    ) {
+        IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes(), modifier = Modifier.semantics { contentDescription = p.login }) {
+            if (picture != null) Image(picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(LIST_AVATAR))
+            else Monogram(p.login, LIST_AVATAR)
+        }
+    }
+}
 
 /** [text] kept left-to-right in a right-to-left layout (a version, an account name); as it is elsewhere. */
 @Composable

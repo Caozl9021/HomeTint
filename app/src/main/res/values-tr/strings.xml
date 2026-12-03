@@ -282,6 +282,7 @@
     <string name="source_code">Kaynak kodu</string>
     <string name="about_translation">Çeviri sorunu bildir</string>
     <string name="about_support">Geliştirmeyi destekle</string>
+    <string name="about_contributors">Katkıda bulunanlar</string>
     <string name="license">Lisans</string>
     <string name="open_source">Açık kaynak lisansları</string>
     <string name="loading">Yükleniyor</string>

@@ -36,7 +36,7 @@ The App does not collect or transmit any personal information and contains no an
 3. Features requiring root access (restarting the launcher, colour icons in system screens, moving settings from another launcher; LSPosed edition only) run only when you use them, and read or write only the files they require. The LSPosed edition's module runs in the launcher's process only to replace the icons on the home screen; it reads or sends nothing else from the launcher.
 4. When you make an icon pack, the App builds the pack app on the device and asks the system to install it after you confirm; the pack's signing key stays on the device, and you choose where to save it when exporting.
 5. Searches of community icon libraries are performed on the device; your search terms are not sent to any server.
-6. When the About page is opened, the App retrieves the author's avatar from GitHub (github.com and avatars.githubusercontent.com) and caches it on the device, at most once a week. The request contains none of your personal information; as with any website, GitHub can see your IP address and the App's version string (User-Agent).
+6. When the About page is opened, the App retrieves from GitHub (github.com, api.github.com and avatars.githubusercontent.com) the author's avatar and the list of contributors to the App's source code repository with their avatars, and caches them on the device, at most once a week. These requests contain none of your personal information; as with any website, GitHub can see your IP address and the App's version string (User-Agent).
 
 You may switch off community libraries under Settings › General. The App then connects to no community server.
 

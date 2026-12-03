@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
@@ -28,6 +29,7 @@ import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.AuthorAvatar
+import moe.shiomi.hometint.app.Contributors
 import moe.shiomi.hometint.app.Edition
 
 class AboutActivity : ComposeActivity() {
@@ -51,19 +53,34 @@ fun AboutScreen(nav: Nav) {
         value = withContext(Dispatchers.IO) { AuthorAvatar.cached(ctx) }?.asImageBitmap()
         withContext(Dispatchers.IO) { AuthorAvatar.refresh(ctx) }?.let { value = it.asImageBitmap() }
     }
+    // The repository's other contributors with their avatars, the same way: as cached, then again when that is a week old.
+    val avatarPx = with(LocalDensity.current) { LIST_AVATAR.roundToPx() }
+    val contributors by produceState(emptyList<Pair<Contributors.Person, ImageBitmap?>>(), avatarPx) {
+        val app = ctx.applicationContext
+        suspend fun load() = withContext(Dispatchers.IO) {
+            Contributors.cached(app, AUTHOR_ACCOUNT).map { it to Contributors.picture(app, it, avatarPx)?.asImageBitmap() }
+        }
+        value = load()
+        if (withContext(Dispatchers.IO) { Contributors.refresh(app, AUTHOR_ACCOUNT) }) value = load()
+    }
     val app = buildList {
         if (BuildConfig.REPO_URL.isNotBlank()) add("source")
         add("translation")
         add("license")
     }
     Page(title = stringResource(R.string.about), onBack = nav.back, snackbar = snackbar) {
-        // The app (icon, name, version, copyright), then its author on a card of their own.
+        // The app (icon, name, version, copyright), then its author on a card of their own, then the other contributors.
         // (The version isolated left-to-right, so RTL languages keep "0.6.0 (123)" in that order.) The edition follows it
         // (both editions are called HomeTint), the copyright goes under them.
         item(key = "header") {
             AboutHeader(ltr("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") + " · " + stringResource(Edition.label) + "\n" + copyright)
         }
         item(key = "author") { AuthorCard(avatar, onSupport = if (SUPPORT.isEmpty()) null else ({ supporting = true })) }
+        // (None to show, none loaded: no group.)
+        if (contributors.isNotEmpty()) {
+            item(key = "contributors:header", contentType = "header") { GroupHeader(stringResource(R.string.about_contributors)) }
+            item(key = "contributors") { ContributorsCard(contributors) }
+        }
         group(null, app.size) { i, shapes ->
             when (app[i]) {
                 "source" -> NavItem(R.drawable.ic_code, stringResource(R.string.source_code), BuildConfig.REPO_URL, shapes) {
@@ -98,9 +115,11 @@ fun AboutScreen(nav: Nav) {
         }
         group(openSource, COMPONENTS.size) { i, shapes ->
             val c = COMPONENTS[i]
-            // (m3 Lists: a short label; what it bundles goes with the licence in the supporting text.)
+            // (m3 Lists: a short label; what it bundles goes with the licence in the supporting text. No leading icon:
+            // "a leading icon should provide a quick visual cue that relates to the item's label text", and the same
+            // gavel on every component told them apart from nothing.)
             val detail = listOfNotNull(c.detail, c.license.id).joinToString(" · ")
-            NavItem(R.drawable.ic_gavel, c.title, detail, shapes) { nav.open(Dest.License(c.license.id)) }
+            NavItem(null, c.title, detail, shapes) { nav.open(Dest.License(c.license.id)) }
         }
     }
     if (supporting) {
