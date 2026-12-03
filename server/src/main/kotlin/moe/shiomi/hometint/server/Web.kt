@@ -318,10 +318,15 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
 <div class="sheet-actions"><a class="button" href="${esc(base)}">${lang.t("community")}</a></div>
 </section></main>"""
 
-    /** Where the service is not offered: said plainly; the policies stay readable. */
-    fun unavailable(lang: Lang): String = """<main class="page narrow"><section class="sheet">
-<h1>${lang.t("err_region_unsupported")}</h1>
-<p class="facts"><a href="https://db-ip.com" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
+    /**
+     * Where the service is not offered, laid out as anthropic.com's own "App unavailable" page: its picture (a map pin
+     * with a cross, our drawing), the sentence as a serif display title, the source of the country table. (Its own
+     * title, sentence and "view supported countries" button follow once those strings and the regions page exist.)
+     */
+    fun unavailable(lang: Lang): String = """<main class="page gate-page"><section class="gate-block">
+<div class="gate-art">$PIN_X</div>
+<h1 class="gate-title">${lang.t("err_region_unsupported")}</h1>
+<p class="gate-credit"><a href="https://db-ip.com" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
 </section></main>"""
 
     private fun counts(lang: Lang, l: Library): List<String> = buildList {
@@ -513,7 +518,7 @@ $report
     }
 
     /** What a decision says to its user: what and why, the admin's note, the appeal (or the way to make it) and its answer. */
-    private fun notice(lang: Lang, v: Viewer, n: Notice): String {
+    private fun notice(lang: Lang, v: Viewer, n: Notice, head: Boolean = true): String {
         val d = n.d
         val title = decisionTitle(lang, d)
         val status = when (d.status) {
@@ -522,9 +527,11 @@ $report
             "overturned" -> lang.t("mod_appeal_overturned")
             else -> if (n.canAppeal) lang.t("mod_appeal_until").replace("%s", lang.date(n.until)) else lang.t("mod_appeal_closed")
         }
-        val sb = StringBuilder("""<section class="notice${if (d.standing) "" else " reversed"}"><div class="notice-head">${WebIcons.svg(if (d.standing) WebIcons.ERROR else WebIcons.INFO)}<h2 class="notice-title">$title</h2></div>""")
-        // (What happened and against what; which part of the policy is not said, nor how it was found.)
-        sb.append("""<p>${lang.t("mod_policy_violation")}</p><p class="meta">${lang.date(d.at)}</p>""")
+        val sb = StringBuilder("""<section class="notice${if (d.standing) "" else " reversed"}${if (head) "" else " gate-detail"}">""")
+        // (What happened and against what; which part of the policy is not said, nor how it was found. Without its head:
+        // the banned account's page already says it in its own head.)
+        if (head) sb.append("""<div class="notice-head">${WebIcons.svg(if (d.standing) WebIcons.ERROR else WebIcons.INFO)}<h2 class="notice-title">$title</h2></div>""" +
+            """<p>${lang.t("mod_policy_violation")}</p><p class="meta">${lang.date(d.at)}</p>""")
         if (d.note.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_note")}</p><p dir="auto">${lines(d.note)}</p>""")
         if (d.appeal.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_your_appeal")}</p><p dir="auto">${lines(d.appeal)}</p>""")
         if (d.answeredAt > 0 && d.answer.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_answer")}</p><p dir="auto">${lines(d.answer)}</p>""")
@@ -692,10 +699,23 @@ ${sectionTitle(lang.t("upload"))}
 </section>"""
         }
         val list = if (mine.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.UPLOAD) else """<ul class="seg">$rows</ul>"""
+        // (A banned account: said as anthropic.com's sign-in says a disabled account, a pink alert with the policy linked;
+        // its details and the appeal under it.)
+        val ban = notices.firstOrNull { it.d.kind == "account" && it.d.standing }
+        val head = """<div class="page-head"><h1 class="display">${lang.t("community_mine")}</h1></div>""" + (if (ban == null) "" else {
+            val rules = lang.t("community_rules")
+            // (The policy's name linked where the sentence names it, whatever its case; CJK sentences end with a full-width stop.)
+            val msg = esc(lang.t("mod_policy_violation"))
+            val found = Regex(Regex.escape(esc(rules)), RegexOption.IGNORE_CASE).find(msg)
+            val said = if (found == null) msg else msg.replaceRange(found.range, """<a href="${esc(base)}rules">${found.value}</a>""")
+            val stop = if (lang.tag.startsWith("zh") || lang.tag.startsWith("ja")) "。" else ". "
+            """<p class="ban-alert" role="alert">${decisionTitle(lang, ban.d)}$stop$said</p>""" + notice(lang, v, ban, head = false)
+        })
+        val rest = notices.filter { it !== ban }
         return """<main class="page narrow">
-<div class="page-head"><h1 class="display">${lang.t("community_mine")}</h1></div>
+$head
 ${deleting(lang, v, profile, "/me")}
-${if (notices.isEmpty()) "" else "<div class=\"notices\">" + notices.joinToString("") { notice(lang, v, it) } + "</div>"}
+${if (rest.isEmpty()) "" else "<div class=\"notices\">" + rest.joinToString("") { notice(lang, v, it) } + "</div>"}
 $upload
 <section class="block">${sectionTitle(lang.t("libraries"))}
 $list</section>
@@ -955,6 +975,9 @@ ${back(lang, from.ifEmpty { "/" })}
     }
 
     companion object {
+        /** A map pin with a cross over a clay shadow (shiomi.moe's web-tools/ink_art.py pin_x): where the community isn't offered. */
+        private const val PIN_X = """<svg class="ink-art gate-pic" viewBox="0 0 240 240" aria-hidden="true" focusable="false" data-art="pin-x"><path class="paper" d="M74.4 120.3C66.1 105.3 71.5 114.9 70.3 112.0C69.2 109.2 68.3 106.1 67.6 103.1C67.0 100.1 66.6 96.9 66.5 93.8C66.4 90.6 66.5 87.4 66.9 84.3C67.3 81.2 68.0 78.0 68.9 75.0C69.9 72.0 71.1 69.0 72.6 66.1C74.1 63.3 75.8 60.6 77.8 58.1C79.8 55.5 82.0 53.2 84.4 51.0C86.8 48.9 89.5 47.0 92.3 45.3C95.1 43.7 98.1 42.2 101.1 41.1C104.1 40.0 107.3 39.1 110.5 38.6C113.7 38.0 117.0 37.7 120.2 37.8C123.5 37.8 126.7 38.1 129.8 38.7C133.0 39.3 136.1 40.1 139.0 41.3C142.0 42.4 144.9 43.8 147.5 45.5C150.2 47.1 152.8 49.0 155.1 51.1C157.5 53.2 159.7 55.5 161.6 58.0C163.6 60.4 165.3 63.1 166.8 65.9C168.4 68.7 169.7 71.7 170.7 74.7C171.7 77.7 172.6 80.8 173.1 84.0C173.6 87.1 173.9 90.3 173.9 93.5C173.9 96.7 173.6 99.9 173.1 103.0C172.5 106.1 171.7 109.2 170.6 112.2C169.4 115.1 174.7 105.7 166.4 120.7C158.0 135.7 135.9 202.1 120.5 202.0C105.2 202.0 82.8 135.3 74.4 120.3Z"/><path class="ink" d="M73.5 120.3C65.2 105.1 70.5 114.7 69.4 111.8C68.3 108.8 67.6 105.7 67.0 102.7C66.5 99.6 66.3 96.4 66.3 93.3C66.4 90.1 66.7 87.0 67.3 83.9C67.8 80.8 68.7 77.7 69.7 74.8C70.8 71.8 72.1 68.9 73.7 66.2C75.2 63.5 76.9 60.9 78.9 58.5C80.8 56.0 83.0 53.8 85.3 51.7C87.6 49.7 90.1 47.8 92.7 46.2C95.3 44.5 98.0 43.1 100.9 42.0C103.8 40.8 106.8 39.9 109.8 39.3C112.8 38.7 116.0 38.3 119.1 38.2C122.3 38.1 125.5 38.3 128.6 38.8C131.8 39.2 135.0 40.0 138.0 41.0C141.1 42.1 144.1 43.4 147.0 44.9C149.8 46.5 152.6 48.3 155.1 50.3C157.7 52.4 160.1 54.7 162.2 57.2C164.3 59.6 166.3 62.3 167.9 65.2C169.5 68.0 170.9 71.0 172.0 74.1C173.1 77.1 173.8 80.4 174.3 83.6C174.7 86.8 174.9 90.1 174.7 93.4C174.6 96.6 174.1 99.9 173.3 103.1C172.6 106.2 171.5 109.4 170.2 112.4C168.9 115.4 173.9 106.0 165.4 121.0C157.0 136.0 134.6 202.6 119.3 202.4C104.0 202.3 81.8 135.4 73.5 120.3Z"/><path class="ink" d="M100.0 71.7C100.5 72.2 102.0 73.6 102.9 74.6C103.9 75.5 104.8 76.5 105.8 77.5C106.7 78.5 107.7 79.4 108.6 80.4C109.6 81.4 110.5 82.4 111.5 83.4C112.4 84.4 113.3 85.4 114.3 86.4C115.2 87.4 116.1 88.3 117.1 89.3C118.0 90.3 119.0 91.3 119.9 92.2C120.9 93.2 121.8 94.1 122.8 95.1C123.8 96.0 124.7 96.9 125.7 97.9C126.7 98.8 127.6 99.7 128.6 100.7C129.6 101.6 130.5 102.5 131.5 103.5C132.5 104.4 133.4 105.3 134.4 106.3C135.4 107.2 136.3 108.2 137.3 109.1C138.2 110.0 139.6 111.4 140.1 111.9"/><path class="ink" d="M140.0 72.1C139.5 72.6 138.1 74.1 137.1 75.0C136.2 76.0 135.3 77.0 134.3 77.9C133.4 78.9 132.5 79.8 131.5 80.8C130.6 81.7 129.6 82.6 128.7 83.6C127.7 84.5 126.8 85.4 125.8 86.3C124.9 87.3 123.9 88.2 123.0 89.1C122.0 90.0 121.0 91.0 120.1 91.9C119.1 92.8 118.1 93.8 117.1 94.7C116.2 95.7 115.2 96.6 114.2 97.6C113.2 98.5 112.3 99.5 111.3 100.5C110.3 101.4 109.4 102.4 108.4 103.4C107.5 104.3 106.5 105.3 105.6 106.3C104.6 107.2 103.7 108.2 102.7 109.1C101.8 110.1 100.4 111.5 100.0 112.0"/><path class="clay" d="M145.9 214.1C145.6 214.5 145.2 215.7 144.0 216.4C142.7 217.1 140.7 217.8 138.3 218.4C136.0 218.9 133.0 219.4 129.9 219.6C126.9 219.9 123.3 220.1 120.0 220.1C116.7 220.0 113.1 219.9 110.1 219.6C107.0 219.2 104.0 218.8 101.7 218.2C99.3 217.7 97.3 216.9 96.1 216.2C94.8 215.5 94.1 214.7 94.1 213.9C94.1 213.1 94.8 212.3 96.0 211.6C97.3 210.9 99.3 210.2 101.6 209.6C104.0 209.1 107.0 208.6 110.0 208.4C113.1 208.1 116.6 207.9 119.9 207.9C123.2 207.9 126.8 208.1 129.8 208.4C132.9 208.7 135.9 209.2 138.3 209.7C140.6 210.3 142.6 211.0 143.9 211.7C145.2 212.4 145.6 213.6 145.9 214.0C146.3 214.4 146.3 213.7 145.9 214.1Z"/><path class="ink" d="M145.9 214.0C145.5 214.3 145.1 215.6 143.9 216.3C142.6 217.0 140.6 217.7 138.3 218.2C135.9 218.8 132.9 219.2 129.9 219.5C126.8 219.8 123.3 220.0 120.0 220.0C116.7 220.0 113.2 219.8 110.1 219.5C107.1 219.2 104.1 218.7 101.7 218.2C99.4 217.6 97.4 216.9 96.1 216.2C94.8 215.5 94.1 214.6 94.1 213.9C94.1 213.1 94.7 212.3 96.0 211.5C97.2 210.8 99.2 210.1 101.5 209.6C103.9 209.1 106.9 208.6 109.9 208.3C112.9 208.1 116.5 207.9 119.8 207.9C123.1 207.9 126.7 208.1 129.8 208.4C132.8 208.8 135.9 209.3 138.3 209.8C140.6 210.4 142.7 211.1 144.0 211.8C145.3 212.5 145.7 213.8 146.1 214.2C146.4 214.5 146.2 213.6 145.9 214.0Z"/></svg>"""
+
         /** How many cards a list shows at first, and how many more each "show more" adds. */
         const val PAGE = 48
 

@@ -634,6 +634,38 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
 .chip:hover { background: var(--surface-3); color: var(--ink); box-shadow: 0 0 0 1px var(--surface-3); }
 .chip[aria-current] { background: var(--surface-3); color: var(--ink); }
 
+/* ---- A state's own page (where the community isn't offered; a banned account), after anthropic.com's "App unavailable"
+   page: a drawing, a serif display title, a centred sentence, the actions; the parts fade in and rise 10 px in turn
+   (.75 s, cubic-bezier(.25, 1, .5, 1), .12 s apart; at once without motion). ---- */
+.page.gate-page { display: grid; align-content: center; min-height: calc(100vh - 84px - 128px); min-height: calc(100dvh - 84px - 128px); padding-bottom: 48px; }
+.gate-block { display: grid; justify-items: center; max-width: 40rem; margin: var(--top-space) auto 0; text-align: center; }
+.gate-art { line-height: 0; }
+.gate-pic { width: 96px; height: auto; overflow: visible; }
+.gate-pic .ink { fill: none; stroke: var(--ink); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.gate-pic .paper { fill: var(--bg); }
+.gate-pic .clay { fill: var(--accent); }
+.gate-title { margin: 24px 0 0; color: var(--ink); font: 500 clamp(32px, calc(25.4px + 1.7vw), 56px)/1.15 var(--serif); text-wrap: balance; overflow-wrap: anywhere; }
+.gate-text { max-width: 30em; margin: 20px 0 0; color: var(--text); font: 400 var(--fs-lead)/1.45 var(--sans); text-wrap: pretty; }
+:root:is(:lang(zh), :lang(ja), :lang(ko)) .gate-text { max-width: 24em; }
+.gate-meta { margin: 8px 0 0; color: var(--text-2); font-size: 14px; }
+.gate-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 32px 0 0; }
+.gate-credit { margin: 24px 0 0; color: var(--text-2); font-size: 13px; line-height: 20px; }
+.gate-credit a { color: inherit; text-decoration: none; transition: color .2s ease-out; }
+.gate-credit a:hover { color: var(--ink); text-decoration: underline; }
+/* A banned account, as anthropic.com's sign-in card says a disabled account: a pink alert with a thin red border, red
+   centred text, the policy linked and underlined; the details and the appeal follow in a notice without its head. */
+.ban-alert { margin: 0 0 16px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); border-radius: 8px;
+  background: var(--danger-bg); color: var(--danger); font-size: 15px; line-height: 22px; text-align: center; overflow-wrap: anywhere; }
+.ban-alert a { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
+.notice.gate-detail { margin-top: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .gate-block > * { animation: gate-in .75s cubic-bezier(.25, 1, .5, 1) both; }
+  .gate-block > :nth-child(2) { animation-delay: .12s; }
+  .gate-block > :nth-child(3) { animation-delay: .24s; }
+  .gate-block > :nth-child(4) { animation-delay: .36s; }
+}
+@keyframes gate-in { from { opacity: 0; transform: translateY(10px); } }
+
 /* ---- Footer (anthropic.com's): Slate in both themes, 80 px above and below; the site and its notice in the first
    third, the destinations and the policies as rows 52 px high under hairlines; links recede to grey, light on hover. ---- */
 .site-foot { margin-top: 128px; background: var(--foot-bg); color: var(--foot-text); }
