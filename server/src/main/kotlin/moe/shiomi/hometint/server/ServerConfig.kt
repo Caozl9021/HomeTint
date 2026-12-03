@@ -29,6 +29,13 @@ data class ServerConfig(
     val apps: Set<String> = emptySet(),
     /** Library bytes a day to signed-out visitors in all (beyond it, they are asked to sign in). */
     val anonymousBytesPerDay: Long = 40L shl 30,
+    /**
+     * Library bytes a day in all, signed in or not (beyond it, everyone is asked to come back the next day): what keeps
+     * the server within its monthly traffic (80 GB a day is 2.5 TB a month, leaving room for pages and pictures).
+     */
+    val bytesPerDay: Long = 80L shl 30,
+    /** Library bytes a day to one signed-in user. */
+    val userBytesPerDay: Long = 1L shl 30,
     val maxZipBytes: Long = 25L shl 20,
     val uploadsPerDay: Int = 10,
     val quotaBytes: Long = 200L shl 20,
@@ -96,6 +103,8 @@ data class ServerConfig(
                 admins = s("admins", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
                 apps = s("apps", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
                 anonymousBytesPerDay = s("anonymousGbPerDay", "40").toLong() shl 30,
+                bytesPerDay = s("downloadGbPerDay", "80").toLong() shl 30,
+                userBytesPerDay = s("userDownloadMbPerDay", "1024").toLong() shl 20,
                 maxZipBytes = s("maxZipMB", "25").toLong() shl 20,
                 uploadsPerDay = s("uploadsPerDay", d.uploadsPerDay.toString()).toInt(),
                 quotaBytes = s("quotaMB", "200").toLong() shl 20,

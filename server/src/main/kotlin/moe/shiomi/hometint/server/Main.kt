@@ -34,7 +34,10 @@ fun main(args: Array<String>) {
     when (rest.firstOrNull() ?: "serve") {
         "serve" -> {
             config.check()
-            Server(config, store).start()
+            val server = Server(config, store)
+            server.start()
+            // (Stopped by the system (systemctl stop, a restart): what is held in memory for a moment is saved first.)
+            Runtime.getRuntime().addShutdownHook(Thread({ server.stop() }, "stop"))
             println("HomeTint community server on ${config.bind}:${config.port}, public ${config.publicUrl}${if (config.mockGithub) " (mock GitHub)" else ""}")
         }
         "list" -> store.all().forEach { println("${it.id}  ${if (it.hidden) "hidden " else ""}@${it.owner}  ${it.name}  ${it.size} B") }

@@ -35,30 +35,50 @@ object Validator {
 
     /**
      * The zip's own count of entries and its directory's size, from its end record, before the directory is read into
-     * memory: a zip listing too many (or needing ZIP64 for them) is refused unread.
+     * memory: a zip listing too many (or needing ZIP64 for them) is refused unread. The end record is the one the JDK
+     * opens the zip by: the last one whose comment ends exactly where the file does. One further on that doesn't, but
+     * that the JDK would still take (it accepts bytes after a zip when its directory's signatures are where that record
+     * says), is refused, as is a ZIP64 one: otherwise the record read here and the one the JDK reads could differ, and a
+     * forged record would carry the counts past these limits.
      */
-    private fun checkDirectory(file: File) {
+    internal fun endRecord(file: File): Pair<Int, Long> {
         java.io.RandomAccessFile(file, "r").use { f ->
             val len = f.length()
             val tail = minOf(len, 65_557L).toInt()
             val buf = ByteArray(tail)
             f.seek(len - tail)
             f.readFully(buf)
+            fun u16(i: Int) = (buf[i].toInt() and 0xff) or ((buf[i + 1].toInt() and 0xff) shl 8)
+            fun u32(i: Int) = u16(i).toLong() or (u16(i + 2).toLong() shl 16)
+            fun sigAt(pos: Long, sig: Int): Boolean {
+                if (pos < 0 || pos + 4 > len) return false
+                val b = ByteArray(4)
+                f.seek(pos)
+                f.readFully(b)
+                return b[0] == 0x50.toByte() && b[1] == 0x4b.toByte() && b[2] == (sig shr 8).toByte() && b[3] == sig.toByte()
+            }
             for (i in tail - 22 downTo 0) {
-                if (buf[i] == 0x50.toByte() && buf[i + 1] == 0x4b.toByte() && buf[i + 2] == 0x05.toByte() && buf[i + 3] == 0x06.toByte()) {
-                    val entries = (buf[i + 10].toInt() and 0xff) or ((buf[i + 11].toInt() and 0xff) shl 8)
-                    val size = (buf[i + 12].toLong() and 0xff) or ((buf[i + 13].toLong() and 0xff) shl 8) or
-                        ((buf[i + 14].toLong() and 0xff) shl 16) or ((buf[i + 15].toLong() and 0xff) shl 24)
-                    if (entries == 0xffff || entries > MAX_ENTRIES || size > MAX_DIRECTORY) throw Rejected("too_large", 413)
-                    return
+                if (buf[i] != 0x50.toByte() || buf[i + 1] != 0x4b.toByte() || buf[i + 2] != 0x05.toByte() || buf[i + 3] != 0x06.toByte()) continue
+                val pos = len - tail + i
+                val entries = u16(i + 10)
+                val size = u32(i + 12)
+                if (pos + 22 + u16(i + 20) != len) {
+                    // (Where the JDK would look for this record's directory and first entry: found, it opens the zip by it.)
+                    val cen = pos - size
+                    if (sigAt(cen, 0x0102) && sigAt(cen - u32(i + 16), 0x0304)) throw Rejected("not_a_zip")
+                    continue
                 }
+                // (A ZIP64 locator just before it: its counts would be the ones that count.)
+                if (sigAt(pos - 20, 0x0607)) throw Rejected("too_large", 413)
+                return entries to size
             }
             throw Rejected("not_a_zip")
         }
     }
 
     fun check(file: File): Checked {
-        checkDirectory(file)
+        val (declared, size) = endRecord(file)
+        if (declared == 0xffff || declared > MAX_ENTRIES || size > MAX_DIRECTORY) throw Rejected("too_large", 413)
         val zip = try {
             LibraryZip.open(file)
         } catch (e: Safe.UnsafeZipException) {
@@ -67,6 +87,8 @@ object Validator {
             throw Rejected("not_a_zip")
         }
         zip.use { z ->
+            // (The JDK counts the directory's entries itself when the end record understates them: the two must agree.)
+            if (z.size() != declared) throw Rejected("not_a_zip")
             if (z.entries().asSequence().sumOf { it.size.coerceAtLeast(0) } > MAX_UNPACKED) throw Rejected("too_large", 413)
             val scan = try {
                 LibraryZip.scan(z) { e -> runCatching { z.getInputStream(e).use(ImageHeader::usable) }.getOrDefault(false) }

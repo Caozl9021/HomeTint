@@ -37,7 +37,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val logins = ConcurrentHashMap<String, LoginRequest>()
     private val uploads = ConcurrentHashMap<String, MutableList<Long>>()
     private val limiter = RateLimiter()
-    private val traffic = DailyBytes()
+    /** Library bytes sent today: everyone's totals kept in dataDir/traffic.json (a restart doesn't reset them). */
+    private val traffic = DailyBytes(File(config.dataDir, "traffic.json"), setOf(ALL, ANONYMOUS))
+    /** Requests under way per client, and zips being sent per client and in all: see [start]. */
+    private val clients = AtOnce(CLIENT_AT_ONCE)
+    private val downloaders = AtOnce(DOWNLOADS_PER_CLIENT)
+    private val downloadGate = java.util.concurrent.Semaphore(DOWNLOADS_AT_ONCE)
+    /** Uploads arriving side by side, in all (each may take minutes from a slow phone). */
+    private val receiveGate = java.util.concurrent.Semaphore(UPLOADS_RECEIVING)
     /** Data centres' networks (dataDir/networks.txt, if the operator keeps one): see [Networks]. */
     private val networks = Networks(File(config.dataDir, "networks.txt"))
     /** Countries or regions the service is not offered in, told by a country table on the server ([Regions]). */
@@ -90,30 +97,68 @@ class Server(private val config: ServerConfig, private val store: Store) {
         @Volatile var agreed: Boolean = false
     }
 
+    /** The threads requests are handled on ([start]). */
+    private lateinit var pool: java.util.concurrent.ThreadPoolExecutor
+    @Volatile private var stopped = false
+
     fun start(): HttpServer {
         fillPreviewKinds()
-        // (A request still arriving after five minutes is dropped: clients sending slowly can't hold the server; a large
-        // library from a slow phone still gets in.)
-        System.setProperty("sun.net.httpserver.maxReqTime", "300")
+        // (Uploads, fetches and saves a crash broke off, left in the data folder.)
+        store.cleanStale()
+        seedUploads()
+        // The JDK server's own limits, read once when the first server is made (an operator's -D… wins):
+        // - a request still arriving after five minutes is dropped: clients sending slowly can't hold the server; a large
+        //   library from a slow phone still gets in;
+        // - an answer still being sent after its time (the largest zip at 16 KB/s) is dropped: a client that reads slowly,
+        //   or not at all, can't hold a thread for ever;
+        // - a request's headers are 32 KB at most (the proxy lets through 1 MB: kept in memory, a few hundred such would
+        //   fill it);
+        // - a body left unread (a request refused before it: signed out, too large) is not drained: the connection is
+        //   closed instead (by default the JDK first reads up to 64 KB of it, waiting as long as the client makes it wait,
+        //   with the answer held back meanwhile);
+        // - connections at once: beyond, a new one is closed at once (the proxy answers 502).
+        fun limit(key: String, value: Any) {
+            if (System.getProperty(key) == null) System.setProperty(key, value.toString())
+        }
+        limit("sun.net.httpserver.maxReqTime", 300)
+        limit("sun.net.httpserver.maxRspTime", maxOf(600L, 120 + config.maxZipBytes / MIN_SEND_RATE))
+        limit("sun.net.httpserver.maxReqHeaderSize", 32 shl 10)
+        limit("sun.net.httpserver.drainAmount", 0)
+        limit("jdk.httpserver.maxConnections", MAX_CONNECTIONS)
         // (The country table read before the first request: blocking is never open while it loads.)
         if (regions.blocked.isNotEmpty()) runCatching { regions.loadNow() }
         server = HttpServer.create(InetSocketAddress(config.bind, config.port), 64)
-        // A thread per request that costs next to nothing (Java 21+): slow clients can't use up a fixed pool.
-        server.executor = runCatching { Executors::class.java.getMethod("newVirtualThreadPerTaskExecutor").invoke(null) as java.util.concurrent.ExecutorService }
-            .getOrElse { Executors.newFixedThreadPool(64) }
+        // Requests handled [THREADS] at a time, the next [WAITING] in turn; beyond that a connection is closed at once (the
+        // JDK server closes what its executor refuses). Memory is spent only on what is handled: a flood can't use it up,
+        // nor restart the server and with it the day's counts. (Platform threads, not virtual ones: before Java 24 a
+        // virtual thread writing to a slow client inside the JDK server's synchronized write holds its carrier, and a few
+        // slow readers would stop every request.)
+        val n = java.util.concurrent.atomic.AtomicInteger()
+        pool = java.util.concurrent.ThreadPoolExecutor(THREADS, THREADS, 60, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.ArrayBlockingQueue<Runnable>(WAITING)) { r -> Thread(r, "http-" + n.incrementAndGet()) }.apply { allowCoreThreadTimeOut(true) }
+        server.executor = pool
         server.createContext("/") { ex ->
+            val c = Call(ex)
+            // (A few requests at once per client: one client's slow requests can't take every thread.)
+            val client = runCatching { c.client }.getOrDefault("")
+            val entered = clients.enter(client)
             try {
                 ex.responseHeaders.add("X-Content-Type-Options", "nosniff")
-                route(Call(ex))
+                if (entered) route(c) else busy(c)
             } catch (e: Rejected) {
-                Call(ex).error(e.status, e.code)
+                runCatching { if (e.code == "busy") busy(c) else c.error(e.status, e.code) }
             } catch (e: Exception) {
                 // (The path as sent, cut, control characters replaced: a request can't write lines of its own into the log.)
                 val path = ex.requestURI.rawPath.orEmpty().take(200).map { if (it.isISOControl()) '?' else it }.joinToString("")
                 System.err.println("${ex.requestMethod} $path: ${e.javaClass.name}")
-                runCatching { Call(ex).error(500, "server_error") }
+                runCatching { c.error(500, "server_error") }
             } finally {
-                ex.close()
+                if (entered) clients.leave(client)
+                // (A request without a body: its empty body read to its end, so the connection is kept for the next one;
+                // see drainAmount above.)
+                val h = ex.requestHeaders
+                if (h.getFirst("Transfer-Encoding") == null && (h.getFirst("Content-Length")?.trim()?.toLongOrNull() ?: 0L) == 0L) runCatching { ex.requestBody.read() }
+                runCatching { ex.close() }
             }
         }
         server.start()
@@ -123,19 +168,51 @@ class Server(private val config: ServerConfig, private val store: Store) {
             runCatching { pruneFiles() }
             runCatching { flushDownloads() }
         }, 0, 10, java.util.concurrent.TimeUnit.MINUTES)
+        // (The day's library bytes in all, kept: a restart, wanted or not, doesn't hand them out again.)
+        purger.scheduleWithFixedDelay({ runCatching { traffic.save() } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
         // Libraries kept in GitHub repositories: each asked about its latest release every few hours.
         syncer.scheduleWithFixedDelay({ runCatching { syncRepos() } }, 2, 30, java.util.concurrent.TimeUnit.MINUTES)
         return server
     }
 
+    /** Stops answering, then saves what is held in memory for a moment (counts, likes); once. */
     fun stop() {
+        if (stopped) return
+        stopped = true
+        server.stop(0)
+        pool.shutdown()
+        runCatching { pool.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS) }
+        pool.shutdownNow()
         purger.shutdownNow()
         syncer.shutdownNow()
         // (A picture still arriving is let go; one being saved is saved before the state is left to anyone else.)
         avatarFetcher.shutdownNow()
         runCatching { avatarFetcher.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS) }
         runCatching { flushDownloads() }
-        server.stop(0)
+        runCatching { traffic.save() }
+        runCatching { store.flush() }
+    }
+
+    /** Too much at once: come back in a moment (503 "busy"). */
+    private fun busy(c: Call) {
+        c.ex.responseHeaders.set("Retry-After", "10")
+        c.error(503, "busy")
+    }
+
+    /**
+     * The day's uploads per user as the libraries tell them (each one's latest upload): a restart doesn't give the day's
+     * uploads out again. (Taken from what the state keeps anyway: the counts themselves stay in memory only.)
+     */
+    private fun seedUploads(now: Long = System.currentTimeMillis()) {
+        for (l in store.all()) {
+            if (l.ownerId != 0L && now - l.updated < 86_400_000L) uploads.computeIfAbsent(l.ownerId.toString()) { mutableListOf() }.add(l.updated)
+        }
+    }
+
+    /** Waits (a few seconds at most) until no picture is being fetched in the background: for tests that depend on it. */
+    internal fun awaitBackground(timeoutMs: Long = 10_000) {
+        val until = System.currentTimeMillis() + timeoutMs
+        while (avatarQueue.isNotEmpty() && System.currentTimeMillis() < until) Thread.sleep(10)
     }
 
     private val purger = Executors.newSingleThreadScheduledExecutor()
@@ -306,7 +383,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 l.previewKinds.getOrNull(i) ?: File(store.files, name).takeIf { it.isFile }?.readBytes()?.let(Pictures::looksMono)
                     ?.let { if (it) "mono" else "color" } ?: l.kind(i)
             }
-            store.put(l.copy(previewKinds = kinds))
+            store.update(l.id) { it.copy(previewKinds = kinds) }
         }
     }
 
@@ -429,8 +506,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** A form on the web pages: like, keep, who sees a library, deleting it. Then back to the page it came from. */
     private fun webAction(c: Call, action: String) {
         val lang = webLang(c)
-        val f = parseForm(String(c.body(64 shl 10)))
+        var f = emptyMap<String, String>()
         try {
+            // (Signed in first, and only then the body, no larger than its form can be: someone signed out makes the
+            // server read nothing.)
+            webSession(c) ?: throw Rejected("signed_out", 401)
+            f = parseForm(String(c.body(formMax(action.substringBefore('/')))))
             val s = webChange(c, f["token"])
             val id = action.substringAfter('/')
             when (action.substringBefore('/')) {
@@ -471,9 +552,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "delete" -> deleteLibrary(s, id)
                 "profile" -> {
                     // (One field for the contacts, one per line: an https link, else an email address; the label one
-                    // gave a contact in the app is kept while the contact stays.)
+                    // gave a contact in the app is kept while the contact stays, looked up on the profile as it is when
+                    // it changes.)
                     // (Only what the form sent changes: the picture's dialog sends the picture alone.)
-                    val was = store.profile(s.userId)?.contacts.orEmpty()
                     val change = linkedMapOf<String, Any?>()
                     f["name"]?.let { change["name"] = it }
                     f["bio"]?.let { change["bio"] = it }
@@ -482,7 +563,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                         if (lines.size > CONTACTS_MAX) throw Rejected("too_many")
                         change["contacts"] = lines.map { v ->
                             val kind = if (v.startsWith("https://", ignoreCase = true) || v.startsWith("http://", ignoreCase = true)) "link" else "email"
-                            mapOf("kind" to kind, "value" to v, "label" to (was.firstOrNull { it.kind == kind && it.value.equals(v, ignoreCase = true) }?.label ?: ""))
+                            mapOf("kind" to kind, "value" to v, KEEP_LABEL to true)
                         }
                     }
                     f["avatar"]?.let { change["avatar"] = it }
@@ -499,6 +580,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val back = f["back"]?.takeIf { WEB_NEXT.matches(it) } ?: "/"
             c.webHtml(e.status, web.page(lang, config.name, web.problem(lang, messages.text(lang.tag, Web.errorKey(e.code)), back), webViewer(c)), lang.tag)
         }
+    }
+
+    /**
+     * The largest body form [action] sends (URL-encoded, CJK text takes nine bytes a character): an appeal's text, one's
+     * profile (four links of [LINK_MAX] too), an admin's note, a report's note; the others a token and a few fields.
+     */
+    private fun formMax(action: String): Int = when {
+        action == "appeal" -> 24 shl 10
+        action == "profile" -> 16 shl 10
+        action.startsWith("admin-") -> 12 shl 10
+        action == "report" || action == "report-name" -> 8 shl 10
+        else -> 2 shl 10
     }
 
     private fun redirect(c: Call, path: String) {
@@ -589,7 +682,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun webAuthor(a: AuthorStats): Web.Author {
         val shown = shownProfile(a.userId)
         return Web.Author(a.userId, a.login, a.name, a.github, a.libraries.size, a.likes, a.downloads, a.followers, a.libraries.maxByOrNull { it.updated },
-            shown?.bio.orEmpty(), shown?.contacts.orEmpty(), reportable = !store.profile(a.userId)?.text.isNullOrEmpty() && store.profile(a.userId)?.nameHidden != true,
+            shown?.bio.orEmpty(), shown?.contacts.orEmpty(), reportable = !store.profile(a.userId)?.text.isNullOrEmpty() && store.profile(a.userId)?.textHidden != true,
             avatar = shownAvatar(store.profile(a.userId)), avatarLocked = store.profile(a.userId)?.avatarLocked == true)
     }
 
@@ -633,16 +726,20 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** The catalog as last written, with the store's version it was made from (made again only after a change). */
     @Volatile private var catalogCache: Triple<String, ByteArray, String>? = null
+    private val catalogLock = Any()
 
     private fun catalog(c: Call) {
         limiter.check("catalog:" + c.ip, 600, 60_000)
         // (Made again after a change to the state or to the announcement, and each day: an announcement ends on its day.)
         val version = "${store.version}:${File(config.dataDir, "notice.json").lastModified()}:${System.currentTimeMillis() / 86_400_000}"
-        val cached = catalogCache?.takeIf { it.first == version } ?: run {
-            val list = store.all().filter(::listed).sortedByDescending { it.updated }
-            val bytes = Json.write(linkedMapOf<String, Any?>("format" to 1, "name" to config.name, "privacy" to config.publicUrl + "privacy",
-                "rules" to config.publicUrl + "rules", "libraries" to list.map { entry(it) }).apply { notice()?.let { put("notice", it) } }).toByteArray()
-            Triple(version, bytes, "\"" + sha256(bytes).take(32) + "\"").also { catalogCache = it }
+        // (Made by one request at a time: after a change, the others wait for it rather than each making their own.)
+        val cached = catalogCache?.takeIf { it.first == version } ?: synchronized(catalogLock) {
+            catalogCache?.takeIf { it.first == version } ?: run {
+                val list = store.all().filter(::listed).sortedByDescending { it.updated }
+                val bytes = Json.write(linkedMapOf<String, Any?>("format" to 1, "name" to config.name, "privacy" to config.publicUrl + "privacy",
+                    "rules" to config.publicUrl + "rules", "libraries" to list.map { entry(it) }).apply { notice()?.let { put("notice", it) } }).toByteArray()
+                Triple(version, bytes, "\"" + sha256(bytes).take(32) + "\"").also { catalogCache = it }
+            }
         }
         val body = cached.second
         val etag = cached.third
@@ -655,9 +752,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val fileName = Regex("[0-9a-f]{64}(\\.zip|-[0-3]\\.(png|webp))|(code|avatar)-[0-9a-f]{64}\\.png")
 
     /**
-     * A file by its content hash. Libraries (zips) only for signed-in users, counted per user; a private library's zip
-     * and previews only for its uploader (or an admin). Previews and payment codes of public libraries are public: the
-     * catalog is for everyone to look through. So are people's pictures (whether one is shown is the profile's to say).
+     * A file by its content hash. A private library's zip and previews only for its uploader (or an admin); a picture
+     * moderation holds back ([Store.heldBack]) only for the user it belongs to (or an admin). Previews and payment codes of
+     * public libraries are public: the catalog is for everyone to look through. So are people's pictures (whether one is
+     * shown is the profile's to say).
      */
     private fun file(c: Call, name: String) {
         if (!fileName.matches(name)) return c.error(404, "not_found")
@@ -666,45 +764,51 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val viewer = c.bearer()?.let(store::session) ?: webSession(c)
         val f = File(store.files, name)
         if (!f.isFile) return c.error(404, "not_found")
-        // Private, hidden, or its uploader leaving: its files for the uploader and admins only (the same 404 otherwise).
-        var restricted = false
-        if (!name.startsWith("code-") && !name.startsWith("avatar-")) {
-            // (The same content may be uploaded once only, so a file belongs to one library.)
-            val owner = store.bySha(name.take(64))
-            restricted = owner != null && (owner.private || owner.hidden || (store.profile(owner.ownerId)?.deleteAt ?: 0L) > 0 ||
-                store.banned(owner.ownerId) || store.libraryBan(owner.id) != null)
-            if (restricted && (viewer == null || (owner!!.ownerId != viewer.userId && !isAdmin(viewer)))) return c.error(404, "not_found")
+        val restricted: Boolean
+        // The library others see this content in (a download counts for it), if any.
+        var shown: Library? = null
+        if (name.startsWith("code-") || name.startsWith("avatar-")) {
+            val owners = store.heldBack(name)
+            restricted = owners != null
+            if (owners != null && (viewer == null || (viewer.userId !in owners && !isAdmin(viewer)))) return c.error(404, "not_found")
+        } else {
+            // Private, hidden, or its uploader leaving: its files for the uploader and admins only (the same 404 otherwise).
+            // (Content is in one library others may see at most, besides private copies of other uploaders.)
+            val holders = store.withSha(name.take(64))
+            shown = holders.firstOrNull(::listed)
+            restricted = holders.isNotEmpty() && shown == null
+            if (restricted && (viewer == null || (holders.none { owns(viewer, it) } && !isAdmin(viewer)))) return c.error(404, "not_found")
         }
-        // Public libraries for anyone. Counted per user when signed in; signed out, per address and in all, in bytes too
-        // (the server's monthly traffic is limited): beyond that, signing in is asked for.
-        if (zip && viewer != null) limiter.check("download:" + viewer.userId, 500, 86_400_000)
-        if (zip && viewer == null && c.method != "HEAD") {
-            // (A data centre's address, where scrapers run and people rarely sit: a fifth of what others get.)
-            val share = if (networks.hosting(c.ip)) config.moderation.hostingShare else 1
-            if (!limiter.allows("download-ip:" + c.client, maxOf(1, config.moderation.anonymousDownloadsPerDay / share), 86_400_000) ||
-                !traffic.take("ip:" + c.client, f.length(), (config.moderation.anonymousMbPerDay.toLong() shl 20) / share) ||
-                !traffic.take("all", f.length(), config.anonymousBytesPerDay)) {
-                if (c.header("Accept").orEmpty().contains("text/html")) return redirect(c, "sign-in")
-                throw Rejected("signed_out", 401)
+        val size = f.length()
+        // Zips: a few at once per client and in all (a slow reader holds a thread while it reads), and charged to the day's
+        // allowances only once every check passed, then only for what was sent. (HEAD sends nothing: nothing charged.)
+        val sending = zip && c.method != "HEAD"
+        var charged = emptyList<String>()
+        if (sending) {
+            if (!downloaders.enter(c.client)) return busy(c)
+            if (!downloadGate.tryAcquire()) {
+                downloaders.leave(c.client)
+                return busy(c)
             }
         }
-        val type = when {
-            name.endsWith(".zip") -> "application/zip"
-            name.endsWith(".png") -> "image/png"
-            else -> "image/webp"
-        }
-        // Named by content: never changes. (Restricted ones are for some only: no shared cache may keep those.)
-        c.ex.responseHeaders.add("Cache-Control", if (restricted) "private, no-store" else "public, max-age=31536000, immutable")
-        c.ex.responseHeaders.add("Content-Type", type)
-        if (name.endsWith(".zip")) c.ex.responseHeaders.add("Content-Disposition", "attachment")
-        if (c.method == "HEAD") {
-            c.ex.responseHeaders.add("Content-Length", f.length().toString())
-            c.ex.sendResponseHeaders(200, -1)
-            return
-        }
-        c.ex.sendResponseHeaders(200, f.length())
         var sent = 0L
         try {
+            if (sending) charged = charge(c, viewer, size) ?: return
+            val type = when {
+                zip -> "application/zip"
+                name.endsWith(".png") -> "image/png"
+                else -> "image/webp"
+            }
+            // Named by content: never changes. (Restricted ones are for some only: no shared cache may keep those.)
+            c.ex.responseHeaders.add("Cache-Control", if (restricted) "private, no-store" else "public, max-age=31536000, immutable")
+            c.ex.responseHeaders.add("Content-Type", type)
+            if (zip) c.ex.responseHeaders.add("Content-Disposition", "attachment")
+            if (c.method == "HEAD") {
+                c.ex.responseHeaders.add("Content-Length", size.toString())
+                c.ex.sendResponseHeaders(200, -1)
+                return
+            }
+            c.ex.sendResponseHeaders(200, size)
             f.inputStream().use { input ->
                 val buf = ByteArray(64 * 1024)
                 while (true) {
@@ -716,18 +820,50 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
         } finally {
             // (Counted for the day when the download began: what wasn't sent doesn't count.)
-            if (zip && viewer == null && sent < f.length()) {
-                traffic.give("ip:" + c.client, f.length() - sent)
-                traffic.give("all", f.length() - sent)
+            if (sent < size) for (key in charged) traffic.give(key, size - sent)
+            if (sending) {
+                downloadGate.release()
+                downloaders.leave(c.client)
             }
         }
         // A whole download of a public library, not by its uploader: counted (once a day for each person).
-        if (zip && !restricted && sent == f.length()) {
-            val lib = store.bySha(name.take(64))
-            if (lib != null && (viewer == null || lib.ownerId != viewer.userId)) {
-                countDownload(lib.id, viewer?.let { "u" + it.userId } ?: ("a" + sha256((daySalt + c.client).toByteArray()).take(20)))
-            }
+        if (zip && shown != null && sent == size && (viewer == null || !owns(viewer, shown))) {
+            countDownload(shown.id, viewer?.let { "u" + it.userId } ?: ("a" + sha256((daySalt + c.client).toByteArray()).take(20)))
         }
+    }
+
+    /**
+     * Charges a download of [size] bytes to the day's allowances, all of them or none: everyone's library bytes in all
+     * ([ServerConfig.bytesPerDay]); signed in, the user's bytes and count; signed out, the address's bytes and count and all
+     * signed-out visitors' bytes (a data centre's address gets a share: scrapers run there, people rarely sit there). The
+     * keys charged (to give back what isn't sent); null when over one, answered here: signed out with only what signed-out
+     * visitors get used up, asked to sign in (401 "signed_out"); otherwise asked to wait (429 "rate_limited").
+     */
+    private fun charge(c: Call, viewer: Session?, size: Long): List<String>? {
+        val asks = ArrayList<Triple<String, Long, Long>>()
+        val count: Pair<String, Int>
+        if (viewer != null) {
+            asks += Triple("user:" + viewer.userId, size, config.userBytesPerDay)
+            count = "download:" + viewer.userId to USER_DOWNLOADS_PER_DAY
+        } else {
+            val share = if (networks.hosting(c.ip)) config.moderation.hostingShare else 1
+            asks += Triple("ip:" + c.client, size, (config.moderation.anonymousMbPerDay.toLong() shl 20) / share)
+            asks += Triple(ANONYMOUS, size, config.anonymousBytesPerDay)
+            count = "download-ip:" + c.client to maxOf(1, config.moderation.anonymousDownloadsPerDay / share)
+        }
+        asks += Triple(ALL, size, config.bytesPerDay)
+        var over = traffic.takeAll(asks)
+        if (over == null) {
+            if (limiter.allows(count.first, count.second, 86_400_000)) return asks.map { it.first }
+            asks.forEach { traffic.give(it.first, it.second) }
+            over = count.first
+        }
+        if (viewer == null && over != ALL) {
+            if (c.header("Accept").orEmpty().contains("text/html")) redirect(c, "sign-in") else c.error(401, "signed_out")
+        } else {
+            c.error(429, "rate_limited")
+        }
+        return null
     }
 
     // ---- signing in with GitHub ------------------------------------------------------------------------------------
@@ -916,7 +1052,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 store.returned(userId, login)
                 val (secret, _) = store.newSession(login, userId, config.sessionDays, r.seasoned, r.hosting)
                 refreshGithubAvatar(userId, login)
-                c.ex.responseHeaders.add("Set-Cookie", "$SESSION_COOKIE=$secret; Path=/; Max-Age=${config.sessionDays * 86_400L}; HttpOnly; SameSite=Lax$secureCookie")
+                c.ex.responseHeaders.add("Set-Cookie", "$sessionCookie=$secret; Path=/; Max-Age=${config.sessionDays * 86_400L}; HttpOnly; SameSite=Lax$secureCookie")
+                // (The cookie of before the prefix goes: it is no longer read.)
+                if (https) c.ex.responseHeaders.add("Set-Cookie", "$SESSION_COOKIE=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure")
                 c.ex.responseHeaders.add("Location", config.publicUrl + r.next.removePrefix("/"))
                 return c.send(303, null, ByteArray(0))
             }
@@ -982,11 +1120,19 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     // ---- signing in on the web ---------------------------------------------------------------------------------------
 
-    private val secureCookie get() = if (config.publicUrl.startsWith("https://")) "; Secure" else ""
+    private val https get() = config.publicUrl.startsWith("https://")
+    private val secureCookie get() = if (https) "; Secure" else ""
     private val publicOrigin: String get() = URI(config.publicUrl).let { u -> u.scheme + "://" + u.authority }
 
+    /**
+     * The web session's cookie: on https named with the __Host- prefix, which browsers take only when Secure, for Path=/
+     * and without a Domain, so no other site (a subdomain neither) can set or overwrite it; plain on http (testing on
+     * this machine). Sessions in the plain cookie of before are not read on https: signed out once.
+     */
+    private val sessionCookie get() = if (https) "__Host-$SESSION_COOKIE" else SESSION_COOKIE
+
     private fun webSecret(c: Call): String? = c.header("Cookie").orEmpty().split(';').map { it.trim() }
-        .firstOrNull { it.startsWith("$SESSION_COOKIE=") }?.substringAfter('=')?.takeIf { it.length in 16..200 }
+        .firstOrNull { it.startsWith("$sessionCookie=") }?.substringAfter('=')?.takeIf { it.length in 16..200 }
 
     /** The web session from its cookie, if any (pages and downloads in a browser). */
     private fun webSession(c: Call): Session? = webSecret(c)?.let(store::session)
@@ -1035,9 +1181,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** Signs this browser out (its session only: the app's and other browsers' stay). */
     private fun webSignOut(c: Call) {
+        webSession(c) ?: throw Rejected("signed_out", 401)
         webChange(c, Server.parseForm(String(c.body(1024)))["token"])
         webSecret(c)?.let(store::endSession)
-        c.ex.responseHeaders.add("Set-Cookie", "$SESSION_COOKIE=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax$secureCookie")
+        c.ex.responseHeaders.add("Set-Cookie", "$sessionCookie=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax$secureCookie")
+        if (https) c.ex.responseHeaders.add("Set-Cookie", "$SESSION_COOKIE=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure")
         c.ex.responseHeaders.add("Location", config.publicUrl)
         c.send(303, null, ByteArray(0))
     }
@@ -1105,7 +1253,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "libraries" to mine.sortedByDescending { it.updated }.map { entry(it, withState = true) },
             "liked" to store.likedBy(s.userId), "favorites" to store.favoritesOf(s.userId),
             "deleteAt" to (store.profile(s.userId)?.deleteAt ?: 0L), "deleteDays" to config.deleteAfterDays,
-            "name" to store.profile(s.userId)?.name.orEmpty(), "nameHidden" to (store.profile(s.userId)?.nameHidden == true),
+            // (Their own text as they wrote it; "nameHidden": others don't see it, hidden for reports or removed by an admin.)
+            "name" to store.profile(s.userId)?.name.orEmpty(), "nameHidden" to (store.profile(s.userId)?.textHidden == true),
             "bio" to store.profile(s.userId)?.bio.orEmpty(),
             "contacts" to store.profile(s.userId)?.contacts.orEmpty().map(::contactJson),
             // (Whom they follow: theirs alone to see.)
@@ -1148,8 +1297,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
     // ---- moderation: decisions, appeals (docs/RULES.md) ------------------------------------------------------------
 
     private fun appeal(c: Call, id: String) {
+        val s = user(c)
         val o = Json.obj(c.body(32 shl 10)) ?: throw Rejected("bad_request")
-        fileAppeal(user(c), id, o.str("text"))
+        fileAppeal(s, id, o.str("text"))
         c.send(204, null, ByteArray(0))
     }
 
@@ -1214,9 +1364,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
         } ?: throw Rejected("not_found", 404)
         if (!d.standing && d.kind == "library" && store.update(d.library) { it.copy(hidden = false) } != null) store.clearReports(d.library)
-        // (A name given back, unless they chose another meanwhile.)
-        // (A profile with nothing in it is not kept, so there may be none to give the name back to: made again.)
-        if (!d.standing && d.kind == "name") changeProfile(d.userId, d.login) { if (it.name.isEmpty()) it.copy(name = d.name) else it }
+        // (The text removed shows again as it was, unless they wrote another meanwhile. Removed before the server kept it,
+        // the name is given back, unless they chose another; a profile with nothing in it is not kept, so there may be
+        // none to give it back to: made again.)
+        if (!d.standing && d.kind == "name") changeProfile(d.userId, d.login) {
+            when {
+                it.removedBy == d.id -> it.copy(removedBy = "")
+                it.removedBy.isEmpty() && it.name.isEmpty() -> it.copy(name = d.name)
+                else -> it
+            }
+        }
     }
 
     /** What waits for an admin: hidden libraries not yet decided (with their reports), appeals, accounts to look at. */
@@ -1398,7 +1555,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val contacts = if (o.containsKey("contacts")) {
             val list = o.list("contacts")
             if (list.size > CONTACTS_MAX) throw Rejected("too_many")
-            list.map { contact(it.asObject() ?: throw Rejected("bad_request")) }.distinctBy { it.kind to it.value.lowercase() }
+            list.map { contact(it.asObject() ?: throw Rejected("bad_request"), p.contacts) }.distinctBy { it.kind to it.value.lowercase() }
         } else p.contacts
         // (Their picture: their GitHub one, the one they uploaded (while it is there), or none.)
         val avatar = if (!o.containsKey("avatar")) p.avatar else when (o.str("avatar")) {
@@ -1407,25 +1564,31 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "none" -> "none"
             else -> throw Rejected("bad_request")
         }
-        // (The text reported, changed: shown again, and may be reported again.)
+        // (The text reported or removed, changed: shown again, and may be reported again. Unchanged, it stays as it was.)
         val next = p.copy(login = s.login, support = support, name = name, bio = bio, contacts = contacts, avatar = avatar)
-        return next.copy(nameHidden = p.nameHidden && next.text == p.text)
+        val same = next.text == p.text
+        return next.copy(nameHidden = p.nameHidden && same, removedBy = if (same) p.removedBy else "")
     }
 
-    /** A way to reach the user as they gave it: an email address, or an https page. */
-    private fun contact(m: Map<String, Any?>): Contact {
+    /**
+     * A way to reach the user as they gave it: an email address, or an https page. [KEEP_LABEL] (the web's form, one line
+     * each): the label the same contact has in [was], the profile as it is.
+     */
+    private fun contact(m: Map<String, Any?>, was: List<Contact> = emptyList()): Contact {
         val label = Support.label(m.str("label"))
-        return when (m.str("kind")) {
+        val c = when (m.str("kind")) {
             "email" -> Contact("email", label, email(m.str("value")) ?: throw Rejected("bad_email"))
             "link" -> Contact("link", label, Safe.https(m.str("value"))?.takeIf { it.length <= LINK_MAX } ?: throw Rejected("bad_link"))
             else -> throw Rejected("bad_request")
         }
+        if (m[KEEP_LABEL] != true) return c
+        return c.copy(label = was.firstOrNull { it.kind == c.kind && it.value.equals(c.value, ignoreCase = true) }?.label.orEmpty())
     }
 
     private fun contactJson(c: Contact) = linkedMapOf("kind" to c.kind, "label" to c.label, "value" to c.value)
 
-    /** The profile others may see: not while its text is hidden for reports, nor while the account is being deleted. */
-    private fun shownProfile(userId: Long): Profile? = store.profile(userId)?.takeIf { userId != 0L && !it.nameHidden && it.deleteAt == 0L }
+    /** The profile others may see: not while its text is hidden or removed, nor while the account is being deleted. */
+    private fun shownProfile(userId: Long): Profile? = store.profile(userId)?.takeIf { userId != 0L && !it.textHidden && it.deleteAt == 0L }
 
     // ---- authors: lists, pages, following ---------------------------------------------------------------------------
 
@@ -1437,9 +1600,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** Everyone with public libraries (worked out again after a change, or on a new day). */
     private fun authorStats(): List<AuthorStats> {
-        val key = "${store.version}:${System.currentTimeMillis() / 86_400_000}"
+        val key = "${store.version}:${store.followsVersion}:${System.currentTimeMillis() / 86_400_000}"
         authorCache?.takeIf { it.first == key }?.let { return it.second }
-        return countAuthors().also { authorCache = key to it }
+        // (Worked out by one request at a time, as the catalog is made.)
+        return synchronized(catalogLock) { authorCache?.takeIf { it.first == key }?.second ?: countAuthors().also { authorCache = key to it } }
     }
 
     private fun countAuthors(): List<AuthorStats> {
@@ -1503,7 +1667,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             put("contacts", shown?.contacts.orEmpty().map(::contactJson))
             put("following", viewer != null && a.userId != 0L && a.userId in store.following(viewer.userId))
             // (Something of theirs to report: a name, bio or contacts, shown now.)
-            put("reportable", p != null && p.text.isNotEmpty() && !p.nameHidden)
+            put("reportable", p != null && p.text.isNotEmpty() && !p.textHidden)
             put("joined", a.libraries.minOf { it.created })
             put("entries", a.libraries.map { entry(it) })
             putSupport(this, store.supportFor(a.libraries.first()))
@@ -1886,14 +2050,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
         changeProfile(s.userId, null) { it.copy(customAvatar = "", avatar = if (it.avatar == "custom") "" else it.avatar) }
 
     /**
-     * An admin removes user [userId]'s picture: the one they uploaded goes, and none is shown (nor can one be uploaded)
-     * until an admin allows it again; the reports of their pictures are done.
+     * An admin removes user [userId]'s picture: none is shown (nor can one be uploaded) until an admin allows it again; the
+     * reports of their pictures are done. Removed from sight, not deleted: what they uploaded and chose stays (theirs to
+     * see and delete; its file only for them and admins: [Store.heldBack]) and shows again when allowed.
      */
     private fun removeAvatar(userId: Long) {
         store.clearAvatarReports(userId)
-        changeProfile(userId, store.logins()[userId]) {
-            it.copy(avatarLocked = true, avatarHidden = false, customAvatar = "", avatar = if (it.avatar == "custom") "" else it.avatar)
-        } ?: throw Rejected("not_found", 404)
+        changeProfile(userId, store.logins()[userId]) { it.copy(avatarLocked = true, avatarHidden = false) } ?: throw Rejected("not_found", 404)
     }
 
     /** An admin found nothing wrong with user [userId]'s picture: shown again, the reports done. */
@@ -2014,6 +2177,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // ("private=1": only the uploader sees it, for [ServerConfig.privateDays] from this upload; then it is deleted.)
         val private = if (keepVisibility && replace != null) replace.private else c.query["private"] == "1"
         if (replace != null && !owns(s, replace)) throw Rejected("not_owner", 403)
+        // (A library taken down gets no new version while the decision stands: told before its body is read. Taken down
+        // while it arrives, it is refused when it would be kept: [Store.replace].)
+        if (replace != null && store.libraryBan(replace.id) != null) throw Rejected("taken_down", 403)
         // (An account being deleted uploads nothing: it would only stay out of sight.)
         if ((store.profile(s.userId)?.deleteAt ?: 0L) > 0) throw Rejected("account_deleting", 409)
         val day = System.currentTimeMillis() - 86_400_000L
@@ -2029,10 +2195,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
             recent += stamp
         }
         var mine = false
+        var receiving = false
         try {
             if (store.files.usableSpace < MIN_FREE_BYTES) throw Rejected("server_full", 507)
             mine = uploading.add(s.userId)
             if (!mine) throw Rejected("rate_limited", 429)
+            receiving = receiveGate.tryAcquire()
+            if (!receiving) throw Rejected("busy", 503)
             receive(c, s, replace, private)
         } catch (e: Throwable) {
             // (Refused or broken off, for whatever reason: it doesn't count for the day. One upload at a time per
@@ -2041,6 +2210,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             if (e is Rejected && e.code == "unsafe_paths") store.addIncident(s.userId, "unsafe")
             throw e
         } finally {
+            if (receiving) receiveGate.release()
             if (mine) uploading.remove(s.userId)
         }
     }
@@ -2082,19 +2252,22 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * who sees it; content taken down, over the quota or failing the checks is refused. The answer's status and the library.
      */
     private fun place(s: Session, tmp: File, sha: String, total: Long, replace: Library?, private: Boolean): Pair<Int, Library> {
-            store.bySha(sha)?.let { same ->
-                if (!owns(s, same)) throw Rejected("duplicate", 409)
-                // (The same zip again: only who sees it can have changed.)
-                val now = System.currentTimeMillis()
-                val seen = if (same.private == private) same else same.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
-                if (seen !== same) store.put(seen)
-                return 200 to seen
+            val same = store.withSha(sha)
+            same.firstOrNull { owns(s, it) }?.let { mine ->
+                // (The same zip again: only who sees it can have changed, on the library as it is at this moment.)
+                val seen = changeVisibility(mine.id, private) { it.sha256 == sha }
+                // (Deleted or replaced meanwhile: published anew below.)
+                if (seen != null && seen.sha256 == sha) return 200 to seen
             }
             // (What an admin took down is not accepted again, from anyone, while the decision stands.)
             if (store.takenDown(sha)) {
                 store.addIncident(s.userId, "reupload")
                 throw Rejected("taken_down", 403)
             }
+            // Someone else's library others can see holds it: it is in the catalog already. Someone else's private copy is
+            // no reason to refuse: saying so would tell this uploader what another keeps to themselves, so it is taken
+            // (the file is shared; only one of them may be public).
+            if (same.any { !it.private && !owns(s, it) }) throw Rejected("duplicate", 409)
             val used = store.byOwnerId(s.userId, s.login).filter { it.id != replace?.id }.sumOf { it.size }
             if (used + total > config.quotaBytes) throw Rejected("quota", 413)
             // (Checking holds a zip's directory in memory: a few at once. Taken only now, with the whole body here:
@@ -2129,10 +2302,23 @@ class Server(private val config: ServerConfig, private val store: Store) {
         limiter.check("visibility:" + s.userId, 100, 86_400_000)
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         if (!owns(s, l)) throw Rejected("not_owner", 403)
+        return changeVisibility(id, private) ?: throw Rejected("not_found", 404)
+    }
+
+    /**
+     * Makes library [id] private ([private]: for [ServerConfig.privateDays] from now) or public, in one step on the library
+     * as it is at this moment ([still]: still the one meant; else it is left as it is): one deleted meanwhile doesn't come
+     * back. Not public while someone else's copy of the same content is ("duplicate"), nor when the content was taken down
+     * (a private copy of what an admin took down elsewhere stays private). The library as it is now, or null.
+     */
+    private fun changeVisibility(id: String, private: Boolean, still: (Library) -> Boolean = { true }): Library? {
         val now = System.currentTimeMillis()
-        val changed = if (private == l.private) l else l.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
-        if (changed !== l) store.put(changed)
-        return changed
+        return store.update(id) { cur ->
+            if (!still(cur) || cur.private == private) return@update cur
+            if (!private && store.takenDown(cur.sha256)) throw Rejected("taken_down", 403)
+            if (!private && store.withSha(cur.sha256).any { it.id != id && !it.private }) throw Rejected("duplicate", 409)
+            cur.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
+        }
     }
 
     private fun delete(c: Call, id: String) {
@@ -2199,14 +2385,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
             return
         }
         // (On the profile as it is now, in one step: a change made meanwhile is not written over.)
-        val text = store.profile(userId)?.takeIf { it.text.isNotEmpty() && !it.nameHidden }?.text ?: throw Rejected("not_found", 404)
+        val text = store.profile(userId)?.takeIf { it.text.isNotEmpty() && !it.textHidden }?.text ?: throw Rejected("not_found", 404)
         val count = store.report(Report("user:$userId", s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), text.take(SUBJECT_MAX)))
         if (count >= config.hideAfterReports) store.hideName(userId, text)
     }
 
     /**
-     * An admin removes user [userId]'s profile text (name, bio, contacts) for [rule]: a decision they see and may appeal;
-     * they may write another.
+     * An admin removes user [userId]'s profile text (name, bio, contacts, ways to support) for [rule]: a decision they see
+     * and may appeal. Removed from sight, not deleted: kept as they wrote it (theirs to see, and to delete), shown again
+     * when the decision is reversed; they may write another, which shows.
      */
     private fun banName(userId: Long, rule: String, note: String) {
         if (rule !in NAME_REASONS) throw Rejected("bad_request")
@@ -2215,8 +2402,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (text.isEmpty()) throw Rejected("not_found", 404)
         // (What the decision names: the name, else the text's first line.)
         val name = p?.name.orEmpty().ifEmpty { text.lineSequence().first().take(NAME_MAX * 2) }
-        store.addDecision(Decision(store.newId(), "name", userId, p?.login.orEmpty(), "", name, rule, said(rule, note), System.currentTimeMillis()))
-        if (p != null) changeProfile(userId, null) { it.copy(name = "", bio = "", contacts = emptyList(), nameHidden = false) }
+        val d = Decision(store.newId(), "name", userId, p?.login.orEmpty(), "", name, rule, said(rule, note), System.currentTimeMillis())
+        store.addDecision(d)
+        // (The text the admin read: written anew meanwhile, the new one is not what was decided on.)
+        if (p != null) changeProfile(userId, null) { if (it.text == p.text) it.copy(removedBy = d.id, nameHidden = false) else it }
         store.clearReports("user:$userId")
     }
 
@@ -2497,7 +2686,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         fun webHtml(status: Int, page: String, language: String, formTo: String = "", noStore: Boolean = false) {
             ex.responseHeaders.add("Content-Security-Policy",
                 "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'${if (formTo.isEmpty()) "" else " $formTo"}; base-uri 'none'; frame-ancestors 'none'")
-            ex.responseHeaders.add("Cache-Control", if (noStore) "no-store" else "no-cache")
+            // (A page for someone signed in carries their name and form token: for their browser's cache only.)
+            ex.responseHeaders.add("Cache-Control", if (noStore) "no-store" else if (webSecret(this) != null) "private, no-cache" else "no-cache")
             // ("same-origin": nothing about the page goes to other sites, and forms posted to this one say where they
             // come from. With "no-referrer" browsers send "Origin: null", which webChange refuses.)
             ex.responseHeaders.add("Referrer-Policy", "same-origin")
@@ -2582,8 +2772,28 @@ class Server(private val config: ServerConfig, private val store: Store) {
         /** Longest a report nobody dealt with is kept. */
         private const val REPORT_MS = 365L * 86_400_000
         private const val NOTE_MAX = 1000
-        /** Uploads received side by side, in all. */
+        /** Uploads checked side by side, in all. */
         private const val UPLOADS_AT_ONCE = 4
+        /** Uploads arriving side by side, in all. */
+        private const val UPLOADS_RECEIVING = 12
+        /** Threads requests are handled on, and requests waiting for one; connections the JDK server takes at once. */
+        private const val THREADS = 64
+        private const val WAITING = 256
+        private const val MAX_CONNECTIONS = 400
+        /** Requests one client has under way at once (beyond: 503 "busy"). */
+        private const val CLIENT_AT_ONCE = 8
+        /** Zips being sent at once, to one client and in all (beyond: 503 "busy"). */
+        private const val DOWNLOADS_PER_CLIENT = 3
+        private const val DOWNLOADS_AT_ONCE = 24
+        /** The slowest an answer may be read, in bytes a second (beyond, it is broken off: see [start]). */
+        private const val MIN_SEND_RATE = 16L shl 10
+        /** Zips a signed-in user may download a day (their bytes are limited too: [ServerConfig.userBytesPerDay]). */
+        private const val USER_DOWNLOADS_PER_DAY = 500
+        /** The day's library bytes: to everyone in all, and to signed-out visitors in all (kept in dataDir/traffic.json). */
+        private const val ALL = "total"
+        private const val ANONYMOUS = "all"
+        /** A contact from the web's form: keeps the label it has (see [contact]). */
+        private const val KEEP_LABEL = "keepLabel"
         /** Free space an upload leaves at least (beyond it the server takes no more). */
         private const val MIN_FREE_BYTES = 2L shl 30
         /** Longest name shown for a user. */
@@ -2733,49 +2943,3 @@ internal fun withinBudget(translations: Map<String, LocalText>): Map<String, Loc
 }
 
 internal const val TRANSLATIONS_BUDGET = 6000
-
-/** Counts requests per key in a time window; over [max], [Rejected] "rate_limited". In memory only. */
-class RateLimiter {
-    private val hits = ConcurrentHashMap<String, MutableList<Long>>()
-
-    fun check(key: String, max: Int, windowMs: Long) {
-        if (!allows(key, max, windowMs)) throw Rejected("rate_limited", 429)
-    }
-
-    /** Counts a hit for [key] if fewer than [max] were in the last [windowMs]; false (nothing counted) otherwise. */
-    fun allows(key: String, max: Int, windowMs: Long): Boolean {
-        val now = System.currentTimeMillis()
-        val list = hits.computeIfAbsent(key) { mutableListOf() }
-        synchronized(list) {
-            list.removeAll { now - it > windowMs }
-            if (list.size >= max) return false
-            list += now
-        }
-        return true
-    }
-
-    /** Forgets keys with no hit in the last [keepMs] (every window is at most that long). */
-    fun prune(now: Long, keepMs: Long) {
-        hits.values.removeIf { list -> synchronized(list) { list.removeAll { now - it > keepMs }; list.isEmpty() } }
-    }
-}
-
-/** Bytes sent per key today (UTC), against a daily allowance; all forgotten at the turn of the day. */
-class DailyBytes {
-    private val sent = ConcurrentHashMap<String, Long>()
-    @Volatile private var day = 0L
-
-    /** Counts [bytes] for [key] if that stays within [max]; false (nothing counted) otherwise. */
-    fun take(key: String, bytes: Long, max: Long): Boolean {
-        val today = System.currentTimeMillis() / 86_400_000
-        if (today != day) synchronized(this) { if (today != day) { sent.clear(); day = today } }
-        var ok = true
-        sent.compute(key) { _, v -> val n = (v ?: 0L) + bytes; if (n > max) { ok = false; v } else n }
-        return ok
-    }
-
-    /** Takes [bytes] off [key]'s count again (counted but not sent). */
-    fun give(key: String, bytes: Long) {
-        sent.computeIfPresent(key) { _, v -> maxOf(0L, v - bytes) }
-    }
-}

@@ -28,6 +28,22 @@ object Pictures {
     }
 
     /**
+     * Pictures decoded at once, in all: a picture of a person fetched from GitHub may be 2048 px a side, some 50 MB while
+     * it is drawn again, so many side by side could use up the server's memory. Waited for a while, then refused ("busy").
+     */
+    private val gate = java.util.concurrent.Semaphore(AT_ONCE)
+    private const val AT_ONCE = 2
+
+    private inline fun <T> decoding(block: () -> T): T {
+        if (!gate.tryAcquire(20, java.util.concurrent.TimeUnit.SECONDS)) throw Rejected("busy", 503)
+        try {
+            return block()
+        } finally {
+            gate.release()
+        }
+    }
+
+    /**
      * [bytes] as a PNG of our own: a PNG (the app sends only those) whose sides, read from its header before anything
      * is decoded, are within [MIN_SIDE]..[maxSide]; its pixels copied into a new picture and written again, so no
      * chunk, text or trailing data of the original survives. Null if it is anything else or doesn't decode ([square]:
@@ -35,6 +51,10 @@ object Pictures {
      */
     fun redraw(bytes: ByteArray, maxSide: Int, square: Boolean = false): ByteArray? {
         if (bytes.size < PNG.size || !bytes.copyOf(PNG.size).contentEquals(PNG)) return null
+        return decoding { redrawNow(bytes, maxSide, square) }
+    }
+
+    private fun redrawNow(bytes: ByteArray, maxSide: Int, square: Boolean): ByteArray? {
         val reader = ImageIO.getImageReadersByFormatName("png").asSequence().firstOrNull() ?: return null
         return try {
             ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -69,6 +89,10 @@ object Pictures {
             bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte() -> "jpeg"
             else -> return null
         }
+        return decoding { avatarNow(bytes, format) }
+    }
+
+    private fun avatarNow(bytes: ByteArray, format: String): ByteArray? {
         val reader = ImageIO.getImageReadersByFormatName(format).asSequence().firstOrNull() ?: return null
         return try {
             ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -118,7 +142,7 @@ object Pictures {
      * libraries from before the server kept what each preview is. Null when it can't be read (WebP: no reader here).
      */
     fun looksMono(bytes: ByteArray): Boolean? = try {
-        val img = ImageIO.read(ByteArrayInputStream(bytes)) ?: null
+        val img = decoding { ImageIO.read(ByteArrayInputStream(bytes)) }
         img?.let {
             var shown = 0
             var coloured = 0

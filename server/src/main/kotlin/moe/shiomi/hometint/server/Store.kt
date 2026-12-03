@@ -108,7 +108,7 @@ data class Contact(val kind: String, val label: String, val value: String)
  */
 data class Profile(
     val userId: Long, val login: String, val support: List<SupportEntry> = emptyList(), val deleteAt: Long = 0, val name: String = "",
-    /** The profile's text (name, bio, contacts) was reported by enough users: not shown until an admin looked at it. */
+    /** The profile's text ([text]) was reported by enough users: not shown until an admin looked at it. */
     val nameHidden: Boolean = false,
     val bio: String = "",
     val contacts: List<Contact> = emptyList(),
@@ -123,9 +123,21 @@ data class Profile(
     val avatarLocked: Boolean = false,
     /** Their picture was reported by enough users: not shown until an admin looked at it. */
     val avatarHidden: Boolean = false,
+    /**
+     * The decision (its id) by which an admin removed the profile's text: kept, not shown while that text stays as it is
+     * (written anew, the new text shows; the decision reversed, this one shows again). Moderation hides; it deletes nothing.
+     */
+    val removedBy: String = "",
 ) {
-    /** What reports of the profile are about: its name, bio and contacts as they are now. */
-    val text: String get() = listOf(name, bio, contacts.joinToString("\n") { it.label + " " + it.value }).filter { it.isNotEmpty() }.joinToString("\n")
+    /**
+     * What reports of the profile are about: its name, bio, contacts and ways to support as they are now (a payment code's
+     * text or picture can carry the same as a name can).
+     */
+    val text: String get() = listOf(name, bio, contacts.joinToString("\n") { it.label + " " + it.value },
+        support.joinToString("\n") { it.label + " " + if (it.kind == "code") "code-" + it.value.take(12) else it.value }).filter { it.isNotEmpty() }.joinToString("\n")
+
+    /** [text] isn't shown to others: hidden for reports, or removed by an admin. */
+    val textHidden: Boolean get() = nameHidden || removedBy.isNotEmpty()
 
     /** The picture their choice points at (its SHA-256; "" none), whether or not it may be shown. */
     val picture: String get() = when (avatar) {
@@ -136,7 +148,7 @@ data class Profile(
 
     /** Nothing in it worth keeping. */
     val empty: Boolean get() = support.isEmpty() && deleteAt == 0L && name.isEmpty() && bio.isEmpty() && contacts.isEmpty() && avatar.isEmpty() &&
-        githubAvatar.isEmpty() && githubAvatarAt == 0L && customAvatar.isEmpty() && !avatarLocked && !avatarHidden
+        githubAvatar.isEmpty() && githubAvatarAt == 0L && customAvatar.isEmpty() && !avatarLocked && !avatarHidden && removedBy.isEmpty()
 }
 
 /**
@@ -154,7 +166,8 @@ data class RepoLink(
 
 /**
  * Everything the server keeps, in [dir]: state.json (libraries, reports, sessions) written whole and atomically on
- * every change, and files/ with the zips (named by SHA-256, byte for byte what was uploaded) and previews. Small
+ * every change (likes, keeps, follows and download counts: within [SOON_MS], several in one write; [flush] writes them
+ * at once), and files/ with the zips (named by SHA-256, byte for byte what was uploaded) and previews. Small
  * communities only need this; all access is synchronized.
  */
 class Store(private val dir: File) {
@@ -181,6 +194,11 @@ class Store(private val dir: File) {
     private val downloadDays = HashMap<String, HashMap<Long, Int>>()
     /** Library id -> the GitHub repository it comes from. */
     private val repos = HashMap<String, RepoLink>()
+    /**
+     * Accounts deleted while the server runs, until they sign in again: no profile is made for them meanwhile (a picture
+     * fetched in the background, or any change begun before the deletion, can't bring a deleted account's data back).
+     */
+    private val deleted = HashSet<Long>()
     private val random = SecureRandom()
 
     init {
@@ -224,6 +242,13 @@ class Store(private val dir: File) {
 
     @Synchronized
     fun bySha(sha: String): Library? = libraries.values.firstOrNull { it.sha256 == sha }
+
+    /**
+     * The libraries holding content [sha]: one public one at most, and private copies of others (an upload identical to
+     * someone's private library is taken, not refused, so no one learns what others keep privately).
+     */
+    @Synchronized
+    fun withSha(sha: String): List<Library> = libraries.values.filter { it.sha256 == sha }
 
     @Synchronized
     fun put(l: Library) {
@@ -289,27 +314,22 @@ class Store(private val dir: File) {
 
     /**
      * A new version [new] of [old] (same id): its likes and places in favourites stay, its reports go (they were about
-     * the old content), and the old files no other library uses are deleted.
+     * the old content), and the old files no other library uses are deleted. A library taken down gets no new version
+     * ([Rejected] "taken_down"): its decision stays with the content it was about.
      */
     @Synchronized
     fun replace(old: Library, new: Library): Library? {
-        // (The library as it is at this moment, not as it was when the new version began to arrive: hidden or taken
-        // down meanwhile, it stays so; deleted meanwhile, the new version is not kept.)
+        // (The library as it is at this moment, not as it was when the new version began to arrive: hidden meanwhile, it
+        // stays so; deleted or taken down meanwhile, the new version is not kept.)
         val current = libraries[new.id]
-        if (current == null) {
+        if (current == null || decisions.any { it.kind == "library" && it.library == new.id && it.standing }) {
             val used = libraries.values.flatMap { listOf("${it.sha256}.zip") + it.previews }.toSet()
             (listOf("${new.sha256}.zip") + new.previews).filter { it !in used }.forEach { File(files, it).delete() }
-            return null
+            if (current == null) return null
+            throw Rejected("taken_down", 403)
         }
         val kept = new.copy(hidden = new.hidden || current.hidden)
         libraries[kept.id] = kept
-        // (A library taken down: the decision follows its content, so the new version can't come back elsewhere
-        // either; the version before, sent again, is hidden for the admin.)
-        val ban = decisions.indexOfLast { it.kind == "library" && it.library == kept.id && it.standing }
-        if (ban >= 0 && decisions[ban].sha != kept.sha256) {
-            if (decisions[ban].sha.isNotEmpty()) withdrawn[decisions[ban].sha] = System.currentTimeMillis()
-            decisions[ban] = decisions[ban].copy(sha = kept.sha256)
-        }
         // (A hidden library's reports stay for the admin who decides on it.)
         if (!kept.hidden) reports.removeAll { it.library == kept.id }
         save()
@@ -373,7 +393,7 @@ class Store(private val dir: File) {
     @Synchronized
     fun setLike(id: String, userId: Long, on: Boolean): Int {
         val set = likes.getOrPut(id) { HashSet() }
-        if (if (on) set.add(userId) else set.remove(userId)) save()
+        if (if (on) set.add(userId) else set.remove(userId)) saveSoon(catalog = true)
         if (set.isEmpty()) likes.remove(id)
         return set.size
     }
@@ -384,7 +404,8 @@ class Store(private val dir: File) {
     @Synchronized
     fun setFavorite(id: String, userId: Long, on: Boolean) {
         val set = favorites.getOrPut(userId) { LinkedHashSet() }
-        if (if (on) set.add(id) else set.remove(id)) save()
+        // (Seen by its user alone: nothing made for everyone changes.)
+        if (if (on) set.add(id) else set.remove(id)) saveSoon(catalog = false)
         if (set.isEmpty()) favorites.remove(userId)
     }
 
@@ -403,25 +424,47 @@ class Store(private val dir: File) {
      */
     @Synchronized
     fun changeProfile(userId: Long, login: String?, change: (Profile) -> Profile): Profile? {
-        val p = profiles[userId] ?: login?.let { Profile(userId, it) } ?: return null
+        val p = profiles[userId] ?: login?.takeIf { userId !in deleted }?.let { Profile(userId, it) } ?: return null
         val n = change(p)
         if (n != profiles[userId] && !(n.empty && userId !in profiles)) putProfile(n)
         return n
     }
 
-    /** How to support the user who uploaded [l], if they said (and aren't leaving). */
+    /**
+     * How to support the user who uploaded [l], if they said (and aren't leaving): not while their profile's text is
+     * hidden or removed, nor while their account is banned (kept, and shown again as it was once that ends).
+     */
     @Synchronized
-    fun supportFor(l: Library): List<SupportEntry> = profiles[l.ownerId]?.takeIf { it.deleteAt == 0L }?.support.orEmpty()
+    fun supportFor(l: Library): List<SupportEntry> =
+        profiles[l.ownerId]?.takeIf { it.deleteAt == 0L && !it.textHidden && !banned(l.ownerId) }?.support.orEmpty()
 
     /** The name the user who uploaded [l] chose to be shown by ("" when none: their GitHub user name is shown). */
     @Synchronized
-    fun nameFor(l: Library): String = profiles[l.ownerId]?.takeIf { !it.nameHidden }?.name.orEmpty()
+    fun nameFor(l: Library): String = profiles[l.ownerId]?.takeIf { !it.textHidden }?.name.orEmpty()
+
+    /**
+     * Who may fetch picture file [name] (code-<sha>.png, avatar-<sha>.png): null for anyone, else only the users whose
+     * profiles name it (and admins). Held back only while moderation holds back every profile naming it: a payment code
+     * while the profile's text is hidden or removed or the account banned; a picture while an admin removed it or reports
+     * hide it. A file no profile names (just uploaded, or kept for reports) is anyone's, as before.
+     */
+    @Synchronized
+    fun heldBack(name: String): Set<Long>? {
+        val sha = name.substringAfter('-').substringBefore('.')
+        val refs = if (name.startsWith("code-")) profiles.values.filter { p -> p.support.any { it.kind == "code" && it.value == sha } }
+            else profiles.values.filter { it.githubAvatar == sha || it.customAvatar == sha }
+        if (refs.isEmpty()) return null
+        val held = refs.all { p ->
+            if (name.startsWith("code-")) p.textHidden || banned(p.userId) else p.avatarLocked || (p.avatarHidden && p.picture == sha)
+        }
+        return if (held) refs.map { it.userId }.toSet() else null
+    }
 
     /** Hides user [userId]'s profile text while it is still [text] (reported by enough people). */
     @Synchronized
     fun hideName(userId: Long, text: String) {
         val p = profiles[userId] ?: return
-        if (p.text == text && !p.nameHidden) {
+        if (p.text == text && !p.textHidden) {
             profiles[userId] = p.copy(nameHidden = true)
             save()
         }
@@ -447,7 +490,11 @@ class Store(private val dir: File) {
     @Synchronized
     fun setFollow(follower: Long, author: Long, on: Boolean): Int {
         val set = follows.getOrPut(follower) { LinkedHashSet() }
-        if (if (on) set.add(author) else set.remove(author)) save()
+        if (if (on) set.add(author) else set.remove(author)) {
+            // (Counted on the authors' lists only.)
+            followsVersion++
+            saveSoon(catalog = false)
+        }
         if (set.isEmpty()) follows.remove(follower)
         return follows.values.count { author in it }
     }
@@ -472,7 +519,7 @@ class Store(private val dir: File) {
         }
         for (m in downloadDays.values) changed = m.keys.removeIf { it <= day - DOWNLOAD_DAYS } || changed
         downloadDays.values.removeIf { it.isEmpty() }
-        if (changed) save()
+        if (changed) saveSoon(catalog = true)
     }
 
     @Synchronized
@@ -680,7 +727,9 @@ class Store(private val dir: File) {
         follows.remove(userId)
         follows.values.forEach { it.remove(userId) }
         follows.values.removeIf { it.isEmpty() }
+        followsVersion++
         profiles.remove(userId)
+        deleted += userId
         sessions.values.removeIf { it.userId == userId }
         val anonymous = reports.map { if (sameReporter(it, userId, login)) it.copy(by = "", byId = 0) else it }
         reports.clear()
@@ -701,6 +750,8 @@ class Store(private val dir: File) {
         val secret = token(32)
         val expires = System.currentTimeMillis() + days * 86_400_000L
         sessions[hash(secret)] = Session(hash(secret), login, userId, expires, seasoned, hosting, System.currentTimeMillis())
+        // (Signed in again after deleting the account: a new, empty one, which may have a profile.)
+        deleted -= userId
         save()
         return secret to expires
     }
@@ -732,18 +783,67 @@ class Store(private val dir: File) {
 
     fun token(bytes: Int): String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(bytes).also(random::nextBytes))
 
-    /** Moves [tmp] into files/ as [name] (replacing nothing that exists: same name = same content). */
+    /**
+     * Moves [tmp] into files/ as [name] (replacing nothing that exists: same name = same content), its bytes on the disk
+     * first and the folder's entry after: the state names only files that a power cut can't leave empty or missing.
+     */
     fun keep(tmp: File, name: String) {
         val f = File(files, name)
-        if (f.exists()) tmp.delete() else Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        if (f.exists()) {
+            tmp.delete()
+            return
+        }
+        sync(tmp)
+        Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        sync(files)
     }
 
-    /** Goes up with every change saved (what was made from the state, such as the catalog, is made again). */
+    /**
+     * Deletes what an upload, a fetch or a save left behind when the server stopped halfway (only the server's own
+     * temporary names, and only those older than [olderThanMs]: none is still being written).
+     */
+    fun cleanStale(now: Long = System.currentTimeMillis(), olderThanMs: Long = 3_600_000L) {
+        val stale = files.listFiles().orEmpty().filter { TEMP_FILE.matches(it.name) } + File(dir, "state.json.tmp") + File(dir, "traffic.json.tmp")
+        stale.filter { it.isFile && now - it.lastModified() > olderThanMs }.forEach { it.delete() }
+    }
+
+    /**
+     * Goes up with every change saved that others see (what was made from the state, such as the catalog, is made
+     * again); not for one's own keeps, nor follows ([followsVersion]: the authors' lists only).
+     */
     @Volatile var version = 0L
         private set
+    @Volatile var followsVersion = 0L
+        private set
+
+    /** A change not saved yet ([saveSoon]). */
+    private var dirty = false
+
+    /**
+     * Saves within [SOON_MS], with whatever else changes meanwhile, for changes that only count (likes, keeps, follows,
+     * downloads): each a whole state.json written and synced, a burst of them is one write. A crash loses at most those
+     * few seconds of them; everything else is saved before its answer goes out.
+     */
+    private fun saveSoon(catalog: Boolean) {
+        if (catalog) version++
+        if (dirty) return
+        dirty = true
+        flusher.schedule(Runnable { runCatching { flush() } }, SOON_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+    }
+
+    /** Writes the changes [saveSoon] holds now (the server stopping). */
+    @Synchronized
+    fun flush() {
+        if (dirty) write()
+    }
 
     private fun save() {
         version++
+        write()
+    }
+
+    private fun write() {
+        dirty = false
         val now = System.currentTimeMillis()
         val o = linkedMapOf<String, Any?>(
             "version" to 1,
@@ -779,6 +879,7 @@ class Store(private val dir: File) {
                     if (p.customAvatar.isNotEmpty()) put("customAvatar", p.customAvatar)
                     if (p.avatarLocked) put("avatarLocked", true)
                     if (p.avatarHidden) put("avatarHidden", true)
+                    if (p.removedBy.isNotEmpty()) put("removedBy", p.removedBy)
                 }
             },
             "decisions" to decisions.map { d ->
@@ -803,6 +904,7 @@ class Store(private val dir: File) {
         // (The state before this change stays as a spare, read when state.json is missing or broken.)
         if (stateFile.isFile) runCatching { Files.copy(stateFile.toPath(), spareFile.toPath(), StandardCopyOption.REPLACE_EXISTING) }
         Files.move(tmp.toPath(), stateFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        sync(dir)
     }
 
     private fun load(o: Map<String, Any?>) {
@@ -862,7 +964,7 @@ class Store(private val dir: File) {
             val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"), m["nameHidden"] == true, m.str("bio"), contacts,
                 avatar = m.str("avatar").takeIf { it == "custom" || it == "none" }.orEmpty(), githubAvatar = sha("githubAvatar"),
                 githubAvatarAt = m.long("githubAvatarAt"), customAvatar = sha("customAvatar"), avatarLocked = m["avatarLocked"] == true,
-                avatarHidden = m["avatarHidden"] == true)
+                avatarHidden = m["avatarHidden"] == true, removedBy = m.str("removedBy"))
             if (p.userId != 0L) profiles[p.userId] = p
         }
         for (v in o.list("follows")) {
@@ -900,6 +1002,26 @@ class Store(private val dir: File) {
     companion object {
         /** How many days of downloads are kept by day (for "this week"; the totals stay). */
         const val DOWNLOAD_DAYS = 30L
+
+        /** How long a change that only counts waits to be saved ([saveSoon]). */
+        const val SOON_MS = 2_000L
+
+        /** Writes the changes every store holds back for a moment (one thread for all; it never keeps the JVM alive). */
+        private val flusher = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "state-flush").apply { isDaemon = true } }
+
+        /** Temporary files of the server's own in files/ (File.createTempFile: prefix, digits, suffix). */
+        private val TEMP_FILE = Regex("(upload|repo|add)\\d+\\.zip|(preview|code|avatar)\\d+\\.tmp")
+
+        /**
+         * [f]'s bytes (a file) or entries (a folder) to the disk. A folder can't be opened so on Windows: there it is left
+         * to the system (best effort; the server runs on Linux).
+         */
+        fun sync(f: File) {
+            runCatching {
+                if (f.isDirectory) java.nio.channels.FileChannel.open(f.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) }
+                else java.nio.channels.FileChannel.open(f.toPath(), java.nio.file.StandardOpenOption.WRITE).use { it.force(true) }
+            }
+        }
 
         /** A page's name when none was given: its host ("ko-fi.com"). */
         fun pageLabel(url: String): String = runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.")?.take(40).orEmpty().ifEmpty { "Link" }

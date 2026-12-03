@@ -42,13 +42,16 @@
 ### 服务器
 
 - 上传的压缩包使用与应用完全相同的代码（`:format` 模块）检查：越界路径直接拒收；名称、大小和图片尺寸都受限制；必须是第 2 版格式，并且有名称、许可协议和至少一个图标。服务器不解码、不执行其中的任何内容，按原样保存。
-- 限制：单个文件 25 MB、每人总空间 200 MB、每人每天 10 次上传，以及按地址的请求频率限制（均可配置）。完全相同的压缩包不能由不同的人重复上传。
+- 限制：单个文件 25 MB、每人总空间 200 MB、每人每天 10 次上传，以及按地址的请求频率限制（均可配置）。别人已经公开（或曾公开、被隐藏）的压缩包不能再次上传（409 `duplicate`）；与别人“仅自己可见”的图标库完全相同的压缩包照常接受（拒绝会让上传者知道有人私下上传过它），两个图标库共用同一个文件，但同一内容最多只能有一个是公开的（另一个改为公开时返回 409 `duplicate`）。
+- 下载：登录用户每人每天最多 `userDownloadMbPerDay`（默认 1024 MB）、500 个图标库；所有下载合计每天最多 `downloadGbPerDay`（默认 80 GB，按 3 TB/月的流量留出网页和图片的余量），其中未登录访客合计 `anonymousGbPerDay`。超出时返回 429 `rate_limited`（未登录访客只用完了未登录的限额时返回 401 `signed_out`，提示登录）。只计实际发出的字节：HEAD、被拒绝的请求和中断后没发出的部分都不计。全站合计数保存在 `dataDir/traffic.json`，重启不会清零；按地址和按人的计数只在内存中。
+- 负载：同时处理 64 个请求、最多 256 个排队、最多 400 个连接，超出的连接立即关闭；每个客户端同时最多 8 个请求、3 个图标库下载（全站 24 个），超出时立即返回 503 `busy`（带 `Retry-After: 10`）。请求头最多 32 KB；5 分钟内没有传完的请求、读得太慢的回应（以最大文件按 16 KB/s 计算时限）会被断开；被拒绝的请求不再读取其内容，直接关闭连接。网页表单先检查登录再读取内容，内容按表单种类限 2–24 KB（申诉 24 KB，资料 16 KB，管理员操作 12 KB，举报 8 KB，其余 2 KB）。这些 JDK 参数可以用 `-D` 覆盖（`sun.net.httpserver.maxReqTime`、`maxRspTime`、`maxReqHeaderSize`、`drainAmount`、`jdk.httpserver.maxConnections`）。
 - 上传时可以选择“仅自己可见”：不进目录，别人不能点赞、收藏或举报，`privateDays`（默认 7）天后连同文件删除；重新上传或改回公开会重新计时或取消删除。服务器不是网盘，这类上传同样占用空间限额。
-- 打赏方式最多 8 项，其中收款码图片最多 4 张（`qr` 只计入 8 项）。收款码图片只收 PNG，边长 64–1024 px：服务器读取尺寸后逐像素重新绘制成自己的 PNG，原文件中的其他数据（文字块、附加数据）一律丢弃；文件按 SHA-256 命名，应用下载后核对哈希。没有任何资料使用的图片一天后删除。`qr` 类型的打赏方式只保存二维码中的文字（最多 1024 个字符，一行，可含空格，不含其他空白和控制字符），没有图片，由应用和网页画成二维码。
-- 头像：GitHub 头像由服务器按用户编号向 `avatars.githubusercontent.com` 请求（请求中只有这个编号，不使用任何令牌），在用户登录或登录状态下使用社区时取得并保存，每天最多一次。上传的头像只收 PNG，须为正方形，边长 64–512 px，不超过 1 MB，每人每天 10 次。所有头像都重新绘制成服务器自己的 288×288 PNG，原文件的任何部分都不保留（拍摄地点等元数据随之去除），按 SHA-256 命名为 `files/avatar-<sha256>.png`；没有任何资料使用的头像一天后删除。被足够多的不同用户以“头像不当”举报后先隐藏（隐藏和移除期间显示名称的第一个字），等待管理员处理；管理员可以移除头像，并禁止该用户显示头像，直到重新允许（此时上传返回 403 `avatar_locked`）。
+- 打赏方式最多 8 项，其中收款码图片最多 4 张（`qr` 只计入 8 项）。收款码图片只收 PNG，边长 64–1024 px：服务器读取尺寸后逐像素重新绘制成自己的 PNG，原文件中的其他数据（文字块、附加数据）一律丢弃；文件按 SHA-256 命名，应用下载后核对哈希。没有任何资料使用的图片一天后删除。`qr` 类型的打赏方式只保存二维码中的文字（最多 1024 个字符，一行，可含空格，不含其他空白和控制字符），没有图片，由应用和网页画成二维码。打赏方式与昵称、简介和联系方式一起受举报和审核：资料被举报隐藏、被管理员移除或账号被封禁期间，打赏方式一律不显示（收款码图片只有本人和管理员能打开，也不会被清理），隐藏结束、决定被撤销或解封后照原样显示。
+- 头像：GitHub 头像由服务器按用户编号向 `avatars.githubusercontent.com` 请求（请求中只有这个编号，不使用任何令牌），在用户登录或登录状态下使用社区时取得并保存，每天最多一次。上传的头像只收 PNG，须为正方形，边长 64–512 px，不超过 1 MB，每人每天 10 次。所有头像都重新绘制成服务器自己的 288×288 PNG，原文件的任何部分都不保留（拍摄地点等元数据随之去除），按 SHA-256 命名为 `files/avatar-<sha256>.png`；没有任何资料使用的头像一天后删除。被足够多的不同用户以“头像不当”举报后先隐藏（隐藏和移除期间显示名称的第一个字），等待管理员处理；管理员可以移除头像，并禁止该用户显示头像，直到重新允许（此时上传返回 403 `avatar_locked`）。移除只是不再显示：用户上传的头像和所作的选择都保留（其文件只有本人和管理员能打开，不会被清理），重新允许后照原样显示；用户自己仍可删除它。
 - 会话凭证只保存哈希值。GitHub 令牌只用一次（读取用户名），用完立即撤销，服务器不保存。
 - 网页设置了严格的内容安全策略，所有输出都经过转义；文件只按内容哈希命名提供，无法访问其他文件。
-- 服务器不记录访问者的 IP 地址（频率限制只保存在内存中）。
+- 服务器不记录访问者的 IP 地址（频率限制只保存在内存中；`traffic.json` 只有全站当天的下载字节合计）。
+- 文件先写入磁盘（fsync）再移入 `files/`，状态文件同样；停机中途留下的临时文件（`upload*.zip`、`repo*.zip`、`add*.zip`、`*.tmp` 等服务器自己的临时文件名，超过一小时的）在启动时清理。点赞、收藏、关注和下载计数最多延迟 2 秒、合并写入 `state.json`，停止服务器时立即写入。
 - 点赞只保存用户编号，只公开总数；收藏和导出的数据只有本人能取得。删除账户到期后，库、文件、赞、收藏和资料全部删除，举报保留但去掉账户名（见 [PRIVACY.md](PRIVACY.md) 第八条）。
 
 ## 4. 服务器接口（v1）
@@ -58,7 +61,7 @@
 | 方法和路径 | 登录 | 说明 |
 |---|---|---|
 | `GET /api/v1/catalog` | 否 | 目录（见第 5 节），支持 `ETag` / `If-None-Match` |
-| `GET /files/<sha256>.zip`、`/files/<sha256>-<n>.png`、`/files/code-<sha256>.png`、`/files/avatar-<sha256>.png` | 否 | 图标库、预览图、收款码图片和头像，永久缓存 |
+| `GET /files/<sha256>.zip`、`/files/<sha256>-<n>.png`、`/files/code-<sha256>.png`、`/files/avatar-<sha256>.png` | 否 | 图标库、预览图、收款码图片和头像，永久缓存；仅自己可见的图标库和审核期间不显示的收款码、头像只给本人和管理员（`private, no-store`）；下载限额见第 3 节 |
 | `POST /api/v1/login` | 否 | 开始登录，请求体 `{"challenge": base64url(SHA-256(校验串)), "app": 应用的链接方案}`：返回 `request`、`url`（在浏览器中打开）、`interval`、`expires`；缺少这两项时返回 `update_required` |
 | `POST /api/v1/login/<request>` | 否 | 查询进度：202 `{"pending": true}`，GitHub 已确认时加上 `"confirmed": true`；从不返回登录凭证 |
 | `POST /api/v1/login/<request>/redeem` | 否 | 浏览器带回的 `code` 和开始时的 `verifier`：都对才返回 `session`、`login`、`expires`（只返回一次，错 5 次作废） |
@@ -74,7 +77,7 @@
 | `PUT` / `DELETE /api/v1/libraries/<id>/like` | 是 | 点赞 / 取消；返回 `likes`（不能给自己的图标库点赞） |
 | `PUT` / `DELETE /api/v1/libraries/<id>/favorite` | 是 | 收藏 / 取消 |
 | `GET /privacy` | 否 | 隐私政策（填入本服务器的运营者和联系方式） |
-| `POST /api/v1/libraries[?replace=<id>][&private=1]` | 是 | 上传（请求体为 zip）；`replace` 更新自己的图标库；`private=1` 仅自己可见 |
+| `POST /api/v1/libraries[?replace=<id>][&private=1]` | 是 | 上传（请求体为 zip）；`replace` 更新自己的图标库（被下架的图标库不能更新：403 `taken_down`）；`private=1` 仅自己可见 |
 | `PUT /api/v1/libraries/<id>/visibility` | 是 | `{"private": true\|false}` 改变自己图标库的可见范围；返回 `library` |
 | `DELETE /api/v1/libraries/<id>` | 是 | 删除自己的图标库（管理员可删除任何图标库） |
 | `POST /api/v1/libraries/<id>/report` | 是 | 举报：`{"reason": "copyright\|inappropriate\|broken\|other", "note": "…"}` |
@@ -108,9 +111,9 @@
 - `/saved`：收藏的图标库；关注的作者显示在 `/authors` 最前面。图标库页列出同一上传者的其他图标库。
 - `/admin`：管理页（见第 6 节）；`/language`：选择网页语言；`/favicon.svg`：网站图标。
 
-图标库页和作者页可以分享（有系统分享时用系统分享，否则复制链接）。不存在的页面显示“找不到此页面”（接口和文件仍返回 JSON 错误）。登录和切换语言后回到原来的页面。网页上的修改都用表单提交，须带有会话的表单令牌，并来自本站（`Origin`）。图标库页和作者页带有链接预览信息（`og:title`、`og:description`、`og:image`）。
+图标库页和作者页可以分享（有系统分享时用系统分享，否则复制链接）。不存在的页面显示“找不到此页面”（接口和文件仍返回 JSON 错误）。登录和切换语言后回到原来的页面。网页上的修改都用表单提交，须带有会话的表单令牌，并来自本站（`Origin`）。网页登录的 Cookie 在 `publicUrl` 为 https 时名为 `__Host-ht_session`（Secure、`Path=/`、不带 Domain，其他网站和子域名都不能设置或覆盖它），本机 http 测试时为 `ht_session`；改用前缀后，之前在网页上的登录需要重新登录一次。登录后看到的网页带 `Cache-Control: private, no-cache`（只留在本人的浏览器里）。图标库页和作者页带有链接预览信息（`og:title`、`og:description`、`og:image`）。
 
-错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`；作者与仓库：`bad_email`、`own_profile`、`repo_not_found`、`repo_not_yours`、`repo_private`、`repo_linked`、`no_release`、`no_library_asset`、`github_unavailable`；地区：`region_unsupported`（HTTP 451）；头像：`avatar_locked`（HTTP 403）。
+错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`；作者与仓库：`bad_email`、`own_profile`、`repo_not_found`、`repo_not_yours`、`repo_private`、`repo_linked`、`no_release`、`no_library_asset`、`github_unavailable`；地区：`region_unsupported`（HTTP 451）；头像：`avatar_locked`（HTTP 403）；下架：`taken_down`（HTTP 403：已下架的内容，或给被下架的图标库上传新版本）；负载：`busy`（HTTP 503，同时的请求或下载过多，带 `Retry-After`），`rate_limited` 也用于当天的下载字节数用完（HTTP 429）。
 
 ## 5. 目录格式
 
@@ -201,12 +204,14 @@ icons.example.org {
 - 管理页：管理员在网页上登录后打开 `/admin`。页面列出待审核的图标库（被举报隐藏或被管理员隐藏、尚未决定）、有举报但未隐藏的图标库、待处理的申诉、被举报的昵称、需要关注的账号，以及最近一个月作出的决定（可撤销）。每个图标库都附有下载链接、举报内容和对上传者不利的情况。
 - 处理方式（[RULES.md](RULES.md) 即《使用政策》是对用户的承诺）：
   - 举报和自动程序只会暂时隐藏；下架图标库、移除昵称、封禁账号都由管理员在 `/admin` 上确认，并选择违反的类别。选“其他”时必须写说明。
+  - 审核只隐藏，不删除用户的数据：被移除的资料文字（昵称、简介、联系方式和打赏方式）和头像都保留给本人，在决定有效期间不显示；决定被撤销、重新允许显示头像或解封后照原样显示。用户写了新的资料文字，新的会显示。数据只在用户自己删除或账户删除到期时删除。
+  - 被下架的图标库不能上传新版本（403 `taken_down`），决定始终对应被下架时的内容。
   - 每项决定用户可以在 30 天内申诉一次；维持决定时必须写答复，答复即最终决定。管理员发现处理有误，可以随时在“已作出的决定”里撤销。
   - 被下架的内容（按文件哈希）在决定有效期间不能再次上传；被举报隐藏后由上传者自行删除的内容，再次上传时会直接进入待审核。
   - “需要关注的账号”按综合情况排序：被下架的图标库、被移除的昵称、待处理举报的人数、重新上传已下架内容、上传不安全文件、触及上传上限、经数据中心网络登录（权重最低）。这些只给管理员看，判定标准不对用户公开；是否封禁由管理员决定。
 - 应用里管理员只能隐藏图标库（可撤销）；下架要到 `/admin` 上做，这样上传者才能看到原因并申诉。
 - 命令行（写入类命令须先停止服务器，否则会被拒绝）：`list`、`reports`、`hide <id>`、`show <id>`（同时撤销该图标库的下架决定）、`delete <id>`。
-- 备份：所有数据都在 `dataDir` 中（`state.json`、它的上一份 `state.json.bak` 和 `files/`），直接复制即可。`state.json` 损坏时服务器会读取 `state.json.bak`；两份都读不出时拒绝启动，不会从空数据开始。
+- 备份：所有数据都在 `dataDir` 中（`state.json`、它的上一份 `state.json.bak`、当天下载合计 `traffic.json` 和 `files/`），直接复制即可。`state.json` 损坏时服务器会读取 `state.json.bak`；两份都读不出时拒绝启动，不会从空数据开始。
 
 ### 6.5.1 公告
 
