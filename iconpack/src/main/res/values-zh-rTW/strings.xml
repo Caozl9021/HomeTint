@@ -47,6 +47,11 @@
     <string name="hometint_sources">圖示來源</string>
     <string name="hometint_on_device">本機應用程式</string>
     <string name="hometint_not_on_device">本機未安裝的應用程式</string>
+    <string name="hometint_contacts">聯絡方式</string>
+    <string name="hometint_contact_email">電子郵件</string>
+    <string name="hometint_contact_link">連結</string>
+    <string name="hometint_contact_wechat">微信</string>
+    <string name="hometint_contact_coolapk">酷安</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d 個圖示 · 由 HomeTint 產生</item>
     </plurals>

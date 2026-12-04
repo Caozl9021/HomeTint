@@ -8,6 +8,7 @@ import androidx.annotation.WorkerThread
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
+import moe.shiomi.hometint.format.Contacts
 import moe.shiomi.hometint.format.Safe
 import moe.shiomi.hometint.format.Support
 
@@ -22,14 +23,11 @@ object PackSupport {
     const val MAX_ENTRIES = Support.MAX_ENTRIES
     const val LABEL_MAX = Support.LABEL_MAX
     const val ADDRESS_MAX = Support.ADDRESS_MAX
-    const val EMAIL_MAX = 254
 
     /** Largest side of a stored payment code (plenty to scan, small in the pack). */
     private const val CODE_SIDE = 1024
     private const val CODE_BYTES_MAX = 16 shl 20
     private val CODE_ID = Regex("q[0-9a-f]{40}")
-    /** Plain addresses only (no quoting, no "?" or other URL parts, ASCII domain): nothing a mail link could read more into. */
-    private val EMAIL = Regex("^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$")
 
     enum class Kind(val id: String) {
         /** A payment code to scan ([Entry.value]: the image's id, see [codeFile]). */
@@ -55,10 +53,8 @@ object PackSupport {
     /** [s] as an address: one line of visible characters, no spaces; null if it isn't one. */
     fun address(s: String?): String? = Support.address(s)
 
-    /** [s] as an e-mail address for icon requests, or null. */
-    fun email(s: String?): String? = s?.trim()?.takeIf { e ->
-        e.length <= EMAIL_MAX && EMAIL.matches(e) && e.none { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
-    }
+    /** [s] as an e-mail address for icon requests, or null (as every address is checked: [Contacts.email]). */
+    fun email(s: String?): String? = Contacts.email(s)
 
     /** [e] as it may be stored and shown: every part checked again (null drops it). */
     fun clean(ctx: Context?, e: Entry): Entry? {

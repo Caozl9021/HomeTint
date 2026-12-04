@@ -47,6 +47,11 @@
     <string name="hometint_sources">Sumber ikon</string>
     <string name="hometint_on_device">Aplikasi di perangkat ini</string>
     <string name="hometint_not_on_device">Aplikasi yang tidak ada di perangkat ini</string>
+    <string name="hometint_contacts">Kontak</string>
+    <string name="hometint_contact_email">Email</string>
+    <string name="hometint_contact_link">Tautan</string>
+    <string name="hometint_contact_wechat">WeChat</string>
+    <string name="hometint_contact_coolapk">Coolapk</string>
     <plurals name="hometint_summary">
         <item quantity="other">%d ikon · Dibuat dengan HomeTint</item>
     </plurals>

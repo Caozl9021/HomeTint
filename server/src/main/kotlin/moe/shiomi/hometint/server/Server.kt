@@ -4,6 +4,7 @@ package moe.shiomi.hometint.server
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import moe.shiomi.hometint.format.Contacts
 import moe.shiomi.hometint.format.Json
 import moe.shiomi.hometint.format.Limits
 import moe.shiomi.hometint.format.LocalText
@@ -683,9 +684,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "visibility" -> setVisibility(s, id, f["private"] == "1")
                 "delete" -> deleteLibrary(s, id, f["rule"].orEmpty(), f["note"].orEmpty())
                 "profile" -> {
-                    // (One field for the contacts, one per line: an https link, else an email address; the label one
-                    // gave a contact in the app is kept while the contact stays, looked up on the profile as it is when
-                    // it changes.)
+                    // (One field for the contacts, one per line: a contact the profile has stays as it is (kind and name,
+                    // looked up on the profile as it is when it changes); a new line is what it says it is (Contacts.guess).)
                     // (Only what the form sent changes: the picture's dialog sends the picture alone.)
                     val change = linkedMapOf<String, Any?>()
                     f["name"]?.let { change["name"] = it }
@@ -693,10 +693,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                     f["contacts"]?.let { text ->
                         val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
                         if (lines.size > CONTACTS_MAX) throw Rejected("too_many")
-                        change["contacts"] = lines.map { v ->
-                            val kind = if (v.startsWith("https://", ignoreCase = true) || v.startsWith("http://", ignoreCase = true)) "link" else "email"
-                            mapOf("kind" to kind, "value" to v, KEEP_LABEL to true)
-                        }
+                        change["contacts"] = lines.map { v -> mapOf("value" to v, FROM_LINE to true) }
                     }
                     f["avatar"]?.let { change["avatar"] = it }
                     updateProfile(active(s), change)
@@ -2089,18 +2086,19 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     /**
-     * A way to reach the user as they gave it: an email address, or an https page. [KEEP_LABEL] (the web's form, one line
-     * each): the label the same contact has in [was], the profile as it is.
+     * A way to reach the user as they gave it, checked as the app checks it (Contacts). [FROM_LINE] (the web's form, one
+     * line each): a contact the profile [was] has, by how it is shown or its value, stays as it is; else what the line is.
      */
     private fun contact(m: Map<String, Any?>, was: List<Contact> = emptyList()): Contact {
-        val label = Support.label(m.str("label"))
-        val c = when (m.str("kind")) {
-            "email" -> Contact("email", label, email(m.str("value")) ?: throw Rejected("bad_email"))
-            "link" -> Contact("link", label, Safe.https(m.str("value"))?.takeIf { it.length <= LINK_MAX } ?: throw Rejected("bad_link"))
-            else -> throw Rejected("bad_request")
+        if (m[FROM_LINE] == true) {
+            val line = m.str("value").trim()
+            was.firstOrNull { c -> c.entry?.let { it.shown.equals(line, ignoreCase = true) || it.value.equals(line, ignoreCase = true) } == true }?.let { return it }
+            val e = Contacts.guess(line) ?: throw Rejected("bad_contact")
+            return Contact(e.kind.id, e.label, e.value)
         }
-        if (m[KEEP_LABEL] != true) return c
-        return c.copy(label = was.firstOrNull { it.kind == c.kind && it.value.equals(c.value, ignoreCase = true) }?.label.orEmpty())
+        val e = Contacts.entry(m.str("kind"), m.str("label"), m.str("value"))
+            ?: throw Rejected(when (m.str("kind")) { "email" -> "bad_email"; "link" -> "bad_link"; else -> "bad_contact" })
+        return Contact(e.kind.id, e.label, e.value)
     }
 
     private fun contactJson(c: Contact) = linkedMapOf("kind" to c.kind, "label" to c.label, "value" to c.value)
@@ -3415,7 +3413,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val ALL = "total"
         private const val ANONYMOUS = "all"
         /** A contact from the web's form: keeps the label it has (see [contact]). */
-        private const val KEEP_LABEL = "keepLabel"
+        private const val FROM_LINE = "fromLine"
         /** Free space an upload leaves at least (beyond it the server takes no more). */
         private const val MIN_FREE_BYTES = 2L shl 30
         /** Longest name shown for a user. */
@@ -3424,7 +3422,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         const val BIO_MAX = 300
         const val BIO_LINES = 6
         /** Ways to reach a user at most. */
-        const val CONTACTS_MAX = 4
+        const val CONTACTS_MAX = Contacts.MAX_ENTRIES
         /** Longest report subject kept (a profile's text as it was). */
         private const val SUBJECT_MAX = 800
         /** Authors one may follow. */
@@ -3464,9 +3462,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         /** Calls to GitHub's API an hour at most, for everything together (its limit for the app is 5000). */
         private const val GITHUB_PER_HOUR = 3000
         /** An email address: plain ASCII, as most mail systems take it. */
-        private val EMAIL = Regex("[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+")
 
-        fun email(s: String): String? = s.trim().removePrefix("mailto:").takeIf { it.length <= 254 && EMAIL.matches(it) && !it.contains("..") }
         /** Longest support page link kept. */
         private const val LINK_MAX = 300
         private val SHA = Regex("[0-9a-f]{64}")

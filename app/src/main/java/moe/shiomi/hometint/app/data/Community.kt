@@ -12,6 +12,7 @@ import androidx.annotation.WorkerThread
 import androidx.core.content.edit
 import androidx.core.graphics.scale
 import moe.shiomi.hometint.BuildConfig
+import moe.shiomi.hometint.format.Contacts
 import moe.shiomi.hometint.format.Json
 import moe.shiomi.hometint.format.LibraryInfo
 import moe.shiomi.hometint.format.LibraryZip
@@ -138,9 +139,6 @@ object Community {
     /** A library's GitHub repository: "owner/name", the release last taken, when last asked, why the last try failed ("" : it didn't). */
     data class Repo(val name: String, val tag: String, val checked: Long, val error: String)
 
-    /** A way to reach an author: [kind] "email" or "link"; [label] names it ("" : the address, or the page's host). */
-    data class Contact(val kind: String, val label: String, val value: String)
-
     /** An author in the authors' list: their counts, their newest library's cover, their picture ([avatar]; null: none shown). */
     data class Author(
         val login: String, val name: String?, val github: Boolean, val libraries: Int, val likes: Int, val downloads: Long,
@@ -172,7 +170,7 @@ object Community {
 
     /** An author's page: [author], their bio and contacts, whether the user follows them, their libraries. */
     class AuthorPage(
-        val author: Author, val bio: String, val contacts: List<Contact>, val following: Boolean, val reportable: Boolean,
+        val author: Author, val bio: String, val contacts: List<Contacts.Entry>, val following: Boolean, val reportable: Boolean,
         val joined: Long, val entries: List<Entry>, val support: List<PackSupport.Entry>,
     )
 
@@ -235,7 +233,7 @@ object Community {
         val nameHidden: Boolean = false,
         /** A few lines about them, and how to reach them (public, on their author page). */
         val bio: String = "",
-        val contacts: List<Contact> = emptyList(),
+        val contacts: List<Contacts.Entry> = emptyList(),
         /** The authors they follow (user names, lowercase). */
         val following: Set<String> = emptySet(),
         /** The version of the server's policies in force ("" from servers before versions). */
@@ -437,18 +435,7 @@ object Community {
     }
 
     /** A contact as the server sent it, checked as where it is typed in; null if it isn't one. */
-    private fun contact(o: Map<String, Any?>?): Contact? {
-        if (o == null) return null
-        val label = Safe.text(o.str("label"), PackSupport.LABEL_MAX)
-        return when (o.str("kind")) {
-            "email" -> email(o.str("value"))?.let { Contact("email", label, it) }
-            "link" -> Safe.https(o.str("value"))?.takeIf { it.length <= LINK_MAX }?.let { Contact("link", label, it) }
-            else -> null
-        }
-    }
-
-    /** An email address as the server takes it (plain ASCII), or null. */
-    fun email(s: String): String? = s.trim().removePrefix("mailto:").takeIf { it.length <= 254 && EMAIL.matches(it) && !it.contains("..") }
+    private fun contact(o: Map<String, Any?>?): Contacts.Entry? = o?.let { Contacts.entry(it.str("kind"), it.str("label"), it.str("value")) }
 
     internal fun author(source: String, o: Map<String, Any?>?): Author? {
         if (o == null) return null
@@ -508,9 +495,9 @@ object Community {
 
     /** Sets the user's bio and contacts (public, on their author page); as the server now has them. */
     @WorkerThread
-    fun setProfile(ctx: Context, source: String, bio: String, contacts: List<Contact>): Pair<String, List<Contact>> {
+    fun setProfile(ctx: Context, source: String, bio: String, contacts: List<Contacts.Entry>): Pair<String, List<Contacts.Entry>> {
         val body = mapOf("bio" to Safe.text(bio, BIO_MAX, multiline = true),
-            "contacts" to contacts.take(CONTACTS_MAX).map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) })
+            "contacts" to contacts.take(CONTACTS_MAX).map { mapOf("kind" to it.kind.id, "label" to it.label, "value" to it.value) })
         val o = authed(ctx, source, "PUT", "api/v1/me/profile", Json.write(body).toByteArray())
         return Safe.text(o.str("bio"), BIO_MAX, multiline = true) to o.list("contacts").take(CONTACTS_MAX).mapNotNull { contact(it.asObject()) }
     }
@@ -562,9 +549,8 @@ object Community {
 
     /** A bio's length, and contacts, at most (as the server keeps them). */
     const val BIO_MAX = 300
-    const val CONTACTS_MAX = 4
+    const val CONTACTS_MAX = Contacts.MAX_ENTRIES
     private val REPO = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/[A-Za-z0-9._-]{1,100}")
-    private val EMAIL = Regex("[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+")
 
     /**
      * The ways to support someone a server gave ("support"), each checked as where they are typed in; from a server

@@ -2,6 +2,7 @@
 // Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
 package moe.shiomi.hometint.server
 
+import moe.shiomi.hometint.format.Contacts
 import moe.shiomi.hometint.format.Safe
 import moe.shiomi.hometint.format.Search
 import moe.shiomi.hometint.server.Server.Companion.esc
@@ -477,11 +478,7 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
                 WebIcons.svg(if (on) WebIcons.CHECK else WebIcons.PERSON_ADD) + lang.t(if (on) "community_unfollow" else "community_follow"),
                 "button tonal", on)
         }
-        val contacts = author.contacts.joinToString("") { c ->
-            val href = if (c.kind == "email") "mailto:" + c.value else c.value
-            val label = c.label.ifEmpty { if (c.kind == "email") lang.t("community_contact_email") else esc(host(c.value)) }
-            """<li><a class="li" href="${esc(href)}" rel="noopener noreferrer nofollow ugc">${WebIcons.svg(if (c.kind == "email") WebIcons.MAIL else WebIcons.CHAIN)}<span class="body"><span class="headline">${if (c.label.isEmpty()) label else esc(c.label)}</span><span class="supporting">${esc(if (c.kind == "email") c.value else c.value.removePrefix("https://").removeSuffix("/"))}</span></span></a></li>"""
-        }
+        val contacts = author.contacts.joinToString("") { c -> contactItem(lang, c) }
         // (A local account, added by the operator, has no GitHub user to link to.)
         val rows = (if (first.lib.ownerId <= 0) "" else
             """<li><a class="li" href="https://github.com/${esc(login)}" rel="noopener noreferrer nofollow">${WebIcons.svg(WebIcons.LINK)}<span class="body"><span class="headline">GitHub</span><span class="supporting"><bdi>@${esc(login)}</bdi></span></span></a></li>""") + contacts
@@ -508,6 +505,35 @@ ${if (rows.isNotEmpty()) "<section class=\"block\">${sectionTitle(lang.t("commun
 ${support(lang, first.support)}
 $report
 </main>${script()}"""
+    }
+
+    /** What a contact is called: the user's own name for it, else its kind (a page without a name: its host). */
+    private fun contactTitle(lang: Lang, c: Contact): String = when {
+        c.label.isNotEmpty() -> esc(c.label)
+        else -> when (c.kind) {
+            "telegram" -> "Telegram"
+            "x" -> "X"
+            "qq" -> "QQ"
+            "wechat" -> lang.t("contact_kind_wechat")
+            "coolapk" -> lang.t("contact_kind_coolapk")
+            "email" -> lang.t("community_contact_email")
+            "link" -> esc(host(c.value))
+            else -> lang.t("community_contact_link")
+        }
+    }
+
+    /**
+     * A contact on an author's page: a user name ("@name") opens its page, an address the mail app; an ID or a line of
+     * text can be selected and copied. One that doesn't read as a contact (an old record) is left out.
+     */
+    private fun contactItem(lang: Lang, c: Contact): String {
+        val e = c.entry ?: return ""
+        val icon = WebIcons.svg(when { e.kind == Contacts.Kind.EMAIL -> WebIcons.MAIL; e.link != null -> WebIcons.CHAIN; else -> WebIcons.ADDRESS }, mirrored = e.link == null)
+        val body = """<span class="body"><span class="headline">${contactTitle(lang, c)}</span>""" +
+            (if (e.link != null) """<span class="supporting"><bdi>${esc(e.shown)}</bdi></span>""" else "<code>${esc(e.shown)}</code>") + "</span>"
+        val link = e.link
+        return if (link != null) """<li><a class="li" href="${esc(link)}" rel="noopener noreferrer nofollow ugc">$icon$body</a></li>"""
+        else """<li><div class="li">$icon$body</div></li>"""
     }
 
     /** How to support an uploader: pages open, addresses can be selected and copied, codes are shown to scan. */
@@ -1024,7 +1050,7 @@ $people$libraries$nothing
             val rows = buildList {
                 add(lang.t("community_name") to (if (pr.name.isEmpty()) "—" else bdi(pr.name)) + if (textState.isEmpty()) "" else " $textState")
                 if (pr.bio.isNotEmpty()) add(lang.t("community_bio") to "<span dir=\"auto\">${lines(pr.bio)}</span>")
-                if (pr.contacts.isNotEmpty()) add(lang.t("community_contacts") to pr.contacts.joinToString("<br>") { c -> (if (c.label.isEmpty()) "" else esc(c.label) + " · ") + "<bdi>${esc(c.value)}</bdi>" })
+                if (pr.contacts.isNotEmpty()) add(lang.t("community_contacts") to pr.contacts.joinToString("<br>") { c -> contactTitle(lang, c) + " · <bdi>${esc(c.entry?.shown ?: c.value)}</bdi>" })
                 if (pr.support.isNotEmpty()) add(lang.t("community_tip") to pr.support.joinToString("<br>") { e ->
                     esc(e.label) + " · " + if (e.kind == "code") """<a href="${esc(base)}files/code-${esc(e.value)}.png">code-${esc(e.value.take(12))}</a>""" else "<bdi>${esc(e.value)}</bdi>"
                 })
@@ -1310,7 +1336,7 @@ ${if (private) """<label class="check-row"><input class="checkbox" type="checkbo
             """<span class="supporting">$picture</span></span></button></li>"""
         val profileRows = avatarRow + row(lang.t("community_name"), esc(p.name.ifEmpty { "@" + v.login }), WebIcons.PERSON) +
             row(lang.t("community_bio"), lines(p.bio), WebIcons.EDIT) +
-            row(lang.t("community_contacts"), p.contacts.joinToString("<br>") { esc(it.value) }, WebIcons.MAIL) +
+            row(lang.t("community_contacts"), p.contacts.joinToString("<br>") { esc(it.entry?.shown ?: it.value) }, WebIcons.MAIL) +
             (if (!authorPage) "" else """<li><a class="li" href="${esc(base)}user/${esc(v.login)}">${WebIcons.svg(WebIcons.ACCOUNT)}<span class="body"><span class="headline">${lang.t("community_author_page")}</span></span></a></li>""")
         val admin = if (!v.admin) "" else
             """<li><a class="li" href="${esc(base)}admin">${WebIcons.svg(WebIcons.GAVEL)}<span class="body"><span class="headline">${lang.t("srv_admin")}</span></span></a></li>"""
@@ -1372,7 +1398,7 @@ $upload
 <div class="stack">
 <label class="outlined"><input name="name" value="${esc(p.name)}" maxlength="40" placeholder=" " autocomplete="nickname"><span>${lang.t("community_name")}</span></label>
 <label class="outlined area"><textarea name="bio" rows="3" maxlength="300" placeholder=" ">${esc(p.bio)}</textarea><span>${lang.t("community_bio")}</span></label>
-<div><label class="outlined area"><textarea name="contacts" rows="3" maxlength="1200" placeholder=" " autocapitalize="off" spellcheck="false">${esc(p.contacts.joinToString("\n") { it.value })}</textarea><span>${lang.t("community_contacts")}</span></label>
+<div><label class="outlined area"><textarea name="contacts" rows="3" maxlength="1200" placeholder=" " autocapitalize="off" spellcheck="false">${esc(p.contacts.joinToString("\n") { it.entry?.shown ?: it.value })}</textarea><span>${lang.t("community_contacts")}</span></label>
 <p class="supporting-text">${lang.t("srv_contacts_hint")}</p></div>
 </div>
 <div class="dialog-actions"><button class="button tonal" type="button" data-close>${lang.t("srv_cancel")}</button><button class="button" type="submit">${lang.t("save")}</button></div>
@@ -1554,6 +1580,7 @@ ${back(lang, from.ifEmpty { "/" })}
             "no_library_asset" -> "err_no_library_asset"
             "github_unavailable" -> "err_github_unavailable"
             "bad_email" -> "err_bad_email"
+            "bad_contact" -> "contact_invalid"
             "bad_link" -> "community_source_invalid"
             "bad_image" -> "srv_avatar_bad_image"
             "avatar_locked" -> "srv_avatar_locked"

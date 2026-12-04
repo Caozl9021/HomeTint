@@ -77,6 +77,7 @@ import moe.shiomi.hometint.app.data.PackKeys
 import moe.shiomi.hometint.app.data.PackNames
 import moe.shiomi.hometint.app.data.PackSupport
 import moe.shiomi.hometint.app.data.UiTasks
+import moe.shiomi.hometint.format.Contacts
 import moe.shiomi.hometint.format.Safe
 import java.util.Locale
 
@@ -155,17 +156,28 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
     // The support entry in its dialog: its kind, and its place (-1: a new one).
     var supportKind by rememberSaveable { mutableStateOf<PackSupport.Kind?>(null) }
     var supportAt by rememberSaveable { mutableIntStateOf(-1) }
+    // How to reach the author (optional, shown on the pack's page); the contact in its dialog: its kind, its place (-1: new).
+    var contacts by rememberSaveable(stateSaver = ContactSaver) { mutableStateOf(r?.contacts ?: emptyList()) }
+    var choosingContact by rememberSaveable { mutableStateOf(false) }
+    var contactKind by rememberSaveable { mutableStateOf<Contacts.Kind?>(null) }
+    var contactAt by rememberSaveable { mutableIntStateOf(-1) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
-    // A support entry removed: its Undo held outside the page (a rotation keeps it), put back where it was in the list
-    // as it is then.
+    // A support entry or contact removed: its Undo held outside the page (a rotation keeps it), put back where it was in
+    // the list as it is then.
     val held = heldKey("pack_edit")
     HeldMessages(held, snackbar) { m ->
         @Suppress("UNCHECKED_CAST")
-        val (at, e) = (m.data as? Pair<Int, PackSupport.Entry>) ?: return@HeldMessages
-        if (m.tag == TAG_SUPPORT && e !in support && support.size < PackSupport.MAX_ENTRIES) {
-            support = support.toMutableList().apply { add(at.coerceAtMost(size), e) }
+        when (m.tag) {
+            TAG_SUPPORT -> {
+                val (at, e) = (m.data as? Pair<Int, PackSupport.Entry>) ?: return@HeldMessages
+                if (e !in support && support.size < PackSupport.MAX_ENTRIES) support = support.toMutableList().apply { add(at.coerceAtMost(size), e) }
+            }
+            TAG_CONTACT -> {
+                val (at, c) = (m.data as? Pair<Int, Contacts.Entry>) ?: return@HeldMessages
+                if (c !in contacts && contacts.size < Contacts.MAX_ENTRIES) contacts = contacts.toMutableList().apply { add(at.coerceAtMost(size), c) }
+            }
         }
     }
     val uiLocale = LocalConfiguration.current.locales[0]
@@ -190,6 +202,7 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
     val action = stringResource(if (r == null) R.string.create else R.string.update)
     val pageHeader = stringResource(R.string.pack_page)
     val supportHeader = stringResource(R.string.support_author)
+    val contactsHeader = stringResource(R.string.community_contacts)
     val requestsHeader = stringResource(R.string.pack_requests)
     val languagesHeader = stringResource(R.string.pack_languages)
 
@@ -233,6 +246,7 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
                             versionName = PackNames.version(versionText),
                             signer = r?.signer ?: newSigner,
                             support = support,
+                            contacts = contacts,
                         )
                         IconPackExport.Task.export(ctx, made)
                         done()
@@ -337,8 +351,18 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
             }
         }
 
-        // Ways to support the author, for whoever has the pack: one row each (tap to edit, the bin to remove, with
-        // Undo), and one to add another.
+        // How to reach the author, then ways to support them, for whoever has the pack: one row each (tap to edit, the
+        // bin to remove, with Undo), and one to add another.
+        contactGroup(
+            contactsHeader, contacts,
+            onEdit = { i -> contactKind = contacts[i].kind; contactAt = i },
+            onRemove = { i ->
+                val c = contacts[i]
+                contacts = contacts.filterIndexed { j, _ -> j != i }
+                UiTasks.say(held, UiTasks.Message({ it.getString(R.string.support_removed, c.shown) }, action = R.string.undo, tag = TAG_CONTACT, data = i to c))
+            },
+            onAdd = { choosingContact = true },
+        )
         supportGroup(
             supportHeader, support,
             onEdit = { i -> supportKind = support[i].kind; supportAt = i },
@@ -375,6 +399,19 @@ private fun PackForm(nav: Nav, r: Record?, others: List<Record>, done: () -> Uni
             choosingKind = false
             supportKind = it
             supportAt = -1
+        }
+    }
+    if (choosingContact) {
+        ContactKindDialog(onDismiss = { choosingContact = false }) {
+            choosingContact = false
+            contactKind = it
+            contactAt = -1
+        }
+    }
+    contactKind?.let { kind ->
+        ContactDialog(kind, contacts.getOrNull(contactAt), onDismiss = { contactKind = null }) { c ->
+            contacts = if (contactAt in contacts.indices) contacts.mapIndexed { j, old -> if (j == contactAt) c else old } else contacts + c
+            contactKind = null
         }
     }
     supportKind?.let { kind ->
@@ -453,3 +490,4 @@ private fun SwitchItem(label: String, on: Boolean, shapes: androidx.compose.mate
 
 /** The pack page's held message for a removed support entry (data: its place and the entry). */
 private const val TAG_SUPPORT = "support"
+private const val TAG_CONTACT = "contact"

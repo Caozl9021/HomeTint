@@ -36,6 +36,7 @@ import moe.shiomi.hometint.app.data.IconPackExport.configFor
 import moe.shiomi.hometint.app.data.IconPackExport.configOf
 import moe.shiomi.hometint.app.data.IconPackExport.stamp
 import moe.shiomi.hometint.core.Resolver
+import moe.shiomi.hometint.format.Contacts
 
 /**
  * Making an icon pack (IconPackExport.build): the template's code and resources, every icon as the pack's own drawable,
@@ -350,6 +351,14 @@ internal object IconPackBuild {
                 PackSupport.Kind.QR -> png("support_$i", QrPictures.png(s.value, QR_PNG_SIDE))
                 else -> table.string("hometint_support_" + i + "_value", s.value)
             }
+        }
+        // How to reach the author: kind, their name for it (custom kinds), value as kept; the page shows and opens each.
+        val contacts = r.contacts.mapNotNull { Contacts.entry(it.kind.id, it.label, it.value) }.take(Contacts.MAX_ENTRIES)
+        if (contacts.isNotEmpty()) table.integer("hometint_contact_count", contacts.size)
+        contacts.forEachIndexed { i, c ->
+            table.string("hometint_contact_" + i + "_kind", c.kind.id)
+            if (c.label.isNotEmpty()) table.string("hometint_contact_" + i + "_label", c.label)
+            table.string("hometint_contact_" + i + "_value", c.value)
         }
         // The same details where icon-pack dashboards (CandyBar) keep them, for tools that read those.
         table.string("theme_title", r.name)

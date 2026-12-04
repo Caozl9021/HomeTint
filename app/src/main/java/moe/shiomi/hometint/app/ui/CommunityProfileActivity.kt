@@ -47,11 +47,12 @@ import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.data.AvatarPicture
 import moe.shiomi.hometint.app.data.Community
+import moe.shiomi.hometint.format.Contacts
 import moe.shiomi.hometint.format.Safe
 
 /**
  * What the signed-in user shows of themselves on their author page: their picture (GitHub's, one they upload, or none),
- * a few lines about them, and how people can reach them about their libraries (email addresses, pages). Every change
+ * a few lines about them, and how people can reach them about their libraries (Telegram, e-mail, pages…). Every change
  * is saved at the server at once; removing a contact or the uploaded picture can be undone.
  */
 class CommunityProfileActivity : ComposeActivity() {
@@ -75,7 +76,7 @@ fun CommunityProfileScreen(nav: Nav) {
     var reload by remember { mutableIntStateOf(0) }
     // Null while loading; the server's answer once there.
     var bio by remember { mutableStateOf<String?>(null) }
-    var contacts by remember { mutableStateOf<List<Community.Contact>?>(null) }
+    var contacts by remember { mutableStateOf<List<Contacts.Entry>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     // Their picture as the server has it, and how they are shown (their initial when there is no picture).
@@ -83,7 +84,7 @@ fun CommunityProfileScreen(nav: Nav) {
     var shown by remember { mutableStateOf("") }
     // A picture being uploaded, chosen or deleted.
     var avatarBusy by remember { mutableStateOf(false) }
-    // The dialog open: "bio", "email" or "link"; the contact it edits (-1: a new one).
+    // The dialog open: "bio", "kind" (a new contact's), or a contact kind's id; the contact it edits (-1: a new one).
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var editingAt by rememberSaveable { mutableIntStateOf(-1) }
     LaunchedEffect(reload) {
@@ -106,7 +107,7 @@ fun CommunityProfileScreen(nav: Nav) {
      * Saves [newBio] and [newContacts] (shown at once; put back as they were if the server refuses), one save at a time.
      * [removed]: the contact taken out and where it was, offered back with Undo.
      */
-    fun save(newBio: String, newContacts: List<Community.Contact>, removed: Pair<Int, Community.Contact>? = null) {
+    fun save(newBio: String, newContacts: List<Contacts.Entry>, removed: Pair<Int, Contacts.Entry>? = null) {
         if (saving) return
         val beforeBio = bio ?: return
         val before = contacts ?: return
@@ -123,7 +124,7 @@ fun CommunityProfileScreen(nav: Nav) {
                 contacts = c
                 if (removed != null) {
                     val (at, contact) = removed
-                    val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, contact.value),
+                    val a = snackbar.showSnackbar(resources.getString(R.string.support_removed, contact.shown),
                         actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
                     // Back where it was, in the list as it is now (the bio too as it is now).
                     val now = contacts ?: return@onSuccess
@@ -287,40 +288,18 @@ fun CommunityProfileScreen(nav: Nav) {
                         enabled = !saving) { dialog = "bio" }
                 }
                 // Each contact (tapped: changed; its button: removed, with Undo), then adding one while there is room.
-                val adds = if (list.size < Community.CONTACTS_MAX) listOf("add_email", "add_link") else emptyList()
-                group(contactsHeader, list.size + adds.size, key = { if (it < list.size) "c:$it:" + list[it].value else adds[it - list.size] }, id = "contacts") { i, shapes ->
-                    if (i < list.size) {
-                        val c = list[i]
-                        val email = c.kind == "email"
-                        SegmentedListItem(
-                            verticalAlignment = listItemAlignment(),
-                            onClick = {
-                                editingAt = i
-                                dialog = c.kind
-                            },
-                            enabled = !saving,
-                            shapes = shapes,
-                            colors = segmentedColors(),
-                            leadingContent = { IconRes(if (email) R.drawable.ic_mail else R.drawable.ic_link) },
-                            supportingContent = { Text(if (email) c.value else c.value.removePrefix("https://").removeSuffix("/")) },
-                            trailingContent = {
-                                IconButton(shapes = IconButtonDefaults.shapes(), enabled = !saving, onClick = { save(b, list.filterIndexed { j, _ -> j != i }, removed = i to c) }) {
-                                    Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete))
-                                }
-                            },
-                        ) { Text(c.label.ifEmpty { stringResource(if (email) R.string.community_contact_email else R.string.community_contact_link) }) }
-                    } else if (adds[i - list.size] == "add_email") {
-                        NavItem(R.drawable.ic_mail, stringResource(R.string.community_contact_add_email), null, shapes, enabled = !saving) {
-                            editingAt = -1
-                            dialog = "email"
-                        }
-                    } else {
-                        NavItem(R.drawable.ic_link, stringResource(R.string.community_contact_add_link), null, shapes, enabled = !saving) {
-                            editingAt = -1
-                            dialog = "link"
-                        }
-                    }
-                }
+                contactGroup(
+                    contactsHeader, list, enabled = !saving,
+                    onEdit = { i ->
+                        editingAt = i
+                        dialog = list[i].kind.id
+                    },
+                    onRemove = { i -> save(b, list.filterIndexed { j, _ -> j != i }, removed = i to list[i]) },
+                    onAdd = {
+                        editingAt = -1
+                        dialog = "kind"
+                    },
+                )
                 item(contentType = "footer") {
                     Text(stringResource(R.string.community_contacts_public), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.Space300).padding(horizontal = Spacing.Space200))
@@ -351,18 +330,14 @@ fun CommunityProfileScreen(nav: Nav) {
             dialog = null
             save(text, list)
         }
-        "email", "link" -> {
-            val email = dialog == "email"
-            val old = list.getOrNull(editingAt)?.takeIf { it.kind == dialog }
-            TextInputDialog(
-                title = stringResource(if (email) R.string.community_contact_email else R.string.community_contact_link),
-                initial = old?.value ?: if (email) "" else "https://", confirm = stringResource(R.string.save), url = !email,
-                invalid = stringResource(if (email) R.string.err_bad_email else R.string.homepage_invalid),
-                check = { if (email) Community.email(it) else Safe.https(it.trim())?.takeIf { u -> u.length <= 300 } },
-                onDismiss = { dialog = null },
-            ) { value ->
+        "kind" -> ContactKindDialog(onDismiss = { dialog = null }) { kind ->
+            editingAt = -1
+            dialog = kind.id
+        }
+        else -> Contacts.Kind.of(dialog)?.let { kind ->
+            val old = list.getOrNull(editingAt)
+            ContactDialog(kind, old, onDismiss = { dialog = null }) { c ->
                 dialog = null
-                val c = Community.Contact(if (email) "email" else "link", old?.label.orEmpty(), value)
                 save(b, if (old != null) list.mapIndexed { j, x -> if (j == editingAt) c else x } else list + c)
             }
         }

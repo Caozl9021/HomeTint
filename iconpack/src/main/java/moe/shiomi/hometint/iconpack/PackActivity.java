@@ -498,6 +498,9 @@ public final class PackActivity extends AppCompatActivity {
         }
         group(info, getString(R.string.hometint_sources), sources);
 
+        // How to reach the author: a user name opens its page, an address the mail app; an ID or a line of text is copied.
+        group(info, getString(R.string.hometint_contacts), contacts());
+
         // Ways to support the author, as they gave them: a payment code (shown large, to scan or save), an address on a
         // chain (copied), a page (opened in the browser). Nothing is done without a tap, and all of it is shown first.
         group(info, getString(R.string.hometint_support), support());
@@ -752,6 +755,78 @@ public final class PackActivity extends AppCompatActivity {
                 .setPositiveButton(android.R.string.ok, null)
                 .show().getWindow().getDecorView());
     }
+
+    /**
+     * How to reach the author (numbered resources the pack was made with), one row each, read as HomeTint keeps them
+     * (moe.shiomi.hometint.format.Contacts): each value checked again, as its kind allows, before it is shown or opened.
+     */
+    private List<Item> contacts() {
+        List<Item> rows = new ArrayList<>();
+        int count = Math.min(Pack.integer(this, "hometint_contact_count"), 8);
+        for (int i = 0; i < count; i++) {
+            String kind = Pack.string(this, "hometint_contact_" + i + "_kind");
+            String label = Pack.string(this, "hometint_contact_" + i + "_label");
+            String value = Pack.string(this, "hometint_contact_" + i + "_value");
+            if (value.isEmpty() || value.length() > 300) continue;
+            String title;
+            String shown = value;
+            String link = null;
+            switch (kind) {
+                case "telegram":
+                    if (!value.matches("[A-Za-z][A-Za-z0-9_]{4,31}")) continue;
+                    title = "Telegram";
+                    shown = "@" + value;
+                    link = "https://t.me/" + value;
+                    break;
+                case "x":
+                    if (!value.matches("[A-Za-z0-9_]{1,15}")) continue;
+                    title = "X";
+                    shown = "@" + value;
+                    link = "https://x.com/" + value;
+                    break;
+                case "wechat":
+                    if (!value.matches("[A-Za-z0-9_-]{5,20}")) continue;
+                    title = getString(R.string.hometint_contact_wechat);
+                    break;
+                case "qq":
+                    if (!value.matches("[1-9][0-9]{4,10}")) continue;
+                    title = "QQ";
+                    break;
+                case "coolapk":
+                    if (!value.matches("[1-9][0-9]{0,11}")) continue;
+                    title = getString(R.string.hometint_contact_coolapk);
+                    link = "https://www.coolapk.com/u/" + value;
+                    break;
+                case "email":
+                    if (value.length() > 254 || value.contains("..") || !value.matches(EMAIL)) continue;
+                    title = getString(R.string.hometint_contact_email);
+                    link = "mailto:" + value;
+                    break;
+                case "link":
+                    if (!value.startsWith("https://") || value.matches(".*\\s.*")) continue;
+                    title = label.isEmpty() ? getString(R.string.hometint_contact_link) : label;
+                    shown = value.substring("https://".length());
+                    if (shown.endsWith("/")) shown = shown.substring(0, shown.length() - 1);
+                    link = value;
+                    break;
+                case "text":
+                    if (label.isEmpty()) continue;
+                    title = label;
+                    break;
+                default:
+                    continue;
+            }
+            Item r = row(title, shown);
+            String open = link;
+            String name = title;
+            r.click = open != null ? v -> start(new Intent(Intent.ACTION_VIEW, Uri.parse(open))) : v -> copy(name, value);
+            rows.add(r);
+        }
+        return rows;
+    }
+
+    /** An e-mail address as HomeTint takes one. */
+    private static final String EMAIL = "[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+";
 
     /** The author's ways to support them (numbered resources the pack was made with), one row each. */
     private List<Item> support() {

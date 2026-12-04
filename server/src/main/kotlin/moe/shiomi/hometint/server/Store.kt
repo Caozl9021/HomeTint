@@ -111,7 +111,10 @@ data class Decision(
  * A way to reach an author about their libraries, shown on their page: [kind] "email" (an address) or "link" (an https
  * page); [label] names it ("" : the address, or the page's host).
  */
-data class Contact(val kind: String, val label: String, val value: String)
+/** A way to reach a user, as Contacts keeps it; [entry] reads it (null: not one, as an old record might be). */
+data class Contact(val kind: String, val label: String, val value: String) {
+    val entry: moe.shiomi.hometint.format.Contacts.Entry? get() = moe.shiomi.hometint.format.Contacts.entry(kind, label, value)
+}
 
 /**
  * What a user set about themselves (by GitHub user id): [name], the name shown for them (their GitHub user name
@@ -1173,15 +1176,9 @@ class Store(private val dir: File) {
             // (A single "tip" link is what 0.6.0's first servers kept: a page named after its host.)
             val support = m.list("support").mapNotNull { e -> e.asObject()?.let { SupportEntry(it.str("kind"), it.str("label"), it.str("value")) } }
                 .ifEmpty { listOfNotNull(m.str("tip").ifEmpty { null }?.let { SupportEntry("page", pageLabel(it), it) }) }
-            val contacts = m.list("contacts").mapNotNull { e -> e.asObject()?.let { Contact(it.str("kind"), it.str("label"), it.str("value")) } }
-                .mapNotNull { c ->
-                    when (c.kind) {
-                        "email" -> c.takeIf { Server.email(it.value) == it.value }
-                        // (A link kept before its scheme was written in lower case: as it is written now.)
-                        "link" -> moe.shiomi.hometint.format.Safe.https(c.value)?.let { c.copy(value = it) }
-                        else -> null
-                    }
-                }
+            // (Each checked as it is taken: kept as Contacts cleans it, or left out.)
+            val contacts = m.list("contacts").mapNotNull { e -> e.asObject()?.let { moe.shiomi.hometint.format.Contacts.entry(it.str("kind"), it.str("label"), it.str("value")) } }
+                .map { Contact(it.kind.id, it.label, it.value) }
             fun sha(key: String) = m.str(key).takeIf { SHA.matches(it) }.orEmpty()
             val p = Profile(m.long("user"), m.str("login"), support, m.long("deleteAt"), m.str("name"), m["nameHidden"] == true, m.str("bio"), contacts,
                 avatar = m.str("avatar").takeIf { it == "custom" || it == "none" }.orEmpty(), githubAvatar = sha("githubAvatar"),

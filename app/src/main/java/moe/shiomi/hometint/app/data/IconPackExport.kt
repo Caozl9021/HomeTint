@@ -24,6 +24,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import moe.shiomi.hometint.apk.ResConfig
+import moe.shiomi.hometint.format.Contacts
 import moe.shiomi.hometint.format.Safe
 import java.io.File
 import java.io.IOException
@@ -133,6 +134,8 @@ object IconPackExport {
         val library: String? = null,
         /** The highest version saved to a file here without installing it (Task.save); what is made later is numbered above it. */
         val savedVersion: Long = 0,
+        /** How to reach the author, shown on the pack's page (none: no such group). */
+        val contacts: List<Contacts.Entry> = emptyList(),
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
@@ -182,7 +185,8 @@ object IconPackExport {
                 o.optBoolean("guide", true), translations(o.optJSONObject("tr")),
                 PackSupport.email(o.optString("req").ifEmpty { null }), support(ctx, o.optJSONArray("sup")),
                 PackNames.version(o.optString("vn").ifEmpty { null }), o.optString("sg").takeIf(PackKeys::isFingerprint),
-                o.optInt("miss").coerceAtLeast(0), o.optString("lib").takeIf(Config::isLibraryId), o.optLong("svc").coerceAtLeast(0))
+                o.optInt("miss").coerceAtLeast(0), o.optString("lib").takeIf(Config::isLibraryId), o.optLong("svc").coerceAtLeast(0),
+                contacts(o.optJSONArray("con")))
         }
     }.getOrElse { emptyList() }
 
@@ -195,6 +199,14 @@ object IconPackExport {
             val kind = PackSupport.Kind.of(e.optString("k")) ?: return@mapNotNull null
             PackSupport.clean(ctx, PackSupport.Entry(kind, e.optString("l"), e.optString("v")))
         }.take(PackSupport.MAX_ENTRIES)
+    }
+
+    /** Stored contacts, each checked again. */
+    private fun contacts(a: JSONArray?): List<Contacts.Entry> {
+        if (a == null) return emptyList()
+        return (0 until minOf(a.length(), 64)).mapNotNull { i ->
+            a.optJSONObject(i)?.let { Contacts.entry(it.optString("k"), it.optString("l"), it.optString("v")) }
+        }.take(Contacts.MAX_ENTRIES)
     }
 
     /** Stored translations, only of the offered languages and within the usual lengths. */
@@ -232,6 +244,9 @@ object IconPackExport {
                         if (it.savedVersion > 0) put("svc", it.savedVersion)
                         if (it.support.isNotEmpty()) put("sup", JSONArray().apply {
                             it.support.forEach { s -> put(JSONObject().put("k", s.kind.id).put("l", s.label).put("v", s.value)) }
+                        })
+                        if (it.contacts.isNotEmpty()) put("con", JSONArray().apply {
+                            it.contacts.forEach { c -> put(JSONObject().put("k", c.kind.id).put("l", c.label).put("v", c.value)) }
                         })
                     })
             }

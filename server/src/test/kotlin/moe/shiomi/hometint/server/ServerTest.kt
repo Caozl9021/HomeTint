@@ -1099,14 +1099,25 @@ class ServerTest {
         // (No "%": a mailto: link could carry headers.)
         val percent = body("contacts" to listOf(mapOf("kind" to "email", "value" to "x%3Fbcc%3Dv@example.com")))
         assertEquals("bad_email", json(send("PUT", "api/v1/me/profile", percent, alice)).str("error"))
-        val five = List(5) { mapOf("kind" to "email", "value" to "a" + it + "@example.com") }
-        assertEquals("too_many", json(send("PUT", "api/v1/me/profile", body("contacts" to five), alice)).str("error"))
-        val contacts = listOf(mapOf("kind" to "email", "value" to "mailto:alice@example.com"), mapOf("kind" to "link", "label" to "Blog", "value" to "https://alice.example/"))
+        val nine = List(9) { mapOf("kind" to "email", "value" to "a" + it + "@example.com") }
+        assertEquals("too_many", json(send("PUT", "api/v1/me/profile", body("contacts" to nine), alice)).str("error"))
+        // Each kind as the app checks it: a Telegram name from its page, a WeChat ID, a line of text only with its name.
+        assertEquals("bad_contact", json(send("PUT", "api/v1/me/profile", body("contacts" to listOf(mapOf("kind" to "qq", "value" to "abc"))), alice)).str("error"))
+        assertEquals("bad_contact", json(send("PUT", "api/v1/me/profile", body("contacts" to listOf(mapOf("kind" to "text", "value" to "@a:matrix.org"))), alice)).str("error"))
+        assertEquals("bad_contact", json(send("PUT", "api/v1/me/profile", body("contacts" to listOf(mapOf("kind" to "phone", "value" to "123"))), alice)).str("error"))
+        val contacts = listOf(mapOf("kind" to "email", "value" to "mailto:alice@example.com"), mapOf("kind" to "link", "label" to "Blog", "value" to "https://alice.example/"),
+            mapOf("kind" to "telegram", "label" to "dropped", "value" to "https://t.me/alice_icons"), mapOf("kind" to "wechat", "value" to "alice_wx"),
+            mapOf("kind" to "text", "label" to "Matrix", "value" to "@alice:matrix.org"))
         val ok = send("PUT", "api/v1/me/profile", body("bio" to "Icons for people" + "\n".repeat(8) + "more", "contacts" to contacts), alice)
         assertEquals(200, ok.statusCode())
         val shown = json(send("GET", "api/v1/authors/alice"))
         assertTrue(shown.str("bio").startsWith("Icons for people") && shown.str("bio").lines().size <= 6)
-        assertEquals(listOf("alice@example.com", "https://alice.example/"), shown.list("contacts").map { (it as Map<*, *>)["value"] })
+        assertEquals(listOf("email" to "alice@example.com", "link" to "https://alice.example/", "telegram" to "alice_icons", "wechat" to "alice_wx", "text" to "@alice:matrix.org"),
+            shown.list("contacts").map { it as Map<*, *> }.map { it["kind"] to it["value"] })
+        assertEquals(listOf("", "Blog", "", "", "Matrix"), shown.list("contacts").map { (it as Map<*, *>)["label"] })
+        // Kept as they are when the server starts again.
+        restart()
+        assertEquals(5, json(send("GET", "api/v1/authors/alice")).list("contacts").size)
         assertEquals(true, shown["reportable"])
         // Reported by enough people: the profile's text is hidden until an admin looks; changed, it shows again.
         val why = body("reason" to "inappropriate")
@@ -1224,17 +1235,25 @@ class ServerTest {
     fun onTheWebOnesProfileDataAndAccountAreManagedToo() {
         val alice = webSignIn("alice")
         val token = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(String(send("GET", "me", cookie = alice).body()))!!.groupValues[1]
-        // The profile: a name, about text, contacts one per line (an https link, else an email address).
+        // The profile: a name, about text, contacts one per line (a Telegram, X or Coolapk page as that account, another
+        // https page, an email address).
         assertEquals(303, post("web/profile", mapOf("token" to token, "name" to "Alice A", "bio" to "Icons\nmostly",
-            "contacts" to "alice@example.com\n https://alice.example/ \n"), alice).statusCode())
+            "contacts" to "alice@example.com\n https://alice.example/ \nhttps://t.me/alice_icons\n"), alice).statusCode())
         val me = json(send("GET", "api/v1/me", session = signIn("alice")))
         assertEquals("Alice A", me.str("name"))
         assertEquals("Icons\nmostly", me.str("bio"))
-        assertEquals(listOf("email" to "alice@example.com", "link" to "https://alice.example/"),
+        assertEquals(listOf("email" to "alice@example.com", "link" to "https://alice.example/", "telegram" to "alice_icons"),
             me.list("contacts").map { it as Map<*, *> }.map { it["kind"] to it["value"] })
+        // A contact made in the app (a WeChat ID, a named line of text) stays as it is when the form sends it back as shown.
+        val app = listOf(mapOf("kind" to "wechat", "value" to "alice_wx"), mapOf("kind" to "text", "label" to "Matrix", "value" to "@alice:matrix.org"),
+            mapOf("kind" to "telegram", "value" to "alice_icons"))
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("contacts" to app), signIn("alice")).statusCode())
+        assertEquals(303, post("web/profile", mapOf("token" to token, "contacts" to "alice_wx\n@alice:matrix.org\n@alice_icons"), alice).statusCode())
+        assertEquals(app.map { it["kind"] to it["value"] },
+            json(send("GET", "api/v1/me", session = signIn("alice"))).list("contacts").map { it as Map<*, *> }.map { it["kind"] to it["value"] })
         // Not an address, or too many: refused, nothing changed.
         assertEquals(400, post("web/profile", mapOf("token" to token, "contacts" to "not an address"), alice).statusCode())
-        assertEquals(400, post("web/profile", mapOf("token" to token, "contacts" to (1..5).joinToString("\n") { "a$it@example.com" }), alice).statusCode())
+        assertEquals(400, post("web/profile", mapOf("token" to token, "contacts" to (1..9).joinToString("\n") { "a$it@example.com" }), alice).statusCode())
         assertEquals("Alice A", json(send("GET", "api/v1/me", session = signIn("alice"))).str("name"))
         assertEquals(403, post("web/profile", mapOf("name" to "Mallory"), alice).statusCode())
         // One's data as a file (signed out: signing in first).

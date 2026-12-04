@@ -47,6 +47,11 @@
     <string name="hometint_sources">Origem dos ícones</string>
     <string name="hometint_on_device">Apps neste dispositivo</string>
     <string name="hometint_not_on_device">Apps que não estão neste dispositivo</string>
+    <string name="hometint_contacts">Contato</string>
+    <string name="hometint_contact_email">E-mail</string>
+    <string name="hometint_contact_link">Link</string>
+    <string name="hometint_contact_wechat">WeChat</string>
+    <string name="hometint_contact_coolapk">Coolapk</string>
     <plurals name="hometint_summary">
         <item quantity="one">%d ícone · Criado com o HomeTint</item>
         <item quantity="many">%d de ícones · Criado com o HomeTint</item>

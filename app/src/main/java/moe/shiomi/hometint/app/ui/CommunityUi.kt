@@ -115,6 +115,7 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "no_library_asset" -> R.string.err_no_library_asset
             "github_unavailable" -> R.string.err_github_unavailable
             "bad_email" -> R.string.err_bad_email
+            "bad_contact" -> R.string.contact_invalid
             "avatar_locked" -> R.string.err_avatar_locked
             else -> R.string.err_server
         }

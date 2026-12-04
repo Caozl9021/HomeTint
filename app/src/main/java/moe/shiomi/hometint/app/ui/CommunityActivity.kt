@@ -644,15 +644,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                             row == "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip), p.support.joinToString(" · ") { it.label }, shapes) {
                                 supportingAuthor = true
                             }
-                            else -> {
-                                val c = p.contacts[row.removePrefix("contact:").toInt()]
-                                val email = c.kind == "email"
-                                NavItem(if (email) R.drawable.ic_mail else R.drawable.ic_link,
-                                    c.label.ifEmpty { stringResource(if (email) R.string.community_contact_email else R.string.community_contact_link) },
-                                    if (email) c.value else c.value.removePrefix("https://").removeSuffix("/"), shapes) {
-                                    open(if (email) "mailto:" + c.value else c.value)
-                                }
-                            }
+                            else -> ContactItem(p.contacts[row.removePrefix("contact:").toInt()], shapes) { message(it) }
                         }
                     }
                     group(catalogHeader, theirs.size, key = { theirs[it].id }, id = "theirs") { i, shapes -> LibraryRow(s, theirs[i], shapes) }
@@ -815,7 +807,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     }
                     "profile" -> NavItem(R.drawable.ic_edit, stringResource(R.string.community_profile),
                         listOfNotNull(account?.bio?.lineSequence()?.firstOrNull()?.ifEmpty { null },
-                            account?.contacts?.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.value.removePrefix("https://").removeSuffix("/") })
+                            account?.contacts?.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.shown })
                             .joinToString(" · ").ifEmpty { stringResource(R.string.not_set) }, shapes) {
                         ctx.startActivity(android.content.Intent(ctx, CommunityProfileActivity::class.java))
                     }
