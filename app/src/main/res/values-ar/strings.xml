@@ -420,6 +420,8 @@
     <string name="support_author">دعم المؤلف</string>
     <string name="support_add">إضافة طريقة دعم</string>
     <string name="support_kind_code">رمز الدفع</string>
+    <string name="pay_alipay">Alipay</string>
+    <string name="pay_wechat">WeChat Pay</string>
     <string name="support_kind_address">عنوان على سلسلة</string>
     <string name="support_kind_page">صفحة الدعم</string>
     <string name="support_name">الاسم</string>

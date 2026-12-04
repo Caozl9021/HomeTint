@@ -445,6 +445,8 @@
   "support_author": "贊助作者",
   "support_add": "新增贊助方式",
   "support_kind_code": "收款碼",
+  "pay_alipay": "支付寶",
+  "pay_wechat": "微信支付",
   "support_kind_address": "鏈上地址",
   "support_kind_page": "贊助頁面",
   "support_name": "名稱",

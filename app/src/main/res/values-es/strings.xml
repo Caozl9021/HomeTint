@@ -420,6 +420,8 @@
     <string name="support_author">Apoyar al autor</string>
     <string name="support_add">Añadir una forma de apoyo</string>
     <string name="support_kind_code">Código de pago</string>
+    <string name="pay_alipay">Alipay</string>
+    <string name="pay_wechat">WeChat Pay</string>
     <string name="support_kind_address">Dirección en una cadena</string>
     <string name="support_kind_page">Página de patrocinio</string>
     <string name="support_name">Nombre</string>

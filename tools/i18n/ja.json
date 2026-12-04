@@ -445,6 +445,8 @@
   "support_author": "作者を支援",
   "support_add": "支援方法を追加",
   "support_kind_code": "支払いコード",
+  "pay_alipay": "Alipay",
+  "pay_wechat": "WeChat Pay",
   "support_kind_address": "チェーン上のアドレス",
   "support_kind_page": "支援ページ",
   "support_name": "名前",

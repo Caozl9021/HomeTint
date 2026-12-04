@@ -420,6 +420,8 @@
     <string name="support_author">Поддержать автора</string>
     <string name="support_add">Добавить способ поддержки</string>
     <string name="support_kind_code">Платёжный код</string>
+    <string name="pay_alipay">Alipay</string>
+    <string name="pay_wechat">WeChat Pay</string>
     <string name="support_kind_address">Адрес в блокчейне</string>
     <string name="support_kind_page">Страница поддержки</string>
     <string name="support_name">Название</string>

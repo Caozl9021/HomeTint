@@ -90,6 +90,24 @@ import moe.shiomi.hometint.format.Support
  * for one entry, and the sheet that shows them to others.
  */
 
+/**
+ * What [e] is called where others see it. A payment code named just after its service (Alipay, WeChat Pay: the name
+ * in any of its usual forms) gets that service's name in the shown language; any other name stays as its author typed it.
+ */
+@Composable
+internal fun supportName(e: PackSupport.Entry): String {
+    if (e.kind != PackSupport.Kind.CODE && e.kind != PackSupport.Kind.QR) return e.label
+    val key = e.label.lowercase(java.util.Locale.ROOT).filterNot { it.isWhitespace() }
+    return when (key) {
+        in ALIPAY_NAMES -> stringResource(R.string.pay_alipay)
+        in WECHAT_PAY_NAMES -> stringResource(R.string.pay_wechat)
+        else -> e.label
+    }
+}
+
+private val ALIPAY_NAMES = setOf("alipay", "支付宝", "支付寶", "アリペイ", "알리페이")
+private val WECHAT_PAY_NAMES = setOf("wechatpay", "weixinpay", "微信支付", "微信收款", "ウィーチャットペイ", "위챗페이")
+
 @Composable
 internal fun supportKindName(kind: PackSupport.Kind): String = stringResource(when (kind) {
     // (Kept as a picture or as its QR Code's text: a payment code either way.)
@@ -321,14 +339,15 @@ internal fun SupportEntriesSheet(
         }
         val saved = stringResource(R.string.image_saved)
         val failed = stringResource(R.string.support_image_failed)
+        val name = supportName(e)
         AlertDialog(
             onDismissRequest = { showing = null },
-            title = { Text(e.label) },
+            title = { Text(name) },
             text = {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
                     val p = picture
-                    if (qr) QrImage(e.value, e.label, Modifier.fillMaxWidth())
-                    else if (p != null) Image(p.asImageBitmap(), contentDescription = e.label, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+                    if (qr) QrImage(e.value, name, Modifier.fillMaxWidth())
+                    else if (p != null) Image(p.asImageBitmap(), contentDescription = name, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
                     else LoadingIndicator()
                 }
             },
@@ -336,7 +355,7 @@ internal fun SupportEntriesSheet(
                 TextButton(shapes = ButtonDefaults.shapes(), enabled = picture != null, onClick = {
                     val p = picture ?: return@TextButton
                     scope.launch {
-                        val ok = withContext(Dispatchers.IO) { runCatching { saveToPictures(ctx, p, e.label) }.getOrDefault(false) }
+                        val ok = withContext(Dispatchers.IO) { runCatching { saveToPictures(ctx, p, name) }.getOrDefault(false) }
                         message(if (ok) saved else failed)
                     }
                 }) { Text(stringResource(R.string.save_image)) }
@@ -351,14 +370,15 @@ internal fun SupportEntriesSheet(
 private fun SupportEntryItem(e: PackSupport.Entry, shapes: ListItemShapes, message: (String) -> Unit, showCode: () -> Unit) {
     val ctx = LocalContext.current
     val copied = stringResource(R.string.copied)
+    val name = supportName(e)
     when (e.kind) {
-        PackSupport.Kind.PAGE -> NavItem(R.drawable.ic_volunteer_activism, e.label, e.value.toUri().host, shapes) {
+        PackSupport.Kind.PAGE -> NavItem(R.drawable.ic_volunteer_activism, name, e.value.toUri().host, shapes) {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, e.value.toUri())) }
         }
-        PackSupport.Kind.CODE, PackSupport.Kind.QR -> NavItem(R.drawable.ic_qr_code, e.label, null, shapes, onClick = showCode)
+        PackSupport.Kind.CODE, PackSupport.Kind.QR -> NavItem(R.drawable.ic_qr_code, name, null, shapes, onClick = showCode)
         PackSupport.Kind.ADDRESS -> SegmentedListItem(
             onClick = {
-                ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(e.label, e.value))
+                ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(name, e.value))
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) message(copied)
             },
             verticalAlignment = listItemAlignment(),
@@ -367,7 +387,7 @@ private fun SupportEntryItem(e: PackSupport.Entry, shapes: ListItemShapes, messa
             leadingContent = { IconRes(R.drawable.ic_content_copy) },
             // (An address is one long word: its middle gives way, both ends stay readable to compare.)
             supportingContent = { Text(e.value, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
-        ) { Text(e.label) }
+        ) { Text(name) }
     }
 }
 

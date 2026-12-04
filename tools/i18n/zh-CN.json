@@ -445,6 +445,8 @@
   "support_author": "打赏作者",
   "support_add": "添加打赏方式",
   "support_kind_code": "收款码",
+  "pay_alipay": "支付宝",
+  "pay_wechat": "微信支付",
   "support_kind_address": "链上地址",
   "support_kind_page": "赞助页面",
   "support_name": "名称",

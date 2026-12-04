@@ -420,6 +420,8 @@
     <string name="support_author">제작자 후원</string>
     <string name="support_add">후원 방법 추가</string>
     <string name="support_kind_code">결제 코드</string>
+    <string name="pay_alipay">알리페이</string>
+    <string name="pay_wechat">위챗페이</string>
     <string name="support_kind_address">체인 주소</string>
     <string name="support_kind_page">후원 페이지</string>
     <string name="support_name">이름</string>

@@ -445,6 +445,8 @@
   "support_author": "Apoiar o autor",
   "support_add": "Adicionar forma de apoio",
   "support_kind_code": "Código de pagamento",
+  "pay_alipay": "Alipay",
+  "pay_wechat": "WeChat Pay",
   "support_kind_address": "Endereço em uma rede",
   "support_kind_page": "Página de apoio",
   "support_name": "Nome",

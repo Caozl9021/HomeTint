@@ -445,6 +445,8 @@
   "support_author": "제작자 후원",
   "support_add": "후원 방법 추가",
   "support_kind_code": "결제 코드",
+  "pay_alipay": "알리페이",
+  "pay_wechat": "위챗페이",
   "support_kind_address": "체인 주소",
   "support_kind_page": "후원 페이지",
   "support_name": "이름",

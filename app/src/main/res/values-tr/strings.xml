@@ -420,6 +420,8 @@
     <string name="support_author">Yazarı destekle</string>
     <string name="support_add">Destek yolu ekle</string>
     <string name="support_kind_code">Ödeme kodu</string>
+    <string name="pay_alipay">Alipay</string>
+    <string name="pay_wechat">WeChat Pay</string>
     <string name="support_kind_address">Zincir adresi</string>
     <string name="support_kind_page">Destek sayfası</string>
     <string name="support_name">Ad</string>

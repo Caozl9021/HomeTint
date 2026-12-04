@@ -445,6 +445,8 @@
   "support_author": "Dukung pembuat",
   "support_add": "Tambahkan cara dukungan",
   "support_kind_code": "Kode pembayaran",
+  "pay_alipay": "Alipay",
+  "pay_wechat": "WeChat Pay",
   "support_kind_address": "Alamat di jaringan",
   "support_kind_page": "Halaman dukungan",
   "support_name": "Nama",

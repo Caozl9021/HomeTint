@@ -445,6 +445,8 @@
   "support_author": "Yazarı destekle",
   "support_add": "Destek yolu ekle",
   "support_kind_code": "Ödeme kodu",
+  "pay_alipay": "Alipay",
+  "pay_wechat": "WeChat Pay",
   "support_kind_address": "Zincir adresi",
   "support_kind_page": "Destek sayfası",
   "support_name": "Ad",

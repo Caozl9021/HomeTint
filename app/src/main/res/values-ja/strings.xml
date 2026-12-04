@@ -420,6 +420,8 @@
     <string name="support_author">作者を支援</string>
     <string name="support_add">支援方法を追加</string>
     <string name="support_kind_code">支払いコード</string>
+    <string name="pay_alipay">Alipay</string>
+    <string name="pay_wechat">WeChat Pay</string>
     <string name="support_kind_address">チェーン上のアドレス</string>
     <string name="support_kind_page">支援ページ</string>
     <string name="support_name">名前</string>

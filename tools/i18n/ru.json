@@ -445,6 +445,8 @@
   "support_author": "Поддержать автора",
   "support_add": "Добавить способ поддержки",
   "support_kind_code": "Платёжный код",
+  "pay_alipay": "Alipay",
+  "pay_wechat": "WeChat Pay",
   "support_kind_address": "Адрес в блокчейне",
   "support_kind_page": "Страница поддержки",
   "support_name": "Название",

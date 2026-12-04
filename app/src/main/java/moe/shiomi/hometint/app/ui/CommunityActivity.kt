@@ -745,7 +745,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     }
                     "repo" -> NavItem(R.drawable.ic_code, stringResource(R.string.repo_publish), null, shapes) { dialog = "repo_publish" }
                     "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_support),
-                        listPhrase(account?.support.orEmpty().map { it.label }).ifEmpty { stringResource(R.string.not_set) }, shapes) {
+                        listPhrase(account?.support.orEmpty().map { supportName(it) }).ifEmpty { stringResource(R.string.not_set) }, shapes) {
                         ctx.startActivity(android.content.Intent(ctx, CommunitySupportActivity::class.java))
                     }
                     else -> NavItem(R.drawable.ic_download, stringResource(R.string.community_export), null, shapes) {
@@ -918,7 +918,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                             row == "report" -> NavItem(R.drawable.ic_error, stringResource(R.string.community_report_profile), null, shapes) {
                                 if (login == null) signInAsked() else dialog = "report_name"
                             }
-                            row == "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip), listPhrase(p.support.map { it.label }), shapes) {
+                            row == "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip), listPhrase(p.support.map { supportName(it) }), shapes) {
                                 supportingAuthor = true
                             }
                             else -> ContactItem(p.contacts[row.removePrefix("contact:").toInt()], shapes) { message(it) }

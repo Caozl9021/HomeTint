@@ -424,6 +424,8 @@
     <string name="support_author">Support the author</string>
     <string name="support_add">Add a way to support</string>
     <string name="support_kind_code">Payment code</string>
+    <string name="pay_alipay">Alipay</string>
+    <string name="pay_wechat">WeChat Pay</string>
     <string name="support_kind_address">Address on a chain</string>
     <string name="support_kind_page">Sponsor page</string>
     <string name="support_name">Name</string>

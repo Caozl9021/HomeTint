@@ -243,7 +243,7 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
                     else stringResource(R.string.upload_public),
                     false,
                 )
-                else -> Triple(R.string.community_support, listPhrase(me?.support.orEmpty().map { it.label }).ifEmpty { stringResource(R.string.not_set) }, false)
+                else -> Triple(R.string.community_support, listPhrase(me?.support.orEmpty().map { supportName(it) }).ifEmpty { stringResource(R.string.not_set) }, false)
             }
             SegmentedListItem(
                 verticalAlignment = listItemAlignment(),

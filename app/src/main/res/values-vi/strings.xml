@@ -420,6 +420,8 @@
     <string name="support_author">Ủng hộ tác giả</string>
     <string name="support_add">Thêm cách ủng hộ</string>
     <string name="support_kind_code">Mã thanh toán</string>
+    <string name="pay_alipay">Alipay</string>
+    <string name="pay_wechat">WeChat Pay</string>
     <string name="support_kind_address">Địa chỉ trên chuỗi</string>
     <string name="support_kind_page">Trang tài trợ</string>
     <string name="support_name">Tên</string>

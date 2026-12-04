@@ -420,6 +420,8 @@
     <string name="support_author">贊助作者</string>
     <string name="support_add">新增贊助方式</string>
     <string name="support_kind_code">收款碼</string>
+    <string name="pay_alipay">支付寶</string>
+    <string name="pay_wechat">微信支付</string>
     <string name="support_kind_address">鏈上地址</string>
     <string name="support_kind_page">贊助頁面</string>
     <string name="support_name">名稱</string>

@@ -445,6 +445,8 @@
   "support_author": "Ủng hộ tác giả",
   "support_add": "Thêm cách ủng hộ",
   "support_kind_code": "Mã thanh toán",
+  "pay_alipay": "Alipay",
+  "pay_wechat": "WeChat Pay",
   "support_kind_address": "Địa chỉ trên chuỗi",
   "support_kind_page": "Trang tài trợ",
   "support_name": "Tên",
