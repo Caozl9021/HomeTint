@@ -98,7 +98,7 @@ fun <T> ChoiceRow(
  * Each button reads "Title: Option". Ported from NavTint's ChoiceGroup so both apps behave the same.
  */
 @Composable
-private fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T> ChoiceGroup(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val labelledFormat = stringResource(R.string.labelled_choice)
     fun labelled(t: String, l: String) = String.format(labelledFormat, t, l)
     BoxWithConstraints(Modifier.fillMaxWidth()) {

@@ -41,7 +41,7 @@ class CommunityFeatureTest {
     @Test
     fun everyWayInIsBehindTheSwitch() {
         val pages = setOf("app/ui/CommunityActivity.kt", "app/ui/UploadActivity.kt", "app/ui/CommunitySupportActivity.kt",
-            "app/ui/CommunityProfileActivity.kt")
+            "app/ui/CommunityProfileActivity.kt", "app/ui/Reviews.kt", "app/ui/CreatorPages.kt")
         // (CommunityUi.kt: the sign-in both pages use.)
         val allowed = pages + setOf("app/data/Community.kt", "app/CommunityFeature.kt", "app/ui/CommunityUi.kt")
         val files = sources.walk().filter { it.extension == "kt" || it.extension == "java" }.toList()
@@ -51,12 +51,12 @@ class CommunityFeatureTest {
         assertTrue("calls into Community outside its pages: ${uses - allowed}", (uses - allowed).isEmpty())
         val signIn = using("""\brememberSignIn\(""") - "app/ui/CommunityUi.kt"
         assertTrue("community sign-in outside its pages: ${signIn - pages}", (signIn - pages).isEmpty())
-        for (page in listOf("CommunityActivity", "UploadActivity", "CommunitySupportActivity", "CommunityProfileActivity")) {
+        for (page in listOf("CommunityActivity", "UploadActivity", "CommunitySupportActivity", "CommunityProfileActivity", "Reviews", "CreatorPages")) {
             val text = File(sources, "app/ui/$page.kt").readText()
             assertTrue("$page must close when the switch is off", Regex("""override fun Content\(\) = CommunityFeature\.Page\(this\)""").containsMatchIn(text))
         }
         val feature = File(sources, "app/CommunityFeature.kt").readText()
-        for (fn in listOf("updates", "downloadUpdate", "finishSignIn")) {
+        for (fn in listOf("updates", "downloadUpdate", "finishSignIn", "signedInAt")) {
             assertTrue("$fn must check the switch first", Regex("""fun $fn\([^)]*\)[^=]*= if \(!enabled\)""").containsMatchIn(feature))
         }
     }

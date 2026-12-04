@@ -60,6 +60,12 @@ internal fun AuthorRow(a: Community.Author, sort: String, source: String, shapes
         shapes = shapes,
         colors = segmentedColors(),
         leadingContent = { CommunityAvatar(a.who, a.avatar, LIST_AVATAR, source = source) },
-        supportingContent = { Text(lines(a.name?.let { "@" + a.login }, figure)) },
+        supportingContent = {
+            if (a.role == null) Text(lines(a.name?.let { "@" + a.login }, figure))
+            else androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50)) {
+                Text(lines(a.name?.let { "@" + a.login }, figure))
+                RoleLabel(a.role)
+            }
+        },
     ) { Text(a.who) }
 }

@@ -37,6 +37,11 @@ object CommunityFeature {
     /** The community page, signing in at once (asked first the first time: its privacy policy). */
     fun signIn(ctx: Context) = ctx.startActivity(Intent(ctx, CommunityActivity::class.java).putExtra(CommunityActivity.EXTRA_SIGN_IN, true))
 
+    /** Signed in at the source community library [communityId] (installed here) most likely came from. */
+    @WorkerThread
+    fun signedInAt(ctx: Context, communityId: String): Boolean = if (!enabled) false else
+        runCatching { Community.sourceOf(ctx, communityId)?.let { Community.login(ctx, it) } != null }.getOrDefault(false)
+
     /** Signed in at the current source (libraries are downloaded only then). */
     fun signedIn(ctx: Context): Boolean = enabled && runCatching { Community.current(ctx)?.let { Community.login(ctx, it) } != null }.getOrDefault(false)
 

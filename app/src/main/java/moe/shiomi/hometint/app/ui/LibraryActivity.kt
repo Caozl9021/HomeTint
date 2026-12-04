@@ -648,6 +648,10 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     if (lib.id !in packed && lib.count + lib.color > 0) add(Triple(R.string.install_as_pack, R.drawable.ic_grid_view) { installAsPack(lib) })
                     add(Triple(R.string.rename, R.drawable.ic_edit) { dialog = LibDialog.Name(lib.id, lib.title(locale)) })
                     add(Triple(R.string.share, R.drawable.ic_share) { share(lib) })
+                    // Installed from a community: its page there (ratings, reviews, its uploader).
+                    lib.community?.takeIf { CommunityFeature.enabled }?.let { c ->
+                        add(Triple(R.string.library_view_community, R.drawable.ic_reviews) { CommunityLibraryActivity.open(ctx, c, name = lib.title(locale)) })
+                    }
                     // Unless switched off; one installed from the community is there already.
                     if (CommunityFeature.enabled && lib.community == null) add(Triple(R.string.upload_title, R.drawable.ic_backup) {
                         CommunityFeature.upload(ctx, lib.id)

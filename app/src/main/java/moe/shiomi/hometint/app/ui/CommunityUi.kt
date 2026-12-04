@@ -118,6 +118,12 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "bad_email" -> R.string.err_bad_email
             "bad_contact" -> R.string.contact_invalid
             "avatar_locked" -> R.string.err_avatar_locked
+            "self" -> R.string.err_self
+            "own_library" -> R.string.err_own_library
+            "owner" -> R.string.err_owner
+            "not_downloaded" -> R.string.err_not_downloaded
+            "already_admin" -> R.string.err_already_admin
+            "too_long" -> R.string.err_too_long
             else -> R.string.err_server
         }
         else -> R.string.community_unavailable

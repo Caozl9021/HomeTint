@@ -125,6 +125,11 @@ object Community {
         val repo: Repo? = null,
         /** Its uploader's picture, as shown to others ([avatar]); null: their initial is shown. */
         val ownerAvatar: String? = null,
+        /** How many recommend it, and how many don't ([Reviews]). */
+        val ratingUp: Int = 0,
+        val ratingDown: Int = 0,
+        /** Its uploader's title ([ROLES]), if any. */
+        val ownerRole: String? = null,
     ) {
         /** Who uploaded it, as shown: the name they chose, else "@" and their GitHub user name. */
         val who: String? get() = ownerName ?: owner?.let { "@$it" }
@@ -143,6 +148,8 @@ object Community {
     data class Author(
         val login: String, val name: String?, val github: Boolean, val libraries: Int, val likes: Int, val downloads: Long,
         val week: Int, val followers: Int, val updated: Long, val cover: String?, val coverKind: String, val avatar: String? = null,
+        /** Their title ([ROLES]), if any. */
+        val role: String? = null,
     ) {
         val who: String get() = name ?: "@$login"
     }
@@ -239,6 +246,14 @@ object Community {
         /** The version of the server's policies in force ("" from servers before versions). */
         val policies: String = "",
         val avatar: Avatar = Avatar(),
+        /** Their title ([ROLES]), if any. */
+        val role: String? = null,
+        /** When the site owner asked them to be an admin, waiting for their answer (0: not asked). */
+        val adminInvite: Long = 0,
+        /** Reviews of their libraries written since they last looked. */
+        val newReviews: Int = 0,
+        /** Answers from library authors to the user's reviews since they last looked. */
+        val newReplies: Int = 0,
     )
 
     /** Where an upload is: making the zip ([progress] over its pictures), sending it, then waiting for the server's checks. */
@@ -431,6 +446,9 @@ object Community {
                 Repo(name, Safe.text(r.str("tag"), 100), r.long("checked").coerceAtLeast(0), r.str("error").takeIf { it.length <= 40 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' } }.orEmpty())
             },
             ownerAvatar = avatarId(source, e.str("ownerAvatar")),
+            ratingUp = e["ratings"].asObject()?.int("up")?.coerceAtLeast(0) ?: 0,
+            ratingDown = e["ratings"].asObject()?.int("down")?.coerceAtLeast(0) ?: 0,
+            ownerRole = e.str("ownerRole").takeIf { it in ROLES },
         )
     }
 
@@ -448,6 +466,7 @@ object Community {
             cover = fileUrl(source, o.str("cover").ifEmpty { null }),
             coverKind = o.str("coverKind").takeIf { it in setOf("cover", "color", "mono") } ?: "color",
             avatar = avatarId(source, o.str("avatar")),
+            role = o.str("role").takeIf { it in ROLES },
         )
     }
 
@@ -952,19 +971,23 @@ object Community {
             contacts = o.list("contacts").take(CONTACTS_MAX).mapNotNull { contact(it.asObject()) },
             following = o.list("following").filterIsInstance<String>().filter { LOGIN.matches(it) }.map { it.lowercase() }.toSet(),
             avatar = avatarOf(source, o),
+            role = o.str("role").takeIf { it in ROLES },
+            adminInvite = o["adminInvite"].asObject()?.long("invited")?.coerceAtLeast(1) ?: 0,
+            newReviews = o.int("newReviews").coerceAtLeast(0),
+            newReplies = o.int("newReplies").coerceAtLeast(0),
         )
     }
 
     /** A policies version as servers give it (a date or a short label), or "". */
     private fun version(s: String) = s.takeIf { it.length <= 32 && it.matches(Regex("[0-9A-Za-z._-]+")) }.orEmpty()
 
-    private val RULES = setOf("copyright", "inappropriate", "broken", "other", "repeated")
+    private val RULES = setOf("copyright", "inappropriate", "broken", "other", "repeated", "spam")
     private val STATUSES = setOf("", "pending", "upheld", "overturned")
 
     /** A decision as the server sent it (its texts cleaned; unknown kinds left out). */
     private fun decision(d: Map<String, Any?>?): Decision? {
         if (d == null) return null
-        val kind = d.str("kind").takeIf { it == "library" || it == "account" || it == "name" } ?: return null
+        val kind = d.str("kind").takeIf { it == "library" || it == "account" || it == "name" || it == "review" } ?: return null
         val id = d.str("id").takeIf(::isId) ?: return null
         return Decision(
             id = id, kind = kind, library = d.str("library").takeIf(::isId).orEmpty(), name = Safe.text(d.str("name"), Limits.NAME_MAX),
@@ -1147,6 +1170,266 @@ object Community {
             throw e
         }
     }
+
+    // ---- ratings and reviews, an author's own figures, admins (docs/COMMUNITY.md) ------------------------------------
+
+    /** The titles shown with a name: the site owner's, an admin's. */
+    val ROLES = setOf("owner", "admin")
+
+    /**
+     * A review of [library]: [up] recommends it; [text] may be empty (a rating alone); [anonymous]: shown without a name
+     * (no [login], [name], [avatar] or [role], except to its writer); [mine]: the user wrote it; [hidden] after reports until
+     * an admin looked, or [removed] by one (only its writer is told); [libraryName] in lists across libraries; [new] to the
+     * author since they last looked. [reply]: the library author's answer; [canReply]: the user wrote the library and may
+     * answer; [newReply]: the answer is new to the review's writer.
+     */
+    class Review(
+        val id: String, val library: String, val up: Boolean, val text: String, val anonymous: Boolean, val at: Long, val edited: Long,
+        val version: String, val login: String?, val name: String?, val avatar: String?, val role: String?, val mine: Boolean,
+        val hidden: Boolean, val removed: Boolean, val libraryName: String?, val new: Boolean,
+        val reply: Reply? = null, val canReply: Boolean = false, val newReply: Boolean = false,
+    ) {
+        /** Who wrote it, as shown (null: anonymous). */
+        val who: String? get() = name ?: login?.let { "@$it" }
+    }
+
+    /**
+     * The library author's one answer to a review, written [at] (written anew [edited]); [hidden] after reports, or [removed]
+     * by an admin (only the author is told).
+     */
+    class Reply(val text: String, val at: Long, val edited: Long, val hidden: Boolean, val removed: Boolean)
+
+    /**
+     * A library's reviews: its ratings ([up], [down]), a page of the reviews with words ([total] in all, for the filter
+     * asked), how many have words in all and for each rating ([withWords], [upWithWords], [downWithWords]), the user's own,
+     * whether they may write one and if not [why] (a server error code: "signed_out", "own_library", "not_downloaded"…),
+     * whether they wrote the library ([author]: they may answer reviews).
+     */
+    class Reviews(
+        val up: Int, val down: Int, val total: Int, val items: List<Review>, val mine: Review?, val canReview: Boolean, val why: String?,
+        val maxLength: Int, val maxLines: Int, val withWords: Int = total, val upWithWords: Int = 0, val downWithWords: Int = 0,
+        val author: Boolean = false,
+    )
+
+    /** Longest review, in characters and lines (the server says its own; these when it doesn't). */
+    const val REVIEW_MAX = 500
+    const val REVIEW_LINES = 10
+
+    private fun review(source: String, o: Map<String, Any?>?): Review? {
+        if (o == null) return null
+        val id = o.str("id").takeIf(::isId) ?: return null
+        val login = o.str("login").takeIf { LOGIN.matches(it) }
+        return Review(
+            id = id, library = o.str("library").takeIf(::isId).orEmpty(), up = o.bool("up"),
+            text = Safe.text(o.str("text"), REVIEW_MAX, multiline = true), anonymous = o.bool("anonymous"),
+            at = o.long("at").coerceAtLeast(0), edited = o.long("edited").coerceAtLeast(0), version = Safe.text(o.str("version"), Limits.VERSION_MAX),
+            login = login, name = login?.let { Safe.text(o.str("name"), NAME_MAX).ifEmpty { null } }, avatar = login?.let { avatarId(source, o.str("avatar")) },
+            role = o.str("role").takeIf { it in ROLES }, mine = o.bool("mine"), hidden = o.bool("hidden"), removed = o.bool("removed"),
+            libraryName = Safe.text(o.str("libraryName"), Limits.NAME_MAX).ifEmpty { null }, new = o.bool("new"),
+            reply = o["reply"].asObject()?.let { r ->
+                Safe.text(r.str("text"), REVIEW_MAX, multiline = true).takeIf { it.isNotBlank() }?.let {
+                    Reply(it, r.long("at").coerceAtLeast(0), r.long("edited").coerceAtLeast(0), r.bool("hidden"), r.bool("removed"))
+                }
+            },
+            canReply = o.bool("canReply"), newReply = o.bool("newReply"),
+        )
+    }
+
+    /** Library [id] at [source] as the catalog lists it (its uploader: also while it isn't public). */
+    @WorkerThread
+    fun library(ctx: Context, source: String, id: String): Entry {
+        require(isId(id))
+        return entry(source, call(source, "GET", "api/v1/libraries/$id", null, session(ctx, source))) ?: throw IOException("not a library")
+    }
+
+    /**
+     * Downloads library [e] again, signed in, keeping nothing: how the server learns that the user has a library installed
+     * before the server kept who downloaded what (it takes reviews only from people who have the library).
+     */
+    @WorkerThread
+    fun register(ctx: Context, source: String, e: Entry) {
+        val s = session(ctx, source) ?: throw ApiException("signed_out", 401)
+        val c = open(source, e.url, "GET", null, s)
+        try {
+            when (val code = c.responseCode) {
+                401 -> {
+                    forget(ctx, source)
+                    throw ApiException("signed_out", 401)
+                }
+                429 -> throw ApiException("rate_limited", 429)
+                in 400..599 -> throw ApiException("server_error", code)
+            }
+            c.inputStream.use { input ->
+                val buf = ByteArray(64 shl 10)
+                var read = 0L
+                while (read <= e.size) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    read += n
+                }
+            }
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    /** The source a library installed from a community ([communityId]) most likely came from. */
+    @WorkerThread
+    fun sourceOf(ctx: Context, communityId: String): String? = sourcesFor(ctx, setOf(communityId)).firstOrNull() ?: current(ctx)
+
+    /**
+     * Library [id]'s reviews from [offset], as the user (signed in or not) may see them; [up]: only those recommending it
+     * (true) or not (false).
+     */
+    @WorkerThread
+    fun reviews(ctx: Context, source: String, id: String, offset: Int = 0, up: Boolean? = null): Reviews {
+        require(isId(id) && offset >= 0)
+        val filter = when (up) { true -> "&filter=up"; false -> "&filter=down"; null -> "" }
+        val o = call(source, "GET", "api/v1/libraries/$id/reviews?offset=$offset$filter", null, session(ctx, source))
+        val ratings = o["ratings"].asObject()
+        val counts = o["counts"].asObject()
+        return Reviews(
+            up = ratings?.int("up")?.coerceAtLeast(0) ?: 0, down = ratings?.int("down")?.coerceAtLeast(0) ?: 0, total = o.int("total").coerceAtLeast(0),
+            items = o.list("reviews").take(REVIEWS_PAGE).mapNotNull { review(source, it.asObject()) }.distinctBy { it.id },
+            mine = review(source, o["mine"].asObject()), canReview = o.bool("canReview"),
+            why = o.str("why").takeIf { it.length <= 40 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' } }?.ifEmpty { null },
+            maxLength = o.int("maxLength").takeIf { it in 1..REVIEW_MAX } ?: REVIEW_MAX, maxLines = o.int("maxLines").takeIf { it in 1..REVIEW_LINES } ?: REVIEW_LINES,
+            withWords = counts?.int("all")?.coerceAtLeast(0) ?: o.int("total").coerceAtLeast(0),
+            upWithWords = counts?.int("up")?.coerceAtLeast(0) ?: 0, downWithWords = counts?.int("down")?.coerceAtLeast(0) ?: 0,
+            author = o.bool("author"),
+        )
+    }
+
+    /** Writes the user's review of library [id] (or writes it anew); the review as the server keeps it. */
+    @WorkerThread
+    fun writeReview(ctx: Context, source: String, id: String, up: Boolean, text: String, anonymous: Boolean): Review {
+        require(isId(id))
+        val body = mapOf("up" to up, "text" to Safe.text(text, REVIEW_MAX, multiline = true).trim(), "anonymous" to anonymous)
+        val o = authed(ctx, source, "PUT", "api/v1/libraries/$id/review", Json.write(body).toByteArray())
+        return review(source, o["review"].asObject()) ?: throw IOException("no review")
+    }
+
+    @WorkerThread
+    fun deleteReview(ctx: Context, source: String, id: String) {
+        require(isId(id))
+        authed(ctx, source, "DELETE", "api/v1/libraries/$id/review", null)
+    }
+
+    /** Reports review [id], or the library author's answer to it ([reply]); [reason] one of spam, inappropriate, other. */
+    @WorkerThread
+    fun reportReview(ctx: Context, source: String, id: String, reason: String, note: String = "", reply: Boolean = false) {
+        require(isId(id))
+        val body = mapOf("reason" to reason, "note" to Safe.text(note, Limits.DESCRIPTION_MAX, multiline = true)) +
+            (if (reply) mapOf("part" to "reply") else emptyMap())
+        authed(ctx, source, "POST", "api/v1/reviews/$id/report", Json.write(body).toByteArray())
+    }
+
+    /** As the library's author, answers review [id] (or writes the answer anew); the review as the server keeps it. */
+    @WorkerThread
+    fun reply(ctx: Context, source: String, id: String, text: String): Review {
+        require(isId(id))
+        val body = mapOf("text" to Safe.text(text, REVIEW_MAX, multiline = true).trim())
+        val o = authed(ctx, source, "PUT", "api/v1/reviews/$id/reply", Json.write(body).toByteArray())
+        return review(source, o["review"].asObject()) ?: throw IOException("no review")
+    }
+
+    @WorkerThread
+    fun deleteReply(ctx: Context, source: String, id: String) {
+        require(isId(id))
+        authed(ctx, source, "DELETE", "api/v1/reviews/$id/reply", null)
+    }
+
+    /** The user has read the answers to their reviews: none is new until the next. */
+    @WorkerThread
+    fun repliesSeen(ctx: Context, source: String) {
+        authed(ctx, source, "POST", "api/v1/me/replies/seen", ByteArray(0))
+    }
+
+    /** The reviews of the user's own libraries: [total], how many are [new] since they last looked, a page of them. */
+    class Received(val total: Int, val new: Int, val items: List<Review>)
+
+    @WorkerThread
+    fun receivedReviews(ctx: Context, source: String, offset: Int = 0): Received {
+        require(offset >= 0)
+        val o = authed(ctx, source, "GET", "api/v1/me/reviews?offset=$offset", null)
+        return Received(o.int("total").coerceAtLeast(0), o.int("new").coerceAtLeast(0),
+            o.list("reviews").take(REVIEWS_PAGE).mapNotNull { review(source, it.asObject()) }.distinctBy { it.id })
+    }
+
+    /** The user has read the reviews of their libraries: none is new until the next. */
+    @WorkerThread
+    fun reviewsSeen(ctx: Context, source: String) {
+        authed(ctx, source, "POST", "api/v1/me/reviews/seen", ByteArray(0))
+    }
+
+    /** The reviews the user wrote, newest first. */
+    @WorkerThread
+    fun writtenReviews(ctx: Context, source: String): List<Review> =
+        authed(ctx, source, "GET", "api/v1/me/written", null).list("reviews").take(MAX_ENTRIES).mapNotNull { review(source, it.asObject()) }
+
+    /** One library's figures in [Stats]. */
+    class LibraryStats(
+        val id: String, val name: String, val private: Boolean, val hidden: Boolean, val downloads: Long, val likes: Int, val keeps: Int,
+        val up: Int, val down: Int, val reviews: Int, val downloadsByDay: List<Int>, val likesByDay: List<Int>,
+    )
+
+    /**
+     * The user's own figures: totals, and a figure a day ("ByDay", oldest first, one for each of [days]) for downloads, likes
+     * (less those taken back) and new followers (less those who stopped). Counts only: never who.
+     */
+    class Stats(
+        val days: Int, val followers: Int, val followersByDay: List<Int>, val downloads: Long, val downloadsByDay: List<Int>, val likes: Int,
+        val likesByDay: List<Int>, val keeps: Int, val up: Int, val down: Int, val reviews: Int, val libraries: List<LibraryStats>,
+    )
+
+    @WorkerThread
+    fun stats(ctx: Context, source: String): Stats {
+        val o = authed(ctx, source, "GET", "api/v1/me/stats", null)
+        val days = o.list("days").size.coerceIn(0, 366)
+        fun series(m: Map<String, Any?>, key: String) = m.list(key).take(days).map { (it as? Number)?.toInt() ?: 0 }.let { it + List(days - it.size) { 0 } }
+        return Stats(
+            days = days, followers = o.int("followers").coerceAtLeast(0), followersByDay = series(o, "followersByDay"),
+            downloads = o.long("downloads").coerceAtLeast(0), downloadsByDay = series(o, "downloadsByDay"),
+            likes = o.int("likes").coerceAtLeast(0), likesByDay = series(o, "likesByDay"), keeps = o.int("keeps").coerceAtLeast(0),
+            up = o.int("up").coerceAtLeast(0), down = o.int("down").coerceAtLeast(0), reviews = o.int("reviews").coerceAtLeast(0),
+            libraries = o.list("libraries").take(MAX_ENTRIES).mapNotNull { it.asObject() }.mapNotNull { l ->
+                val id = l.str("id").takeIf(::isId) ?: return@mapNotNull null
+                LibraryStats(id, Safe.text(l.str("name"), Limits.NAME_MAX), l.bool("private"), l.bool("hidden"), l.long("downloads").coerceAtLeast(0),
+                    l.int("likes").coerceAtLeast(0), l.int("keeps").coerceAtLeast(0), l.int("up").coerceAtLeast(0), l.int("down").coerceAtLeast(0),
+                    l.int("reviews").coerceAtLeast(0), series(l, "downloadsByDay"), series(l, "likesByDay"))
+            },
+        )
+    }
+
+    /** The user answers the site owner's invitation to be an admin ("accept", "decline"), or steps down ("resign"). */
+    @WorkerThread
+    fun answerAppointment(ctx: Context, source: String, action: String) {
+        require(action in setOf("accept", "decline", "resign"))
+        authed(ctx, source, "POST", "api/v1/me/admin", Json.write(mapOf("action" to action)).toByteArray())
+    }
+
+    /** An admin: [role] "owner" or "admin"; [appointed] by the site owner ([accepted] 0: not agreed yet). */
+    class Admin(val login: String, val role: String, val appointed: Boolean, val invited: Long, val accepted: Long)
+
+    /** The admins, and whether the user may appoint (is the site owner). */
+    @WorkerThread
+    fun admins(ctx: Context, source: String): Pair<Boolean, List<Admin>> {
+        val o = authed(ctx, source, "GET", "api/v1/admin/admins", null)
+        return o.bool("canAppoint") to o.list("admins").take(200).mapNotNull { it.asObject() }.mapNotNull { a ->
+            val login = a.str("login").takeIf { LOGIN.matches(it) } ?: return@mapNotNull null
+            Admin(login, a.str("role").takeIf { it in ROLES } ?: "admin", a.bool("appointed"), a.long("invited"), a.long("accepted"))
+        }.distinctBy { it.login.lowercase() }
+    }
+
+    /** The site owner asks [login] to be an admin ("invite"), or withdraws it or ends it ("revoke"). */
+    @WorkerThread
+    fun appoint(ctx: Context, source: String, login: String, action: String) {
+        val name = login.trim().removePrefix("@")
+        require(LOGIN.matches(name) && action in setOf("invite", "revoke"))
+        authed(ctx, source, "POST", "api/v1/admin/admins", Json.write(mapOf("login" to name, "action" to action)).toByteArray())
+    }
+
+    private const val REVIEWS_PAGE = 50
 
     // ---- HTTP ------------------------------------------------------------------------------------------------------
 

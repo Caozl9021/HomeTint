@@ -71,6 +71,10 @@ class LibraryNotices(
     val undo: (LibraryUpdates.Record) -> Unit,
     val preview: (Provenance.Prompt) -> Unit,
     val skip: (Provenance.Prompt) -> Unit,
+    /** A library from a community to ask a rating of ([moe.shiomi.hometint.app.data.RatingPrompt]): start page only. */
+    val rating: LibraryRef? = null,
+    val rate: (LibraryRef) -> Unit = {},
+    val noRating: (LibraryRef) -> Unit = {},
 )
 
 /**
@@ -87,6 +91,13 @@ fun rememberLibraryNotices(snackbar: SnackbarHostState, owner: String?, held: St
     val tick = Store.tick.intValue
     val resumed = LocalResumeCount.current
     val records = LibraryUpdates.tick.intValue
+    // (Asked again when the page comes back: a rating may have been given meanwhile.)
+    var ratingAnswered by remember { mutableStateOf(0) }
+    val rating by produceState<LibraryRef?>(null, tick, resumed, ratingAnswered) {
+        value = if (owner == null || !CommunityFeature.enabled) null else withContext(Dispatchers.IO) {
+            runCatching { moe.shiomi.hometint.app.data.RatingPrompt.candidate(ctx, Store.config.libraries) }.getOrNull()
+        }
+    }
     val data by produceState(Triple(emptyList<LibraryOffer>(), emptyList<Provenance.Prompt>(), emptyList<LibraryUpdates.Record>()), tick, resumed, records) {
         value = withContext(Dispatchers.IO) {
             runCatching {
@@ -179,6 +190,19 @@ fun rememberLibraryNotices(snackbar: SnackbarHostState, owner: String?, held: St
         undo = { undo(it) },
         preview = { p -> LibraryChangesActivity.openSource(ctx, p.own.id, p.source.id, owner) },
         skip = ::skip,
+        rating = rating,
+        // Rating it opens its page with the dialog; the question comes back in a week unless a rating is posted.
+        rate = { l ->
+            l.community?.let { c ->
+                moe.shiomi.hometint.app.data.RatingPrompt.later(ctx)
+                ratingAnswered++
+                CommunityLibraryActivity.open(ctx, c, name = l.title(locale), compose = true)
+            }
+        },
+        noRating = { l ->
+            l.community?.let { c -> moe.shiomi.hometint.app.data.RatingPrompt.done(ctx, c) }
+            ratingAnswered++
+        },
     )
 }
 
@@ -200,6 +224,14 @@ fun LazyListScope.libraryNotices(n: LibraryNotices, res: android.content.res.Res
             val p = prompts[i - offers.size]
             PromptItem(p, busy = Libraries.Task.running && Libraries.Task.replacing == p.own.id, enabled = !Libraries.Task.running, shapes,
                 { n.preview(p) }) { n.skip(p) }
+        }
+    }
+    n.rating?.let { lib ->
+        group(null, 1, key = { "rate:" + lib.id }, id = "rating") { _, shapes ->
+            val locale = LocalResources.current.configuration.locales[0]
+            NoticeItem(lib, "rating", stringResource(R.string.rating_prompt_title, lib.title(locale)), null, shapes,
+                stringResource(R.string.rating_prompt_rate), busy = false, enabled = true, onAction = { n.rate(lib) },
+                second = stringResource(R.string.rating_prompt_no), onSecond = { n.noRating(lib) })
         }
     }
     group(res.getString(R.string.recently_updated), n.done.size, key = { n.done[it].lib + ":" + n.done[it].at }, id = "updated") { i, shapes ->
@@ -229,7 +261,7 @@ private fun LibraryPicture(lib: LibraryRef?, key: String) {
  */
 @Composable
 private fun NoticeItem(
-    lib: LibraryRef?, pictureKey: String, title: String, line: String, shapes: ListItemShapes,
+    lib: LibraryRef?, pictureKey: String, title: String, line: String?, shapes: ListItemShapes,
     action: String, busy: Boolean, enabled: Boolean, onAction: () -> Unit, second: String, onSecond: () -> Unit,
 ) {
     SegmentedListItem(
@@ -240,7 +272,7 @@ private fun NoticeItem(
         leadingContent = { LibraryPicture(lib, pictureKey) },
         supportingContent = {
             Column {
-                Text(line)
+                if (line != null) Text(line)
                 Spacer(Modifier.height(Spacing.Space100))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space100)) {
                     if (busy) {

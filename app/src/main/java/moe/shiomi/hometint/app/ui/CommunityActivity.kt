@@ -103,7 +103,7 @@ private const val TAB_AUTHORS = 1
 private const val TAB_ME = 2
 
 /** A GitHub user name as the community uses them (also in the address of their GitHub page). */
-private val LOGIN_NAME = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
+internal val LOGIN_NAME = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
 
 @Composable
 fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = false) {
@@ -175,7 +175,11 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         if (e is Community.ApiException && e.code in setOf("signed_out", "banned", "already_appealed", "appeal_closed", "not_found")) reload++
         message(communityError(resources, e))
     }
-    val signIn = rememberSignIn(source, onError = ::failed) { reload++ }
+    // (Opened from another page only to sign in: back there once signed in, which reads itself again.)
+    val signIn = rememberSignIn(source, onError = ::failed) {
+        reload++
+        if (signInFirst) nav.back?.invoke()
+    }
     // Signed in, and the policies changed since they were agreed to: asked again (declining signs out).
     val policies = me?.policies.orEmpty()
     var policiesAsked by rememberSaveable(source, policies) { mutableStateOf(false) }
@@ -203,6 +207,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     fun sorted(list: List<Community.Entry>): List<Community.Entry> = when (sort) {
         "likes" -> list.sortedByDescending { counts[it.id] ?: it.likes }
         "downloads" -> list.sortedByDescending { it.downloads }
+        "rating" -> list.sortedByDescending { ratingScore(it.ratingUp, it.ratingDown) }
         "name" -> list.sortedWith(compareBy(java.text.Collator.getInstance(locale)) { it.title(locale) })
         else -> list.sortedByDescending { it.updated }
     }
@@ -258,6 +263,17 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     }
     // The account: deleting it (once confirmed: it takes the user's libraries out of the catalog) takes effect at once,
     // with Undo while the server keeps it.
+    /** Answers the site owner's invitation to be an administrator ("accept" or "decline"). */
+    fun answerInvite(action: String) {
+        val s = source ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { Community.answerAppointment(ctx, s, action) } }
+                .onSuccess {
+                    reload++
+                    message(resources.getString(if (action == "accept") R.string.admin_accepted else R.string.admin_declined))
+                }.onFailure(::failed)
+        }
+    }
     fun deleteAccount() {
         val s = source ?: return
         scope.launch {
@@ -360,6 +376,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     fun decisionTitle(d: Community.Decision) = when (d.kind) {
         "account" -> stringResource(R.string.mod_account_banned)
         "name" -> stringResource(R.string.mod_name_removed, d.name)
+        "review" -> stringResource(R.string.mod_review_removed, d.name)
+        "reply" -> stringResource(R.string.mod_reply_removed, d.name)
         else -> stringResource(R.string.mod_library_banned, d.name)
     }
     // (Banned: reading, downloading, appealing, exporting and deleting stay; the rest could only fail.)
@@ -430,6 +448,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
         val actions = buildList<Triple<Int, Int, () -> Unit>> {
             val mine = login != null && e.owner.equals(login, ignoreCase = true)
+            // Its page: figures, ratings and reviews (one's own too: answering them).
+            if (!e.private || own) add(Triple(R.string.review_page, R.drawable.ic_reviews) { CommunityLibraryActivity.open(ctx, e.id, src, e.title(locale)) })
             val down = me?.decisions.orEmpty().lastOrNull { it.kind == "library" && it.standing && it.library == e.id }
             if (own) {
                 if (down != null) add(Triple(R.string.mod_view_reason, R.drawable.ic_error) {
@@ -498,8 +518,11 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 // each on its line; the rest (licence, size, version…) is on its preview page. Its state here as labels
                 // under them.
                 val likes = counts[e.id] ?: e.likes
-                val figure = if (sort == "downloads") pluralStringResource(R.plurals.community_downloads, e.downloads.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), e.downloads)
-                    else pluralStringResource(R.plurals.community_likes, likes, likes)
+                val figure = when (sort) {
+                    "downloads" -> pluralStringResource(R.plurals.community_downloads, e.downloads.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), e.downloads)
+                    "rating" -> ratingLine(e.ratingUp, e.ratingDown)
+                    else -> pluralStringResource(R.plurals.community_likes, likes, likes)
+                }
                 // (One's own uploads: which version is up, to tell it from the one here.)
                 val line = lines(e.who.takeIf { !own && owner == null }, e.version.takeIf { own && it.isNotEmpty() }?.let { stringResource(R.string.version_value, it) }, figure)
                 Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50)) {
@@ -628,7 +651,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 modifier = Modifier.padding(top = Spacing.Space100),
             ) {
                 val options = listOf("new" to R.string.community_sort_new, "likes" to R.string.community_sort_likes,
-                    "downloads" to R.string.community_sort_downloads, "name" to R.string.community_sort_name)
+                    "downloads" to R.string.community_sort_downloads, "rating" to R.string.community_sort_rating, "name" to R.string.community_sort_name)
                 options.forEach { (key, label) ->
                     FilterChip(shapes = FilterChipDefaults.shapes(), selected = sort == key, onClick = { sort = key },
                         label = { ChipLabel(stringResource(label)) }, leadingIcon = filterCheck(sort == key))
@@ -711,6 +734,24 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     },
                 ) { Text(stringResource(R.string.community_name)) }
             }
+            // The site owner asked them to be an administrator: their answer is asked here, until given.
+            if (account != null && account.adminInvite > 0 && !account.banned) group(null, 1, id = "admin_invite") { _, shapes ->
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = { IconRes(R.drawable.ic_shield_person) },
+                    supportingContent = {
+                        Column {
+                            androidx.compose.foundation.layout.Spacer(Modifier.size(Spacing.Space100))
+                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space100)) {
+                                FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = "admin_accept" }) { Text(stringResource(R.string.admin_invite_accept)) }
+                                TextButton(shapes = ButtonDefaults.shapes(), onClick = { answerInvite("decline") }) { Text(stringResource(R.string.admin_invite_decline)) }
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.admin_invite_title)) }
+            }
             val rows = buildList {
                 if (account != null && account.deleteAt > 0) add("deleting")
                 if (account != null) {
@@ -719,6 +760,14 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         if (account.libraries.any { !it.private && !it.hidden }) add("page")
                         add("profile"); add("support"); add("repo")
                     }
+                    // Reviews of their libraries and their figures (once they uploaded one), the reviews they wrote (banned
+                    // too: they may delete them), this server's administrators (for its owner and administrators).
+                    if (account.libraries.isNotEmpty()) {
+                        add("received")
+                        add("stats")
+                    }
+                    add("written")
+                    if (account.role != null && !account.banned) add("admins")
                     add("export")
                 }
             }
@@ -744,6 +793,19 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         CommunityFeature.author(ctx, login)
                     }
                     "repo" -> NavItem(R.drawable.ic_code, stringResource(R.string.repo_publish), null, shapes) { dialog = "repo_publish" }
+                    "received" -> {
+                        val n = account?.newReviews ?: 0
+                        NavItem(R.drawable.ic_reviews, stringResource(R.string.me_reviews_received),
+                            if (n > 0) pluralStringResource(R.plurals.me_reviews_new, n, n) else null, shapes) { ReviewListActivity.open(ctx, received = true) }
+                    }
+                    "written" -> {
+                        val n = account?.newReplies ?: 0
+                        NavItem(R.drawable.ic_rate_review, stringResource(R.string.me_reviews_written),
+                            if (n > 0) pluralStringResource(R.plurals.me_replies_new, n, n) else null, shapes) { ReviewListActivity.open(ctx, received = false) }
+                    }
+                    "stats" -> NavItem(R.drawable.ic_insights, stringResource(R.string.me_stats), null, shapes) { CreatorStatsActivity.open(ctx) }
+                    "admins" -> NavItem(R.drawable.ic_manage_accounts, stringResource(R.string.me_admins),
+                        stringResource(if (account?.role == "owner") R.string.role_owner else R.string.role_admin), shapes) { CommunityAdminsActivity.open(ctx) }
                     "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_support),
                         listPhrase(account?.support.orEmpty().map { supportName(it) }).ifEmpty { stringResource(R.string.not_set) }, shapes) {
                         ctx.startActivity(android.content.Intent(ctx, CommunitySupportActivity::class.java))
@@ -883,6 +945,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                                     followers.toLong() to R.string.stat_followers,
                                 ), Modifier.weight(1f))
                             }
+                            RoleLabel(a.role)
                             if (p.bio.isNotEmpty()) Text(p.bio, style = MaterialTheme.typography.bodyLarge)
                             // One's own page: changing what it shows. Someone else's (a GitHub account): following them (a
                             // filled button until followed, then a tonal one).
@@ -1161,6 +1224,19 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     }
             }
         }
+        "admin_accept" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            icon = { Icon(painterResource(R.drawable.ic_shield_person), contentDescription = null) },
+            title = { Text(stringResource(R.string.admin_invite_title)) },
+            text = { Text(stringResource(R.string.admin_accept_body)) },
+            confirmButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    dialog = null
+                    answerInvite("accept")
+                }) { Text(stringResource(R.string.admin_invite_accept)) }
+            },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
+        )
         "delete_account" -> AlertDialog(
             onDismissRequest = { dialog = null },
             icon = { Icon(painterResource(R.drawable.ic_person_remove), contentDescription = null) },
