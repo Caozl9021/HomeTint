@@ -85,7 +85,7 @@ LSPosed 版也在 LSPosed 模組儲存庫中（`moe.shiomi.hometint`）。安裝
 
 ## 開發者
 
-| | |
+| 文件 | 內容 |
 |---|---|
 | [圖示庫製作指南](docs/CREATING_LIBRARIES.md) | 一步步手動製作圖示庫 |
 | [圖示庫工具](docs/LIBRARY_TOOLS.md) | `hometint-libtools`：檢查圖示庫，打包成盡可能小的 zip（自動寫入別名），解壓縮，建立新圖示庫；附 CI 範例 |

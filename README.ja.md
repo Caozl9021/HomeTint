@@ -85,7 +85,7 @@ LSPosed 版は LSPosed モジュールリポジトリ（`moe.shiomi.hometint`）
 
 ## 開発者向け
 
-| | |
+| ドキュメント | 内容 |
 |---|---|
 | [アイコンライブラリの作り方](docs/CREATING_LIBRARIES.en.md)（英語） | ライブラリを手作業で作る手順 |
 | [ライブラリツール](docs/LIBRARY_TOOLS.en.md)（英語） | `hometint-libtools`：ライブラリの検査、できるだけ小さい zip へのパック（エイリアスは自動で書き込み）、展開、新規作成。CI の例付き |

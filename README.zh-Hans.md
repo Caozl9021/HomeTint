@@ -85,7 +85,7 @@ LSPosed 版也在 LSPosed 模块仓库中（`moe.shiomi.hometint`）。安装步
 
 ## 开发者
 
-| | |
+| 文档 | 内容 |
 |---|---|
 | [图标库制作指南](docs/CREATING_LIBRARIES.md) | 一步步手工制作图标库 |
 | [图标库工具](docs/LIBRARY_TOOLS.md) | `hometint-libtools`：检查图标库，打包成尽可能小的 zip（自动写别名），解包，新建图标库；附 CI 示例 |

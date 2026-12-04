@@ -111,7 +111,7 @@ launcher or reboot.
 
 ## For developers
 
-| | |
+| Document | What it covers |
 |---|---|
 | [Creating icon libraries](docs/CREATING_LIBRARIES.en.md) | Making a library by hand, step by step |
 | [Library tools](docs/LIBRARY_TOOLS.en.md) | `hometint-libtools`: check a library, pack it as small as it can be (aliases written for you), unpack it, start a new one; CI example |
