@@ -12,8 +12,10 @@
 
 HomeTint brings a theme store for icons to Pixel and other AOSP-based Android. Get icon libraries from the online
 community or make your own, each with Monet icons and colour icons, and HomeTint turns them into an icon pack on your
-phone. In any launcher that uses icon packs, every app gets an icon in your wallpaper's colours, with no root needed;
-the system launcher (Pixel Launcher, AOSP Launcher3, ColorOS / OxygenOS) needs root and the LSPosed edition.
+phone. In any launcher that uses icon packs, every app gets an icon in your wallpaper's colours, with no root needed
+(ColorOS / OxygenOS's launcher takes icon packs too, but gives each app one icon everywhere). With root, the LSPosed
+edition also works in Pixel Launcher and AOSP Launcher3, and on ColorOS / OxygenOS puts Monet icons on the home screen
+while everywhere else stays in colour.
 
 <p align="center">
   <img src="docs/readme/en/home.png" width="24%" alt="Home screen with HomeTint's icons">

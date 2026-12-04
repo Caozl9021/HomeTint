@@ -10,7 +10,7 @@
   <a href="https://shiomi.moe/hometint/">官方網站</a> · <a href="https://icons.shiomi.moe/">社群圖示庫</a> · <a href="https://github.com/ShiomiMio/HomeTint/releases">下載</a>
 </p>
 
-HomeTint 為類原生 Android（Pixel 及其他以 AOSP 為基礎的系統）帶來圖示的主題商店：從線上社群取得圖示庫，或自己製作，每個圖示庫都可以同時包含 Monet 圖示和彩色圖示；HomeTint 在手機上把它們做成圖示包。在支援圖示包的桌面上，每個應用程式都會得到跟隨桌布配色的圖示，不需要 root；用在系統桌面（Pixel Launcher、AOSP Launcher3、ColorOS / OxygenOS 桌面）上需要 root 和 LSPosed 版。
+HomeTint 為類原生 Android（Pixel 及其他以 AOSP 為基礎的系統）帶來圖示的主題商店：從線上社群取得圖示庫，或自己製作，每個圖示庫都可以同時包含 Monet 圖示和彩色圖示；HomeTint 在手機上把它們做成圖示包。在支援圖示包的桌面上，每個應用程式都會得到跟隨桌布配色的圖示，不需要 root（ColorOS / OxygenOS 桌面也支援圖示包，但每個應用程式在各處都是同一個圖示）。有 root 時，LSPosed 版還能用在 Pixel Launcher 和 AOSP Launcher3 上；在 ColorOS / OxygenOS 上，主畫面用 Monet 圖示，其他地方維持彩色。
 
 <p align="center">
   <img src="docs/readme/zh-Hant/home.png" width="24%" alt="使用 HomeTint 圖示的主畫面">
