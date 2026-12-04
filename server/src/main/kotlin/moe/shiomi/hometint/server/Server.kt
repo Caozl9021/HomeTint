@@ -161,6 +161,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 // see drainAmount above.)
                 val h = ex.requestHeaders
                 if (h.getFirst("Transfer-Encoding") == null && (h.getFirst("Content-Length")?.trim()?.toLongOrNull() ?: 0L) == 0L) runCatching { ex.requestBody.read() }
+                // (A body left unread because the answer went out first (a request refused before it): what has already
+                // arrived is read and dropped, never waiting for more. A connection closed with bytes still unread is
+                // reset, and the reset can take the answer with it: the client would see a broken connection instead of
+                // the error, through the proxy a 502.)
+                else runCatching { dropArrived(ex.requestBody) }
                 runCatching { ex.close() }
             }
         }
@@ -2276,6 +2281,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                     }
                 }
             }
+            c.bodyRead = true
             val sha = md.digest().joinToString("") { "%02x".format(it) }
             val (status, lib) = place(s, tmp, sha, total, replace, private)
             c.json(status, mapOf("library" to entry(lib, withState = true)))
@@ -2715,12 +2721,22 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
         fun header(name: String): String? = ex.requestHeaders.getFirst(name)
 
+        /** Whether the request comes with a body (one that isn't empty). */
+        fun hasBody(): Boolean = header("Transfer-Encoding") != null || (header("Content-Length")?.trim()?.toLongOrNull() ?: 0L) > 0L
+
         fun bearer(): String? = header("Authorization")?.takeIf { it.startsWith("Bearer ") }?.removePrefix("Bearer ")?.trim()?.takeIf { it.length in 8..200 }
 
-        fun body(max: Int): ByteArray = ex.requestBody.use { moe.shiomi.hometint.format.LibraryZip.readLimited(it, max) } ?: throw Rejected("too_large", 413)
+        /** Whether the request's body was read to its end ([body], or an upload saved). */
+        var bodyRead = false
+
+        fun body(max: Int): ByteArray = (ex.requestBody.use { moe.shiomi.hometint.format.LibraryZip.readLimited(it, max) } ?: throw Rejected("too_large", 413))
+            .also { bodyRead = true }
 
         fun send(status: Int, type: String?, body: ByteArray) {
             if (type != null) ex.responseHeaders.add("Content-Type", type)
+            // (Answered before its body was read: the connection ends with this answer, and the client is told so; it
+            // would otherwise send its next request on a connection the server is closing.)
+            if (!bodyRead && hasBody()) ex.responseHeaders.set("Connection", "close")
             // (A HEAD request gets the headers, with the length the body would have, and no body: HttpServer refuses one.)
             if (method == "HEAD") {
                 if (body.isNotEmpty()) ex.responseHeaders.set("Content-Length", body.size.toString())
@@ -3063,3 +3079,19 @@ internal fun withinBudget(translations: Map<String, LocalText>): Map<String, Loc
 }
 
 internal const val TRANSLATIONS_BUDGET = 6000
+
+/**
+ * Reads and drops what has already arrived of a request's [body] (at most [max] bytes), without waiting for more: a
+ * client sending slowly, or not at all, holds nothing here.
+ */
+internal fun dropArrived(body: java.io.InputStream, max: Int = 64 shl 10) {
+    val buf = ByteArray(8 shl 10)
+    var left = max
+    while (left > 0) {
+        val ready = body.available()
+        if (ready <= 0) return
+        val n = body.read(buf, 0, minOf(ready, buf.size, left))
+        if (n <= 0) return
+        left -= n
+    }
+}

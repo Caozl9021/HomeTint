@@ -1591,6 +1591,26 @@ class ServerTest {
     }
 
     @Test
+    fun anAnswerSentBeforeTheBodyIsReadEndsTheConnectionCleanly() {
+        // A request refused before its body is read (here: a sign-in request that doesn't exist) gets its whole answer,
+        // marked as the connection's last; the connection then ends, not reset.
+        val body = """{"code":"x","verifier":"y"}"""
+        java.net.Socket("127.0.0.1", URI(base).port).use { s ->
+            s.soTimeout = 10_000
+            s.getOutputStream().write(("POST /api/v1/login/${rnd(16)}/redeem HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n" +
+                "Content-Length: ${body.length}\r\n\r\n$body").toByteArray())
+            s.getOutputStream().flush()
+            val text = String(s.getInputStream().readBytes())
+            val head = text.substringBefore("\r\n\r\n")
+            val rest = text.substringAfter("\r\n\r\n")
+            assertTrue(head.startsWith("HTTP/1.1 410 "))
+            assertTrue(head.lines().any { it.trim().equals("Connection: close", ignoreCase = true) })
+            assertEquals(Regex("(?im)^Content-Length: (\\d+)").find(head)!!.groupValues[1].toInt(), rest.toByteArray().size)
+            assertEquals("expired", (Json.obj(rest.toByteArray()) ?: emptyMap()).str("error"))
+        }
+    }
+
+    @Test
     fun aCrowdIsTurnedAwayBeforeItCostsMemory() {
         val port = URI(base).port
         /** A request whose headers say [length] body bytes and whose body never comes; the socket, held open. */
