@@ -1196,6 +1196,9 @@ class ServerTest {
         assertTrue(authorsPage.contains("/user/alice") && authorsPage.contains("/user/bob"))
         val userPage = String(send("GET", "user/alice").body())
         assertTrue(userPage.contains("Icons") && userPage.contains("mailto:alice@example.com"))
+        // A page without a name: named by its host, shown once (not as its title and again under it).
+        assertEquals(200, send("PUT", "api/v1/me/profile", body("contacts" to listOf(mapOf("kind" to "link", "value" to "https://alice.example/"))), alice).statusCode())
+        assertEquals(1, String(send("GET", "user/alice").body()).split(">alice.example<").size - 1)
         // Stopping works; the counts follow.
         assertEquals(0, (json(send("DELETE", "api/v1/authors/alice/follow", null, bob))["followers"] as Number).toInt())
     }

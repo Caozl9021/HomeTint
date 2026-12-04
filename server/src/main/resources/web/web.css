@@ -196,14 +196,15 @@ img { display: block; }
 .account::-webkit-details-marker { display: none; }
 .account:hover .avatar { background: var(--border-strong); }
 
-/* ---- Buttons (anthropic.com's sizes): 28 / 36 / 44 px with 8 / 10 / 12 corners, regular weight; primary in ink,
-   secondary on the warm grey, text, destructive. Hover: a 1 px ring in the button's border colour (no layout shift);
-   secondary ones also take that colour as their fill. No press movement. ---- */
+/* ---- Buttons (anthropic.com's sizes): 28 / 36 px with 8 / 10 corners, regular weight, body text in the 36 px one as
+   shiomi.moe's; primary in ink, secondary on the warm grey, text, destructive. A row of buttons keeps one size (the
+   primary stands out by its fill alone, as anthropic.com's CTA pairs). Hover: a 1 px ring in the button's border
+   colour (no layout shift); secondary ones also take that colour as their fill. No press movement. ---- */
 .button {
   --ring: var(--btn);
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 36px; padding: 0 24px; border: 1px solid var(--btn); border-radius: 10px;
-  background: var(--btn); color: var(--on-btn); font: inherit; font-size: 16px; font-weight: 400; line-height: 1;
+  background: var(--btn); color: var(--on-btn); font: inherit; font-size: var(--fs-body-3); font-weight: 400; line-height: 1;
   text-decoration: none; white-space: nowrap; cursor: pointer;
   transition: background-color .2s ease-in-out, border-color .2s ease-in-out, color .2s ease-in-out, box-shadow .2s ease-in-out;
 }
@@ -213,8 +214,6 @@ img { display: block; }
 .button.small { height: 28px; padding: 0 16px; border-radius: 8px; font-size: 13px; }
 .button.small .icon { width: 16px; height: 16px; }
 .button.small:has(> .icon:first-child) { gap: 4px; padding-inline-start: 12px; }
-.button.medium { height: 44px; padding: 0 32px; border-radius: 12px; font-size: 18px; }
-.button.medium:has(> .icon:first-child) { padding-inline-start: 28px; }
 .button.tonal { --ring: var(--btn2-border); background: var(--btn2); border-color: var(--btn2-border); color: var(--on-btn2); }
 .button.tonal:hover { background: var(--btn2-border); color: var(--ink); }
 .button.tonal[aria-pressed="true"] { --ring: var(--btn); background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
@@ -371,7 +370,7 @@ img { display: block; }
   .article-head.person .article-art { width: 88px; }
   .article-head.person .avatar.huge { width: 100%; font-size: 36px; }
   .hero-actions .button { flex: 1 1 auto; }
-  .hero-actions .button.medium { flex: 1 1 100%; }
+  .hero-actions .button.download { flex: 1 1 100%; }
 }
 
 /* Figures: a mono label over a large value, in columns between hairlines (2 × 2 on phones). */

@@ -467,7 +467,7 @@ $report
     private fun actions(lang: Lang, i: Item, v: Viewer?): String {
         val l = i.lib
         val back = "/library/${l.id}"
-        val download = """<a class="button medium download" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")}</a>"""
+        val download = """<a class="button download" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")}</a>"""
         // (Liking and keeping are for signed-in users: offered to visitors as signing in; banned: reading and downloading only.)
         if (v == null) return download +
             """<a class="button tonal" href="${esc(base)}sign-in?next=${esc(back)}">${WebIcons.svg(WebIcons.FAVORITE)}${lang.t("community_like")}</a>""" +
@@ -568,8 +568,10 @@ $report
     private fun contactItem(lang: Lang, c: Contact): String {
         val e = c.entry ?: return ""
         val icon = WebIcons.svg(when { e.kind == Contacts.Kind.EMAIL -> WebIcons.MAIL; e.link != null -> WebIcons.CHAIN; else -> WebIcons.ADDRESS }, mirrored = e.link == null)
+        // (A page without a name whose address is only its host is named by that host: one line, not the host twice.)
+        val bare = c.label.isEmpty() && c.kind == "link" && e.shown.removePrefix("www.") == host(c.value)
         val body = """<span class="body"><span class="headline">${contactTitle(lang, c)}</span>""" +
-            (if (e.link != null) """<span class="supporting"><bdi>${esc(e.shown)}</bdi></span>""" else "<code>${esc(e.shown)}</code>") + "</span>"
+            (if (bare) "" else if (e.link != null) """<span class="supporting"><bdi>${esc(e.shown)}</bdi></span>""" else "<code>${esc(e.shown)}</code>") + "</span>"
         val link = e.link
         return if (link != null) """<li><a class="li" href="${esc(link)}" rel="noopener noreferrer nofollow ugc">$icon$body</a></li>"""
         else """<li><div class="li">$icon$body</div></li>"""
