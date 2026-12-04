@@ -61,5 +61,10 @@ Material Symbols (icons in app/src/main/res/drawable/ic_*.xml, except ic_launche
   Copyright Google LLC. Apache License 2.0.
   Modified: tint attribute removed (noted in each file).
 
+Phosphor Icons (icons of the community web pages, server/src/main/kotlin/moe/shiomi/hometint/server/WebIcons.kt)
+  https://github.com/phosphor-icons/core
+  Copyright (c) 2023 Phosphor Icons. MIT License (full text in third_party/phosphor-icons/LICENSE).
+  Paths used unchanged (Light and Fill weights).
+
 The full Apache License 2.0 text is in third_party/material-color-utilities/LICENSE and in the app
 (About → Open source licences, where each bundled component is named with its holder and changes).
