@@ -10,7 +10,7 @@
   <a href="https://shiomi.moe/hometint/">官网</a> · <a href="https://icons.shiomi.moe/">社区图标库</a> · <a href="https://github.com/ShiomiMio/HomeTint/releases">下载</a>
 </p>
 
-HomeTint 为类原生 Android（Pixel 及其他基于 AOSP 的系统）带来图标的主题商店：从在线社区获取图标库，或自己制作，每个图标库都可以同时包含莫奈图标和彩色图标；HomeTint 在手机上把它们做成图标包。每个应用都会得到跟随壁纸配色的图标，不需要 root。
+HomeTint 为类原生 Android（Pixel 及其他基于 AOSP 的系统）带来图标的主题商店：从在线社区获取图标库，或自己制作，每个图标库都可以同时包含莫奈图标和彩色图标；HomeTint 在手机上把它们做成图标包。在支持图标包的桌面上，每个应用都会得到跟随壁纸配色的图标，不需要 root；用在系统桌面（Pixel Launcher、AOSP Launcher3、ColorOS / OxygenOS 桌面）上需要 root 和 LSPosed 版。
 
 <p align="center">
   <img src="docs/readme/zh-Hans/home.png" width="24%" alt="使用 HomeTint 图标的主屏幕">
