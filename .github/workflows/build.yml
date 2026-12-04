@@ -87,7 +87,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: HomeTint
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           draft: true
           # (hometint-libtools.jar keeps its name in every release: docs/LIBRARY_TOOLS.md downloads it from
