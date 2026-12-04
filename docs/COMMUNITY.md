@@ -91,7 +91,12 @@
 | `POST /api/v1/libraries/<id>/repo/sync` | 是 | 立即检查新发行版；返回 `library` 和 `updated` |
 | `GET /api/v1/admin/reports` | 管理员 | 举报列表 |
 | `POST /api/v1/admin/libraries/<id>` | 管理员 | `{"action": "hide\|show\|ban", "rule": "…", "note": "…"}`：暂时隐藏 / 恢复（同时撤销下架决定）/ 下架。`ban` 须写 `rule`（`copyright\|inappropriate\|broken\|other`，`other` 须写 `note`），形成上传者可以申诉的决定（已下架时返回 409 `already_banned`）。`delete` 视同 `ban`，不会删除图标库 |
-| `POST /api/v1/admin/users/<用户编号>` | 管理员 | `{"action": "ban\|remove-name\|show-name\|remove-avatar\|show-avatar\|allow-avatar", "rule": "…", "note": "…"}`：封禁账号；移除资料文字 / 恢复被举报隐藏的资料；移除头像并禁止显示 / 恢复被举报隐藏的头像 / 重新允许显示头像。`rule`（违反的类别）和 `note` 用于 `ban` 和 `remove-name` |
+| `POST /api/v1/admin/users/<用户编号>` | 管理员 | `{"action": "ban\|unban\|sign-out\|remove-name\|show-name\|remove-avatar\|show-avatar\|allow-avatar", "rule": "…", "note": "…"}`：封禁账号（不需要有人举报）/ 解除封禁（撤销封禁决定，`note` 作为答复；未封禁时返回 409 `not_banned`）/ 让其所有会话失效；移除资料文字 / 恢复被举报隐藏的资料；移除头像并禁止显示 / 恢复被举报隐藏的头像 / 重新允许显示头像。`rule`（违反的类别）和 `note` 用于 `ban` 和 `remove-name` |
+| `GET /api/v1/admin/overview?days=30` | 管理员 | 数据概览（`days` 为 1–400）：`days` 日期列表（UTC）；`series` 每天一个数：`pages`（网页，不含自动程序）、`robots`、`catalog`（应用获取目录）、`downloads`（`downloadsApp`、`downloadsWeb`）、`counted`（计入图标库的下载）、`bytes`、`uploads`、`versions`、`signins`、`newAccounts`、`likes`、`keeps`、`follows`、`reports`、`appeals`；`pages` 按页面类别合计；`referrers` 来源网站；`appVersions` 应用版本；`totals`、`waiting`（待处理）、`server`（运行时间、内存、磁盘、当天流量）；`popular`（近 7 天下载最多）、`newest`、`authors`。只保存每天的总数，见隐私政策 |
+| `GET /api/v1/admin/search?q=…` | 管理员 | 按用户编号（`123` 或 `#123`）、用户名、昵称找人，按 id 开头、名称（任一语言）、作者、上传者找图标库（含隐藏、私有、已下架的），各 50 条 |
+| `GET /api/v1/admin/users/<用户编号>` | 管理员 | 用户档案：资料、全部图标库、决定（`banned` 为正在生效的封禁）、关于此人的举报（不含举报者）、此人发出的举报、风险因素、事件、会话数和最近登录、点赞 / 收藏 / 关注数、获赞和下载数 |
+| `GET /api/v1/admin/libraries/<id>` | 管理员 | 图标库档案：`state`（`public\|hidden\|taken-down\|private\|owner-banned\|owner-leaving`）、举报（不含举报者）、决定、点赞 / 收藏 / 下载（总数、近 7 天、近 30 天）、关联的 GitHub 仓库、内容相同的其他图标库、上传者的风险因素 |
+| `GET /api/v1/admin/audit?limit=50&offset=0&action=…&target=…&admin=…` | 管理员 | 审计日志，新的在前；`action` 按开头筛选（如 `user:ban`），`target` 按包含筛选；`next` 为下一页的 `offset` |
 
 登录凭证放在请求头 `Authorization: Bearer <session>` 中。
 

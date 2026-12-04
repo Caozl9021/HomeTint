@@ -1640,6 +1640,119 @@ class ServerTest {
         }
     }
 
+    /** A GET with its own user agent and referrer (as a browser, a crawler or the app sends them). */
+    private fun visit(path: String, agent: String, referer: String? = null): Int =
+        http.send(HttpRequest.newBuilder(URI(base + path)).header("User-Agent", agent).apply { if (referer != null) header("Referer", referer) }.build(),
+            HttpResponse.BodyHandlers.discarding()).statusCode()
+
+    @Test
+    fun theOverviewCountsWhatHappenedEachDayAndNeverWho() {
+        val browser = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
+        val alice = signIn("alice")
+        signIn("alice")
+        val uploaded = json(send("POST", "api/v1/libraries", library("Counted"), alice, "application/zip")).obj("library")!!
+        val id = uploaded.str("id")
+        // Pages people open, by kind, and the other sites that linked here (this one's own links don't count).
+        assertEquals(200, visit("", browser, "https://github.com/someone/repo"))
+        assertEquals(200, visit("", browser, base + "authors"))
+        assertEquals(200, visit("?q=count", browser))
+        assertEquals(200, visit("library/$id", browser, "https://www.example.org/post?x=1"))
+        // Programs apart; the app's catalog loads by version; downloads by where.
+        assertEquals(200, visit("", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"))
+        assertEquals(200, visit("api/v1/catalog", "HomeTint/0.6.0"))
+        assertEquals(200, http.send(HttpRequest.newBuilder(URI(base + "files/${uploaded.str("sha256")}.zip")).header("User-Agent", "HomeTint/0.6.0").build(), HttpResponse.BodyHandlers.discarding()).statusCode())
+
+        val admin = signIn("admin")
+        // Admins only; a stale admin sign-in is told to sign in again, as for their other powers.
+        assertEquals(401, send("GET", "api/v1/admin/overview").statusCode())
+        assertEquals("not_admin", json(send("GET", "api/v1/admin/overview", session = alice)).str("error"))
+        val o = json(send("GET", "api/v1/admin/overview?days=7", session = admin))
+        assertEquals(7, o.list("days").size)
+        assertEquals(java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString(), o.list("days").last())
+        fun today(key: String) = ((o.obj("series")!![key] as List<*>).last() as Number).toLong()
+        assertEquals(3L, today("signins"))
+        assertEquals(2L, today("newAccounts"))
+        assertEquals(1L, today("uploads"))
+        assertEquals(4L, today("pages"))
+        assertTrue(today("robots") >= 1)
+        assertEquals(1L, today("catalog"))
+        assertEquals(1L, today("downloadsApp"))
+        assertEquals(1L, today("counted"))
+        assertTrue(today("bytes") > 0)
+        val pages = o.obj("pages")!!
+        assertEquals(2L, (pages["home"] as Number).toLong())
+        assertEquals(1L, (pages["search"] as Number).toLong())
+        assertEquals(1L, (pages["library"] as Number).toLong())
+        assertEquals(listOf("example.org", "github.com"), o.list("referrers").map { (it as Map<*, *>)["host"] })
+        assertEquals("0.6.0", (o.list("appVersions").single() as Map<*, *>)["version"])
+        val totals = o.obj("totals")!!
+        assertEquals(1L, totals.long("libraries"))
+        assertEquals(1L, totals.long("creators"))
+        assertEquals(2L, totals.long("people"))
+        assertEquals(1L, totals.long("downloads"))
+        assertEquals(id, (o.list("popular").single() as Map<*, *>)["id"])
+        assertTrue(o.obj("server")!!.long("diskFree") > 0)
+
+        // Kept over a restart, and nothing about who: no names, numbers, addresses or agents in the file.
+        server.stop()
+        val kept = File(dir, "stats.json").readText()
+        for (who in listOf("alice", "admin", "127.0.0.1", "Mozilla", "Googlebot", "someone")) assertFalse(who, kept.contains(who))
+        val again = Stats(File(dir, "stats.json"))
+        assertEquals(3L, again.series("signin", 1).single())
+        assertEquals(1L, again.sum("ref:", 1)["github.com"])
+    }
+
+    @Test
+    fun anAdminFindsAnyoneAndBansOrLiftsABanWithoutAReport() {
+        val alice = signIn("alice")
+        val id = json(send("POST", "api/v1/libraries", library("Alice's"), alice, "application/zip")).obj("library")!!.str("id")
+        val admin = signIn("admin")
+        fun get(path: String) = json(send("GET", "api/v1/admin/$path", session = admin))
+        fun act(path: String, vararg pairs: Pair<String, Any?>) = send("POST", "api/v1/admin/$path", body(*pairs), admin).statusCode()
+        // Found by name, display name or number, with their libraries; a library by its name or id.
+        val found = get("search?q=ali")
+        val uid = ((found.list("people").single() as Map<*, *>)["user"] as Number).toLong()
+        assertEquals(id, (found.list("libraries").single() as Map<*, *>)["id"])
+        assertEquals("alice", (get("search?q=%23$uid").list("people").single() as Map<*, *>)["login"])
+        assertEquals(id, (get("search?q=${id.take(6)}").list("libraries").single() as Map<*, *>)["id"])
+        assertEquals(0, get("search?q=").list("people").size)
+        // Their file: libraries, no decisions, signed in.
+        val file = get("users/$uid")
+        assertEquals("alice", file.str("login"))
+        assertEquals(id, (file.list("libraries").single() as Map<*, *>)["id"])
+        assertEquals(null, file["banned"])
+        assertEquals(1L, file.long("sessions"))
+        assertEquals(404, send("GET", "api/v1/admin/users/999999999", session = admin).statusCode())
+        assertEquals("public", get("libraries/$id").str("state"))
+        // Banned with no report at all: out of the catalog, told why; the ban lifted: back.
+        assertEquals(400, act("users/$uid", "action" to "ban", "rule" to "made-up"))
+        assertEquals(204, act("users/$uid", "action" to "ban", "rule" to "inappropriate", "note" to "Seen by an admin"))
+        assertEquals(null, entryOf(id))
+        assertEquals("owner-banned", get("libraries/$id").str("state"))
+        val banned = get("users/$uid")
+        assertEquals((banned.list("decisions").single() as Map<*, *>)["id"], banned["banned"])
+        assertEquals("banned", json(send("PUT", "api/v1/libraries/$id/favorite", ByteArray(0), alice)).str("error"))
+        assertEquals(204, act("users/$uid", "action" to "unban", "note" to "Our mistake"))
+        assertEquals(409, act("users/$uid", "action" to "unban"))
+        assertEquals(null, get("users/$uid")["banned"])
+        assertTrue(entryOf(id) != null)
+        // Signed out everywhere.
+        assertEquals(204, act("users/$uid", "action" to "sign-out"))
+        assertEquals(401, send("GET", "api/v1/me", session = alice).statusCode())
+        // All of it in the audit log, newest first, by action or target, a page at a time.
+        val log = get("audit").list("entries").map { (it as Map<*, *>)["action"] }
+        assertEquals(listOf("user:sign-out", "user:unban", "user:unban", "user:ban", "user:ban"), log)
+        assertEquals(2, get("audit?action=user:unban").list("entries").size)
+        val page = get("audit?limit=2")
+        assertEquals(2, page.list("entries").size)
+        assertEquals(3, get("audit?offset=${page.long("next")}").list("entries").size)
+        assertEquals(null, get("audit?offset=4")["next"])
+        assertEquals("admin", (get("audit?target=$uid").list("entries").first() as Map<*, *>)["login"])
+        // Not for anyone else.
+        assertEquals("not_admin", json(send("GET", "api/v1/admin/search?q=a", session = signIn("bob"))).str("error"))
+        assertEquals(403, send("GET", "api/v1/admin/users/$uid", session = signIn("bob")).statusCode())
+    }
+
     @Test
     fun aCrowdIsTurnedAwayBeforeItCostsMemory() {
         val port = URI(base).port

@@ -39,6 +39,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val limiter = RateLimiter()
     /** Library bytes sent today: everyone's totals kept in dataDir/traffic.json (a restart doesn't reset them). */
     private val traffic = DailyBytes(File(config.dataDir, "traffic.json"), setOf(ALL, ANONYMOUS))
+    /** Totals by day for the admins' overview (see [Stats]: counts only, nothing about who). */
+    private val stats = Stats(File(config.dataDir, "stats.json"))
+    private val startedAt = System.currentTimeMillis()
     /** Requests under way per client, and zips being sent per client and in all: see [start]. */
     private val clients = AtOnce(CLIENT_AT_ONCE)
     private val downloaders = AtOnce(DOWNLOADS_PER_CLIENT)
@@ -174,7 +177,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             runCatching { flushDownloads() }
         }, 0, 10, java.util.concurrent.TimeUnit.MINUTES)
         // (The day's library bytes in all, kept: a restart, wanted or not, doesn't hand them out again.)
-        purger.scheduleWithFixedDelay({ runCatching { traffic.save() } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
+        purger.scheduleWithFixedDelay({ runCatching { traffic.save() }; runCatching { stats.save() } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
         // Libraries kept in GitHub repositories: each asked about its latest release every few hours.
         syncer.scheduleWithFixedDelay({ runCatching { syncRepos() } }, 2, 30, java.util.concurrent.TimeUnit.MINUTES)
         return server
@@ -195,6 +198,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         runCatching { avatarFetcher.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS) }
         runCatching { flushDownloads() }
         runCatching { traffic.save() }
+        runCatching { stats.save(force = true) }
         runCatching { store.flush() }
     }
 
@@ -224,6 +228,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val syncer = Executors.newSingleThreadScheduledExecutor()
 
     /** Counts a download of library [id] by [who] (once a day each; "a…": someone signed out). */
+    /** A sign-in, for the admins' overview; a first one when the server knew nothing of [userId] (see [Store.people]). */
+    private fun countSignIn(userId: Long) {
+        if (userId !in store.people()) stats.add("account:new")
+        stats.add("signin")
+    }
+
     private fun countDownload(id: String, who: String) {
         val day = System.currentTimeMillis() / 86_400_000
         if (day != downloadDay) synchronized(downloadedToday) {
@@ -241,6 +251,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (downloadedToday.add("$id:$who")) {
             if (who.startsWith("a")) anonymousToday.incrementAndGet()
             newDownloads.merge(id, 1, Int::plus)
+            stats.add("download:counted")
         }
     }
 
@@ -324,6 +335,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 report(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/report"))
             m == "GET" && p == "/api/v1/admin/reports" -> adminReports(c)
             m == "GET" && p == "/api/v1/admin/queue" -> adminQueue(c)
+            m == "GET" && p == "/api/v1/admin/overview" -> adminOverview(c)
+            m == "GET" && p == "/api/v1/admin/search" -> adminSearch(c)
+            m == "GET" && p == "/api/v1/admin/audit" -> adminAudit(c)
+            m == "GET" && p.startsWith("/api/v1/admin/users/") -> adminPerson(c, p.removePrefix("/api/v1/admin/users/"))
+            m == "GET" && p.startsWith("/api/v1/admin/libraries/") -> adminLibrary(c, p.removePrefix("/api/v1/admin/libraries/"))
             m == "POST" && p.startsWith("/api/v1/admin/users/") -> adminUser(c, p.removePrefix("/api/v1/admin/users/"))
             m == "POST" && p.startsWith("/api/v1/users/") && p.endsWith("/report") -> reportUser(c, p.removePrefix("/api/v1/users/").removeSuffix("/report"))
             m == "POST" && p.startsWith("/api/v1/admin/decisions/") -> adminDecision(c, p.removePrefix("/api/v1/admin/decisions/"))
@@ -467,16 +483,29 @@ class Server(private val config: ServerConfig, private val store: Store) {
         c.webHtml(200, web.page(lang, lang.t("srv_regions_title"), web.regions(lang, names), webViewer(c), bare = true), lang.tag)
     }
 
-    private fun webAdmin(c: Call) {
-        val lang = webLang(c)
-        val s = webSession(c) ?: return redirect(c, "sign-in?next=/admin")
-        // (An admin whose sign-in is older than a day signs in again first; others: not found.)
-        if (adminAccount(s) && !isAdmin(s)) return redirect(c, "sign-in?next=/admin")
-        // (Not an admin: the same page as any other missing one, so the moderation page doesn't show it exists.)
+    /**
+     * The admin signed in on the web, for an admins' page at [next] (its path, where signing in comes back to); null when
+     * the page was answered instead: signed out, or an admin whose sign-in is older than [Moderation.adminFreshHours],
+     * is sent to sign in; anyone else gets the same page as any missing one (the admins' pages don't show they exist).
+     * Every admins' page starts with it.
+     */
+    private fun webAdminOnly(c: Call, next: String): Session? {
+        val s = webSession(c)
+        if (s == null || (adminAccount(s) && !isAdmin(s))) {
+            redirect(c, "sign-in?next=" + java.net.URLEncoder.encode(next, Charsets.UTF_8))
+            return null
+        }
         if (!isAdmin(s)) {
             val lang = webLang(c)
-            return c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "srv_page_not_found"), webViewer(c)), lang.tag)
+            c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "srv_page_not_found"), webViewer(c)), lang.tag)
+            return null
         }
+        return s
+    }
+
+    private fun webAdmin(c: Call) {
+        val lang = webLang(c)
+        webAdminOnly(c, "/admin") ?: return
         val q = queue()
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "srv_admin") + " · " + config.name,
             web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS, store.auditLog()), webViewer(c), back = "/account"), lang.tag)
@@ -750,6 +779,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 Triple(version, bytes, "\"" + sha256(bytes).take(32) + "\"").also { catalogCache = it }
             }
         }
+        // (Counted for the admins' overview, and by which version of the app.)
+        stats.add("catalog")
+        Stats.appVersion(c.header("User-Agent"))?.let { stats.add("app:$it") }
         val body = cached.second
         val etag = cached.third
         c.ex.responseHeaders.add("ETag", etag)
@@ -834,6 +866,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 downloaders.leave(c.client)
             }
         }
+        if (zip && sent > 0) stats.add("bytes", sent)
+        if (zip && sent == size && c.method != "HEAD") stats.add(if (Stats.appVersion(c.header("User-Agent")) != null) "download:app" else "download:web")
         // A whole download of a public library, not by its uploader: counted (once a day for each person).
         if (zip && shown != null && sent == size && (viewer == null || !owns(viewer, shown))) {
             countDownload(shown.id, viewer?.let { "u" + it.userId } ?: ("a" + sha256((daySalt + c.client).toByteArray()).take(20)))
@@ -1087,6 +1121,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 logins.remove(r.id)
                 changeProfile(userId, null) { if (it.deleteAt > 0) it.copy(deleteAt = 0, login = login) else it }
                 store.renameOwner(userId, login)
+                countSignIn(userId)
                 store.returned(userId, login)
                 val (secret, _) = store.newSession(login, userId, config.sessionDays, r.seasoned, r.hosting)
                 refreshGithubAvatar(userId, login)
@@ -1150,6 +1185,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (Signing in again within the deletion window keeps the account, as the privacy policy says.)
         changeProfile(r.userId, null) { if (it.deleteAt > 0) it.copy(deleteAt = 0, login = login) else it }
         store.renameOwner(r.userId, login)
+        countSignIn(r.userId)
         store.returned(r.userId, login)
         val (secret, expires) = store.newSession(login, r.userId, config.sessionDays, r.seasoned, r.hosting || networks.hosting(c.ip))
         refreshGithubAvatar(r.userId, login)
@@ -1367,6 +1403,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             if (now > d.at + APPEAL_MS) throw Rejected("appeal_closed", 410)
             d.copy(appeal = t, appealedAt = now, status = "pending")
         } ?: throw Rejected("not_found", 404)
+        stats.add("appeal")
     }
 
     /** An admin takes library [id] down for [rule] (see [takeDown]). */
@@ -1508,6 +1545,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "remove-avatar" -> removeAvatar(uid)
             "show-avatar" -> showAvatar(uid)
             "allow-avatar" -> allowAvatar(uid)
+            "unban" -> unbanUser(uid, o.str("note"))
+            // (Signed out everywhere: a session taken from them stops working.)
+            "sign-out" -> store.endSessionsOf(uid)
             else -> throw Rejected("bad_request")
         }
         c.send(204, null, ByteArray(0))
@@ -1519,6 +1559,307 @@ class Server(private val config: ServerConfig, private val store: Store) {
         audited(s, "decision:" + o.str("action"), id)
         decide(id, o.str("action"), o.str("answer"))
         c.send(204, null, ByteArray(0))
+    }
+
+    // ---- the admins' overview, search and files (what is counted: [Stats]) -----------------------------------------
+    // The same data for the API (JSON, below) and the admins' web pages. Admins see everything here, hidden, private and
+    // taken down libraries too, but never who reported someone: reports about a person come without their sender.
+
+    /**
+     * The admins' overview of the [days] days up to today (UTC day numbers, oldest first): [series] has one count per
+     * day for each key (see [overview]); [pages] by kind ([Stats.PAGE_KINDS]), [referrers] (sites that linked here) and
+     * [appVersions] in those days, most first; [totals] now; [waiting] for an admin; the [server] itself; the public
+     * libraries most downloaded in the last seven days (with that count), the newest, and the authors most downloaded.
+     */
+    internal class Overview(
+        val days: List<Long>, val series: Map<String, List<Long>>, val pages: Map<String, Long>,
+        val referrers: List<Pair<String, Long>>, val appVersions: List<Pair<String, Long>>,
+        val totals: Map<String, Long>, val waiting: Map<String, Int>, val server: Map<String, Any?>,
+        val popular: List<Pair<Library, Int>>, val newest: List<Library>, val authors: List<AuthorLine>,
+    )
+
+    /** An author in the overview: user number, user name, public libraries, their downloads in all, followers. */
+    internal class AuthorLine(val userId: Long, val login: String, val libraries: Int, val downloads: Long, val followers: Int)
+
+    /**
+     * The overview of the last [days] days (1 to [Stats.DAYS]).
+     *
+     * [Overview.series]: "pages" (people), "robots" (programs), "catalog" (the app's catalog loads), "downloads" (whole
+     * library downloads; "downloadsApp" and "downloadsWeb" by where), "counted" (counted for their library: once a day for
+     * each person), "bytes" (library bytes sent), "uploads" (new libraries), "versions" (new versions), "signins",
+     * "newAccounts" (first sign-ins), "likes", "keeps", "follows", "reports", "appeals".
+     *
+     * [Overview.totals]: "libraries" (public), "hidden" (by reports or an admin, not decided), "takenDown", "private",
+     * "fromGithub" (kept in a GitHub repository), "monoIcons" and "colorIcons" (in public libraries), "creators" (people
+     * with a public library), "people" (everyone the server knows of: [Store.people]), "signedIn", "banned", "deleting"
+     * (asked to delete their account), "likes", "keeps", "follows", "downloads" (counted, in all).
+     *
+     * [Overview.waiting]: "review", "reported", "appeals", "accounts", "names", "avatars" (as on /admin), "decided" (the
+     * last 30 days). [Overview.server]: "startedAt", "now", "java", "memoryUsed", "memoryMax", "threadsBusy", "threads",
+     * "files", "filesBytes", "diskFree", "diskTotal", "bytesToday", "bytesPerDay", "anonymousBytesToday",
+     * "anonymousBytesPerDay".
+     */
+    internal fun overview(days: Int): Overview {
+        // (Downloads counted since the last save: in the totals too.)
+        runCatching { flushDownloads() }
+        val n = days.coerceIn(1, Stats.DAYS)
+        val today = stats.today()
+        fun s(key: String) = stats.series(key, n, today)
+        fun plus(a: List<Long>, b: List<Long>) = a.zip(b) { x, y -> x + y }
+        val pages = Stats.PAGE_KINDS.associateWith { s("page:$it") }
+        val series = linkedMapOf(
+            "pages" to pages.values.reduce(::plus), "robots" to s("page:robot"), "catalog" to s("catalog"),
+            "downloads" to plus(s("download:app"), s("download:web")), "downloadsApp" to s("download:app"), "downloadsWeb" to s("download:web"),
+            "counted" to s("download:counted"), "bytes" to s("bytes"), "uploads" to s("upload:new"), "versions" to s("upload:version"),
+            "signins" to s("signin"), "newAccounts" to s("account:new"), "likes" to s("like"), "keeps" to s("keep"),
+            "follows" to s("follow"), "reports" to s("report"), "appeals" to s("appeal"),
+        )
+        val now = System.currentTimeMillis()
+        val all = store.all()
+        val listed = all.filter(::listed)
+        val (likes, keeps, follows) = store.connections()
+        val people = store.people()
+        val totals = linkedMapOf(
+            "libraries" to listed.size.toLong(),
+            "hidden" to all.count { it.hidden && store.libraryBan(it.id) == null }.toLong(),
+            "takenDown" to all.count { store.libraryBan(it.id) != null }.toLong(),
+            "private" to all.count { it.private }.toLong(),
+            "fromGithub" to store.repoLinks().size.toLong(),
+            "monoIcons" to listed.sumOf { it.mono.toLong() }, "colorIcons" to listed.sumOf { it.color.toLong() },
+            "creators" to listed.map { if (it.ownerId != 0L) it.ownerId.toString() else it.owner.lowercase() }.toSet().size.toLong(),
+            "people" to people.size.toLong(), "signedIn" to store.signedIn(now).toLong(),
+            "banned" to store.decisions().filter { it.kind == "account" && it.standing && it.gone == 0L }.map { it.userId }.toSet().size.toLong(),
+            "deleting" to people.keys.count { (store.profile(it)?.deleteAt ?: 0L) > 0L }.toLong(),
+            "likes" to likes.toLong(), "keeps" to keeps.toLong(), "follows" to follows.toLong(),
+            "downloads" to all.sumOf { store.downloadCount(it.id) },
+        )
+        val q = queue()
+        val waiting = linkedMapOf("review" to q.review.size, "reported" to q.reported.size, "appeals" to q.appeals.size,
+            "accounts" to q.accounts.size, "names" to q.names.size, "avatars" to q.avatars.size, "decided" to q.done.size)
+        val rt = Runtime.getRuntime()
+        val files = store.files.listFiles().orEmpty()
+        val server = linkedMapOf<String, Any?>(
+            "startedAt" to startedAt, "now" to now, "java" to System.getProperty("java.version"),
+            "memoryUsed" to rt.totalMemory() - rt.freeMemory(), "memoryMax" to rt.maxMemory(),
+            "threadsBusy" to pool.activeCount, "threads" to THREADS,
+            "files" to files.size, "filesBytes" to files.sumOf { it.length() },
+            "diskFree" to store.files.usableSpace, "diskTotal" to store.files.totalSpace,
+            "bytesToday" to traffic.used(ALL), "bytesPerDay" to config.bytesPerDay,
+            "anonymousBytesToday" to traffic.used(ANONYMOUS), "anonymousBytesPerDay" to config.anonymousBytesPerDay,
+        )
+        fun top(m: Map<String, Long>) = m.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key }).take(TOP_MAX).map { it.key to it.value }
+        val week = now / 86_400_000 - 6
+        return Overview(
+            days = (today - n + 1..today).toList(), series = series, pages = pages.mapValues { it.value.sum() },
+            referrers = top(stats.sum("ref:", n, today)), appVersions = top(stats.sum("app:", n, today)),
+            totals = totals, waiting = waiting, server = server,
+            popular = listed.map { it to store.downloadsSince(it.id, week) }.filter { it.second > 0 }.sortedByDescending { it.second }.take(TOP_MAX),
+            newest = listed.sortedByDescending { it.created }.take(TOP_MAX),
+            authors = authorStats().filter { it.userId != 0L }.sortedByDescending { it.downloads }.take(TOP_MAX)
+                .map { AuthorLine(it.userId, it.login, it.libraries.size, it.downloads, it.followers) },
+        )
+    }
+
+    /** Someone an admin's search found: user number, user name, display name, libraries (of any kind), banned. */
+    internal class PersonLine(val userId: Long, val login: String, val name: String, val libraries: Int, val banned: Boolean)
+
+    internal class Found(val people: List<PersonLine>, val libraries: List<Library>)
+
+    /**
+     * What an admin's search [q] finds, [SEARCH_MAX] of each at most: people by user number ("#123" or "123"), user name
+     * or display name; libraries by id (its start), name (in any language), author, uploader or uploader's number, hidden,
+     * private and taken down ones too.
+     */
+    internal fun search(q: String): Found {
+        val t = q.trim().removePrefix("@").take(100)
+        if (t.isEmpty()) return Found(emptyList(), emptyList())
+        val number = t.removePrefix("#").toLongOrNull()
+        val all = store.all()
+        val people = store.people().filter { (id, login) ->
+            id == number || login.contains(t, ignoreCase = true) || store.profile(id)?.name?.contains(t, ignoreCase = true) == true
+        }.map { (id, login) -> PersonLine(id, login, store.profile(id)?.name.orEmpty(), all.count { it.ownerId == id }, store.banned(id)) }
+            .sortedWith(compareByDescending<PersonLine> { it.userId == number }.thenByDescending { it.login.equals(t, ignoreCase = true) }
+                .thenBy { it.login.lowercase() })
+            .take(SEARCH_MAX)
+        val libraries = all.filter { l ->
+            l.id.startsWith(t.lowercase()) || l.name.contains(t, ignoreCase = true) || l.author.contains(t, ignoreCase = true) ||
+                l.owner.contains(t, ignoreCase = true) || l.translations.values.any { it.name?.contains(t, ignoreCase = true) == true } ||
+                (number != null && l.ownerId == number)
+        }.sortedByDescending { it.updated }.take(SEARCH_MAX)
+        return Found(people, libraries)
+    }
+
+    /**
+     * What the server has on user [userId], for an admin: [libraries] all of theirs; [decisions] about them (newest first;
+     * [banned] the account ban standing, if any); [reportsAbout] reports of their libraries, profile text and pictures
+     * (without who sent them); [reportsBy] reports they sent; [incidents] of the last year; sign-ins: sessions now, the
+     * latest sign-in and whether its GitHub account was older than a month and came from a data centre's network; what
+     * they [liked], [kept] and are [following]; their [followers], the likes and downloads of their libraries; whether they
+     * are one of this server's admins.
+     */
+    internal class PersonFile(
+        val userId: Long, val login: String, val profile: Profile?, val libraries: List<Library>, val decisions: List<Decision>,
+        val banned: Decision?, val reportsAbout: List<Report>, val reportsBy: List<Report>, val risk: Risk, val incidents: List<Incident>,
+        val sessions: Int, val lastSignIn: Long, val seasoned: Boolean, val hosting: Boolean,
+        val liked: Int, val kept: Int, val following: Int, val followers: Int, val likesReceived: Int, val downloads: Long, val admin: Boolean,
+    )
+
+    /** [PersonFile] of [userId]; null when the server knows nothing of them. */
+    internal fun person(userId: Long): PersonFile? {
+        val login = store.people()[userId] ?: return null
+        runCatching { flushDownloads() }
+        val now = System.currentTimeMillis()
+        val libs = store.byOwnerId(userId, login).sortedByDescending { it.updated }
+        val ids = libs.map { it.id }.toSet()
+        val pictures = Store.avatarKey(userId, "")
+        val sessions = store.sessionsOf(userId)
+        val latest = sessions.maxByOrNull { it.created }
+        val decisions = store.decisionsOf(userId).sortedByDescending { it.at }
+        return PersonFile(
+            userId, login, store.profile(userId), libs, decisions,
+            banned = decisions.firstOrNull { it.kind == "account" && it.standing && it.gone == 0L },
+            reportsAbout = store.reports().filter { it.library in ids || it.library == "user:$userId" || it.library.startsWith(pictures) }.sortedByDescending { it.at },
+            reportsBy = store.reportsBy(userId, login).sortedByDescending { it.at },
+            risk = risk(userId, login), incidents = store.incidentsOf(userId, now - STRIKE_MS).sortedByDescending { it.at },
+            sessions = sessions.count { it.expires > now }, lastSignIn = latest?.created ?: 0L,
+            seasoned = latest?.seasoned == true, hosting = latest?.hosting == true,
+            liked = store.likedBy(userId).size, kept = store.favoritesOf(userId).size, following = store.following(userId).size,
+            followers = store.followerCounts()[userId] ?: 0, likesReceived = libs.sumOf { store.likeCount(it.id) },
+            downloads = libs.sumOf { store.downloadCount(it.id) },
+            admin = config.admins.any { a -> a.toLongOrNull()?.let { it == userId } ?: (config.mockGithub && a.equals(login, ignoreCase = true)) },
+        )
+    }
+
+    /**
+     * Library [lib] for an admin: [state] "public", "hidden", "taken-down", "private", "owner-banned" or "owner-leaving";
+     * its uploader's display name; its reports (without who sent them) and decisions; likes, keeps, downloads (in all, last
+     * 7 and 30 days); the GitHub repository it comes from; other uploaders' private copies of the same zip; what speaks
+     * against its uploader.
+     */
+    internal class LibraryFile(
+        val lib: Library, val state: String, val ownerName: String, val reports: List<Report>, val decisions: List<Decision>,
+        val likes: Int, val kept: Int, val downloads: Long, val downloads7: Int, val downloads30: Int, val repo: RepoLink?,
+        val sameContent: List<Library>, val risk: Risk,
+    )
+
+    internal fun libraryFile(id: String): LibraryFile? {
+        val l = store.get(id) ?: return null
+        runCatching { flushDownloads() }
+        val state = when {
+            store.libraryBan(l.id) != null -> "taken-down"
+            l.private -> "private"
+            l.hidden -> "hidden"
+            store.banned(l.ownerId) -> "owner-banned"
+            (store.profile(l.ownerId)?.deleteAt ?: 0L) > 0L -> "owner-leaving"
+            else -> "public"
+        }
+        val today = System.currentTimeMillis() / 86_400_000
+        return LibraryFile(
+            l, state, store.profile(l.ownerId)?.name.orEmpty(), store.reports().filter { it.library == l.id }.sortedByDescending { it.at },
+            store.decisions().filter { it.kind == "library" && it.library == l.id }.sortedByDescending { it.at },
+            store.likeCount(l.id), store.favoriteCount(l.id), store.downloadCount(l.id), store.downloadsSince(l.id, today - 6),
+            store.downloadsSince(l.id, today - 29), store.repoLink(l.id), store.withSha(l.sha256).filter { it.id != l.id }, risk(l.ownerId, l.owner),
+        )
+    }
+
+    /** An admin action in the log, with the admin's user name as last seen. */
+    internal class AuditLine(val at: Long, val admin: Long, val adminLogin: String, val action: String, val target: String)
+
+    /** The audit log, newest first (see [Store.auditLog]; [n] at most [AUDIT_PAGE_MAX]). */
+    internal fun auditLines(n: Int, offset: Int = 0, admin: Long = 0, action: String = "", target: String = ""): List<AuditLine> {
+        val names = store.people()
+        return store.auditLog(n.coerceIn(1, AUDIT_PAGE_MAX), offset.coerceAtLeast(0), admin, action, target)
+            .map { AuditLine(it.at, it.admin, names[it.admin].orEmpty(), it.action, it.target) }
+    }
+
+    private fun adminOverview(c: Call) {
+        admin(user(c))
+        val o = overview(c.query["days"]?.toIntOrNull() ?: 30)
+        c.json(200, linkedMapOf(
+            "days" to o.days.map { java.time.LocalDate.ofEpochDay(it).toString() }, "series" to o.series, "pages" to o.pages,
+            "referrers" to o.referrers.map { mapOf("host" to it.first, "count" to it.second) },
+            "appVersions" to o.appVersions.map { mapOf("version" to it.first, "count" to it.second) },
+            "totals" to o.totals, "waiting" to o.waiting, "server" to o.server,
+            "popular" to o.popular.map { (l, n) -> adminLibraryJson(l) + ("downloads7" to n) },
+            "newest" to o.newest.map(::adminLibraryJson),
+            "authors" to o.authors.map { mapOf("user" to it.userId, "login" to it.login, "libraries" to it.libraries, "downloads" to it.downloads, "followers" to it.followers) },
+        ))
+    }
+
+    private fun adminSearch(c: Call) {
+        admin(user(c))
+        val f = search(c.query["q"].orEmpty())
+        c.json(200, mapOf(
+            "people" to f.people.map { mapOf("user" to it.userId, "login" to it.login, "name" to it.name, "libraries" to it.libraries, "banned" to it.banned) },
+            "libraries" to f.libraries.map(::adminLibraryJson),
+        ))
+    }
+
+    private fun adminPerson(c: Call, id: String) {
+        admin(user(c))
+        val p = id.toLongOrNull()?.let(::person) ?: throw Rejected("not_found", 404)
+        c.json(200, linkedMapOf(
+            "user" to p.userId, "login" to p.login, "admin" to p.admin,
+            "profile" to p.profile?.let { f ->
+                linkedMapOf("name" to f.name, "bio" to f.bio, "contacts" to f.contacts.map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) },
+                    "support" to f.support.map { mapOf("kind" to it.kind, "label" to it.label, "value" to it.value) },
+                    "avatar" to avatarFileUrl(f.picture), "avatarChoice" to f.avatar, "avatarLocked" to f.avatarLocked, "avatarHidden" to f.avatarHidden,
+                    "textHidden" to f.nameHidden, "textRemovedBy" to f.removedBy.ifEmpty { null }, "deleteAt" to f.deleteAt)
+            },
+            "libraries" to p.libraries.map(::adminLibraryJson),
+            "decisions" to p.decisions.map { decisionJson(it, full = true) }, "banned" to p.banned?.id,
+            "reportsAbout" to p.reportsAbout.map(::adminReportJson),
+            "reportsBy" to p.reportsBy.map { adminReportJson(it) + ("counts" to it.counts) },
+            "risk" to mapOf("score" to p.risk.score, "reasons" to p.risk.reasons.map { mapOf("key" to it.first, "count" to it.second) }),
+            "incidents" to p.incidents.map { mapOf("kind" to it.kind, "at" to it.at) },
+            "sessions" to p.sessions, "lastSignIn" to p.lastSignIn, "seasoned" to p.seasoned, "hosting" to p.hosting,
+            "liked" to p.liked, "kept" to p.kept, "following" to p.following, "followers" to p.followers,
+            "likesReceived" to p.likesReceived, "downloads" to p.downloads,
+        ))
+    }
+
+    private fun adminLibrary(c: Call, id: String) {
+        admin(user(c))
+        val f = libraryFile(id) ?: throw Rejected("not_found", 404)
+        c.json(200, Store.libraryJson(f.lib) + linkedMapOf(
+            "state" to f.state, "ownerName" to f.ownerName, "cover" to f.lib.previews.firstOrNull()?.let { config.publicUrl + "files/$it" },
+            "url" to config.publicUrl + "files/${f.lib.sha256}.zip",
+            "reports" to f.reports.map(::adminReportJson), "decisions" to f.decisions.map { decisionJson(it, full = true) },
+            "likes" to f.likes, "kept" to f.kept, "downloads" to f.downloads, "downloads7" to f.downloads7, "downloads30" to f.downloads30,
+            "repo" to f.repo?.let { mapOf("repo" to it.repo, "tag" to it.tag, "checked" to it.checked, "error" to it.error.ifEmpty { null }) },
+            "sameContent" to f.sameContent.map(::adminLibraryJson),
+            "risk" to mapOf("score" to f.risk.score, "reasons" to f.risk.reasons.map { mapOf("key" to it.first, "count" to it.second) }),
+        ))
+    }
+
+    private fun adminAudit(c: Call) {
+        admin(user(c))
+        val n = (c.query["limit"]?.toIntOrNull() ?: 50).coerceIn(1, AUDIT_PAGE_MAX)
+        val offset = (c.query["offset"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
+        val lines = auditLines(n, offset, c.query["admin"]?.toLongOrNull() ?: 0L, c.query["action"].orEmpty(), c.query["target"].orEmpty())
+        c.json(200, linkedMapOf(
+            "entries" to lines.map { mapOf("at" to it.at, "admin" to it.admin, "login" to it.adminLogin, "action" to it.action, "target" to it.target) },
+            // (Older entries, if a whole page came: asked for with offset=<next>.)
+            "next" to (offset + n).takeIf { lines.size == n },
+        ))
+    }
+
+    /** A library in admins' lists: enough to tell it apart and open its file. */
+    private fun adminLibraryJson(l: Library): Map<String, Any?> = linkedMapOf(
+        "id" to l.id, "name" to l.name, "owner" to l.owner, "ownerId" to l.ownerId, "author" to l.author, "version" to l.version,
+        "mono" to l.mono, "color" to l.color, "size" to l.size, "created" to l.created, "updated" to l.updated,
+        "hidden" to l.hidden, "private" to l.private, "takenDown" to (store.libraryBan(l.id) != null),
+        "cover" to l.previews.firstOrNull()?.let { config.publicUrl + "files/$it" },
+    )
+
+    /** A report for an admin: what it is about ([Report.library]), why, when; never who sent it. */
+    private fun adminReportJson(r: Report): Map<String, Any?> =
+        linkedMapOf("about" to r.library, "reason" to r.reason, "note" to r.note, "at" to r.at, "subject" to r.subject.ifEmpty { null })
+
+    /** An admin lifts user [userId]'s ban: the decision is reversed, [note] its answer. */
+    private fun unbanUser(userId: Long, note: String) {
+        val d = store.decisionsOf(userId).lastOrNull { it.kind == "account" && it.standing && it.gone == 0L } ?: throw Rejected("not_banned", 409)
+        decide(d.id, "overturn", note)
     }
 
     // ---- likes, favourites, ways to support ------------------------------------------------------------------------
@@ -1536,6 +1877,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val l = visible(id)
         // (Liking one's own library would only inflate its count.)
         if (on && l.ownerId == s.userId) throw Rejected("own_library", 403)
+        if (on) stats.add("like")
         return store.setLike(id, s.userId, on)
     }
 
@@ -1548,6 +1890,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         active(s)
         limiter.check("favorite:" + s.userId, 600, 86_400_000)
         if (on) visible(id)
+        if (on) stats.add("keep")
         store.setFavorite(id, s.userId, on)
     }
 
@@ -1738,6 +2081,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val id = authorStats().firstOrNull { it.userId != 0L && it.login.equals(login, ignoreCase = true) }?.userId ?: throw Rejected("not_found", 404)
         if (id == s.userId) throw Rejected("own_profile", 403)
         if (id !in already && already.size >= FOLLOW_MAX) throw Rejected("too_many")
+        stats.add("follow")
         return store.setFollow(s.userId, id, true)
     }
 
@@ -2337,6 +2681,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             } finally {
                 uploadGate.release()
             }
+            stats.add(if (replace == null) "upload:new" else "upload:version")
             return 201 to lib
     }
 
@@ -2415,6 +2760,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val reason = why.takeIf { it in REASONS } ?: throw Rejected("bad_request")
         val note = Safe.text(said, Limits.DESCRIPTION_MAX, multiline = true)
         if (reason == "other" && note.isBlank()) throw Rejected("note_required", 400)
+        stats.add("report")
         val count = store.report(Report(id, s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s)), l.sha256)
         if (count >= config.hideAfterReports) store.update(id) { it.copy(hidden = true) }
     }
@@ -2450,12 +2796,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (reason == "avatar") {
             // (The picture shown now, counted apart from any they show later.)
             val sha = store.profile(userId)?.takeIf { shownAvatar(it) != null }?.picture ?: throw Rejected("not_found", 404)
+            stats.add("report")
             val count = store.report(Report(Store.avatarKey(userId, sha), s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), sha), sha)
             if (count >= config.hideAfterReports) store.hideAvatar(userId, sha)
             return
         }
         // (On the profile as it is now, in one step: a change made meanwhile is not written over.)
         val text = shownProfile(userId)?.text?.takeIf { it.isNotEmpty() } ?: throw Rejected("not_found", 404)
+        stats.add("report")
         val count = store.report(Report("user:$userId", s.login, reason, note, System.currentTimeMillis(), s.userId, counts(s), text.take(SUBJECT_MAX)), text)
         if (count >= config.hideAfterReports) store.hideName(userId, text)
     }
@@ -2782,7 +3130,32 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // come from. With "no-referrer" browsers send "Origin: null", which webChange refuses.)
             ex.responseHeaders.add("Referrer-Policy", "same-origin")
             ex.responseHeaders.add("Content-Language", language)
+            if (status == 200 && method == "GET") countPage()
             send(status, "text/html; charset=utf-8", page.toByteArray())
+        }
+
+        /**
+         * A page opened, for the admins' overview ([Stats]): its kind, whether a program fetched it, and the site that
+         * linked here (its host). Admins' own pages don't count.
+         */
+        private fun countPage() {
+            val p = path
+            val kind = when {
+                p == "/admin" || p.startsWith("/admin/") -> return
+                p == "/" -> if (query["q"].isNullOrBlank()) "home" else "search"
+                p.startsWith("/library/") -> "library"
+                p.startsWith("/user/") -> "author"
+                p == "/authors" -> "authors"
+                p == "/privacy" || p == "/rules" || p == "/regions" -> "policy"
+                p == "/me" || p.startsWith("/me/") || p == "/account" || p == "/saved" -> "account"
+                p == "/sign-in" || p.startsWith("/login/") -> "sign-in"
+                else -> "other"
+            }
+            if (Stats.robot(header("User-Agent"))) return stats.add("page:robot")
+            stats.add("page:$kind")
+            val own = setOfNotNull(runCatching { java.net.URI(config.publicUrl).host }.getOrNull(), header("Host")?.substringBefore(':'))
+                .map { it.lowercase().removePrefix("www.") }.toSet()
+            Stats.referrer(header("Referer"), own)?.let { stats.add("ref:$it") }
         }
 
         fun html(status: Int, title: String, body: String, language: String = Messages.DEFAULT) {
@@ -2822,8 +3195,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         )
         /** A web sign-in's session (HttpOnly, SameSite=Lax, Secure on https). */
         private const val SESSION_COOKIE = "ht_session"
-        /** Where a web sign-in may come back to: this site's own pages only. */
-        private val WEB_NEXT = Regex("/(me|admin|account|saved|authors|library/[0-9a-z-]{1,40}|user/[A-Za-z0-9-]{1,39})?")
+        /** Where a web sign-in may come back to: this site's own pages only (the admins' pages: /admin and below it). */
+        private val WEB_NEXT = Regex("/(me|admin(/[a-z-]{1,20}(/[0-9A-Za-z-]{1,40})?)?|account|saved|authors|library/[0-9a-z-]{1,40}|user/[A-Za-z0-9-]{1,39})?")
 
         /** How many of an uploader's other libraries a library's page lists. */
         private const val MORE_FROM = 6
@@ -2875,6 +3248,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val CLIENT_AT_ONCE = 8
         /** Zips being sent at once, to one client and in all (beyond: 503 "busy"). */
         private const val DOWNLOADS_PER_CLIENT = 3
+        /** Lines in each of the overview's lists (sites, app versions, libraries, authors). */
+        private const val TOP_MAX = 20
+        /** People, and libraries, an admin's search shows at most. */
+        private const val SEARCH_MAX = 50
+        private const val AUDIT_PAGE_MAX = 200
         /**
          * Most of an unread request body read and dropped after the answer (see drainAmount in [start]): the largest body
          * read whole (a payment code), and a little more.

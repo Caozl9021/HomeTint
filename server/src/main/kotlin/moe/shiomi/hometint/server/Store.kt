@@ -678,6 +678,49 @@ class Store(private val dir: File) {
         return m
     }
 
+    /**
+     * Everyone the server knows of, by GitHub user number, with their user name as last seen ("" when only a like or a
+     * follow is left of them): signed in now, or with a profile, a library, a like, a library kept, someone followed or
+     * following, or a decision about them. The server keeps no list of accounts beyond this.
+     */
+    @Synchronized
+    fun people(): Map<Long, String> {
+        val m = HashMap<Long, String>()
+        fun add(id: Long, login: String = "") {
+            if (id == 0L) return
+            if (login.isNotEmpty()) m[id] = login else m.putIfAbsent(id, "")
+        }
+        likes.values.forEach { set -> set.forEach { add(it) } }
+        favorites.keys.forEach { add(it) }
+        follows.forEach { (f, set) -> add(f); set.forEach { add(it) } }
+        decisions.forEach { add(it.userId, it.login) }
+        sessions.values.forEach { add(it.userId, it.login) }
+        libraries.values.forEach { add(it.ownerId, it.owner) }
+        profiles.values.forEach { add(it.userId, it.login) }
+        return m
+    }
+
+    /** People signed in now (with a session not yet expired). */
+    @Synchronized
+    fun signedIn(now: Long = System.currentTimeMillis()): Int = sessions.values.filter { it.expires > now }.map { it.userId }.toSet().size
+
+    /** How many keep library [id]. */
+    @Synchronized
+    fun favoriteCount(id: String): Int = favorites.values.count { id in it }
+
+    /** Likes, libraries kept and follows, in all. */
+    @Synchronized
+    fun connections(): Triple<Int, Int, Int> = Triple(likes.values.sumOf { it.size }, favorites.values.sumOf { it.size }, follows.values.sumOf { it.size })
+
+    /**
+     * Admin actions, newest first, by [admin] (user number; 0: any), whose action starts with [action] and whose target
+     * contains [target] ("": any): [n] at most, after the first [offset] of them.
+     */
+    @Synchronized
+    fun auditLog(n: Int, offset: Int, admin: Long, action: String, target: String): List<AdminAction> =
+        audit.asReversed().asSequence().filter { (admin == 0L || it.admin == admin) && it.action.startsWith(action) &&
+            it.target.contains(target, ignoreCase = true) }.drop(offset).take(n).toList()
+
     @Synchronized
     fun removeRepoLink(id: String) {
         if (repos.remove(id) != null) save()
