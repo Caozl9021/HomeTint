@@ -1,0 +1,500 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.libtools
+
+import java.io.File
+import java.io.PrintStream
+import java.util.Locale
+import java.util.concurrent.ExecutionException
+import kotlin.system.exitProcess
+import moe.shiomi.hometint.format.Json
+
+fun main(args: Array<String>) {
+    exitProcess(Cli(System.out, System.err).run(args))
+}
+
+/**
+ * `java -jar hometint-libtools.jar <command> …`: check, pack, unpack, init. Exit codes: 0 done (check: no errors),
+ * 1 errors found or the work failed, 2 the command line itself is wrong.
+ */
+class Cli(private val out: PrintStream, private val err: PrintStream, private val interactive: Boolean = System.console() != null) {
+    private class Args(val positional: List<String>, val flags: Set<String>, val values: Map<String, String>)
+
+    private class UsageError(message: String) : Exception(message)
+
+    private val version = Cli::class.java.`package`?.implementationVersion ?: "dev"
+
+    private fun t(en: String, zh: String) = Msg.t(en, zh)
+
+    /** "1 app", "2 apps" (English messages only). */
+    private fun n(count: Number, one: String, many: String = one + "s") = "$count " + if (count.toLong() == 1L) one else many
+
+    fun run(argv: Array<String>): Int {
+        // (The language first: every message after it uses it.)
+        val lang = argv.indexOf("--lang").takeIf { it >= 0 }?.let { argv.getOrNull(it + 1) }
+            ?: argv.firstOrNull { it.startsWith("--lang=") }?.substringAfter('=')
+        when (lang?.lowercase()) {
+            null -> {}
+            "zh", "zh-cn", "zh-hans", "zh-tw", "zh-hant" -> Msg.zh = true
+            "en" -> Msg.zh = false
+            else -> return usage(t("--lang is en or zh", "--lang 只能是 en 或 zh"))
+        }
+        val command = argv.firstOrNull { !it.startsWith("-") && it != lang }
+        return try {
+            val rest = argv.toMutableList().apply { command?.let { remove(it) } }
+            when (command) {
+                null -> if ("--version" in argv) { out.println("$TOOL $version"); 0 } else { out.print(help(null)); if (argv.any { it == "-h" || it == "--help" }) 0 else 2 }
+                "help" -> { out.print(help(rest.firstOrNull { !it.startsWith("-") && it != lang })); 0 }
+                "check" -> check(parse(rest, CHECK_FLAGS, emptySet()))
+                "pack" -> pack(parse(rest, PACK_FLAGS, setOf("-o", "--out", "--name")))
+                "unpack" -> unpack(parse(rest, UNPACK_FLAGS, setOf("-o", "--out")))
+                "init" -> init(parse(rest, INIT_FLAGS, setOf("--name", "--author", "--id")))
+                else -> usage(t("Unknown command \"$command\"", "未知命令 \"$command\""))
+            }
+        } catch (e: UsageError) {
+            usage(e.message!!, command)
+        } catch (e: UserError) {
+            err.println(t("Error: ", "错误：") + e.message)
+            1
+        } catch (e: ExecutionException) {
+            failed(e.cause ?: e)
+        } catch (e: Exception) {
+            failed(e)
+        }
+    }
+
+    private fun failed(e: Throwable): Int {
+        if (e is UserError) {
+            err.println(t("Error: ", "错误：") + e.message)
+            return 1
+        }
+        err.println(t("Failed: ", "失败：") + (e.message ?: e.javaClass.simpleName))
+        err.println(t("This is a bug in the tool if the input looks fine: please report it with the line below.", "如果输入看起来没有问题，这是工具的缺陷：请附上下面这行反馈。"))
+        err.println("  $TOOL $version · ${e.javaClass.name} · ${e.stackTrace.firstOrNull()}")
+        return 1
+    }
+
+    private fun usage(message: String, command: String? = null): Int {
+        err.println(t("Error: ", "错误：") + message)
+        err.println(t("Run `$TOOL help${command?.let { " $it" } ?: ""}` for the options.", "运行 `$TOOL help${command?.let { " $it" } ?: ""}` 查看用法。"))
+        return 2
+    }
+
+    private fun parse(rest: List<String>, flags: Set<String>, valued: Set<String>): Args {
+        val positional = ArrayList<String>()
+        val set = HashSet<String>()
+        val values = HashMap<String, String>()
+        var i = 0
+        while (i < rest.size) {
+            val a = rest[i++]
+            val (key, inline) = if (a.startsWith("--") && '=' in a) a.substringBefore('=') to a.substringAfter('=') else a to null
+            when {
+                key == "--lang" -> if (inline == null) i++
+                key in valued -> values[if (key == "--out") "-o" else key] = inline ?: rest.getOrNull(i++) ?: throw UsageError(t("$key needs a value", "$key 需要一个值"))
+                key in flags -> set += key
+                key == "-h" || key == "--help" -> set += "--help"
+                a.startsWith("-") && a.length > 1 -> throw UsageError(t("Unknown option $a", "未知选项 $a"))
+                else -> positional += a
+            }
+        }
+        return Args(positional, set, values)
+    }
+
+    private fun one(a: Args, what: String): File {
+        if (a.positional.isEmpty()) throw UsageError(t("Which $what?", "请给出$what"))
+        if (a.positional.size > 1) throw UsageError(t("One $what at a time (got ${a.positional.size})", "一次只能处理一个$what（给出了 ${a.positional.size} 个）"))
+        return File(a.positional[0])
+    }
+
+    // ---- check ----
+
+    private fun check(a: Args): Int {
+        if ("--help" in a.flags) { out.print(help("check")); return 0 }
+        val lib = Library.open(one(a, t("folder or zip", "文件夹或 zip")))
+        val c = Check(lib, decodeImages = "--fast" !in a.flags).run()
+        val strict = "--strict" in a.flags
+        val failed = c.errors > 0 || (strict && c.warnings > 0)
+        if ("--json" in a.flags) {
+            out.println(Json.write(checkJson(lib, c, "--list" in a.flags, failed)))
+            return if (failed) 1 else 0
+        }
+        printSummary(lib, c)
+        printFindings(c.findings, "--all" in a.flags, "--quiet" in a.flags)
+        out.println()
+        val notes = c.findings.size - c.errors - c.warnings
+        out.println(t("Result: ${n(c.errors, "error")}, ${n(c.warnings, "warning")}, ${n(notes, "note")}.", "结果：${c.errors} 个错误，${c.warnings} 个警告，$notes 条提示。"))
+        out.println(when {
+            c.errors > 0 -> t("Fix the errors first: HomeTint refuses this library (or part of it).", "请先修正错误：HomeTint 会拒绝这个图标库（或其中一部分）。")
+            c.warnings > 0 -> t("HomeTint can import it. The warnings say what it would leave out or read differently.", "HomeTint 可以导入。警告说明了哪些内容不会被读取，或会被以不同方式读取。")
+            else -> t("Ready: HomeTint reads it exactly as written.", "可以发布：HomeTint 会完全按照写法读取。")
+        })
+        if (c.dedupable > 0 || c.oversized > 0 || !lib.isZip) {
+            val parts = ArrayList<String>()
+            if (c.dedupable > 0) parts += t("write ${n(c.dedupable, "app")} with another app's icons as aliases", "把 ${c.dedupable} 个与其他应用图标相同的应用写成别名")
+            if (c.oversized > 0) parts += t("scale ${n(c.oversized, "oversized image")} to the size HomeTint keeps", "把 ${c.oversized} 张过大的图片缩小到 HomeTint 保存的尺寸")
+            parts += t("compress every PNG losslessly", "无损压缩每一张 PNG")
+            out.println(t("Tip: `$TOOL pack` would ", "提示：`$TOOL pack` 可以") + parts.joinToString(t(", ", "，")) + t(".", "。"))
+        }
+        if ("--list" in a.flags) {
+            out.println()
+            out.println(t("Apps (M = Monet icon, C = colour icon, A = through an alias):", "应用列表（M = 莫奈图标，C = 彩色图标，A = 通过别名）："))
+            for (app in c.apps().sorted()) {
+                val alias = lib.info.aliases[app]
+                val mark = buildString {
+                    append(if (c.monoByApp.containsKey(app) || (alias != null && c.monoByApp.containsKey(alias))) 'M' else ' ')
+                    append(if (c.colorByApp.containsKey(app) || (alias != null && c.colorByApp.containsKey(alias))) 'C' else ' ')
+                    append(if (alias != null) 'A' else ' ')
+                }
+                out.println("  $mark  $app" + (alias?.let { " → $it" } ?: ""))
+            }
+        }
+        return if (failed) 1 else 0
+    }
+
+    private fun printSummary(lib: Library, c: Check) {
+        val info = lib.info
+        out.println(t("Library: ", "图标库：") + lib.source.path)
+        val head = ArrayList<String>()
+        head += info.name ?: lib.source.canonicalFile.let { if (lib.isZip) it.nameWithoutExtension else it.name }
+        head += if (lib.infoBytes == null) t("older layout (no info file)", "旧格式（没有信息文件）") else t("format ${info.format}", "格式 ${info.format}")
+        if (info.version.isNotEmpty()) head += t("version ${info.version}", "版本 ${info.version}")
+        info.id?.let { head += "id $it" }
+        out.println("  " + head.joinToString(" · "))
+        out.println("  " + t("${n(c.apps().size, "app")}: ${c.monoByApp.size} with a Monet icon, ${c.colorByApp.size} with a colour icon", "覆盖 ${c.apps().size} 个应用：${c.monoByApp.size} 个有莫奈图标，${c.colorByApp.size} 个有彩色图标"))
+        if (info.aliases.isNotEmpty()) out.println("  " + t("${n(info.aliases.size, "alias", "aliases")}, adding ${n(c.aliasAdded, "icon")}", "${info.aliases.size} 条别名，共添加 ${c.aliasAdded} 个图标"))
+        if (c.extraIcons > 0) out.println("  " + t("${n(c.extraIcons, "more Monet icon")} to pick by hand", "另有 ${c.extraIcons} 个可手动选用的莫奈图标"))
+        val zip = if (lib.isZip) t(" (zip ${size(lib.source.length())})", "（压缩包 ${size(lib.source.length())}）") else ""
+        out.println("  " + t("${n(c.usableImages, "image")}, ${size(c.imageBytes)}", "${c.usableImages} 张图片，${size(c.imageBytes)}") + zip + (if (c.cover) t(", with a cover", "，含封面") else ""))
+    }
+
+    private fun printFindings(findings: List<Check.Finding>, all: Boolean, quiet: Boolean) {
+        for (level in Check.Level.values()) {
+            if (quiet && level == Check.Level.NOTE) continue
+            val of = findings.filter { it.level == level }
+            if (of.isEmpty()) continue
+            out.println()
+            out.println(when (level) {
+                Check.Level.ERROR -> t("Errors (${of.size})", "错误（${of.size}）")
+                Check.Level.WARNING -> t("Warnings (${of.size})", "警告（${of.size}）")
+                Check.Level.NOTE -> t("Notes (${of.size})", "提示（${of.size}）")
+            })
+            for ((code, group) in of.groupBy { it.code }) {
+                val shown = if (all || group.size <= 5) group else group.take(3)
+                for (f in shown) out.println("  " + (f.path?.let { "$it: " } ?: "") + f.message + "  [$code]")
+                if (shown.size < group.size) out.println("  " + t("… and ${group.size - shown.size} more like this (--all lists every one)", "……还有 ${group.size - shown.size} 条同类（加 --all 全部列出）"))
+            }
+        }
+    }
+
+    private fun checkJson(lib: Library, c: Check, list: Boolean, failed: Boolean): Map<String, Any?> {
+        val info = lib.info
+        val m = LinkedHashMap<String, Any?>()
+        m["tool"] = TOOL
+        m["version"] = version
+        m["source"] = lib.source.path
+        m["ok"] = !failed
+        m["errors"] = c.errors
+        m["warnings"] = c.warnings
+        m["notes"] = c.findings.size - c.errors - c.warnings
+        m["library"] = linkedMapOf(
+            "name" to info.name, "id" to info.id, "version" to info.version.ifEmpty { null },
+            "author" to info.author.ifEmpty { null }, "format" to if (lib.infoBytes == null) 1 else info.format,
+        )
+        m["stats"] = linkedMapOf(
+            "apps" to c.apps().size, "monetApps" to c.monoByApp.size, "colorApps" to c.colorByApp.size,
+            "extraMonetIcons" to c.extraIcons, "aliases" to info.aliases.size, "aliasIcons" to c.aliasAdded,
+            "images" to c.usableImages, "imageBytes" to c.imageBytes, "zipBytes" to if (lib.isZip) lib.source.length() else null,
+            "cover" to c.cover, "dedupableApps" to c.dedupable, "oversizedImages" to c.oversized,
+        )
+        m["findings"] = c.findings.map { linkedMapOf("level" to it.level.name.lowercase(), "code" to it.code, "path" to it.path, "message" to it.message) }
+        if (list) m["apps"] = c.apps().sorted()
+        return m
+    }
+
+    // ---- pack ----
+
+    private fun pack(a: Args): Int {
+        if ("--help" in a.flags) { out.print(help("pack")); return 0 }
+        val src = one(a, t("folder or zip", "文件夹或 zip"))
+        val lib = Library.open(src)
+        // Errors that make the input unreadable stop it (the size of the input zip doesn't matter: the result is new).
+        val pre = Check(lib, decodeImages = false).run()
+        val blocking = pre.findings.filter { it.level == Check.Level.ERROR && it.code !in setOf("zip_size", "too_many") }
+        if (blocking.isNotEmpty()) {
+            printFindings(blocking, true, true)
+            err.println(t("Nothing written: fix these first (`$TOOL check` shows everything).", "没有写入任何文件：请先修正这些问题（`$TOOL check` 会列出全部）。"))
+            return 1
+        }
+        pre.findings.firstOrNull { it.code == "too_many" }?.let { out.println(t("Warning: ", "警告：") + it.message) }
+        val dest = a.values["-o"]?.let(::File) ?: defaultPackOut(lib)
+        if (dest.canonicalFile == lib.source.canonicalFile) throw UserError(t("The output can't replace the input: choose another name with -o", "输出不能覆盖输入：请用 -o 指定另一个文件名"))
+        val o = Pack.Options(
+            out = dest,
+            lossless = "--lossless" in a.flags,
+            aliases = "--no-aliases" !in a.flags,
+            thorough = "--thorough" in a.flags,
+            name = a.values["--name"],
+            force = "--force" in a.flags,
+        )
+        if (dest.exists() && !o.force) throw UserError(t("$dest exists (use --force to replace it)", "$dest 已存在（加 --force 覆盖）"))
+        out.println(t("Packing ${n(lib.images.size, "image")} from ${lib.source.path}…", "正在打包 ${lib.source.path} 中的 ${lib.images.size} 张图片……"))
+        val started = System.nanoTime()
+        var lastShown = 0L
+        val progress: ((Int, Int) -> Unit)? = if (!interactive) null else { done, total ->
+            synchronized(this) {
+                val now = System.nanoTime()
+                if (done == total || now - lastShown > 200_000_000L) {
+                    lastShown = now
+                    err.print("\r  $done / $total")
+                    if (done == total) err.print("\r" + " ".repeat(24) + "\r")
+                    err.flush()
+                }
+            }
+        }
+        val r = Pack(lib, o, progress).run()
+        val seconds = (System.nanoTime() - started) / 1e9
+        out.println(t("Wrote ", "已写入 ") + dest.path + t(String.format(Locale.ROOT, " in %.1f s", seconds), String.format(Locale.ROOT, "，用时 %.1f 秒", seconds)))
+        val saved = if (r.inputBytes > 0) Math.round((1 - r.outputBytes.toDouble() / r.inputBytes) * 100) else 0
+        out.println("  " + t("Size: ${size(r.inputBytes)} → ${size(r.outputBytes)}", "大小：${size(r.inputBytes)} → ${size(r.outputBytes)}") + if (saved > 0) " (−$saved%)" else "")
+        val counts = ArrayList<String>()
+        counts += t("${n(r.pictures, "image")}", "${r.pictures} 张图片")
+        if (r.aliasesAdded > 0) counts += t("${n(r.aliasesAdded, "app")} written as aliases", "${r.aliasesAdded} 个应用写成了别名")
+        if (r.reshaped > 0) counts += t("${n(r.reshaped, "Monet icon")} reduced to their shape", "${r.reshaped} 个莫奈图标只保留了图形")
+        if (r.resized > 0) counts += t("${n(r.resized, "image")} scaled down", "${r.resized} 张图片已缩小")
+        if (r.moved > 0) counts += t("${n(r.moved, "file")} moved into package folders", "${r.moved} 个文件移入了包名文件夹")
+        if (r.webp > 0) counts += t("${n(r.webp, "WebP image")} kept as they are", "${r.webp} 张 WebP 图片保持原样")
+        out.println("  " + counts.joinToString(" · "))
+        out.println("  " + t("Checked: read back as HomeTint reads it, every app gets its icons, none missing or extra.", "已核对：按 HomeTint 的方式重新读取，每个应用都得到了对应的图标，没有遗漏或多出。"))
+        if (r.skipped.isNotEmpty()) {
+            out.println(t("Left out, as HomeTint would leave them out (${r.skipped.size}):", "以下文件未打包，HomeTint 本来也不会读取（${r.skipped.size} 个）："))
+            val shown = if ("--all" in a.flags || r.skipped.size <= 5) r.skipped else r.skipped.take(3)
+            for ((path, why) in shown) out.println("  $path: $why")
+            if (shown.size < r.skipped.size) out.println("  " + t("… and ${r.skipped.size - shown.size} more (--all lists every one)", "……还有 ${r.skipped.size - shown.size} 个（加 --all 全部列出）"))
+        }
+        if (r.legacyIcons > 0) out.println(t(
+            "Note: there is no ${INFO}, so ${n(r.legacyIcons, "file")} named <package>/icon.png were read as Monet icons (the older layout) and now sit in icons/. If they are colour icons, run `$TOOL init` on the folder and pack again.",
+            "注意：没有 ${INFO}，所以 ${r.legacyIcons} 个名为 <包名>/icon.png 的文件按旧格式当作莫奈图标处理，现在放在 icons/ 中。如果它们是彩色图标，请先对文件夹运行 `$TOOL init`，再重新打包。",
+        ))
+        if (pre.warnings > 0) out.println(t(
+            "The original has ${n(pre.warnings, "warning")} `pack` can't fix for you: `$TOOL check ${src.path}` lists them.",
+            "原图标库有 ${pre.warnings} 个警告是 `pack` 无法代为修正的：`$TOOL check ${src.path}` 会列出它们。",
+        ))
+        return 0
+    }
+
+    private fun defaultPackOut(lib: Library): File {
+        // (Canonical: "." packs to "<this folder's name>.zip" beside it.)
+        val src = lib.source.canonicalFile
+        val parent = src.parentFile ?: File(".")
+        return if (lib.isZip) File(parent, src.nameWithoutExtension + "-packed.zip") else File(parent, src.name + ".zip")
+    }
+
+    // ---- unpack ----
+
+    private fun unpack(a: Args): Int {
+        if ("--help" in a.flags) { out.print(help("unpack")); return 0 }
+        val lib = Library.open(one(a, t("zip", "zip 文件")))
+        val dest = a.values["-o"]?.let(::File) ?: File(lib.source.absoluteFile.parentFile ?: File("."), lib.source.nameWithoutExtension)
+        val r = Unpack.run(lib, dest, "--expand-aliases" in a.flags, "--force" in a.flags)
+        out.println(t("Unpacked ${n(r.files, "file")} into ${dest.path}", "已把 ${r.files} 个文件解压到 ${dest.path}"))
+        if (r.expanded > 0) out.println("  " + t(
+            "${n(r.expanded, "icon")} written out from aliases as plain files; $INFO no longer lists aliases (`pack` writes them again).",
+            "别名对应的 ${r.expanded} 个图标已写成普通文件；$INFO 中不再列出别名（`pack` 会重新写入）。",
+        ))
+        else if (lib.info.aliases.isNotEmpty()) out.println("  " + t(
+            "The library has ${n(lib.info.aliases.size, "alias", "aliases")} (kept in $INFO). --expand-aliases writes them out as plain files.",
+            "这个图标库有 ${lib.info.aliases.size} 条别名（保留在 $INFO 中）。加 --expand-aliases 可以把它们写成普通文件。",
+        ))
+        return 0
+    }
+
+    // ---- init ----
+
+    private fun init(a: Args): Int {
+        if ("--help" in a.flags) { out.print(help("init")); return 0 }
+        val dest = one(a, t("folder", "文件夹"))
+        Init.run(dest, a.values["--name"], a.values["--author"], a.values["--id"], "--force" in a.flags)
+        val d = dest.path
+        out.println(t("Created ${File(dest, INFO).path} and ${File(dest, "icons").path}", "已创建 ${File(dest, INFO).path} 和 ${File(dest, "icons").path}"))
+        out.println()
+        out.println(t("Next:", "接下来："))
+        out.println(t("  1. Fill in $INFO: name, author, description, license (the id is already unique).", "  1. 填写 $INFO：名称、作者、简介、许可协议（id 已自动生成，不会重复）。"))
+        out.println(t("  2. Put the icons in, one folder per app (named after its package):", "  2. 放入图标，每个应用一个文件夹（以包名命名）："))
+        out.println(t("       com.example.app/monochrome.png   Monet icon: a white shape on transparency", "       com.example.app/monochrome.png   莫奈图标：透明背景上的白色图形"))
+        out.println(t("       com.example.app/icon.png         colour icon", "       com.example.app/icon.png         彩色图标"))
+        out.println(t("       icons/anything.png               more Monet icons to pick by hand", "       icons/任意名称.png                可手动选用的其他莫奈图标"))
+        out.println(t("     Apps with the same icon: copy the files, `pack` turns copies into aliases.", "     图标相同的应用：直接复制文件即可，`pack` 会把重复的副本写成别名。"))
+        out.println(t("  3. $TOOL check $d", "  3. $TOOL check $d"))
+        out.println(t("  4. $TOOL pack $d", "  4. $TOOL pack $d"))
+        return 0
+    }
+
+    // ---- help ----
+
+    private fun help(command: String?): String = when (command) {
+        "check" -> t(
+            """
+            |Usage: $TOOL check <folder|zip> [options]
+            |
+            |Reads the library exactly as HomeTint and the community server do and says what they would refuse
+            |(errors), leave out or read differently (warnings), and what is worth knowing (notes).
+            |
+            |  --strict   Exit with 1 on warnings too (for CI)
+            |  --fast     Don't decode pictures (skips the transparency and broken-PNG checks)
+            |  --json     Machine-readable report on stdout
+            |  --list     List every app the library covers
+            |  --all      List every finding (similar ones are grouped by default)
+            |  --quiet    Errors and warnings only
+            |
+            |Exit code: 0 no errors, 1 errors (or warnings with --strict), 2 wrong command line.
+            |""",
+            """
+            |用法：$TOOL check <文件夹|zip> [选项]
+            |
+            |按照 HomeTint 和社区服务器的读取方式检查图标库，指出会被拒绝的问题（错误）、
+            |会被忽略或以不同方式读取的内容（警告），以及值得了解的情况（提示）。
+            |
+            |  --strict   有警告时也以 1 退出（适合 CI）
+            |  --fast     不解码图片（跳过透明度和损坏 PNG 的检查）
+            |  --json     在标准输出中给出机器可读的报告
+            |  --list     列出图标库覆盖的所有应用
+            |  --all      列出每一条结果（默认把同类结果折叠）
+            |  --quiet    只显示错误和警告
+            |
+            |退出码：0 没有错误；1 有错误（加 --strict 时警告也算）；2 命令行有误。
+            |""",
+        )
+        "pack" -> t(
+            """
+            |Usage: $TOOL pack <folder|zip> [options]
+            |
+            |Packs the library as small as it can be, then reads it back as HomeTint does to make sure every app
+            |still gets its icons:
+            |  - every PNG re-encoded losslessly in its smallest form;
+            |  - Monet icons reduced to their shape (white + alpha: only the alpha is ever drawn) and scaled to 432 px;
+            |    colour icons made square and at most 512 px (the sizes HomeTint stores);
+            |  - apps whose icons repeat another app's written once, as aliases;
+            |  - an info file added when there is none; older-layout names moved into package folders.
+            |
+            |  -o, --out FILE   Where to write (default: <folder>.zip, or <name>-packed.zip for a zip)
+            |  --name NAME      Library name (when there is no info file, the folder's name is used)
+            |  --lossless       Keep every pixel as it is (no shape reduction, no scaling)
+            |  --no-aliases     Keep repeated icons as copies
+            |  --thorough       Try every PNG filter: about 1% smaller, several times slower
+            |  --force          Replace FILE if it exists
+            |  --all            List every file left out
+            |""",
+            """
+            |用法：$TOOL pack <文件夹|zip> [选项]
+            |
+            |把图标库打包成尽可能小的压缩包，写完后按 HomeTint 的方式重新读取，核对每个应用都得到了对应的图标：
+            |  - 每张 PNG 以最小的形式无损重新编码；
+            |  - 莫奈图标只保留图形（白色 + 透明度：显示时只用透明度），并缩小到 432 px；
+            |    彩色图标补成正方形，最大 512 px（即 HomeTint 保存的尺寸）；
+            |  - 图标与其他应用相同的应用只存一份，写成别名；
+            |  - 没有信息文件时自动添加；旧格式的文件名移入包名文件夹。
+            |
+            |  -o, --out 文件   输出位置（默认：<文件夹>.zip；输入是 zip 时为 <名称>-packed.zip）
+            |  --name 名称      图标库名称（没有信息文件时默认用文件夹名）
+            |  --lossless       保留每一个像素（不精简图形，不缩小）
+            |  --no-aliases     重复的图标保留为副本
+            |  --thorough       尝试所有 PNG 滤波方式：约再小 1%，用时长几倍
+            |  --force          输出文件已存在时覆盖
+            |  --all            列出所有未打包的文件
+            |""",
+        )
+        "unpack" -> t(
+            """
+            |Usage: $TOOL unpack <zip> [options]
+            |
+            |Turns a library zip into a folder to edit, with the info file written one field a line.
+            |
+            |  -o, --out FOLDER   Where to unpack (default: a folder named after the zip)
+            |  --expand-aliases   Write every alias out as plain files (one folder per app) and drop "aliases"
+            |  --force            Write into a folder that isn't empty
+            |""",
+            """
+            |用法：$TOOL unpack <zip> [选项]
+            |
+            |把图标库压缩包解压成可编辑的文件夹，信息文件按每行一个字段重新排版。
+            |
+            |  -o, --out 文件夹   解压位置（默认：与压缩包同名的文件夹）
+            |  --expand-aliases   把每条别名写成普通文件（每个应用一个文件夹），并去掉 "aliases"
+            |  --force            允许写入非空文件夹
+            |""",
+        )
+        "init" -> t(
+            """
+            |Usage: $TOOL init <folder> [options]
+            |
+            |Starts a library: $INFO to fill in (with a unique id) and an icons/ folder.
+            |
+            |  --name NAME       Library name (default: the folder's name)
+            |  --author AUTHOR   Your name
+            |  --id ID           Your own id instead of a generated one (e.g. io.github.you.icons)
+            |  --force           Replace an existing $INFO
+            |""",
+            """
+            |用法：$TOOL init <文件夹> [选项]
+            |
+            |新建图标库：生成待填写的 $INFO（含唯一 id）和 icons/ 文件夹。
+            |
+            |  --name 名称      图标库名称（默认：文件夹名）
+            |  --author 作者    你的名字
+            |  --id ID          使用自己的 id，而不是自动生成（例如 io.github.你的名字.图标库名）
+            |  --force          覆盖已有的 $INFO
+            |""",
+        )
+        else -> t(
+            """
+            |HomeTint library tools $version
+            |
+            |Usage: $TOOL <command> [options]
+            |
+            |  check <folder|zip>   Check a library the way HomeTint reads it
+            |  pack <folder|zip>    Optimise it and pack it as small as it can be
+            |  unpack <zip>         Turn a library zip back into a folder to edit
+            |  init <folder>        Start a new library
+            |  help <command>       Options of one command
+            |
+            |  --lang en|zh         Language of the messages (default: the system's)
+            |  --version            The tool's version
+            |
+            |Guide: $GUIDE
+            |""",
+            """
+            |HomeTint 图标库工具 $version
+            |
+            |用法：$TOOL <命令> [选项]
+            |
+            |  check <文件夹|zip>   按 HomeTint 的读取方式检查图标库
+            |  pack <文件夹|zip>    优化并打包成尽可能小的压缩包
+            |  unpack <zip>         把图标库压缩包解压成可编辑的文件夹
+            |  init <文件夹>        新建图标库
+            |  help <命令>          查看某个命令的选项
+            |
+            |  --lang en|zh         提示语言（默认跟随系统）
+            |  --version            显示版本
+            |
+            |使用指南：$GUIDE_ZH
+            |""",
+        )
+    }.trimMargin() + "\n"
+
+    companion object {
+        const val TOOL = "hometint-libtools"
+        private const val INFO = moe.shiomi.hometint.format.LibraryZip.INFO
+        private const val GUIDE = "https://github.com/ShiomiMio/HomeTint/blob/main/docs/LIBRARY_TOOLS.en.md"
+        private const val GUIDE_ZH = "https://github.com/ShiomiMio/HomeTint/blob/main/docs/LIBRARY_TOOLS.md"
+        private val CHECK_FLAGS = setOf("--json", "--strict", "--fast", "--list", "--all", "--quiet")
+        private val PACK_FLAGS = setOf("--lossless", "--no-aliases", "--thorough", "--force", "--all")
+        private val UNPACK_FLAGS = setOf("--expand-aliases", "--force")
+        private val INIT_FLAGS = setOf("--force")
+
+        fun size(bytes: Long): String = when {
+            bytes >= 1L shl 20 -> String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0)
+            bytes >= 1L shl 10 -> String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
+            else -> "$bytes B"
+        }
+    }
+}

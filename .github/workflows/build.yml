@@ -44,7 +44,7 @@ jobs:
           HOMETINT_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :format:test :server:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest distApk :server:serverJar
+          ./gradlew --no-daemon :format:test :server:test :libtools:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest distApk :server:serverJar :libtools:libtoolsJar
 
       - uses: actions/upload-artifact@v4
         with:
@@ -52,6 +52,7 @@ jobs:
           path: |
             dist/*.apk
             server/build/libs/hometint-community.jar
+            libtools/build/libs/hometint-libtools.jar
             app/build/outputs/mapping/*/mapping.txt
 
   # The community server alone, as someone hosting one builds it: no Android SDK.
@@ -82,6 +83,9 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
+          # (hometint-libtools.jar keeps its name in every release: docs/LIBRARY_TOOLS.md downloads it from
+          # releases/latest/download/.)
           files: |
             dist/*.apk
             server/build/libs/hometint-community.jar
+            libtools/build/libs/hometint-libtools.jar

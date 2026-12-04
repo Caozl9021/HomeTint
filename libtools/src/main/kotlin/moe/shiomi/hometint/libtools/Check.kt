@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.libtools
+
+import moe.shiomi.hometint.format.ImageHeader
+import moe.shiomi.hometint.format.Limits
+import moe.shiomi.hometint.format.LibraryZip
+import moe.shiomi.hometint.format.Safe
+import moe.shiomi.hometint.format.Versions
+import moe.shiomi.hometint.format.asObject
+
+/**
+ * Everything HomeTint (and the community server) would do differently from what the author meant, found before
+ * anyone imports the library: errors (the zip or a part of it is refused), warnings (something is left out, changed or
+ * won't match an app) and notes (fine, but worth knowing; `pack` often does it for you). Each rule is the reader's own
+ * (docs/LIBRARY_FORMAT.md), applied through the same :format code.
+ */
+class Check(private val lib: Library, private val decodeImages: Boolean = true) {
+    enum class Level { ERROR, WARNING, NOTE }
+
+    data class Finding(val level: Level, val code: String, val path: String?, val message: String)
+
+    val findings = ArrayList<Finding>()
+
+    /** App -> its Monet and colour icon paths as the reader matches them (aliases not expanded). */
+    val monoByApp = LinkedHashMap<String, MutableList<String>>()
+    val colorByApp = LinkedHashMap<String, MutableList<String>>()
+    var extraIcons = 0
+    var aliasAdded = 0L
+    var usableImages = 0
+    var imageBytes = 0L
+    var cover = false
+    /** Apps whose icons are byte-for-byte the same as an earlier app's: `pack` writes them as aliases. */
+    var dedupable = 0
+    var oversized = 0
+
+    val errors get() = findings.count { it.level == Level.ERROR }
+    val warnings get() = findings.count { it.level == Level.WARNING }
+
+    private fun error(code: String, path: String?, en: String, zh: String) { findings += Finding(Level.ERROR, code, path, Msg.t(en, zh)) }
+    private fun warn(code: String, path: String?, en: String, zh: String) { findings += Finding(Level.WARNING, code, path, Msg.t(en, zh)) }
+    private fun note(code: String, path: String?, en: String, zh: String) { findings += Finding(Level.NOTE, code, path, Msg.t(en, zh)) }
+
+    fun run(): Check {
+        structure()
+        info()
+        images()
+        aliases()
+        return this
+    }
+
+    private fun structure() {
+        for (n in lib.escaping) error("escape", n, "points outside the archive: HomeTint refuses the whole zip", "指向压缩包以外的位置：HomeTint 会拒绝整个压缩包")
+        for (n in lib.duplicates) error("duplicate", n, "this name is in the zip twice: HomeTint refuses the whole zip", "压缩包中有两个同名条目：HomeTint 会拒绝整个压缩包")
+        if (lib.isZip && lib.source.length() > 256L shl 20) error("zip_size", null, "larger than 256 MB: HomeTint refuses it", "超过 256 MB：HomeTint 会拒绝导入")
+        if (lib.base.isNotEmpty()) note("top_folder", lib.base, "everything is in one folder: HomeTint reads it as the top (fine)", "所有文件都在同一个文件夹中：HomeTint 会把它当作根目录（没问题）")
+        if (lib.overLimit > 0) error("too_many", null, "${lib.overLimit} images past the limit of ${LibraryZip.MAX_ENTRIES}: they are not read", "超出 ${LibraryZip.MAX_ENTRIES} 张图片上限的 ${lib.overLimit} 张不会被读取")
+        val hidden = lib.ignored.count { it.hidden }
+        val harmless = lib.ignored.filter { it.harmless }
+        for (i in lib.ignored) if (!i.hidden && !i.harmless) warn("ignored", i.path, "left out: ${i.why}", "不会被读取：${i.why}")
+        if (harmless.size in 1..5) for (i in harmless) note("side_file", i.path, i.why, i.why)
+        else if (harmless.isNotEmpty()) note("side_file", null, "${harmless.size} files that aren't images are left out (fine to keep): ${harmless.take(3).joinToString { it.path }}…",
+            "${harmless.size} 个不是图片的文件不会被读取（保留也没关系）：${harmless.take(3).joinToString("、") { it.path }}……")
+        if (hidden > 0) note("hidden", null, "$hidden hidden or system files (.DS_Store, __MACOSX…) are left out", "$hidden 个隐藏文件或系统文件（.DS_Store、__MACOSX 等）不会被读取")
+    }
+
+    private fun info() {
+        val json = lib.infoJson
+        when {
+            lib.infoBytes == null && lib.entries.any { it.name == lib.base + LibraryZip.INFO } ->
+                error("info_size", LibraryZip.INFO, "larger than 1 MB: not read (the library loses its name and colour icons)", "超过 1 MB，不会被读取（图标库会失去名称和彩色图标）")
+            lib.infoBytes == null -> {
+                note("no_info", null, "no ${LibraryZip.INFO}: read in the older layout (Monet icons only, named after the file). `pack --name …` or `init` adds one",
+                    "没有 ${LibraryZip.INFO}：按旧格式读取（只有莫奈图标，名称取文件名）。可以用 `pack --name …` 或 `init` 添加")
+                return
+            }
+            json == null -> {
+                error("info_json", LibraryZip.INFO, "not valid JSON: HomeTint shows the file name and says the info can't be read", "不是有效的 JSON：HomeTint 会显示文件名，并提示信息文件无法读取")
+                return
+            }
+        }
+        json!!
+        val format = json["format"]
+        if (format == null) warn("format", LibraryZip.INFO, "\"format\" is missing: read as format 1 (colour icons are not read). Add \"format\": 2", "缺少 \"format\"：按第 1 版读取（不读取彩色图标）。请加上 \"format\": 2")
+        else if (lib.info.format < 2) warn("format", LibraryZip.INFO, "\"format\" is ${lib.info.format}: colour icons are not read. Use 2", "\"format\" 为 ${lib.info.format}：不读取彩色图标。请改为 2")
+        else if (lib.info.format > 2) note("format", LibraryZip.INFO, "\"format\" ${lib.info.format} is newer than this tool knows (2): checked by the rules of 2", "\"format\" ${lib.info.format} 比本工具认识的（2）新：按第 2 版的规则检查")
+
+        text(json, "name", Limits.NAME_MAX, false, lib.info.name ?: "")
+        if (lib.info.name == null) warn("name", LibraryZip.INFO, "no \"name\": HomeTint shows the file name instead", "没有 \"name\"：HomeTint 会改用文件名")
+        text(json, "author", Limits.AUTHOR_MAX, false, lib.info.author)
+        text(json, "description", Limits.DESCRIPTION_MAX, true, lib.info.description)
+        text(json, "version", Limits.VERSION_MAX, false, lib.info.version)
+        text(json, "license", Limits.LICENSE_MAX, false, lib.info.license)
+        if (lib.info.version.isNotEmpty() && Versions.compare(lib.info.version, lib.info.version) == null)
+            warn("version", LibraryZip.INFO, "\"version\" doesn't start with a number: newer and older versions can't be told apart", "\"version\" 不以数字开头：无法比较新旧版本")
+        if (lib.info.version.isEmpty()) note("version", LibraryZip.INFO, "no \"version\": add one (e.g. \"1.0\") so updates can be compared", "没有 \"version\"：建议加上（例如 \"1.0\"），以便比较新旧版本")
+        if (lib.info.id == null) {
+            if (json["id"] != null) warn("id", LibraryZip.INFO, "\"id\" is not valid (3–100 letters, digits, . _ -): ignored, so updates won't find this library", "\"id\" 不合规则（3–100 个字母、数字、. _ -）：会被忽略，更新时找不到这个图标库")
+            else note("id", LibraryZip.INFO, "no \"id\": add one (e.g. io.github.you.icons) so a new version updates this library instead of being a second one", "没有 \"id\"：建议加上（例如 io.github.你的名字.图标库名），这样新版本会更新原有的图标库，而不是另装一个")
+        }
+        val homepage = json["homepage"]
+        if (homepage != null && (homepage as? String)?.isNotBlank() != false && lib.info.homepage == null)
+            warn("homepage", LibraryZip.INFO, "\"homepage\" must be a full https:// address: ignored", "\"homepage\" 必须是 https:// 开头的完整网址：会被忽略")
+        val shape = json["shape"]
+        if (shape != null && shape != "keep" && shape != "system") warn("shape", LibraryZip.INFO, "\"shape\" is \"keep\" or \"system\": read as \"keep\"", "\"shape\" 只能是 \"keep\" 或 \"system\"：会按 \"keep\" 处理")
+
+        val translations = json["translations"]
+        if (translations != null) {
+            val o = translations.asObject()
+            if (o == null) warn("translations", LibraryZip.INFO, "\"translations\" must be an object: ignored", "\"translations\" 必须是对象：会被忽略")
+            else {
+                for ((tag, v) in o) {
+                    if (Safe.languageTag(tag) == null) warn("translations", LibraryZip.INFO, "\"$tag\" is not a language code (en, ja, zh-TW…): ignored", "\"$tag\" 不是语言代码（en、ja、zh-TW 等）：会被忽略")
+                    else if (v.asObject() == null) warn("translations", LibraryZip.INFO, "translation \"$tag\" must be an object with \"name\" / \"description\"", "翻译 \"$tag\" 必须是含 \"name\" / \"description\" 的对象")
+                }
+                if (o.size > Limits.LANGUAGES_MAX) warn("translations", LibraryZip.INFO, "more than ${Limits.LANGUAGES_MAX} languages: the rest are ignored", "超过 ${Limits.LANGUAGES_MAX} 种语言：多出的会被忽略")
+            }
+        }
+        val aliases = json["aliases"]
+        if (aliases != null) {
+            val o = aliases.asObject()
+            if (o == null) warn("aliases", LibraryZip.INFO, "\"aliases\" must be an object: ignored", "\"aliases\" 必须是对象：会被忽略")
+            else {
+                for ((k, v) in o) {
+                    val key = Safe.target(k)
+                    val value = Safe.target(v as? String)
+                    when {
+                        key == null -> warn("alias", LibraryZip.INFO, "alias \"$k\": not a package name (or package/Activity): ignored", "别名 \"$k\"：不是合法的包名（或 包名/Activity）：会被忽略")
+                        value == null -> warn("alias", LibraryZip.INFO, "alias \"$k\" → \"$v\": the value is not a package name (or package/Activity): ignored", "别名 \"$k\" → \"$v\"：值不是合法的包名（或 包名/Activity）：会被忽略")
+                        key == value -> warn("alias", LibraryZip.INFO, "alias \"$k\" names itself: ignored", "别名 \"$k\" 指向自己：会被忽略")
+                    }
+                }
+                if (o.size > LibraryZip.MAX_ALIASES) warn("aliases", LibraryZip.INFO, "more than ${LibraryZip.MAX_ALIASES} aliases: the rest are ignored", "别名超过 ${LibraryZip.MAX_ALIASES} 条：多出的会被忽略")
+            }
+        }
+        val known = setOf("format", "name", "id", "author", "description", "version", "license", "homepage", "shape", "translations", "aliases", "app", "app_version")
+        for (k in json.keys) if (k !in known && !k.startsWith("x-"))
+            note("unknown_field", LibraryZip.INFO, "\"$k\" is not a known field (ignored). Own fields are best named \"x-…\" so a future field can't clash", "\"$k\" 不是已知字段（会被忽略）。自用的字段建议以 \"x-\" 开头，以免与将来的字段重名")
+    }
+
+    /** A text field: wrong type, cleaned or cut. */
+    private fun text(json: Map<String, Any?>, key: String, max: Int, multiline: Boolean, read: String) {
+        val v = json[key] ?: return
+        if (v !is String) {
+            warn("field_type", LibraryZip.INFO, "\"$key\" must be text: ignored", "\"$key\" 必须是文本：会被忽略")
+            return
+        }
+        val cleaned = Safe.text(v, v.length, multiline)
+        when {
+            cleaned.codePointCount(0, cleaned.length) > max -> warn("too_long", LibraryZip.INFO, "\"$key\" is longer than $max characters: cut to \"${read.take(24)}…\"", "\"$key\" 超过 $max 个字符：会被截断为 \"${read.take(24)}…\"")
+            cleaned != v.trim() && v.isNotBlank() -> note("cleaned", LibraryZip.INFO, "\"$key\": control or invisible characters (or extra spaces) are removed", "\"$key\"：控制字符、不可见字符或多余空白会被移除")
+        }
+    }
+
+    private fun images() {
+        val seenApps = HashMap<String, String>()
+        val keys = LinkedHashMap<String, Array<String?>>()
+        for (img in lib.images) {
+            val item = img.item
+            if (img.size > LibraryZip.MAX_ENTRY_BYTES) {
+                warn("image_bytes", img.path, "larger than 2 MB: left out", "超过 2 MB：不会被读取")
+                continue
+            }
+            val bytes = img.read()
+            val size = ImageHeader.size(bytes)
+            if (size == null) {
+                warn("image_type", img.path, "not a PNG or WebP picture inside (whatever its name says): left out", "文件内容不是 PNG 或 WebP（与扩展名无关）：不会被读取")
+                continue
+            }
+            val (w, h) = size
+            if (w > LibraryZip.MAX_IMAGE_SIDE || h > LibraryZip.MAX_IMAGE_SIDE) {
+                warn("image_large", img.path, "${w}×$h is over ${LibraryZip.MAX_IMAGE_SIDE} px: left out unread", "${w}×$h 超过 ${LibraryZip.MAX_IMAGE_SIDE} px：不会被读取")
+                continue
+            }
+            if (w < LibraryZip.MIN_IMAGE_SIDE || h < LibraryZip.MIN_IMAGE_SIDE) {
+                warn("image_small", img.path, "${w}×$h is under ${LibraryZip.MIN_IMAGE_SIDE} px: left out", "${w}×$h 小于 ${LibraryZip.MIN_IMAGE_SIDE} px：不会被读取")
+                continue
+            }
+            usableImages++
+            imageBytes += bytes.size
+            val pixels = if (decodeImages && Pictures.isPng(bytes)) Pictures.decode(bytes) else null
+            if (decodeImages && Pictures.isPng(bytes) && pixels == null) {
+                warn("image_broken", img.path, "the PNG can't be decoded: HomeTint leaves it out", "PNG 无法解码：HomeTint 不会使用它")
+                continue
+            }
+            if (pixels?.bitDepth16 == true) note("png16", img.path, "16 bits per channel: readers use 8 (`pack` converts it)", "每通道 16 位：读取时按 8 位处理（`pack` 会转换）")
+            when (img.kind) {
+                LibraryZip.Kind.COVER -> cover = true
+                LibraryZip.Kind.MONO -> {
+                    if (w != h) warn("mono_square", img.path, "${w}×$h is not square: HomeTint draws a shape from it instead of using it as it is", "${w}×$h 不是正方形：HomeTint 会根据它重新生成图形，而不是直接使用")
+                    else if (w > Pictures.MONO_MAX) { oversized++; note("mono_size", img.path, "${w} px: HomeTint keeps ${Pictures.MONO_MAX} px (`pack` scales it ahead, for a smaller zip)", "${w} px：HomeTint 保存为 ${Pictures.MONO_MAX} px（`pack` 会提前缩小，压缩包更小）") }
+                    if (pixels != null && !pixels.hasTransparency())
+                        warn("mono_opaque", img.path, "no transparent pixels: read as a picture, and HomeTint generates a shape from it. A Monet icon is a white shape on transparency", "没有透明像素：会被当作普通图片，由 HomeTint 生成图形。莫奈图标应为白色图形加透明背景")
+                    val file = img.path.substringAfterLast('/').substringBeforeLast('.')
+                    if ((file == "icon" || file.endsWith("_icon")) && LibraryZip.colorTarget(img.path) == null && lib.v2)
+                        warn("color_place", img.path, "named like a colour icon, but colour icons must be in a package folder (<package>/icon.png): read as a Monet icon", "名称像彩色图标，但彩色图标必须放在包名文件夹中（<包名>/icon.png）：会被当作莫奈图标")
+                    val app = LibraryZip.appOf(item)
+                    if (app == null) {
+                        extraIcons++
+                        val parts = img.path.split('/')
+                        val dir = parts.getOrNull(parts.size - 2)
+                        if ((file == "monochrome" || file.endsWith("_monochrome")) && dir != null && !Safe.isPackage(dir))
+                            warn("package_name", img.path, "\"$dir\" is not a valid package name: this icon matches no app (it can still be picked by hand)", "\"$dir\" 不是合法的包名：这个图标不会匹配任何应用（仍可手动选用）")
+                        else if (file.endsWith("_monochrome") && dir != null && Safe.isPackage(dir) && !(dir == "com.android.contacts" && file == "dialer_monochrome"))
+                            warn("activity_name", img.path, "\"${file.removeSuffix("_monochrome")}\" is not a full Activity class name: this icon matches no app", "\"${file.removeSuffix("_monochrome")}\" 不是完整的 Activity 类名：这个图标不会匹配任何应用")
+                    } else {
+                        monoByApp.getOrPut(app) { ArrayList() } += img.path
+                        seenApps.putIfAbsent("m:$app", img.path)?.let { first ->
+                            warn("mono_twice", img.path, "a second Monet icon for $app (also $first): only one is used", "$app 有第二个莫奈图标（另一个是 $first）：只会使用其中一个")
+                        }
+                    }
+                    LibraryZip.target(item)?.let { keys.getOrPut(it) { arrayOfNulls(2) }[0] = Pictures.sha256(bytes) }
+                }
+                LibraryZip.Kind.COLOR -> {
+                    if (w != h) note("color_square", img.path, "${w}×$h is not square: HomeTint centres it on a transparent square (`pack` does it ahead)", "${w}×$h 不是正方形：HomeTint 会把它居中放到透明的正方形上（`pack` 会提前处理）")
+                    else if (w > Pictures.COLOR_MAX) { oversized++; note("color_size", img.path, "${w} px: HomeTint keeps ${Pictures.COLOR_MAX} px (`pack` scales it ahead, for a smaller zip)", "${w} px：HomeTint 保存为 ${Pictures.COLOR_MAX} px（`pack` 会提前缩小，压缩包更小）") }
+                    val app = LibraryZip.appOf(item) ?: continue
+                    colorByApp.getOrPut(app) { ArrayList() } += img.path
+                    seenApps.putIfAbsent("c:$app", img.path)?.let { first ->
+                        warn("color_twice", img.path, "a second colour icon for $app (also $first): only one is used", "$app 有第二个彩色图标（另一个是 $first）：只会使用其中一个")
+                    }
+                    LibraryZip.target(item)?.let { keys.getOrPut(it) { arrayOfNulls(2) }[1] = Pictures.sha256(bytes) }
+                }
+            }
+        }
+        val firsts = HashSet<String>()
+        for ((app, k) in keys) if (app !in lib.info.aliases && !firsts.add(k[0] + "|" + k[1])) dedupable++
+    }
+
+    private fun aliases() {
+        val aliases = lib.info.aliases
+        if (aliases.isEmpty()) return
+        for ((alias, of) in aliases) {
+            val hasImages = monoByApp.containsKey(of) || colorByApp.containsKey(of)
+            when {
+                of in aliases -> warn("alias_chain", LibraryZip.INFO, "alias \"$alias\" → \"$of\", but \"$of\" is itself an alias: aliases don't chain, so this one does nothing", "别名 \"$alias\" → \"$of\"，但 \"$of\" 本身也是别名：别名不会连锁，这一条不起作用")
+                !hasImages -> warn("alias_target", LibraryZip.INFO, "alias \"$alias\" → \"$of\": \"$of\" has no images in the library, so this does nothing", "别名 \"$alias\" → \"$of\"：图标库中没有 \"$of\" 的图片，这一条不起作用")
+            }
+            if (monoByApp.containsKey(alias) || colorByApp.containsKey(alias))
+                warn("alias_own", LibraryZip.INFO, "\"$alias\" is an alias and has images of its own too: keep one of the two", "\"$alias\" 既是别名，又有自己的图片：请只保留其中一种")
+        }
+        val scan = LibraryZip.Scan(lib.base, lib.info, lib.images.map { it.item })
+        aliasAdded = LibraryZip.aliasCount(scan)
+        if (aliasAdded > LibraryZip.MAX_ALIASED) error("alias_count", LibraryZip.INFO, "aliases add $aliasAdded icons, over ${LibraryZip.MAX_ALIASED}: HomeTint and the community server refuse the zip", "别名一共添加 $aliasAdded 个图标，超过 ${LibraryZip.MAX_ALIASED}：HomeTint 和社区服务器都会拒绝这个压缩包")
+    }
+
+    /** Apps with any icon, aliases included. */
+    fun apps(): Set<String> {
+        val all = LinkedHashSet<String>()
+        all += monoByApp.keys
+        all += colorByApp.keys
+        for ((alias, of) in lib.info.aliases) if (of in monoByApp || of in colorByApp) all += alias
+        return all
+    }
+}

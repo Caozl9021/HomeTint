@@ -3,6 +3,7 @@
 This guide explains how to make an icon library for HomeTint. You prepare images, write a short information file and
 pack everything into a zip; no programming is needed. The complete rules are in the
 [format specification](LIBRARY_FORMAT.md) (Chinese); everything needed to create a library is also on this page.
+On a computer, the [library tool](LIBRARY_TOOLS.en.md) checks, compresses and packs a library in one step.
 
 ## What you need
 
@@ -120,12 +121,16 @@ available only by editing the information file.
 Select everything **inside** the folder and compress it into a zip. (Compressing the folder itself also works;
 HomeTint recognizes it.)
 
+Or use the [library tool](LIBRARY_TOOLS.en.md): `hometint-libtools pack SeaSalt` checks the library, compresses it
+losslessly, removes duplicates and writes the smallest zip it can.
+
 ## Step 7: Check it on the device
 
 Send the zip to the device, then in HomeTint tap Icon libraries → + → Import and choose the file. HomeTint first shows
 a preview: name, author, description, the number of icons, how many apps on this device it works with, and every icon.
 Tap Install once everything looks right. If the same library (same `id`) is already installed, the preview says which
 version it updates to which, and the button reads Update.
+On a computer, `hometint-libtools check SeaSalt` lists first what HomeTint would leave out or read differently.
 
 ## Releasing a new version
 
@@ -175,8 +180,9 @@ Common codes: `en`, `en-GB`, `ja`, `zh-CN` (Simplified Chinese), `zh-TW` (Tradit
 ```
 
 The app on the left uses all icons from the folder of the app on the right; no images need to be copied. The app on
-the right must have images in the zip. When HomeTint exports a library, apps whose icons are all the same become such
-aliases by themselves.
+the right must have images in the zip. Aliases are optional: copying the images into each app's folder works just as
+well. When HomeTint exports a library, and when the [library tool](LIBRARY_TOOLS.en.md#aliases-optional) packs one,
+apps whose icons are all the same become aliases by themselves.
 
 ### Notes for yourself
 

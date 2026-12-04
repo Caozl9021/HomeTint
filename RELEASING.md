@@ -32,7 +32,8 @@ Checklist for the first public release (1.0.0) and later ones.
 2. Before the first push: no backups of rewritten history may be left (`git for-each-ref refs/original` prints
    nothing; delete them with `git update-ref -d`, then `git gc --prune=now`), and nothing in the history may be
    someone else's work that the repository can't carry.
-3. Tag `v<version>` and push; the workflow builds and creates a draft release with the APK and the community server jar.
+3. Tag `v<version>` and push; the workflow builds and creates a draft release with the APKs, the community server jar
+   and the library tool (`hometint-libtools.jar`, always under that name: the tool's guide links to it).
 
 ## LSPosed module repository (modules.lsposed.org)
 

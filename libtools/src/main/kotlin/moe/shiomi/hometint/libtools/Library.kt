@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.libtools
+
+import java.io.File
+import java.util.Locale
+import java.util.zip.ZipFile
+import moe.shiomi.hometint.format.Json
+import moe.shiomi.hometint.format.LibraryInfo
+import moe.shiomi.hometint.format.LibraryZip
+import moe.shiomi.hometint.format.Safe
+
+/** Messages in English, or in Chinese when the system speaks it (or `--lang zh`). */
+object Msg {
+    var zh = Locale.getDefault().language == "zh"
+    fun t(en: String, zh: String) = if (this.zh) zh else en
+}
+
+/** One file of a library as given: its name with "/" (as in the zip, or from the folder's top), its size, how to read it. */
+class Entry(val name: String, val size: Long, val read: () -> ByteArray)
+
+/**
+ * A library to work on, read from a folder or a zip into the same shape and classified exactly as HomeTint's reader
+ * classifies a zip ([LibraryZip.scan]): the top folder, the info file, each image's path and kind, and what is left out.
+ */
+class Library(
+    /** The folder or zip it came from. */
+    val source: File,
+    val isZip: Boolean,
+    /** Every file, by its name with "/" (the zip's or the folder's). */
+    val entries: List<Entry>,
+    /** Names a zip refuses outright: outside the archive, or given twice. */
+    val escaping: List<String>,
+    val duplicates: List<String>,
+    /** "<folder>/" when everything is in one folder with the info file in it (HomeTint reads that folder as the top). */
+    val base: String,
+    val infoBytes: ByteArray?,
+    /** The info file as JSON (null: none, or not a JSON object). */
+    val infoJson: Map<String, Any?>?,
+    val info: LibraryInfo,
+    val images: List<Image>,
+    /** Files that are not part of the library, and why. */
+    val ignored: List<Ignored>,
+    /** Images past the reader's [LibraryZip.MAX_ENTRIES] (not read at all). */
+    val overLimit: Int,
+) {
+    /** An image of the library: its path from the top, its kind, its size, its bytes. */
+    class Image(val path: String, val kind: LibraryZip.Kind, val size: Long, val read: () -> ByteArray) {
+        val item get() = LibraryZip.Item(path, path, kind)
+    }
+
+    val v2 get() = info.format >= 2
+
+    /** A file left out: [harmless] (a README, a licence, a work file: nothing meant as an icon), [hidden] (system litter). */
+    class Ignored(val path: String, val why: String, val harmless: Boolean = false, val hidden: Boolean = false)
+
+    companion object {
+        /** Files in a folder that are clearly not meant to be part of the library (said once, not listed). */
+        private val SIDE_FILES = Regex("(?i)^(readme|license|licence|notice|changelog|copying)(\\..*)?$")
+
+        /** Picture formats HomeTint doesn't read: an icon in one of them is worth a warning (convert it to PNG). */
+        private val OTHER_PICTURES = setOf("jpg", "jpeg", "gif", "bmp", "svg", "avif", "heic", "heif", "tif", "tiff", "ico", "psd", "ai", "xcf", "kra")
+
+        /** [file] (a folder or a zip) as a library. */
+        fun open(file: File): Library {
+            if (!file.exists()) throw UserError(Msg.t("Not found: $file", "找不到：$file"))
+            return if (file.isDirectory) folder(file) else zip(file)
+        }
+
+        private fun folder(dir: File): Library {
+            val root = dir.canonicalFile
+            // (Hidden folders such as .git or .github are never part of a library: a repository can be checked as it is.)
+            val entries = root.walkTopDown()
+                .onEnter { it == root || (!it.name.startsWith(".") && !java.nio.file.Files.isSymbolicLink(it.toPath())) }
+                .filter { it.isFile && !java.nio.file.Files.isSymbolicLink(it.toPath()) }
+                .map { f -> Entry(f.relativeTo(root).invariantSeparatorsPath, f.length()) { f.readBytes() } }
+                .sortedBy { it.name }
+                .toList()
+            return classify(dir, false, entries, emptyList(), emptyList())
+        }
+
+        private fun zip(file: File): Library {
+            val z = try {
+                ZipFile(file)
+            } catch (e: java.io.IOException) {
+                throw UserError(Msg.t("Not a zip file or a folder: $file", "不是 zip 文件或文件夹：$file"))
+            }
+            val escaping = ArrayList<String>()
+            val duplicates = ArrayList<String>()
+            val seen = HashSet<String>()
+            val entries = ArrayList<Entry>()
+            for (e in z.entries()) {
+                if (Safe.escapes(e.name)) escaping += e.name
+                val name = e.name.replace('\\', '/')
+                if (!seen.add(name)) duplicates += e.name
+                if (e.isDirectory) continue
+                entries += Entry(name, e.size) { z.getInputStream(e).use { it.readBytes() } }
+            }
+            return classify(file, true, entries, escaping, duplicates)
+        }
+
+        /** "<folder>/" by the zip reader's rule ([LibraryZip.baseFolder]), for names with "/". */
+        fun baseFolder(names: Collection<String>): String {
+            if (LibraryZip.INFO in names) return ""
+            var folder: String? = null
+            for (name in names) {
+                val first = name.substringBefore('/', "")
+                if (first.isEmpty()) return ""
+                if (first == "__MACOSX") continue
+                if (folder == null) folder = first else if (folder != first) return ""
+            }
+            val f = folder ?: return ""
+            return if ("$f/${LibraryZip.INFO}" in names) "$f/" else ""
+        }
+
+        private fun classify(source: File, isZip: Boolean, entries: List<Entry>, escaping: List<String>, duplicates: List<String>): Library {
+            val base = baseFolder(entries.map { it.name })
+            val infoEntry = entries.firstOrNull { it.name == base + LibraryZip.INFO }
+            val infoBytes = infoEntry?.takeIf { it.size <= LibraryZip.MAX_INFO_BYTES }?.read?.invoke()
+            val infoJson = infoBytes?.let(Json::obj)
+            val info = when {
+                infoEntry == null -> LibraryInfo.PLAIN
+                infoJson == null -> LibraryInfo.BROKEN
+                else -> LibraryInfo.from(infoJson)
+            }
+            val images = ArrayList<Image>()
+            val ignored = ArrayList<Ignored>()
+            var count = 0
+            var over = 0
+            for (e in entries) {
+                if (e === infoEntry) continue
+                // (As the reader: only __MACOSX can be outside the top folder, and that is left out below.)
+                val rel = e.name.removePrefix(base)
+                val path = Safe.zipPath(rel)
+                if (path == null) {
+                    ignored += Ignored(e.name, Msg.t("name not allowed (empty part, control character or longer than 240)", "名称不合规则（有空的路径段、控制字符或超过 240 个字符）"))
+                    continue
+                }
+                val kind = LibraryZip.kind(path, info.format >= 2)
+                if (kind == null) {
+                    val file = path.substringAfterLast('/')
+                    val ext = file.substringAfterLast('.', "").lowercase()
+                    ignored += when {
+                        path.contains("__MACOSX") || file.startsWith(".") -> Ignored(path, Msg.t("hidden or system file", "隐藏文件或系统文件"), hidden = true)
+                        Regex("_\\d+x\\d+").containsMatchIn(file.substringBeforeLast('.')) -> Ignored(path, Msg.t("widget size variant (_2x2 etc.)", "小部件尺寸变体（_2x2 等）"))
+                        ext in OTHER_PICTURES -> Ignored(path, Msg.t("HomeTint reads PNG and WebP only: convert it to PNG", "HomeTint 只读取 PNG 和 WebP：请转换为 PNG"))
+                        SIDE_FILES.matches(file) -> Ignored(path, Msg.t("not an image (fine to keep)", "不是图片（保留也没关系）"), harmless = true)
+                        else -> Ignored(path, Msg.t("not part of the library (fine to keep)", "不属于图标库（保留也没关系）"), harmless = true)
+                    }
+                    continue
+                }
+                if (++count > LibraryZip.MAX_ENTRIES) {
+                    over++
+                    continue
+                }
+                images += Image(path, kind, e.size, e.read)
+            }
+            return Library(source, isZip, entries, escaping, duplicates, base, infoBytes, infoJson, info, images, ignored, over)
+        }
+    }
+}
+
+/** A mistake in how the tool was called, or a file it can't use: said in one line, no stack trace. */
+class UserError(message: String) : Exception(message)

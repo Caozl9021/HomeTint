@@ -21,6 +21,8 @@ rootProject.name = "HomeTint"
 include(":format")
 // The community server (docs/COMMUNITY.md, docs/SELF_HOSTING.md); not part of the app.
 include(":server")
+// Command-line tools for library authors: check, pack (optimise + dedupe), unpack, init (docs/LIBRARY_TOOLS.md).
+include(":libtools")
 // `-Phometint.serverOnly=true` (or HOMETINT_SERVER_ONLY=1): the server and the format it checks only, so it builds where
 // there is no Android SDK (server/Dockerfile).
 val serverOnly = providers.gradleProperty("hometint.serverOnly").orNull == "true" || System.getenv("HOMETINT_SERVER_ONLY") == "1"

@@ -36,6 +36,7 @@ import moe.shiomi.hometint.app.data.LibraryMaker.packUpdate
 import moe.shiomi.hometint.core.Keys
 import moe.shiomi.hometint.core.MonoGenerator
 import moe.shiomi.hometint.core.Rules
+import moe.shiomi.hometint.format.Dedupe
 import moe.shiomi.hometint.format.ImageHeader
 import moe.shiomi.hometint.format.LibraryInfo
 import moe.shiomi.hometint.format.LibraryZip
@@ -730,33 +731,14 @@ object Libraries {
     /**
      * [entries] with the apps whose icons (Monet and colour, as many as they have) are all the same as an earlier app's
      * taken out, and those apps as aliases of it (§4.3: an alias uses all of its app's icons, so only apps alike in
-     * every icon qualify). Apps are named as a reader finds them from the paths (LibraryZip.target). Aliases stop where
-     * the info file would grow past what readers take ([LibraryZip.MAX_INFO_BYTES], with room for the rest of it): the
-     * remaining apps keep their own files.
+     * every icon qualify). The rule is :format's [Dedupe] (the library tool writes aliases by it too).
      */
     internal fun dedupe(entries: List<ZipIcon>): Pair<Map<String, String>, List<ZipIcon>> {
-        val icons = LinkedHashMap<String, Array<String?>>() // app -> [Monet file, colour file]
-        for (e in entries) {
-            val app = LibraryZip.target(LibraryZip.Item(e.path, e.path, if (e.color) LibraryZip.Kind.COLOR else LibraryZip.Kind.MONO)) ?: continue
-            icons.getOrPut(app) { arrayOfNulls(2) }[if (e.color) 1 else 0] = e.file
-        }
-        val first = HashMap<String, String>() // the same icons -> the first app with them
-        val aliases = java.util.TreeMap<String, String>()
-        var budget = LibraryZip.MAX_INFO_BYTES - (64 shl 10)
-        for ((app, files) in icons) {
-            val key = files[0] + "|" + files[1]
-            val of = first.putIfAbsent(key, app) ?: continue
-            // ("app":"of", in the compact JSON's UTF-8.)
-            budget -= app.toByteArray().size + of.toByteArray().size + 6
-            if (budget < 0) break
-            aliases[app] = of
-        }
+        val pictures = entries.map { Dedupe.Picture(it.path, it.color, it.file) }
+        val aliases = Dedupe.aliases(pictures)
         if (aliases.isEmpty()) return emptyMap<String, String>() to entries
-        val kept = entries.filter { e ->
-            val app = LibraryZip.target(LibraryZip.Item(e.path, e.path, if (e.color) LibraryZip.Kind.COLOR else LibraryZip.Kind.MONO))
-            app == null || app !in aliases
-        }
-        return aliases to kept
+        val kept = Dedupe.kept(pictures, aliases).mapTo(HashSet()) { it.path }
+        return aliases to entries.filter { it.path in kept }
     }
 
     /** The info file (compact JSON: it goes out with every copy), with [aliases] in order. */
