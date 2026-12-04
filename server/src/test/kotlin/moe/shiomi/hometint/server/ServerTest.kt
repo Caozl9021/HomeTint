@@ -460,6 +460,9 @@ class ServerTest {
         // (Apps before support entries see the page as their tip link.)
         assertEquals("https://ko-fi.com/alice", entryOf(id)!!["tip"])
         assertEquals(3, json(send("GET", "api/v1/me", session = alice)).list("support").size)
+        // The web names a code's service in the page's language, as the app does (typed "WeChat Pay": 微信支付, 위챗페이).
+        assertTrue(String(send("GET", "user/alice", language = "zh-CN").body()).contains("<span class=\"headline\">微信支付</span>"))
+        assertTrue(String(send("GET", "user/alice", language = "ko").body()).contains("<span class=\"headline\">위챗페이</span>"))
         assertTrue(json(send("GET", "api/v1/me", session = bob)).list("support").isEmpty())
         // Such an app changing its link keeps the other entries.
         send("PUT", "api/v1/me/profile", body("tip" to "https://example.com/a"), alice)
