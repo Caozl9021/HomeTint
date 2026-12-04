@@ -91,5 +91,8 @@ unlike English's, or plural forms Android doesn't use for it.
 - `srv_donate`: the web footer's small column label over the link "Support development" (one word if your language
   has one: "Donate").
 - `copyright`: same in every language.
+- `srv_admin_reviews`, `srv_admin_remove_review`, `srv_admin_remove_reply`, `srv_review_deleted`: the web moderation
+  page: a section of library reviews (and the library author's replies to them) that users reported; buttons that
+  remove one; a label on a review its writer deleted (the server keeps a copy for administrators for 30 days).
 - `about_contributors`: About's section title over the GitHub avatars of the people who worked on the app's repository
   (GitHub's "Contributors"; glossary "Contributors").

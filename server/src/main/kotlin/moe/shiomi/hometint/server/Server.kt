@@ -395,11 +395,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/admin/overview" -> webAdminOverview(c)
             m == "GET" && p == "/admin/search" -> webAdminSearch(c)
             m == "GET" && p == "/admin/audit" -> webAdminAudit(c)
+            m == "GET" && p == "/admin/admins" -> webAdmins(c)
             m == "GET" && p.startsWith("/admin/user/") && p.count { it == '/' } == 3 -> webAdminUser(c, p.removePrefix("/admin/user/"))
             m == "GET" && p.startsWith("/admin/library/") && p.count { it == '/' } == 3 -> webAdminLibrary(c, p.removePrefix("/admin/library/"))
             m == "GET" && p == "/rules" -> docPage(c, RULES_DOCS, "rules", "community_rules")
             m == "POST" && p == "/sign-out" -> webSignOut(c)
             m == "GET" && p == "/me" -> webMe(c)
+            m == "GET" && p == "/me/reviews" -> webMyReviews(c, received = true)
+            m == "GET" && p == "/me/written" -> webMyReviews(c, received = false)
+            m == "GET" && p == "/me/stats" -> webStats(c)
             m == "GET" && p.startsWith("/me/delete/") -> webDeleteAsk(c, p.removePrefix("/me/delete/"))
             m == "GET" && p == "/me/export" -> webExport(c)
             m == "GET" && p == "/account" -> webAccount(c)
@@ -416,6 +420,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 c.ex.responseHeaders.add("Cache-Control", "public, max-age=3600")
                 c.send(200, "text/javascript; charset=utf-8", webJs)
             }
+            m == "GET" && p.startsWith("/library/") && p.endsWith("/reviews") && p.count { it == '/' } == 3 ->
+                webLibraryReviews(c, p.removePrefix("/library/").removeSuffix("/reviews"))
             m == "GET" && p.startsWith("/library/") && p.count { it == '/' } == 2 -> webLibrary(c, p.removePrefix("/library/"))
             m == "GET" && p.startsWith("/user/") && p.count { it == '/' } == 2 -> webUser(c, p.removePrefix("/user/"))
             m == "GET" && p == "/web.css" -> {
@@ -447,10 +453,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     // ---- the pages for browsers (Web) -----------------------------------------------------------------------------
 
-    private fun webItem(l: Library) = Web.Item(l, store.likeCount(l.id), store.supportFor(l), store.nameFor(l), store.downloadCount(l.id),
-        shownAvatar(store.profile(l.ownerId)))
+    private fun webItem(l: Library, ratings: Pair<Int, Int> = store.ratings(l.id)) = Web.Item(l, store.likeCount(l.id), store.supportFor(l), store.nameFor(l),
+        store.downloadCount(l.id), shownAvatar(store.profile(l.ownerId)), ratings.first, ratings.second)
 
-    private fun webItems(): List<Web.Item> = store.all().filter(::listed).map(::webItem)
+    /** The catalog's libraries, with their ratings (counted in one pass over the reviews). */
+    private fun webItems(): List<Web.Item> {
+        val ratings = store.reviews().filter(store::shown).groupBy { it.library }.mapValues { (_, rs) -> rs.count { it.up } to rs.count { !it.up } }
+        return store.all().filter(::listed).map { webItem(it, ratings[it.id] ?: (0 to 0)) }
+    }
 
     /** Who is looking at a page (signed in on the web), with what the page needs for them. */
     private fun webViewer(c: Call): Web.Viewer? = webSession(c)?.let { s ->
@@ -474,7 +484,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val down = mine.map { it.lib.id }.filter { store.libraryBan(it) != null }.toSet()
         val repos = mine.mapNotNull { i -> store.repoLink(i.lib.id)?.let { i.lib.id to it } }.toMap()
         c.webHtml(200, web.page(lang, "$title · " + config.name, web.me(lang, viewer, mine, config.privateDays, notices, down, repos, ownProfile(s),
-            c.query["done"]?.takeIf { it == "deleted" }, c.query["uploaded"]?.let { id -> mine.firstOrNull { it.lib.id == id }?.lib?.name }),
+            c.query["done"]?.takeIf { it == "deleted" }, c.query["uploaded"]?.let { id -> mine.firstOrNull { it.lib.id == id }?.lib?.name }, standing(s)),
             viewer, current = "mine"), lang.tag)
     }
 
@@ -495,7 +505,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val viewer = webViewer(c)!!
         // (Their author page exists while others can see one of their libraries.)
         val authorPage = !viewer.banned && store.byOwnerId(s.userId, s.login).any(::listed)
-        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_account") + " · " + config.name, web.account(lang, viewer, ownProfile(s), authorPage),
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_account") + " · " + config.name, web.account(lang, viewer, ownProfile(s), authorPage, standing(s)),
             viewer, back = "/"), lang.tag)
     }
 
@@ -505,6 +515,93 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val s = webSession(c) ?: return redirect(c, "sign-in?next=/saved")
         val kept = store.favoritesOf(s.userId).asReversed().mapNotNull { store.get(it)?.takeIf(::listed) }.map(::webItem)
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_kept") + " · " + config.name, web.saved(lang, kept), webViewer(c), back = "/"), lang.tag)
+    }
+
+    // ---- ratings, reviews and figures on the web: what the API answers, shown as pages ---------------------------------
+
+    /** A review as the API's JSON for it says it ([reviewJson], [adminReviewJson]): the same rules on the web pages. */
+    private fun webReview(m: Map<String, Any?>): Web.ReviewView {
+        val login = m["login"] as String?
+        val reply = (m["reply"] as Map<*, *>?)?.let {
+            Web.ReplyView(it["text"] as String, (it["at"] as Number).toLong(), (it["edited"] as Number).toLong(), it["hidden"] == true, it["removed"] == true)
+        }
+        fun reports(key: String) = (m[key] as List<*>?).orEmpty().map { it as Map<*, *> }
+            .map { Web.ReportLine(it["reason"] as String, it["note"] as String, (it["at"] as Number).toLong()) }
+        return Web.ReviewView(m["id"] as String, m["library"] as String, m["up"] == true, m["text"] as String, (m["at"] as Number).toLong(),
+            (m["edited"] as Number).toLong(), login?.let { (m["name"] as String?) ?: "@$it" }, login, m["avatar"] as String?, m["role"] as String?,
+            m["anonymous"] == true, mine = m["mine"] == true, hidden = m["hidden"] == true, removed = m["removed"] == true, reply = reply,
+            canReply = m["canReply"] == true, libraryName = m["libraryName"] as String?, new = m["new"] == true, newReply = m["newReply"] == true,
+            user = (m["user"] as Number?)?.toLong() ?: 0L, reports = reports("reports"), replyReports = reports("replyReports"),
+            deleted = (m["deleted"] as Number?)?.toLong() ?: 0L)
+    }
+
+    /** A library's reviews as [reviewsPage] answers them (from [offset]), for its web pages. */
+    private fun webReviews(m: Map<String, Any?>, offset: Int): Web.Reviews {
+        val ratings = m["ratings"] as Map<*, *>
+        val counts = m["counts"] as Map<*, *>
+        fun n(map: Map<*, *>, key: String) = (map[key] as Number).toInt()
+        @Suppress("UNCHECKED_CAST")
+        return Web.Reviews(n(ratings, "up"), n(ratings, "down"), n(counts, "all"), n(counts, "up"), n(counts, "down"), m["filter"] as String?,
+            (m["total"] as Number).toInt(), offset, (m["reviews"] as List<Map<String, Any?>>).map(::webReview), (m["mine"] as Map<String, Any?>?)?.let(::webReview),
+            m["canReview"] == true, m["why"] as String?, m["author"] == true, (m["maxLength"] as Number).toInt(), (m["maxLines"] as Number).toInt())
+    }
+
+    /** [s]'s part in reviews and moderation, for their own pages (as the app's account answer says it). */
+    private fun standing(s: Session): Web.Standing {
+        val mine = store.byOwnerId(s.userId, s.login)
+        return Web.Standing(mine.isNotEmpty(), if (mine.isEmpty()) 0 else newReviews(s, mine), newReplies(s), role(s.userId, s.login),
+            store.appointment(s.userId)?.accepted == 0L)
+    }
+
+    /** All of a library's ratings and reviews (`?filter=up|down`, `?offset=`). */
+    private fun webLibraryReviews(c: Call, id: String) {
+        limiter.check("web:" + c.client, 600, 60_000)
+        val lang = webLang(c)
+        val viewer = webViewer(c)
+        val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, "404 · " + config.name, web.notFound(lang, "err_not_found"), viewer, current = "catalog"), lang.tag)
+        val filter = c.query["filter"]?.takeIf { it == "up" || it == "down" }
+        val offset = c.query["offset"]?.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
+        val reviews = webReviews(reviewsPage(webSession(c), l, filter, offset), offset)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "review_page") + " · " + l.name + " · " + config.name, web.libraryReviews(lang, webItem(l), viewer, reviews),
+            viewer, current = "catalog", back = "/library/$id", here = "/library/$id/reviews"), lang.tag)
+    }
+
+    /** The reviews of one's libraries ([received], `?offset=`), or the reviews one wrote. */
+    private fun webMyReviews(c: Call, received: Boolean) {
+        val lang = webLang(c)
+        val path = if (received) "me/reviews" else "me/written"
+        val s = webSession(c) ?: return redirect(c, "sign-in?next=/$path")
+        limiter.check("me:" + s.userId, 300, 60_000)
+        val viewer = webViewer(c)!!
+        val offset = if (received) c.query["offset"]?.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0 else 0
+        val page = if (received) {
+            val m = receivedReviews(s, offset)
+            @Suppress("UNCHECKED_CAST")
+            web.myReviews(lang, viewer, true, (m["reviews"] as List<Map<String, Any?>>).map(::webReview), (m["total"] as Number).toInt(), offset, (m["new"] as Number).toInt())
+        } else {
+            val list = writtenReviews(s).map(::webReview)
+            web.myReviews(lang, viewer, false, list, list.size, 0, list.count { it.newReply })
+        }
+        val title = messages.text(lang.tag, if (received) "me_reviews_received" else "me_reviews_written")
+        c.webHtml(200, web.page(lang, "$title · " + config.name, page, viewer, back = "/account"), lang.tag, noStore = true)
+    }
+
+    /** One's own figures ([creatorStats]): counts only, theirs alone to see. */
+    private fun webStats(c: Call) {
+        val lang = webLang(c)
+        val s = webSession(c) ?: return redirect(c, "sign-in?next=/me/stats")
+        limiter.check("stats:" + s.userId, 120, 60_000)
+        val m = creatorStats(s)
+        fun longs(v: Any?) = (v as List<*>).map { (it as Number).toLong() }
+        fun n(v: Any?) = (v as Number).toLong()
+        val libraries = (m["libraries"] as List<*>).map { it as Map<*, *> }.mapNotNull { x ->
+            val l = store.get(x["id"] as String) ?: return@mapNotNull null
+            Web.LibraryFigures(l, listed(l), n(x["downloads"]), n(x["likes"]), n(x["keeps"]), n(x["up"]), n(x["down"]), n(x["reviews"]))
+        }
+        val f = Web.CreatorFigures(longs(m["days"]), longs(m["downloadsByDay"]), longs(m["likesByDay"]), longs(m["followersByDay"]), n(m["downloads"]),
+            n(m["likes"]), n(m["followers"]), n(m["keeps"]), n(m["up"]), n(m["down"]), n(m["reviews"]), libraries)
+        c.webHtml(200, web.page(lang, messages.text(lang.tag, "me_stats") + " · " + config.name, web.creatorStats(lang, f), webViewer(c), back = "/account"),
+            lang.tag, noStore = true)
     }
 
     /** Supporting HomeTint's development: the author's ways (the footer's link). */
@@ -565,8 +662,24 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun webAdmin(c: Call) {
         val lang = webLang(c)
-        webAdminOnly(c, "/admin") ?: return
-        webAdminPage(c, lang, null, web.admin(lang, webViewer(c)!!, queue(), REASONS, ACCOUNT_RULES, NAME_REASONS), back = "/account")
+        val s = webAdminOnly(c, "/admin") ?: return
+        val q = queue()
+        webAdminPage(c, lang, null, web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS, q.reviews.map { webReview(adminReviewJson(it, s)) }),
+            back = "/account")
+    }
+
+    /** This server's administrators on the web ([adminsList]): the owner appoints, an appointed admin may step down. */
+    private fun webAdmins(c: Call) {
+        val lang = webLang(c)
+        val s = webAdminOnly(c, "/admin/admins") ?: return
+        val m = adminsList(s)
+        val rows = (m["admins"] as List<*>).map { it as Map<*, *> }.map { a ->
+            val uid = (a["user"] as Number).toLong()
+            Web.AdminRow(uid, a["login"] as String, a["role"] as String, a["appointed"] == true, (a["accepted"] as Number?)?.toLong() ?: 0L,
+                if (uid > 0) shownAvatar(store.profile(uid)) else null)
+        }
+        val resign = (store.appointment(s.userId)?.accepted ?: 0L) > 0L
+        webAdminPage(c, lang, messages.text(lang.tag, "me_admins"), web.admins(lang, webViewer(c)!!, rows, m["canAppoint"] == true, resign), back = "/admin")
     }
 
     /** The overview of the last 7, 30 (unless asked), 90 or 365 days. */
@@ -816,7 +929,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun webCatalog(c: Call) {
         limiter.check("web:" + c.client, 600, 60_000)
         val lang = webLang(c)
-        val sort = c.query["sort"]?.takeIf { it in setOf("new", "likes", "downloads", "name") } ?: "new"
+        val sort = c.query["sort"]?.takeIf { it in setOf("new", "likes", "downloads", "rating", "name") } ?: "new"
         val q = c.query["q"].orEmpty()
         val kind = c.query["kind"]?.takeIf { it in setOf("mono", "color") }.orEmpty()
         val body = web.catalog(lang, webItems(), q, sort, noticeText(lang.tag), kind, shown(c))
@@ -831,7 +944,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, "404 · " + config.name, web.notFound(lang, "err_not_found"), viewer, current = "catalog"), lang.tag)
         val item = webItem(l)
         val more = store.byOwnerId(l.ownerId, l.owner).filter { it.id != l.id && listed(it) }.sortedByDescending { it.updated }.take(MORE_FROM).map(::webItem)
-        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, item, viewer, more), viewer, current = "catalog",
+        val reviews = webReviews(reviewsPage(webSession(c), l, null, 0), 0)
+        c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, item, viewer, more, reviews), viewer, current = "catalog",
             preview = web.libraryPreview(lang, item), back = "/", here = "/library/$id"), lang.tag)
     }
 
@@ -870,7 +984,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val shown = shownProfile(a.userId)
         return Web.Author(a.userId, a.login, a.name, a.github, a.libraries.size, a.likes, a.downloads, a.followers, a.libraries.maxByOrNull { it.updated },
             shown?.bio.orEmpty(), shown?.contacts.orEmpty(), reportable = !store.profile(a.userId)?.text.isNullOrEmpty() && store.profile(a.userId)?.textHidden != true,
-            avatar = shownAvatar(store.profile(a.userId)), avatarLocked = store.profile(a.userId)?.avatarLocked == true)
+            avatar = shownAvatar(store.profile(a.userId)), avatarLocked = store.profile(a.userId)?.avatarLocked == true, role = role(a.userId, a.login))
     }
 
     // ---- catalog and files -----------------------------------------------------------------------------------------
@@ -3328,11 +3442,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (!listed(l) && !admin && (viewer == null || !owns(viewer, l))) return c.error(404, "not_found")
         val offset = c.query["offset"]?.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
         val filter = c.query["filter"]?.takeIf { it == "up" || it == "down" }
+        c.json(200, reviewsPage(viewer, l, filter, offset))
+    }
+
+    /** What [reviews] answers about library [l] to [viewer] (the web pages show the same): [filter]'s reviews from [offset]. */
+    private fun reviewsPage(viewer: Session?, l: Library, filter: String?, offset: Int): Map<String, Any?> {
+        val id = l.id
+        val admin = viewer != null && isAdmin(viewer)
         val all = store.reviewsOf(id).filter { admin || (store.shown(it) && it.text.isNotEmpty()) }
         val list = if (filter == null) all else all.filter { it.up == (filter == "up") }
         val (up, down) = store.ratings(id)
         val why = cannotReview(viewer, l)
-        c.json(200, linkedMapOf<String, Any?>(
+        return linkedMapOf<String, Any?>(
             "ratings" to mapOf("up" to up, "down" to down), "total" to list.size, "filter" to filter,
             "counts" to mapOf("all" to all.size, "up" to all.count { it.up }, "down" to all.count { !it.up }),
             "author" to (viewer != null && owns(viewer, l)),
@@ -3340,7 +3461,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "mine" to viewer?.let { store.reviewBy(id, it.userId) }?.let { reviewJson(it, viewer) },
             "canReview" to why.isEmpty(), "why" to why.ifEmpty { null },
             "maxLength" to REVIEW_MAX, "maxLines" to REVIEW_LINES,
-        ))
+        )
     }
 
     /** `{"up": true|false, "text", "anonymous"}`: writes [s]'s review of library [id], or writes it anew. */
@@ -3549,11 +3670,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun myReviews(c: Call) {
         val s = user(c)
         limiter.check("me:" + s.userId, 300, 60_000)
+        c.json(200, receivedReviews(s, c.query["offset"]?.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0))
+    }
+
+    /** What [myReviews] answers to [s] from [offset] (their web page shows the same). */
+    private fun receivedReviews(s: Session, offset: Int): Map<String, Any?> {
         val mine = store.byOwnerId(s.userId, s.login).associateBy { it.id }
         val seen = store.reviewsSeen(s.userId)
         val list = store.reviewsOf(mine.keys).filter { store.shown(it) }
-        val offset = c.query["offset"]?.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
-        c.json(200, linkedMapOf(
+        return linkedMapOf(
             "total" to list.size, "seen" to seen, "new" to list.count { maxOf(it.at, it.edited) > seen },
             "reviews" to list.drop(offset).take(REVIEWS_PAGE).map { r ->
                 reviewJson(r, s).apply {
@@ -3561,7 +3686,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                     put("new", maxOf(r.at, r.edited) > seen)
                 }
             },
-        ))
+        )
     }
 
     /** Answers to [s]'s reviews written or written anew since they last looked ([repliesSeen]). */
@@ -3591,13 +3716,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun myWritten(c: Call) {
         val s = user(c)
         limiter.check("me:" + s.userId, 300, 60_000)
+        c.json(200, mapOf("reviews" to writtenReviews(s)))
+    }
+
+    /** The reviews [s] wrote, as [myWritten] answers them (their web page shows the same). */
+    private fun writtenReviews(s: Session): List<Map<String, Any?>> {
         val seen = store.repliesSeen(s.userId)
-        c.json(200, mapOf("reviews" to store.reviewsBy(s.userId).map { r ->
+        return store.reviewsBy(s.userId).map { r ->
             reviewJson(r, s).apply {
                 put("libraryName", store.get(r.library)?.name)
                 put("newReply", r.replyShown && maxOf(r.repliedAt, r.replyEdited) > seen)
             }
-        }))
+        }
     }
 
     /**
@@ -3609,6 +3739,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun myStats(c: Call) {
         val s = user(c)
         limiter.check("stats:" + s.userId, 120, 60_000)
+        c.json(200, creatorStats(s))
+    }
+
+    /** [s]'s figures as [myStats] answers them (their web page shows the same). */
+    private fun creatorStats(s: Session): Map<String, Any?> {
         runCatching { flushDownloads() }
         val today = System.currentTimeMillis() / 86_400_000
         val from = today - STATS_SPAN + 1
@@ -3625,7 +3760,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "downloadsByDay" to downloads[l.id], "likesByDay" to likes[l.id],
             )
         }
-        c.json(200, linkedMapOf(
+        return linkedMapOf(
             "days" to (from..today).toList(),
             "followers" to (store.followerCounts()[s.userId] ?: 0), "followersByDay" to store.followsByDay(s.userId, from, today),
             "downloads" to libs.sumOf { store.downloadCount(it.id) }, "downloadsByDay" to total(downloads),
@@ -3634,7 +3769,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "up" to perLibrary.sumOf { it["up"] as Int }, "down" to perLibrary.sumOf { it["down"] as Int },
             "reviews" to perLibrary.sumOf { it["reviews"] as Int },
             "libraries" to perLibrary,
-        ))
+        )
     }
 
     // ---- the site owner and the admins they appoint ------------------------------------------------------------------
@@ -3643,8 +3778,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * The admins: the site owner, the configuration's admins, and those the owner asked ([Appointment]: "accepted" 0 while
      * they haven't agreed). "canAppoint": whether the asker is the owner.
      */
-    private fun adminAdmins(c: Call) {
-        val s = admin(user(c))
+    private fun adminAdmins(c: Call) = c.json(200, adminsList(admin(user(c))))
+
+    /** What [adminAdmins] answers to admin [s] (the web page shows the same). */
+    private fun adminsList(s: Session): Map<String, Any?> {
         val logins = store.logins()
         val fixed = (listOf(ownerKey()) + config.admins).map { it.trim() }.filter { it.isNotEmpty() }.distinct().map { k ->
             val id = k.toLongOrNull() ?: logins.entries.firstOrNull { it.value.equals(k, ignoreCase = true) }?.key ?: 0L
@@ -3655,7 +3792,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             linkedMapOf<String, Any?>("user" to it.userId, "login" to (logins[it.userId] ?: it.login), "role" to "admin", "appointed" to true,
                 "invited" to it.invited, "accepted" to it.accepted)
         }
-        c.json(200, mapOf("canAppoint" to isOwner(s.userId, s.login), "admins" to fixed + appointed))
+        return mapOf("canAppoint" to isOwner(s.userId, s.login), "admins" to fixed + appointed)
     }
 
     /** `{"login", "action": "invite"|"revoke"}`: the site owner asks someone to be an admin, or ends their appointment. */
@@ -4017,7 +4154,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         /** A web sign-in's session (HttpOnly, SameSite=Lax, Secure on https). */
         private const val SESSION_COOKIE = "ht_session"
         /** Where a web sign-in may come back to: this site's own pages only (the admins' pages: /admin and below it). */
-        private val WEB_NEXT = Regex("/(me|admin(/[a-z-]{1,20}(/[0-9A-Za-z-]{1,40})?)?|account|saved|authors|library/[0-9a-z-]{1,40}|user/[A-Za-z0-9-]{1,39})?")
+        private val WEB_NEXT = Regex("/(me(/(reviews|written|stats))?|admin(/[a-z-]{1,20}(/[0-9A-Za-z-]{1,40})?)?|account|saved|authors|library/[0-9a-z-]{1,40}(/reviews)?|user/[A-Za-z0-9-]{1,39})?")
 
         /** How many of an uploader's other libraries a library's page lists. */
         private const val MORE_FROM = 6

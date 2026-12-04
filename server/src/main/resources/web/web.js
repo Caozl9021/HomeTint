@@ -30,6 +30,27 @@
   }));
   document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 
+  // ---- a review or an answer as typed: its counter (characters of the most), and past its lines a message the form
+  // won't be sent without (as the app's dialog says it).
+  document.querySelectorAll('textarea[data-count]').forEach((t) => {
+    const out = document.getElementById(t.dataset.count);
+    const max = Number(t.dataset.lines) || 0;
+    const update = () => {
+      if (out) out.textContent = out.dataset.format.replace('%1$d', String(t.value.length)).replace('%2$d', out.dataset.max);
+      const over = max > 0 && t.value.split('\n').length > max;
+      t.setCustomValidity(over ? t.dataset.linesError : '');
+      if (out) out.classList.toggle('over', over);
+    };
+    t.addEventListener('input', update);
+    update();
+  });
+
+  // ---- a list with new reviews or answers in it: read once shown (their "new" labels stay until the page is opened
+  // again). The page's own form, sent in the background.
+  document.querySelectorAll('form[data-seen]').forEach((f) => {
+    fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), credentials: 'same-origin', redirect: 'manual' }).catch(() => { /* next time */ });
+  });
+
   // ---- a page's statement (shiomi.moe's nav.js): character by character, word by word in Latin script, each fading in
   // and coming into focus 22 ms apart; only when motion is welcome. Until split it waits hidden (web.css shows it after
   // 1.2 s anyway).

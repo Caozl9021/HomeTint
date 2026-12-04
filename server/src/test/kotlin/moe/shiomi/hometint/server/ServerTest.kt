@@ -313,6 +313,89 @@ class ServerTest {
     }
 
     @Test
+    fun onTheWebLibrariesShowRatingsAndReviewsAndAuthorsTheirFiguresAndAnswers() {
+        val alice = signIn("alice")
+        val lib = json(send("POST", "api/v1/libraries", library("Rated"), alice, "application/zip")).obj("library")!!
+        val id = lib.str("id")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        for (who in listOf(bob, carol)) assertEquals(200, send("GET", lib.str("url"), session = who).statusCode())
+        fun review(session: String, up: Boolean, text: String, anonymous: Boolean = false) =
+            json(send("PUT", "api/v1/libraries/$id/review", body("up" to up, "text" to text, "anonymous" to anonymous), session)).obj("review")!!.str("id")
+        review(bob, true, "Great <icons>")
+        val carols = review(carol, false, "Too dark", anonymous = true)
+        fun token(page: String) = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(page)!!.groupValues[1]
+
+        // Signed out: the figures, both reviews (words escaped, the anonymous one naming nobody), signing in to rate.
+        val out = String(send("GET", "library/$id", language = "en").body())
+        assertTrue(out.contains("Ratings and reviews") && out.contains("Great &lt;icons&gt;") && out.contains("Too dark") && out.contains("Sign in to rate"))
+        assertFalse(out.contains("Great <icons>") || out.contains("@carol"))
+        assertTrue(out.contains("Anonymous"))
+        // Signed in without having downloaded it: why they can't rate it yet.
+        assertTrue(String(send("GET", "library/$id", language = "en", cookie = webSignIn("dave", "/")).body()).contains("Download this library while signed in to rate it"))
+
+        // One's own review, above the others and not again among them; changed with the page's form.
+        val bobWeb = webSignIn("bob", "/")
+        val bobs = String(send("GET", "library/$id", language = "en", cookie = bobWeb).body())
+        assertTrue(bobs.contains("Your review") && bobs.contains("id=\"review-compose\"") && bobs.contains("value=\"1\" required checked"))
+        assertEquals(1, bobs.split("dir=\"auto\">Great &lt;icons&gt;</p>").size - 1)
+        assertTrue(bobs.contains(">Great &lt;icons&gt;</textarea>"))
+        assertEquals(303, post("web/review/$id", mapOf("token" to token(bobs), "back" to "/library/$id", "up" to "0", "text" to "Changed", "anonymous" to "1"), bobWeb).statusCode())
+        val mine = json(send("GET", "api/v1/libraries/$id/reviews", session = bob)).obj("mine")!!
+        assertEquals("Changed", mine.str("text"))
+        assertEquals(true, mine["anonymous"])
+        assertEquals(false, mine["up"])
+
+        // All of them, filtered; the catalog ranked by rating says its ratings.
+        assertTrue(String(send("GET", "library/$id/reviews?filter=up", language = "en").body()).contains("No reviews recommending it"))
+        val down = String(send("GET", "library/$id/reviews?filter=down", language = "en").body())
+        assertTrue(down.contains("Changed") && down.contains("Too dark") && down.contains("aria-current=\"true\">Not recommended"))
+        assertTrue(String(send("GET", "?sort=rating", language = "en").body()).contains("2 ratings, 0% recommend"))
+        assertEquals(404, send("GET", "library/nothing/reviews").statusCode())
+
+        // The author: what's new on their account page, the list of them (read once shown), an answer by the page's form.
+        val aliceWeb = webSignIn("alice", "/account")
+        val account = String(send("GET", "account", language = "en", cookie = aliceWeb).body())
+        assertTrue(account.contains("Reviews of my libraries") && account.contains("2 new") && account.contains("My figures") && account.contains("My reviews"))
+        val received = String(send("GET", "me/reviews", language = "en", cookie = aliceWeb).body())
+        assertTrue(received.contains("data-seen") && received.contains(">New<") && received.contains("Rated"))
+        assertEquals(303, post("web/reviews-seen", mapOf("token" to token(received), "back" to "/me/reviews"), aliceWeb).statusCode())
+        assertFalse(String(send("GET", "account", language = "en", cookie = aliceWeb).body()).contains("2 new"))
+        assertEquals(303, post("web/review-reply/$carols", mapOf("token" to token(received), "back" to "/me/reviews", "text" to "Try the light one"), aliceWeb).statusCode())
+        assertTrue(String(send("GET", "library/$id", language = "en").body()).contains("review-reply-label\">Author&#39;s reply<"))
+        assertTrue(String(send("GET", "me/written", language = "en", cookie = webSignIn("carol", "/")).body()).contains("New reply"))
+        // Their figures: counts only.
+        val stats = send("GET", "me/stats", language = "en", cookie = aliceWeb)
+        assertEquals(200, stats.statusCode())
+        assertTrue(String(stats.body()).let { it.contains("Last 30 days") && it.contains("By library") && it.contains("Rated") && !it.contains("@bob") })
+
+        // Reported twice: hidden, in the admins' queue with what it says and the buttons to decide.
+        val carolWeb = webSignIn("carol", "/")
+        val reportPage = String(send("GET", "library/$id", language = "en", cookie = carolWeb).body())
+        val bobsId = json(send("GET", "api/v1/libraries/$id/reviews", session = bob)).obj("mine")!!.str("id")
+        assertTrue(reportPage.contains("id=\"report-$bobsId\""))
+        assertEquals(303, post("web/report-review/$bobsId", mapOf("token" to token(reportPage), "back" to "/library/$id", "reason" to "spam", "note" to ""), carolWeb).statusCode())
+        val adminWeb = webSignIn("admin", "/admin")
+        val queue = String(send("GET", "admin", language = "en", cookie = adminWeb).body())
+        assertTrue(queue.contains("Reported reviews") && queue.contains("Remove review") && queue.contains("Changed") && queue.contains("@bob"))
+
+        // The site owner (known by a library of theirs) asks bob to be an admin; he accepts on his account page; his title
+        // shows by his name.
+        assertEquals(201, send("POST", "api/v1/libraries", library("Owner's"), signIn("admin"), "application/zip").statusCode())
+        assertEquals(404, send("GET", "admin/admins", cookie = bobWeb).statusCode())
+        val admins = String(send("GET", "admin/admins", language = "en", cookie = adminWeb).body())
+        assertTrue(admins.contains("Invite an administrator") && admins.contains("Site owner"))
+        assertEquals(303, post("web/admin-appoint", mapOf("token" to token(admins), "back" to "/admin/admins", "login" to "@bob", "action" to "invite"), adminWeb).statusCode())
+        val bobAccount = String(send("GET", "account", language = "en", cookie = bobWeb).body())
+        assertTrue(bobAccount.contains("Become an administrator?") && bobAccount.contains("id=\"admin-accept\""))
+        assertEquals(303, post("web/appointment", mapOf("token" to token(bobAccount), "back" to "/account", "action" to "accept"), bobWeb).statusCode())
+        assertTrue(String(send("GET", "admin/admins", language = "en", cookie = bobWeb).body()).contains("Give up being an administrator"))
+        assertTrue(String(send("GET", "admin/admins", language = "en", cookie = adminWeb).body()).contains("Remove as administrator"))
+        review(bob, true, "Named now")
+        assertTrue(String(send("GET", "library/$id", language = "en").body()).contains("<span class=\"tag\">Administrator</span>"))
+    }
+
+    @Test
     fun onTheWebAPictureIsUploadedWithTheFormTokenAndRemovedByForm() {
         val alice = webSignIn("alice")
         val bob = webSignIn("bob", "/")
@@ -1088,6 +1171,8 @@ class ServerTest {
         val kept = (entry["translations"] as Map<*, *>).size
         assertTrue(kept in 1..13)
         // The state before the last change is kept as a spare and read when state.json is broken (never an empty start).
+        // (The picture fetched after signing in is saved with a state of its own: done first, not between these steps.)
+        server.awaitBackground()
         assertTrue(File(dir, "state.json.bak").isFile)
         File(dir, "state.json").writeText("{ broken")
         assertTrue(Store(dir).all().size <= 1)

@@ -42,6 +42,16 @@ internal class Web(
         private val integer by lazy { NumberFormat.getIntegerInstance(locale) }
         fun t(key: String, vararg args: String) = esc(messages.text(tag, key, *args))
         fun p(key: String, n: Number) = esc(messages.plural(tag, key, n.toLong()))
+        /** [key]'s text with numbers in its "%1${'$'}d"… (and a plain "%d", in order); "%%" as "%". */
+        fun d(key: String, vararg n: Long) = esc(numbers(messages.text(tag, key), n))
+        /** [key]'s plural form for [count], with numbers as [d]. */
+        fun pd(key: String, count: Long, vararg n: Long) = esc(numbers(messages.plural(tag, key, count), n))
+        private fun numbers(text: String, n: LongArray): String {
+            var t = text
+            n.forEachIndexed { i, v -> t = t.replace("%${i + 1}${'$'}d", v.toString()) }
+            n.forEach { v -> t = t.replaceFirst("%d", v.toString()) }
+            return t.replace("%%", "%")
+        }
         /** A count as short as the language writes it (1.2万, 12K). */
         fun n(x: Number): String = esc(compact.format(x.toLong()))
         /** A count in full, its digits grouped as the language groups them (12,345): the admins' figures. */
@@ -80,6 +90,8 @@ internal class Web(
         val avatar: String? = null,
         /** An admin removed their picture and keeps them from showing one (admins can lift that on this page). */
         val avatarLocked: Boolean = false,
+        /** Their title: "owner" (the site owner), "admin", or none. */
+        val role: String? = null,
     ) {
         val shown get() = name.ifEmpty { "@$login" }
     }
@@ -90,10 +102,19 @@ internal class Web(
      */
     class Item(val lib: Library, val likes: Int, val support: List<SupportEntry>, val ownerName: String = "", val downloads: Long = 0,
                /** The uploader's picture (null: their initial). */
-               val ownerAvatar: String? = null)
+               val ownerAvatar: String? = null,
+               /** Its ratings shown: how many recommend it, and how many don't. */
+               val up: Int = 0, val down: Int = 0)
 
     /** A decision as its user reads it: whether it may still be appealed and until when; [warned]: see Server.me. */
     class Notice(val d: Decision, val canAppeal: Boolean, val until: Long, val warned: Boolean)
+
+    /**
+     * The viewer's part in reviews and moderation, for their own pages: whether they uploaded a library, how many
+     * reviews of their libraries and answers to their reviews are new, their title, whether the site owner asked them
+     * to be an admin (and they haven't answered).
+     */
+    class Standing(val libraries: Boolean = false, val newReviews: Int = 0, val newReplies: Int = 0, val role: String? = null, val invited: Boolean = false)
 
     /**
      * What the user set about themselves, and when their account goes ([deleteAt]: 0 while it stays); their picture:
@@ -176,9 +197,9 @@ internal class Web(
         return """<span class="$cls${if (pic == null) "" else " pic"}" aria-hidden="true">${esc(first)}$img</span>"""
     }
 
-    /** A switch, as anthropic.com's toggle (a 36 x 22 track, a 16 px knob). */
-    private fun switch(name: String) =
-        """<span class="switch-box"><input class="switch" type="checkbox" role="switch" name="$name"></span>"""
+    /** A switch, as anthropic.com's toggle (a 36 x 22 track, a 16 px knob); [value]: what a form sends while it is on. */
+    private fun switch(name: String, checked: Boolean = false, value: String? = null) =
+        """<span class="switch-box"><input class="switch" type="checkbox" role="switch" name="$name"${if (value == null) "" else " value=\"$value\""}${if (checked) " checked" else ""}></span>"""
 
     /** A section title; [to]: a page with all of it, reached from the title and its arrow (as Google Play's). */
     private fun sectionTitle(text: String, to: String? = null) = if (to == null) """<h2 class="section-title">$text</h2>"""
@@ -241,6 +262,7 @@ internal class Web(
         val sorted = when (sort) {
             "likes" -> found.sortedByDescending { it.likes }
             "downloads" -> found.sortedByDescending { it.downloads }
+            "rating" -> found.sortedByDescending { ratingScore(it.up, it.down) }
             "name" -> found.sortedWith(compareBy(collator) { title(it.lib, lang.locale) })
             else -> found.sortedByDescending { it.lib.updated }
         }
@@ -251,7 +273,7 @@ internal class Web(
             return if (params.isEmpty()) base else base + "?" + params.joinToString("&")
         }
         val order = sortMenu(lang, listOf("new" to "community_sort_new", "likes" to "community_sort_likes", "downloads" to "community_sort_downloads",
-            "name" to "community_sort_name").map { (key, label) -> Triple(link(s = key), lang.t(label), key == sort) })
+            "rating" to "community_sort_rating", "name" to "community_sort_name").map { (key, label) -> Triple(link(s = key), lang.t(label), key == sort) })
         // (Monet icons or colour icons: the app's two kinds; filter chips, one chosen at a time.)
         val kinds = listOf("" to "filter_all", "mono" to "section_mono", "color" to "section_color").joinToString("") { (key, label) ->
             val on = key == kind
@@ -260,7 +282,7 @@ internal class Web(
         val searching = q.isNotEmpty() || kind.isNotEmpty()
         val list = if (sorted.isEmpty()) empty(lang, lang.t(if (all.isEmpty()) "community_empty" else "no_matching_libraries"),
                 if (!searching) null else link(k = "", withQuery = false), if (all.isEmpty()) WebIcons.GRID else WebIcons.SEARCH_OFF)
-            else cards(lang, sorted.take(limit), showOwner = true) + if (sorted.size > limit) showMore(lang, link(n = limit + PAGE)) else ""
+            else cards(lang, sorted.take(limit), showOwner = true, sort) + if (sorted.size > limit) showMore(lang, link(n = limit + PAGE)) else ""
         return """<main class="page wide">
 <div class="page-head"><h1 class="display">${lang.t("community")}</h1><p class="count" role="status">${lang.p("library_count", sorted.size)}</p></div>
 ${if (notice != null) """<p class="banner" role="note">${esc(notice).replace("\n", "<br>")}</p>""" else ""}
@@ -310,23 +332,29 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
         return """<ul class="rows people"><li class="rows-head" aria-hidden="true"><span>${lang.t("community_authors")}</span><span>${lang.t("libraries")}</span>""" +
             """<span>${lang.t("srv_stat_likes")}</span><span>${lang.t("srv_downloads")}</span></li>""" + found.joinToString("") { a ->
             """<li><a class="row" href="${esc(base)}user/${esc(a.login)}"><span class="row-main">${avatar(a.shown, pic = a.avatar)}<span class="row-text">""" +
-                """<span class="row-title">${bdi(a.shown)}</span>${if (a.name.isEmpty()) "" else "<span class=\"row-sub\"><bdi>@${esc(a.login)}</bdi></span>"}</span></span>""" +
+                """<span class="row-title">${bdi(a.shown)}</span>${if (a.name.isEmpty()) "" else "<span class=\"row-sub\"><bdi>@${esc(a.login)}</bdi></span>"}""" +
+                (if (a.role == null) "" else "<span class=\"labels\">${roleTag(lang, a.role)}</span>") + "</span></span>" +
                 num(lang.t("libraries"), lang.n(a.libraries)) + num(lang.t("srv_stat_likes"), lang.n(a.likes)) + num(lang.t("srv_downloads"), lang.n(a.downloads)) +
                 "</a></li>"
         } + "</ul>"
     }
 
-    private fun cards(lang: Lang, items: List<Item>, showOwner: Boolean) =
-        "<ul class=\"grid\">" + items.joinToString("") { i -> "<li>" + card(lang, i, showOwner) + "</li>" } + "</ul>"
+    private fun cards(lang: Lang, items: List<Item>, showOwner: Boolean, sort: String = "") =
+        "<ul class=\"grid\">" + items.joinToString("") { i -> "<li>" + card(lang, i, showOwner, sort) + "</li>" } + "</ul>"
 
-    /** One library in the grid: its picture on a tile, its name, who uploaded it, its likes and downloads. */
-    private fun card(lang: Lang, i: Item, showOwner: Boolean): String {
+    /**
+     * One library in the grid: its picture on a tile, its name, who uploaded it, its likes and downloads; ranked by
+     * rating ([sort]), its ratings instead (as the app's list says the figure it is ranked by).
+     */
+    private fun card(lang: Lang, i: Item, showOwner: Boolean, sort: String = ""): String {
         val l = i.lib
         val said = listOf(lang.p("community_likes", i.likes), lang.p("community_downloads", i.downloads)).joinToString(", ")
+        val stats = if (sort == "rating") """<span class="card-stats"><span>${ratingLine(lang, i.up, i.down)}</span></span>"""
+            else """<span class="card-stats"><span class="vh">$said</span><span aria-hidden="true">${WebIcons.svg(WebIcons.FAVORITE)}${lang.n(i.likes)}</span>""" +
+                """<span aria-hidden="true">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.n(i.downloads)}</span></span>"""
         return """<a class="card" href="${esc(base)}library/${esc(l.id)}"><span class="art">${cover(l, "cover")}</span><span class="card-text">""" +
             """<span class="card-title">${bdi(title(l, lang.locale))}</span>${if (showOwner) "<span class=\"card-sub\">${bdi(who(i))}</span>" else ""}""" +
-            """<span class="card-stats"><span class="vh">$said</span><span aria-hidden="true">${WebIcons.svg(WebIcons.FAVORITE)}${lang.n(i.likes)}</span>""" +
-            """<span aria-hidden="true">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.n(i.downloads)}</span></span></span></a>"""
+            "$stats</span></a>"
     }
 
     /**
@@ -390,8 +418,10 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
      * One library's page (as Google Play's app pages): its header (picture, name, uploader, the download and toggles),
      * figures; then about, its icons, details, support; the uploader's other libraries ([more]) beside it on wide windows.
      */
-    fun library(lang: Lang, i: Item, viewer: Viewer? = null, more: List<Item> = emptyList()): String {
+    fun library(lang: Lang, i: Item, viewer: Viewer? = null, more: List<Item> = emptyList(), reviews: Reviews? = null): String {
         val l = i.lib
+        val dialogs = StringBuilder()
+        val ratings = reviews?.let { reviewsBlock(lang, viewer, i, it, "/library/${l.id}", full = false, dialogs) }.orEmpty()
         val name = esc(title(l, lang.locale))
         val description = esc(about(l, lang.locale)).replace("\n", "<br>")
         val facts = buildList {
@@ -429,9 +459,11 @@ $figures
 ${previews(lang, l)}
 <section class="block">${sectionTitle(lang.t("srv_details"))}$details</section>
 ${support(lang, i.support)}
+$ratings
 $more
 $report
-</main>${script()}"""
+</main>
+$dialogs${script()}"""
     }
 
     /**
@@ -500,6 +532,252 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
         """<label class="outlined select"><select name="$name" required><option value="" disabled selected></option>""" +
             options.joinToString("") { (v, t) -> """<option value="${esc(v)}">$t</option>""" } + """</select><span>$label</span>${WebIcons.svg(WebIcons.EXPAND)}</label>"""
 
+    // ---- ratings and reviews ------------------------------------------------------------------------------------------
+
+    /** The library author's answer to a review; [hidden] / [removed]: said to the author and to admins only. */
+    class ReplyView(val text: String, val at: Long, val edited: Long, val hidden: Boolean = false, val removed: Boolean = false)
+
+    /** A report as the admins' pages show it: why, the note, when (never who sent it). */
+    class ReportLine(val reason: String, val note: String, val at: Long)
+
+    /**
+     * A review as the viewer may see it (the server's rules for its API, [Server.reviewJson]): [who] (the name shown, or
+     * "@" and the user name) is null for an anonymous review they may not see through. [mine]: they wrote it; [hidden],
+     * [removed]: said to its writer and to admins; [canReply]: they wrote the library and may answer it. [libraryName],
+     * [new], [newReply]: in lists across libraries. [user], [reports], [replyReports], [deleted]: for admins.
+     */
+    class ReviewView(
+        val id: String, val library: String, val up: Boolean, val text: String, val at: Long, val edited: Long,
+        val who: String?, val login: String?, val avatar: String?, val role: String?, val anonymous: Boolean,
+        val mine: Boolean = false, val hidden: Boolean = false, val removed: Boolean = false, val reply: ReplyView? = null,
+        val canReply: Boolean = false, val libraryName: String? = null, val new: Boolean = false, val newReply: Boolean = false,
+        val user: Long = 0, val reports: List<ReportLine> = emptyList(), val replyReports: List<ReportLine> = emptyList(), val deleted: Long = 0,
+    )
+
+    /**
+     * A library's ratings and reviews as its pages show them (the API's answer for it): its ratings ([up], [down]), the
+     * reviews with words of each kind ([all], [ups], [downs]), those of [filter] from [offset] ([list], [total] in all),
+     * the viewer's own ([mine]), whether they may write one and if not why ([why]), whether they wrote the library.
+     */
+    class Reviews(
+        val up: Int, val down: Int, val all: Int, val ups: Int, val downs: Int, val filter: String?, val total: Int, val offset: Int,
+        val list: List<ReviewView>, val mine: ReviewView?, val canReview: Boolean, val why: String?, val author: Boolean,
+        val maxLength: Int, val maxLines: Int,
+    )
+
+    /** The share recommending a library, of how many rated it ("12 ratings, 83% recommend"); or that none did yet. */
+    private fun ratingLine(lang: Lang, up: Int, down: Int): String {
+        val n = up + down
+        return if (n == 0) lang.t("community_no_ratings") else lang.pd("community_rating", n.toLong(), (up * 100L + n / 2) / n, n.toLong())
+    }
+
+    /** A title next to a name: the site owner's or an administrator's. */
+    private fun roleTag(lang: Lang, role: String?) = when (role) {
+        "owner" -> tag(lang.t("role_owner"))
+        "admin" -> tag(lang.t("role_admin"))
+        else -> ""
+    }
+
+    /** When something was written: its date, or when it was written anew. */
+    private fun written(lang: Lang, at: Long, edited: Long) = if (edited > 0) lang.t("review_edited").replace("%s", lang.date(edited)) else lang.date(at)
+
+    /** A picture for a review: its writer's, or for an anonymous one nobody's (a person's outline). */
+    private fun reviewPic(r: ReviewView) = if (r.who != null) avatar(r.who, "avatar", r.avatar)
+        else """<span class="avatar anon" aria-hidden="true">${WebIcons.svg(WebIcons.USER_CIRCLE)}</span>"""
+
+    /**
+     * What a review says, one fact a line (as the app's list): the rating; [writer] (lists across libraries); when; the
+     * words; its labels (the writer's title, anonymous, hidden or removed, new); the library author's answer under it.
+     */
+    private fun reviewBody(lang: Lang, r: ReviewView, writer: String? = null, withReply: Boolean = true): String {
+        val sb = StringBuilder("""<p class="review-rating">${WebIcons.svg(if (r.up) WebIcons.THUMB_UP_FILL else WebIcons.THUMB_DOWN_FILL)}${lang.t(if (r.up) "review_up" else "review_down")}</p>""")
+        if (writer != null) sb.append("""<p class="review-meta">$writer</p>""")
+        sb.append("""<p class="review-meta">${written(lang, r.at, r.edited)}</p>""")
+        if (r.text.isNotEmpty()) sb.append("""<p class="review-text" dir="auto">${lines(r.text)}</p>""")
+        val labels = buildString {
+            append(roleTag(lang, r.role))
+            // (Anonymous, yet named here: to its writer, and to admins, who see who wrote it.)
+            if (r.anonymous && (r.mine || r.who != null)) append(tag(lang.t("review_anonymous_label")))
+            if (r.deleted > 0) append(tag(lang.t("srv_review_deleted"), "tertiary"))
+            if (r.removed) append(tag(lang.t("review_removed"), "error")) else if (r.hidden) append(tag(lang.t("community_hidden"), "error"))
+            if (r.new) append(tag(lang.t("review_new"), "new"))
+            if (r.newReply) append(tag(lang.t("review_new_reply"), "new"))
+        }
+        if (labels.isNotEmpty()) sb.append("""<span class="labels">$labels</span>""")
+        r.reply?.takeIf { withReply }?.let { a ->
+            sb.append("""<div class="review-reply"><p class="review-reply-label">${lang.t("review_reply_label")}</p><p class="review-meta">${lang.date(if (a.edited > 0) a.edited else a.at)}</p>""" +
+                """<p class="review-text" dir="auto">${lines(a.text)}</p>""")
+            if (a.removed || a.hidden) sb.append("""<span class="labels">${tag(lang.t(if (a.removed) "review_reply_removed" else "review_reply_hidden"), "error")}</span>""")
+            sb.append("</div>")
+        }
+        return sb.toString()
+    }
+
+    /**
+     * One review in a list, as the app's: its writer's picture, then their name (in lists across libraries, [across],
+     * the library's, the writer on a line under it) and [reviewBody]; what the viewer may do with it in a menu: their own
+     * changed or deleted ([own]: on the library's pages), answered by the library's author, reported by others. Dialogs
+     * it opens go to [dialogs]; each change comes back to [back].
+     */
+    private fun reviewItem(lang: Lang, v: Viewer?, r: ReviewView, back: String, dialogs: StringBuilder, author: Boolean, maxLength: Int, maxLines: Int,
+                           across: Boolean = false, own: Boolean = !across): String {
+        val who = r.who?.let(::bdi) ?: lang.t("review_anonymous")
+        val title = if (!across) who else """<a href="${esc(base)}library/${esc(r.library)}">${bdi(r.libraryName ?: r.library)}</a>"""
+        val items = StringBuilder()
+        if (v != null) {
+            if (r.mine && own) {
+                if (!r.removed && !v.banned) items.append("""<button class="mi" type="button" data-dialog="review-compose">${WebIcons.svg(WebIcons.EDIT)}<span>${lang.t("edit")}</span></button>""")
+                items.append(form(v, "review-delete/${r.library}", back, emptyMap(), WebIcons.svg(WebIcons.DELETE) + "<span>" + lang.t("delete") + "</span>", "mi danger"))
+            }
+            if (r.canReply && !v.banned) {
+                val reply = r.reply
+                if (reply == null) items.append("""<button class="mi" type="button" data-dialog="reply-${esc(r.id)}">${WebIcons.svg(WebIcons.CHAT)}<span>${lang.t("review_reply")}</span></button>""")
+                else if (!reply.removed) {
+                    items.append("""<button class="mi" type="button" data-dialog="reply-${esc(r.id)}">${WebIcons.svg(WebIcons.EDIT)}<span>${lang.t("review_reply_edit")}</span></button>""")
+                    items.append(form(v, "review-reply-delete/${r.id}", back, emptyMap(), WebIcons.svg(WebIcons.DELETE) + "<span>" + lang.t("review_reply_delete") + "</span>", "mi danger"))
+                }
+                if (reply == null || !reply.removed) dialogs.append(replyDialog(lang, v, r, back, maxLength, maxLines))
+            }
+            if (!v.banned && !r.mine) {
+                items.append("""<button class="mi" type="button" data-dialog="report-${esc(r.id)}">${WebIcons.svg(WebIcons.ERROR)}<span>${lang.t("review_report")}</span></button>""")
+                dialogs.append(reportDialog(lang, v, r, back, reply = false))
+            }
+            if (!v.banned && !author && r.reply != null && !r.reply.hidden && !r.reply.removed) {
+                items.append("""<button class="mi" type="button" data-dialog="report-reply-${esc(r.id)}">${WebIcons.svg(WebIcons.ERROR)}<span>${lang.t("review_report_reply")}</span></button>""")
+                dialogs.append(reportDialog(lang, v, r, back, reply = true))
+            }
+        }
+        val more = lang.t("more_choices")
+        val menu = if (items.isEmpty()) "" else
+            """<details class="menu-anchor"><summary class="icon-button" aria-label="$more" title="$more">${WebIcons.svg(WebIcons.MORE)}</summary><div class="menu">$items</div></details>"""
+        return """<li class="review" id="review-${esc(r.id)}">${reviewPic(r)}<div class="review-main"><p class="review-who">$title</p>""" +
+            reviewBody(lang, r, if (across) who else null) + "</div>$menu</li>"
+    }
+
+    /** A text field ([name]) with a counter under it ([id]; web.js: as typed; past [maxLines] lines it says so). */
+    private fun counted(lang: Lang, id: String, name: String, label: String, value: String, max: Int, maxLines: Int, rows: Int, required: Boolean = false) =
+        """<label class="outlined area"><textarea name="$name" rows="$rows" maxlength="$max" placeholder=" " data-count="${esc(id)}" data-lines="$maxLines" """ +
+            """data-lines-error="${lang.d("review_too_many_lines", maxLines.toLong())}"${if (required) " required" else ""}>${esc(value)}</textarea><span>$label</span></label>""" +
+            """<p class="field-count" id="${esc(id)}" data-format="${lang.t("review_counter")}" data-max="$max">${lang.d("review_counter", value.length.toLong(), max.toLong())}</p>"""
+
+    /** The start of a dialog's form posting to [action], then back to [back]. */
+    private fun dialogForm(v: Viewer, id: String, action: String, back: String, title: String) =
+        """<dialog class="dialog" id="${esc(id)}" aria-labelledby="${esc(id)}-title"><form method="post" action="${esc(base)}web/${esc(action)}">""" +
+            """<input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(back)}"><h2 id="${esc(id)}-title">$title</h2>"""
+
+    private fun dialogEnd(lang: Lang, confirm: String, cls: String = "button") =
+        """<div class="dialog-actions"><button class="button tonal" type="button" data-close>${lang.t("srv_cancel")}</button><button class="$cls" type="submit">$confirm</button></div></form></dialog>
+"""
+
+    /**
+     * Rating library [id] ([name]), as the app's dialog: recommend it or not (a connected pair, nothing chosen at first;
+     * the viewer's own review's choice when they change it), a few words if they want (a counter), and whether it is
+     * posted anonymously.
+     */
+    private fun composeDialog(lang: Lang, v: Viewer, id: String, name: String, mine: ReviewView?, back: String, max: Int, maxLines: Int): String {
+        fun choice(value: String, on: Boolean, icon: String, label: String) =
+            """<label class="seg-btn"><input class="vh" type="radio" name="up" value="$value" required${if (on) " checked" else ""}>${WebIcons.svg(icon)}<span>$label</span></label>"""
+        return dialogForm(v, "review-compose", "review/$id", back, lang.tn("review_compose_title", name)) +
+            """<fieldset class="choice"><legend>${lang.t("review_choice")}</legend><div class="segmented">""" +
+            choice("1", mine?.up == true, WebIcons.THUMB_UP, lang.t("review_up")) + choice("0", mine?.up == false, WebIcons.THUMB_DOWN, lang.t("review_down")) +
+            "</div></fieldset>" + counted(lang, "review-compose-count", "text", lang.t("review_text_label"), mine?.text.orEmpty(), max, maxLines, 4) +
+            """<label class="check-row switch-row"><span>${lang.t("review_anonymous_switch")}</span>${switch("anonymous", mine?.anonymous == true, "1")}</label>""" +
+            dialogEnd(lang, lang.t("review_post"))
+    }
+
+    /** The library author's answer to review [r] (written anew: its text in the field). */
+    private fun replyDialog(lang: Lang, v: Viewer, r: ReviewView, back: String, max: Int, maxLines: Int): String {
+        val to = r.who?.let { lang.tn("review_reply_title", it) } ?: lang.t("review_reply_title").replace("%s", lang.t("review_anonymous"))
+        return dialogForm(v, "reply-${r.id}", "review-reply/${r.id}", back, to) +
+            counted(lang, "reply-${r.id}-count", "text", lang.t("review_reply"), r.reply?.text.orEmpty(), max, maxLines, 4, required = true) + dialogEnd(lang, lang.t("review_reply_send"))
+    }
+
+    /** Reporting review [r], or the library author's answer to it ([reply]): why, and a note. */
+    private fun reportDialog(lang: Lang, v: Viewer, r: ReviewView, back: String, reply: Boolean): String =
+        dialogForm(v, (if (reply) "report-reply-" else "report-") + r.id, "report-review/${r.id}", back, lang.t(if (reply) "review_report_reply_title" else "review_report_title")) +
+            (if (reply) """<input type="hidden" name="part" value="reply">""" else "") + """<div class="stack">""" +
+            select("reason", lang.t("community_report_reason"), REVIEW_REASONS.map { it to lang.t("reason_$it") }) + textArea("note", lang.t("community_report_note"), 3, 500) +
+            "</div>" + dialogEnd(lang, lang.t("community_report"))
+
+    /**
+     * A library's ratings and reviews (as the app's page of them): how many recommend it and how many don't; the viewer's
+     * own review, or writing one (or why they can't yet); the reviews with words, newest first. On the library's page the
+     * first [SHOWN_REVIEWS] (the rest on the page of them all); on that page ([full]) the filter and the next part.
+     */
+    private fun reviewsBlock(lang: Lang, v: Viewer?, i: Item, rv: Reviews, back: String, full: Boolean, dialogs: StringBuilder): String {
+        val l = i.lib
+        val page = "/library/${l.id}/reviews"
+        val sb = StringBuilder(figures(listOf(Triple(lang.n(rv.up), lang.t("review_figure_up"), null), Triple(lang.n(rv.down), lang.t("review_figure_down"), null))))
+        val mine = rv.mine
+        fun row(inner: String) = """<ul class="seg own-review"><li>$inner</li></ul>"""
+        val own = when {
+            mine != null -> """<ul class="reviews">${reviewItem(lang, v, mine, back, dialogs, rv.author, rv.maxLength, rv.maxLines)}</ul>"""
+            rv.canReview && v != null -> row("""<button class="li" type="button" data-dialog="review-compose">${WebIcons.svg(WebIcons.CHAT)}<span class="body"><span class="headline">${lang.t("review_write")}</span></span></button>""")
+            rv.why == "signed_out" -> row("""<a class="li" href="${esc(base)}sign-in?next=${esc(back)}">${WebIcons.svg(WebIcons.ACCOUNT)}<span class="body"><span class="headline">${lang.t("review_sign_in")}</span></span></a>""")
+            rv.why == "not_downloaded" -> row("""<div class="li off">${WebIcons.svg(WebIcons.CHAT)}<span class="body"><span class="headline">${lang.t("review_write")}</span>""" +
+                """<span class="supporting">${lang.t("err_not_downloaded")}</span></span></div>""")
+            else -> ""
+        }
+        if (own.isNotEmpty()) sb.append("""<h3 class="sub-title">${lang.t("review_yours")}</h3>$own""")
+        if (v != null && !v.banned && (rv.canReview || (mine != null && !mine.removed))) dialogs.append(composeDialog(lang, v, l.id, title(l, lang.locale), mine, back, rv.maxLength, rv.maxLines))
+        sb.append("""<h3 class="sub-title">${lang.t("review_list")}</h3>""")
+        if (full && rv.all > 0) {
+            fun link(f: String?) = base + page.removePrefix("/") + if (f == null) "" else "?filter=$f"
+            sb.append("""<div class="toolbar"><div class="segmented" role="group" aria-label="${lang.t("review_list")}">""" +
+                listOf(null to "review_filter_all", "up" to "review_filter_up", "down" to "review_filter_down").joinToString("") { (f, label) ->
+                    """<a class="seg-btn" href="${esc(link(f))}"${if (f == rv.filter) " aria-current=\"true\"" else ""}>${lang.t(label)}</a>"""
+                } + "</div></div>")
+        }
+        // (The viewer's own review is shown above, not again among the others.)
+        val others = rv.list.filter { !it.mine }
+        val shown = if (full) others else others.take(SHOWN_REVIEWS)
+        if (shown.isEmpty()) sb.append("""<p class="quiet">${lang.t(when (rv.filter) { "up" -> "review_none_up"; "down" -> "review_none_down"; else -> "review_none" })}</p>""")
+        else sb.append("<ul class=\"reviews\">" + shown.joinToString("") { reviewItem(lang, v, it, back, dialogs, rv.author, rv.maxLength, rv.maxLines) } + "</ul>")
+        if (!full && others.size > shown.size) sb.append("""<div class="more"><a class="button tonal" href="${esc(base)}${esc(page.removePrefix("/"))}">${lang.t("srv_show_more")}</a></div>""")
+        if (full && rv.offset + rv.list.size < rv.total) {
+            val next = rv.offset + rv.list.size
+            sb.append(showMore(lang, base + page.removePrefix("/") + "?" + listOfNotNull(rv.filter?.let { "filter=$it" }, "offset=$next").joinToString("&")))
+        }
+        // (On their own page its title is the page's: not said again.)
+        val head = if (full) "" else sectionTitle(lang.t("review_page"), if (others.size <= SHOWN_REVIEWS) null else base + page.removePrefix("/"))
+        return """<section class="block reviews-block" id="reviews">$head$sb</section>"""
+    }
+
+    /** All of a library's ratings and reviews, with the filter (the app's page of them). */
+    fun libraryReviews(lang: Lang, i: Item, v: Viewer?, rv: Reviews): String {
+        val dialogs = StringBuilder()
+        val path = "/library/${i.lib.id}/reviews"
+        val block = reviewsBlock(lang, v, i, rv, path, full = true, dialogs)
+        return """<main class="page narrow">
+${back(lang, "/library/${i.lib.id}", bdi(title(i.lib, lang.locale)))}
+<div class="page-head"><h1 class="display">${lang.t("review_page")}</h1></div>
+$block
+</main>
+$dialogs${script()}"""
+    }
+
+    /**
+     * The reviews of the viewer's libraries ([received]: the library's name over each, its writer under it; answering and
+     * reporting them in their menus), or the reviews they wrote (each leading to its library's page, where it can be
+     * changed). [fresh]: how many are new since they last looked: marked read once the page is shown (web.js).
+     */
+    fun myReviews(lang: Lang, v: Viewer, received: Boolean, list: List<ReviewView>, total: Int, offset: Int, fresh: Int): String {
+        val dialogs = StringBuilder()
+        val path = if (received) "/me/reviews" else "/me/written"
+        val body = if (list.isEmpty()) empty(lang, lang.t(if (received) "review_none" else "review_none_written"), null, WebIcons.CHAT)
+            else "<ul class=\"reviews\">" + list.joinToString("") { reviewItem(lang, v, it, path, dialogs, received, Server.REVIEW_MAX, Server.REVIEW_LINES, across = true) } + "</ul>" +
+                if (offset + list.size < total) showMore(lang, base + path.removePrefix("/") + "?offset=${offset + list.size}") else ""
+        val seen = if (fresh <= 0) "" else
+            """<form class="seen" method="post" action="${esc(base)}web/${if (received) "reviews-seen" else "replies-seen"}" data-seen hidden>""" +
+                """<input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(path)}"></form>"""
+        return """<main class="page narrow">
+${back(lang, "/account", lang.t("community_account"))}
+<div class="page-head"><h1 class="display">${lang.t(if (received) "me_reviews_received" else "me_reviews_written")}</h1></div>
+$body
+</main>
+$seen$dialogs${script()}"""
+    }
+
     // ---- an author's page ---------------------------------------------------------------------------------------------
 
     /** An uploader's page: the name they chose, their figures, following them, about them, their libraries, contacts, support. */
@@ -532,7 +810,7 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
         return """<main class="page detail">
 ${back(lang, "/authors", lang.t("community_authors"))}
 <header class="article-head person"><div class="article-text">
-${if (first.ownerName.isEmpty()) "" else "<p class=\"eyebrow\"><span><bdi>@${esc(login)}</bdi></span></p>"}
+${if (first.ownerName.isEmpty() && author.role == null) "" else "<p class=\"eyebrow\">" + (if (first.ownerName.isEmpty()) "" else "<span><bdi>@${esc(login)}</bdi></span>") + roleTag(lang, author.role) + "</p>"}
 <h1 class="display"><bdi>$title</bdi></h1>
 ${if (author.bio.isNotEmpty()) "<p class=\"lead\" dir=\"auto\">${lines(author.bio)}</p>" else ""}
 <div class="hero-actions">$follow${share(lang, "/user/$login")}$unlock${if (viewer?.admin == true && author.userId > 0) manage(lang, "admin/user/${author.userId}") else ""}</div>
@@ -667,7 +945,8 @@ ${back(lang, "/")}
      * Moderation, for admins: hidden libraries not decided yet (their reports; take down or put back), appeals (uphold
      * or reverse, with an answer), accounts with repeated take-downs (ban). [rules] / [accountRules]: what may be named.
      */
-    fun admin(lang: Lang, v: Viewer, q: Server.Queue, rules: Collection<String>, accountRules: Collection<String>, nameRules: Collection<String>): String {
+    fun admin(lang: Lang, v: Viewer, q: Server.Queue, rules: Collection<String>, accountRules: Collection<String>, nameRules: Collection<String>,
+              reviews: List<ReviewView> = emptyList()): String {
         val review = q.review
         val appeals = q.appeals
         val accounts = q.accounts
@@ -679,7 +958,7 @@ ${back(lang, "/")}
         val sb = StringBuilder("""<main class="page admin">
 ${adminNav(lang, "")}
 <div class="page-head"><h1 class="display">${lang.t("srv_admin_queue")}</h1></div>""")
-        if (review.isEmpty() && appeals.isEmpty() && accounts.isEmpty() && names.isEmpty() && q.avatars.isEmpty() && q.reported.isEmpty() && q.done.isEmpty()) sb.append("""<p class="empty">${lang.t("srv_admin_empty")}</p>""")
+        if (review.isEmpty() && appeals.isEmpty() && accounts.isEmpty() && names.isEmpty() && q.avatars.isEmpty() && q.reported.isEmpty() && q.done.isEmpty() && reviews.isEmpty()) sb.append("""<p class="empty">${lang.t("srv_admin_empty")}</p>""")
         // A library to decide on: what it is, who sent it and what speaks against them, its reports; take down or leave.
         fun case(k: Server.Case, hidden: Boolean) {
             val l = k.lib
@@ -724,6 +1003,33 @@ ${adminNav(lang, "")}
         if (q.reported.isNotEmpty()) {
             sb.append(sectionTitle(lang.t("srv_admin_reported")))
             q.reported.forEach { case(it, hidden = false) }
+        }
+        // Reviews hidden or reported, and the library authors' answers to them: the review as its library's page shows
+        // it (named, an anonymous one too), its reports; remove it or put it back; the same for the answer under it.
+        if (reviews.isNotEmpty()) {
+            sb.append(sectionTitle(lang.t("srv_admin_reviews")))
+            // (One fact a line: the reason, then what the reporter wrote.)
+            fun reports(list: List<ReportLine>) = if (list.isEmpty()) "" else "<ul class=\"reports\">" + list.joinToString("") { r ->
+                "<li>${lang.t("reason_" + r.reason)}${if (r.note.isNotEmpty()) "<br><span dir=\"auto\">" + lines(r.note) + "</span>" else ""}</li>" } + "</ul>"
+            for (r in reviews) {
+                sb.append("""<section class="notice plain review-case"><div class="case">${reviewPic(r)}<div><h3 class="notice-title"><a href="${esc(base)}admin/library/${esc(r.library)}">${bdi(r.libraryName ?: r.library)}</a></h3>""")
+                sb.append("""<p class="meta">${person(r.user, r.login.orEmpty())}</p></div></div>""")
+                sb.append(reviewBody(lang, r, withReply = false)).append(reports(r.reports))
+                if (!r.removed) sb.append(post("admin-review-remove/${r.id}", choose(REVIEW_REASONS) + field("note", lang.t("srv_admin_note")),
+                    """<button class="button" type="submit">${lang.t("srv_admin_remove_review")}</button>"""))
+                if (r.hidden && !r.removed && r.deleted == 0L) sb.append(post("admin-review-show/${r.id}", "", """<button class="button text" type="submit">${lang.t("srv_admin_restore")}</button>"""))
+                r.reply?.let { a ->
+                    sb.append("""<div class="review-reply"><p class="review-reply-label">${lang.t("review_reply_label")}</p><p class="review-meta">${lang.date(if (a.edited > 0) a.edited else a.at)}</p>""" +
+                        """<p class="review-text" dir="auto">${lines(a.text)}</p>""")
+                    if (a.removed || a.hidden) sb.append("""<span class="labels">${tag(lang.t(if (a.removed) "review_reply_removed" else "review_reply_hidden"), "error")}</span>""")
+                    sb.append(reports(r.replyReports))
+                    if (!a.removed) sb.append(post("admin-review-remove-reply/${r.id}", choose(REVIEW_REASONS) + field("note", lang.t("srv_admin_note")),
+                        """<button class="button" type="submit">${lang.t("srv_admin_remove_reply")}</button>"""))
+                    if (a.hidden && !a.removed) sb.append(post("admin-review-show-reply/${r.id}", "", """<button class="button text" type="submit">${lang.t("srv_admin_restore")}</button>"""))
+                    sb.append("</div>")
+                }
+                sb.append("</section>")
+            }
         }
         // What was decided in the last month: to look up, and to reverse when it was wrong.
         if (q.done.isNotEmpty()) {
@@ -795,7 +1101,7 @@ ${adminNav(lang, "")}
 
     /** The admins' own destinations, as pills above their pages: what waits, the overview, the log ([current]: the one shown; null: none). */
     private fun adminNav(lang: Lang, current: String?) =
-        """<nav class="admin-nav" aria-label="${lang.t("srv_admin")}">""" + listOf("" to "srv_admin_queue", "overview" to "srv_admin_overview", "audit" to "srv_admin_audit")
+        """<nav class="admin-nav" aria-label="${lang.t("srv_admin")}">""" + listOf("" to "srv_admin_queue", "overview" to "srv_admin_overview", "audit" to "srv_admin_audit", "admins" to "me_admins")
             .joinToString("") { (path, key) ->
                 """<a class="pill" href="${esc(base)}admin${if (path.isEmpty()) "" else "/$path"}"${if (path == current) " aria-current=\"page\"" else ""}>${lang.t(key)}</a>"""
             } + "</nav>"
@@ -1273,6 +1579,19 @@ ${if (pager.isEmpty()) "" else "<div class=\"pager\">$pager</div>"}
     /** The way from a public page to its admins' file ([path] under [base]). */
     private fun manage(lang: Lang, path: String) = """<a class="button tonal" href="${esc(base)}$path">${WebIcons.svg(WebIcons.GAVEL)}${lang.t("srv_manage")}</a>"""
 
+    /**
+     * The site owner asked the viewer to be an admin: their answer, until given (as the app's card): accepting says
+     * what it means first, in a dialog ([dialogs]).
+     */
+    private fun invite(lang: Lang, v: Viewer, st: Standing?, back: String, dialogs: StringBuilder): String {
+        if (st?.invited != true || v.banned) return ""
+        dialogs.append(dialogForm(v, "admin-accept", "appointment", back, lang.t("admin_invite_title")) +
+            """<input type="hidden" name="action" value="accept"><p>${lang.t("admin_accept_body")}</p>""" + dialogEnd(lang, lang.t("admin_invite_accept")))
+        return """<section class="notice invite"><div class="notice-head">${WebIcons.svg(WebIcons.SHIELD)}<h2 class="notice-title">${lang.t("admin_invite_title")}</h2></div>""" +
+            """<div class="row-actions">${opens("admin-accept", lang.t("admin_invite_accept"))}""" +
+            form(v, "appointment", back, mapOf("action" to "decline"), lang.t("admin_invite_decline"), "button text") + "</div></section>"
+    }
+
     // ---- My uploads -----------------------------------------------------------------------------------------------------
 
     /** The account waiting to be deleted: when, and taking it back (on My uploads and the account page). */
@@ -1287,7 +1606,7 @@ ${if (pager.isEmpty()) "" else "<div class=\"pager\">$pager</div>"}
      */
     fun me(lang: Lang, v: Viewer, mine: List<Item>, privateDays: Int, notices: List<Notice> = emptyList(), down: Set<String> = emptySet(),
            repos: Map<String, RepoLink> = emptyMap(), profile: OwnProfile = OwnProfile(v.name, "", emptyList(), 0, 14), done: String? = null,
-           uploaded: String? = null): String {
+           uploaded: String? = null, standing: Standing? = null): String {
         // (Dialogs go at the end of the page, outside the lists: one to publish from a repository, one per library to link one.)
         val dialogs = StringBuilder()
         val rows = mine.joinToString("") { mineRow(lang, v, it, it.lib.id in down, repos[it.lib.id], dialogs) }
@@ -1321,6 +1640,7 @@ ${sectionTitle(lang.t("upload"))}
         return """<main class="page narrow">
 $head
 ${deleting(lang, v, profile, "/me")}
+${invite(lang, v, standing, "/me", dialogs)}
 ${if (rest.isEmpty()) "" else "<div class=\"notices\">" + rest.joinToString("") { notice(lang, v, it) } + "</div>"}
 $upload
 <section class="block">${sectionTitle(lang.t("libraries"))}
@@ -1388,13 +1708,107 @@ ${if (private) """<label class="check-row"><input class="checkbox" type="checkbo
 </form></dialog>
 """
 
+    // ---- an uploader's own figures, the administrators -----------------------------------------------------------------
+
+    /** One of the viewer's libraries in their figures: its counts; [listed]: others can see its page. */
+    class LibraryFigures(val lib: Library, val listed: Boolean, val downloads: Long, val likes: Long, val keeps: Long, val up: Long, val down: Long, val reviews: Long)
+
+    /**
+     * The viewer's own figures (the API's for them, counts only): downloads, likes and new followers a day for the last
+     * days ([days]: UTC day numbers, oldest first), the totals, each library's.
+     */
+    class CreatorFigures(
+        val days: List<Long>, val downloadsByDay: List<Long>, val likesByDay: List<Long>, val followersByDay: List<Long>,
+        val downloads: Long, val likes: Long, val followers: Long, val keeps: Long, val up: Long, val down: Long, val reviews: Long,
+        val libraries: List<LibraryFigures>,
+    )
+
+    /**
+     * "My figures" (the app's page of them): the last 7 days as figures, the last 30 as a chart each (downloads, likes,
+     * new followers), the totals, then each library's in rows (with its state when others can't see it).
+     */
+    fun creatorStats(lang: Lang, f: CreatorFigures): String {
+        val head = """${back(lang, "/account", lang.t("community_account"))}
+<div class="page-head"><h1 class="display">${lang.t("me_stats")}</h1></div>"""
+        if (f.libraries.isEmpty()) return """<main class="page narrow">$head${empty(lang, lang.t("stats_none"), null, WebIcons.UPLOAD, base + "me" to lang.t("community_mine"))}</main>${script()}"""
+        val count: (Long) -> String = { lang.whole(it) }
+        fun week(series: List<Long>) = count(series.takeLast(7).sum())
+        val recent = figures(listOf(Triple(week(f.downloadsByDay), lang.t("srv_downloads"), null), Triple(week(f.likesByDay), lang.t("srv_stat_likes"), null),
+            Triple(week(f.followersByDay), lang.t("stats_new_followers"), null)))
+        val charts = """<div class="charts">""" + listOf("srv_downloads" to f.downloadsByDay, "srv_stat_likes" to f.likesByDay, "stats_new_followers" to f.followersByDay)
+            .joinToString("") { (key, values) -> chart(lang, lang.t(key), f.days, listOf(Series(lang.t(key), values)), count) } + "</div>"
+        val total = figures(listOf(Triple(count(f.downloads), lang.t("srv_downloads"), null), Triple(count(f.likes), lang.t("srv_stat_likes"), null),
+            Triple(count(f.followers), lang.t("srv_stat_followers"), null), Triple(count(f.keeps), lang.t("stats_keeps"), null),
+            Triple(count(f.up), lang.t("review_figure_up"), null), Triple(count(f.down), lang.t("review_figure_down"), null), Triple(count(f.reviews), lang.t("stats_reviews"), null)))
+        val rows = rowList(listOf(lang.t("libraries"), lang.t("srv_downloads"), lang.t("srv_stat_likes"), lang.t("review_figure_up"), lang.t("review_figure_down")),
+            f.libraries.map { lf ->
+                val l = lf.lib
+                val tags = (if (l.private) tag(lang.t("stats_private"), "tertiary") else "") + (if (l.hidden) tag(lang.t("community_hidden"), "error") else "")
+                Line(base + if (lf.listed) "library/" + l.id else "me", cover(l, "cover"), bdi(title(l, lang.locale)), if (l.version.isEmpty()) "" else lang.t("version_value", l.version),
+                    tags, listOf(count(lf.downloads), count(lf.likes), count(lf.up), count(lf.down)))
+            })
+        return """<main class="page wide creator">
+$head
+<section class="block first">${sectionTitle(lang.t("stats_last_7"))}$recent</section>
+<section class="block">${sectionTitle(lang.t("stats_last_30"))}$charts</section>
+<section class="block">${sectionTitle(lang.t("stats_total"))}$total</section>
+<section class="block">${sectionTitle(lang.t("stats_libraries"))}$rows</section>
+</main>${script()}"""
+    }
+
+    /** Someone with an admin's title: the site owner or an admin ([appointed] by the owner; not [accepted] yet: asked). */
+    class AdminRow(val userId: Long, val login: String, val role: String, val appointed: Boolean, val accepted: Long, val avatar: String? = null)
+
+    /**
+     * This server's administrators (the app's page of them): each with their title (asked ones: so labelled); the site
+     * owner ([canAppoint]) asks someone, withdraws an invitation or ends an appointment; an appointed admin
+     * ([canResign]) gives it up. Each step in a dialog.
+     */
+    fun admins(lang: Lang, v: Viewer, rows: List<AdminRow>, canAppoint: Boolean, canResign: Boolean): String {
+        val dialogs = StringBuilder()
+        val back = "/admin/admins"
+        val more = lang.t("more_choices")
+        val items = rows.joinToString("") { a ->
+            val pending = a.appointed && a.accepted == 0L
+            val main = """${avatar("@" + a.login, "avatar", a.avatar)}<span class="body"><span class="headline"><bdi>@${esc(a.login)}</bdi></span>""" +
+                // (Invited and not answered yet: not an admin, so not called one.)
+                """<span class="supporting">${lang.t(if (pending) "admins_pending" else if (a.role == "owner") "role_owner" else "role_admin")}</span></span>"""
+            val menu = if (!canAppoint || !a.appointed) "" else {
+                val id = "revoke-${a.userId}"
+                dialogs.append(dialogForm(v, id, "admin-appoint", back, lang.tn("admins_revoke_title", a.login)) +
+                    """<input type="hidden" name="login" value="${esc(a.login)}"><input type="hidden" name="action" value="revoke">""" + dialogEnd(lang, lang.t("admins_revoke_confirm")))
+                """<details class="menu-anchor"><summary class="icon-button" aria-label="$more" title="$more">${WebIcons.svg(WebIcons.MORE)}</summary><div class="menu">""" +
+                    """<button class="mi danger" type="button" data-dialog="$id">${WebIcons.svg(WebIcons.DELETE)}<span>${lang.t(if (pending) "admins_withdraw" else "admins_revoke")}</span></button></div></details>"""
+            }
+            """<li><div class="li two">""" + (if (a.userId > 0) """<a class="li-main" href="${esc(base)}admin/user/${a.userId}">$main</a>""" else """<span class="li-main">$main</span>""") + "$menu</div></li>"
+        }
+        val invite = if (!canAppoint) "" else {
+            dialogs.append(dialogForm(v, "admin-invite", "admin-appoint", back, lang.t("admins_invite")) + """<input type="hidden" name="action" value="invite">""" +
+                """<p>${lang.t("admins_invite_message")}</p><label class="outlined"><input name="login" required maxlength="39" pattern="@?[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}" """ +
+                """title="${lang.t("admins_invite_invalid")}" placeholder=" " autocapitalize="off" autocomplete="off" spellcheck="false"><span>GitHub</span></label>""" +
+                dialogEnd(lang, lang.t("admins_invite_send")))
+            """<li><button class="li" type="button" data-dialog="admin-invite">${WebIcons.svg(WebIcons.PERSON_ADD)}<span class="body"><span class="headline">${lang.t("admins_invite")}</span></span></button></li>"""
+        }
+        val resign = if (!canResign) "" else {
+            dialogs.append(dialogForm(v, "admin-resign", "appointment", "/account", lang.t("admins_resign_title")) + """<input type="hidden" name="action" value="resign">""" +
+                """<p>${lang.t("admins_resign_body")}</p>""" + dialogEnd(lang, lang.t("admins_resign_confirm")))
+            """<li><button class="li danger" type="button" data-dialog="admin-resign">${WebIcons.svg(WebIcons.LOGOUT)}<span class="body"><span class="headline">${lang.t("admins_resign")}</span></span></button></li>"""
+        }
+        return """<main class="page admin">
+${adminNav(lang, "admins")}
+<div class="page-head"><h1 class="display">${lang.t("me_admins")}</h1></div>
+<ul class="seg">$items$invite$resign</ul>
+</main>
+$dialogs${script()}"""
+    }
+
     // ---- the account ------------------------------------------------------------------------------------------------------
 
     /**
      * One's account, as the Google Account's pages: who one is; the author profile as rows (each field and its value,
      * opening the editor); one's author page; admin; one's data; signing out; deleting the account (or taking that back).
      */
-    fun account(lang: Lang, v: Viewer, p: OwnProfile, authorPage: Boolean): String {
+    fun account(lang: Lang, v: Viewer, p: OwnProfile, authorPage: Boolean, standing: Standing? = null): String {
         fun row(label: String, value: String, icon: String) =
             """<li><button class="li" type="button" data-dialog="profile">${WebIcons.svg(icon)}<span class="body"><span class="headline">$label</span>""" +
                 (if (value.isEmpty()) "" else """<span class="supporting">$value</span>""") + "</span></button></li>"
@@ -1412,6 +1826,17 @@ ${if (private) """<label class="check-row"><input class="checkbox" type="checkbo
             (if (!authorPage) "" else """<li><a class="li" href="${esc(base)}user/${esc(v.login)}">${WebIcons.svg(WebIcons.ACCOUNT)}<span class="body"><span class="headline">${lang.t("community_author_page")}</span></span></a></li>""")
         val admin = if (!v.admin) "" else
             """<li><a class="li" href="${esc(base)}admin">${WebIcons.svg(WebIcons.GAVEL)}<span class="body"><span class="headline">${lang.t("srv_admin")}</span></span></a></li>"""
+        // (As the app's: reviews of their libraries and their figures once they uploaded one, the reviews they wrote
+        // (banned too: they may delete them), this server's administrators for its owner and administrators.)
+        fun link(path: String, icon: String, label: String, supporting: String? = null) =
+            """<li><a class="li" href="${esc(base)}$path">${WebIcons.svg(icon)}<span class="body"><span class="headline">$label</span>""" +
+                (if (supporting == null) "" else """<span class="supporting">$supporting</span>""") + "</span></a></li>"
+        val st = standing ?: Standing()
+        val reviews = (if (!st.libraries) "" else link("me/reviews", WebIcons.CHAT, lang.t("me_reviews_received"), st.newReviews.takeIf { it > 0 }?.let { lang.p("me_reviews_new", it) }) +
+            link("me/stats", WebIcons.CHART, lang.t("me_stats"))) +
+            link("me/written", WebIcons.EDIT, lang.t("me_reviews_written"), st.newReplies.takeIf { it > 0 }?.let { lang.p("me_replies_new", it) }) +
+            (if (st.role == null || v.banned) "" else link("admin/admins", WebIcons.SHIELD, lang.t("me_admins"), lang.t(if (st.role == "owner") "role_owner" else "role_admin")))
+        val dialogs = StringBuilder()
         val signOut = form(v, "../sign-out", "/", emptyMap(),
             WebIcons.svg(WebIcons.LOGOUT) + """<span class="body"><span class="headline">${lang.t("community_sign_out")}</span></span>""", "li")
         val leave = if (p.deleteAt > 0) "" else
@@ -1419,12 +1844,13 @@ ${if (private) """<label class="check-row"><input class="checkbox" type="checkbo
         return """<main class="page narrow">
 <header class="hero person-hero">${avatar(v.shown, "avatar large", v.avatar)}<div class="hero-text"><h1 class="display">${bdi(v.shown)}</h1>${if (v.name.isEmpty()) "" else "<p class=\"byline\"><bdi>@${esc(v.login)}</bdi></p>"}</div></header>
 ${deleting(lang, v, p, "/account")}
+${invite(lang, v, standing, "/account", dialogs)}
 <section class="block">${sectionTitle(lang.t("community_profile"))}<ul class="seg">$profileRows</ul><p class="hint">${lang.t("community_contacts_public")}</p></section>
-<section class="block">${sectionTitle(lang.t("community_account"))}<ul class="seg">$admin
+<section class="block">${sectionTitle(lang.t("community_account"))}<ul class="seg">$reviews$admin
 <li><a class="li" href="${esc(base)}me/export" download>${WebIcons.svg(WebIcons.DOWNLOAD)}<span class="body"><span class="headline">${lang.t("community_export")}</span></span></a></li>
 <li>$signOut</li>$leave</ul></section>
 </main>
-${profileDialog(lang, v, p)}${avatarDialog(lang, v, p)}${script()}"""
+${profileDialog(lang, v, p)}${avatarDialog(lang, v, p)}$dialogs${script()}"""
     }
 
     /**
@@ -1590,6 +2016,25 @@ ${back(lang, from.ifEmpty { "/" })}
 
         /** How many cards a list shows at first, and how many more each "show more" adds. */
         const val PAGE = 48
+
+        /** Reviews on a library's page (the rest on the page of them all). */
+        const val SHOWN_REVIEWS = 3
+
+        /** What a review can be reported or removed for, in the app's order (as the server takes them). */
+        val REVIEW_REASONS = listOf("spam", "inappropriate", "other")
+
+        /**
+         * How the catalog ranks by rating (the app's ratingScore): the lower bound of the Wilson score interval (95 %) of
+         * the share recommending it, so that two people recommending a library don't rank it above one a hundred recommend
+         * and two don't.
+         */
+        fun ratingScore(up: Int, down: Int): Double {
+            val n = (up + down).toDouble()
+            if (n <= 0) return 0.0
+            val z = 1.96
+            val p = up / n
+            return (p + z * z / (2 * n) - z * Math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)) / (1 + z * z / n)
+        }
 
         /** The overview's periods (days); 30 unless asked. */
         val ADMIN_DAYS = listOf(7, 30, 90, 365)
