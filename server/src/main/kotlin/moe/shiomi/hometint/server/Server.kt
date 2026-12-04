@@ -832,10 +832,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "review" -> writeReview(s, id, f["up"] == "1", f["text"].orEmpty(), f["anonymous"] == "1")
                 "review-delete" -> store.reviewBy(id, s.userId)?.let { store.removeReview(it.id, keep = true) } ?: throw Rejected("not_found", 404)
                 "report-review" -> flagReview(s, id, f["reason"].orEmpty(), f["note"].orEmpty(), f["part"] == "reply")
-                "reviews-seen" -> store.setReviewsSeen(s.userId, System.currentTimeMillis())
+                "reviews-seen" -> store.setReviewsSeen(s.userId, store.stamp())
                 "review-reply" -> writeReply(s, id, f["text"].orEmpty())
                 "review-reply-delete" -> deleteReply(s, id)
-                "replies-seen" -> store.setRepliesSeen(s.userId, System.currentTimeMillis())
+                "replies-seen" -> store.setRepliesSeen(s.userId, store.stamp())
                 "follow" -> setFollow(s, id, f["on"] == "1")
                 "repo-publish" -> {
                     limiter.check("repo:" + s.userId, 20, 86_400_000)
@@ -3486,7 +3486,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         cannotReview(s, l).takeIf { it.isNotEmpty() }?.let { throw Rejected(it, if (it == "not_found") 404 else if (it == "taken_down") 409 else 403) }
         val text = Safe.text(said, REVIEW_MAX, multiline = true).trim()
         if (text.lines().size > REVIEW_LINES) throw Rejected("too_long")
-        val now = System.currentTimeMillis()
+        val now = store.stamp()
         val old = store.reviewBy(id, s.userId)
         val r = old?.copy(login = s.login, up = up, text = text, anonymous = anonymous, edited = now, version = l.version)
             ?: Review(store.newId(), id, s.userId, s.login, up, text, anonymous, now, version = l.version)
@@ -3567,7 +3567,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val text = Safe.text(said, REVIEW_MAX, multiline = true).trim()
         if (text.isEmpty()) throw Rejected("bad_request")
         if (text.lines().size > REVIEW_LINES) throw Rejected("too_long")
-        val now = System.currentTimeMillis()
+        val now = store.stamp()
         stats.add("reply")
         return store.changeReview(id) {
             if (it.reply.isEmpty()) it.copy(reply = text, repliedAt = now, replyEdited = 0, replyHidden = false) else it.copy(reply = text, replyEdited = now)
@@ -3698,14 +3698,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** [s] has read the answers to their reviews: none is new until the next one. */
     private fun repliesSeen(c: Call) {
         val s = user(c)
-        store.setRepliesSeen(s.userId, System.currentTimeMillis())
+        store.setRepliesSeen(s.userId, store.stamp())
         c.send(204, null, ByteArray(0))
     }
 
     /** [s] has read the reviews of their libraries: none is new until the next one. */
     private fun reviewsSeen(c: Call) {
         val s = user(c)
-        store.setReviewsSeen(s.userId, System.currentTimeMillis())
+        store.setReviewsSeen(s.userId, store.stamp())
         c.send(204, null, ByteArray(0))
     }
 

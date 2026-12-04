@@ -842,6 +842,15 @@ class Store(private val dir: File) {
         changeReview(id) { it.copy(replyHidden = true) }
     }
 
+    private var lastStamp = 0L
+
+    /**
+     * The time for a review, an answer or a "seen" mark: the clock, yet always later than the last one handed out, so
+     * that an answer written in the same millisecond as the writer's "seen" still counts as before or after it.
+     */
+    @Synchronized
+    fun stamp(): Long = maxOf(System.currentTimeMillis(), lastStamp + 1).also { lastStamp = it }
+
     @Synchronized
     fun repliesSeen(userId: Long): Long = repliesSeen[userId] ?: 0L
 
