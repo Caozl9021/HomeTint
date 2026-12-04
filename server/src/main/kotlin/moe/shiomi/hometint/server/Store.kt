@@ -115,6 +115,8 @@ data class Decision(
     val sha: String = "",
     /** And its icons' fingerprint ([Library.print]): the same pictures in another zip are not accepted either. */
     val print: String = "",
+    /** Kind "review": the review removed ([Review.id]); [library] is the library it was about. */
+    val review: String = "",
 ) {
     /** Not reversed: a library stays taken down, an account banned. */
     val standing get() = status != "overturned"
@@ -128,6 +130,44 @@ data class Decision(
 data class Contact(val kind: String, val label: String, val value: String) {
     val entry: moe.shiomi.hometint.format.Contacts.Entry? get() = moe.shiomi.hometint.format.Contacts.entry(kind, label, value)
 }
+
+/**
+ * A review of library [library] by user [userId] ([login] then): [up] recommends it, [text] (may be empty) says why. Shown
+ * to everyone under its writer's name, or as anonymous ([anonymous]): the server still knows who wrote it, for moderation
+ * (admins see it), and never shows it to anyone else. [version]: the library's version then. [hidden]: reported by enough
+ * users, not shown until an admin looked at it; [removedBy]: the decision by which an admin removed it (kept, not shown,
+ * shown again if the decision is reversed). One a user and library; written anew, [edited].
+ */
+data class Review(
+    val id: String, val library: String, val userId: Long, val login: String, val up: Boolean, val text: String,
+    val anonymous: Boolean, val at: Long, val edited: Long = 0, val version: String = "", val hidden: Boolean = false,
+    val removedBy: String = "",
+    /**
+     * The library author's one answer ([repliedAt], written anew [replyEdited]); the writer of the review can't answer
+     * it. [replyHidden]: reported by enough users, not shown until an admin looked at it; [replyRemovedBy]: the decision
+     * by which an admin removed it (kept, shown again if the decision is reversed).
+     */
+    val reply: String = "", val repliedAt: Long = 0, val replyEdited: Long = 0, val replyHidden: Boolean = false,
+    val replyRemovedBy: String = "",
+) {
+    /** Shown to everyone (and counted in the library's ratings). */
+    val shown: Boolean get() = !hidden && removedBy.isEmpty()
+
+    /** There is an answer, shown to everyone who sees the review. */
+    val replyShown: Boolean get() = reply.isNotEmpty() && !replyHidden && replyRemovedBy.isEmpty()
+}
+
+/**
+ * A copy of review [review], kept after its writer deleted it ([at]): admins only see it, for [Store.DELETED_KEEP_MS],
+ * so that what was reported can still be looked at; then it goes. Gone at once with its library.
+ */
+data class DeletedReview(val review: Review, val at: Long)
+
+/**
+ * User [userId] ([login]) asked by the site owner to be an admin on [invited]; [accepted] when they agreed (0: not yet).
+ * Admin powers need both: the owner asks, the person agrees.
+ */
+data class Appointment(val userId: Long, val login: String, val invited: Long, val accepted: Long = 0)
 
 /**
  * What a user set about themselves (by GitHub user id): [name], the name shown for them (their GitHub user name
@@ -230,6 +270,24 @@ class Store(private val dir: File) {
     /** Library id -> its downloads in all; and by day (days since 1970, the last [DOWNLOAD_DAYS]). */
     private val downloads = HashMap<String, Long>()
     private val downloadDays = HashMap<String, HashMap<Long, Int>>()
+    /** Review id -> review ([Review]). */
+    private val reviews = LinkedHashMap<String, Review>()
+    /**
+     * Library id -> the users who downloaded it signed in (any version): who may review it. Kept while the library is
+     * there; a deleted account leaves it.
+     */
+    private val downloaders = HashMap<String, HashSet<Long>>()
+    /** Library id -> likes given less those taken back, by day; author's user id -> follows less unfollows, by day ([STATS_DAYS]). */
+    private val likeDays = HashMap<String, HashMap<Long, Int>>()
+    private val followDays = HashMap<Long, HashMap<Long, Int>>()
+    /** Author's user id -> when they last looked at the reviews of their libraries (the newer ones are new to them). */
+    private val reviewsSeen = HashMap<Long, Long>()
+    /** Review id -> the copy of a review its writer deleted ([DeletedReview]). */
+    private val deletedReviews = LinkedHashMap<String, DeletedReview>()
+    /** Reviewer's user id -> when they last looked at the answers to their reviews. */
+    private val repliesSeen = HashMap<Long, Long>()
+    /** User id -> their appointment as an admin by the site owner ([Appointment]). */
+    private val appointments = LinkedHashMap<Long, Appointment>()
     /** Library id -> the GitHub repository it comes from. */
     private val repos = HashMap<String, RepoLink>()
     /**
@@ -365,6 +423,12 @@ class Store(private val dir: File) {
         likes.remove(id)
         downloads.remove(id)
         downloadDays.remove(id)
+        likeDays.remove(id)
+        downloaders.remove(id)
+        val gone = (reviews.values.filter { it.library == id }.map { it.id } + deletedReviews.values.filter { it.review.library == id }.map { it.review.id }).toSet()
+        reviews.keys.removeAll(gone)
+        deletedReviews.keys.removeAll(gone)
+        reports.removeAll { reviewOf(it.library) in gone }
         repos.remove(id)
         favorites.values.forEach { it.remove(id) }
         save()
@@ -557,7 +621,10 @@ class Store(private val dir: File) {
     @Synchronized
     fun setLike(id: String, userId: Long, on: Boolean): Int {
         val set = likes.getOrPut(id) { HashSet() }
-        if (if (on) set.add(userId) else set.remove(userId)) saveSoon(catalog = true)
+        if (if (on) set.add(userId) else set.remove(userId)) {
+            countDay(likeDays.getOrPut(id) { HashMap() }, if (on) 1 else -1)
+            saveSoon(catalog = true)
+        }
         if (set.isEmpty()) likes.remove(id)
         return set.size
     }
@@ -655,6 +722,7 @@ class Store(private val dir: File) {
     fun setFollow(follower: Long, author: Long, on: Boolean): Int {
         val set = follows.getOrPut(follower) { LinkedHashSet() }
         if (if (on) set.add(author) else set.remove(author)) {
+            countDay(followDays.getOrPut(author) { HashMap() }, if (on) 1 else -1)
             // (Counted on the authors' lists only.)
             followsVersion++
             saveSoon(catalog = false)
@@ -670,6 +738,186 @@ class Store(private val dir: File) {
     /** How many follow each author. */
     @Synchronized
     fun followerCounts(): Map<Long, Int> = follows.values.flatten().groupingBy { it }.eachCount()
+
+    // ---- reviews, who may write them, and the figures authors see -----------------------------------------------
+
+    @Synchronized
+    fun review(id: String): Review? = reviews[id]
+
+    @Synchronized
+    fun reviews(): List<Review> = reviews.values.toList()
+
+    /** Library [library]'s reviews, newest first (hidden and removed ones too: callers show what each may see). */
+    @Synchronized
+    fun reviewsOf(library: String): List<Review> = reviews.values.filter { it.library == library }.sortedByDescending { it.at }
+
+    /** User [userId]'s review of [library], if any. */
+    @Synchronized
+    fun reviewBy(library: String, userId: Long): Review? = reviews.values.firstOrNull { it.library == library && it.userId == userId }
+
+    /** The reviews user [userId] wrote, newest first. */
+    @Synchronized
+    fun reviewsBy(userId: Long): List<Review> = reviews.values.filter { it.userId == userId }.sortedByDescending { it.at }
+
+    /** The reviews of libraries [ids], newest first. */
+    @Synchronized
+    fun reviewsOf(ids: Set<String>): List<Review> = reviews.values.filter { it.library in ids }.sortedByDescending { it.edited.coerceAtLeast(it.at) }
+
+    /** Library [library]'s ratings shown ([shown]): (recommend, don't). */
+    @Synchronized
+    fun ratings(library: String): Pair<Int, Int> {
+        var up = 0
+        var down = 0
+        for (r in reviews.values) if (r.library == library && shown(r)) if (r.up) up++ else down++
+        return up to down
+    }
+
+    /**
+     * Review [r] is shown to others and counted: not hidden for reports nor removed, and its writer neither banned nor
+     * leaving (as their libraries; shown again when that ends).
+     */
+    @Synchronized
+    fun shown(r: Review): Boolean = r.shown && !banned(r.userId) && (profiles[r.userId]?.deleteAt ?: 0L) == 0L
+
+    /** Writes [r] (a new review, or one written anew), replacing that user's earlier review of that library. */
+    @Synchronized
+    fun putReview(r: Review) {
+        reviews.values.removeIf { it.library == r.library && it.userId == r.userId && it.id != r.id }
+        reviews[r.id] = r
+        save()
+    }
+
+    @Synchronized
+    fun changeReview(id: String, change: (Review) -> Review): Review? {
+        val r = reviews[id] ?: return null
+        val n = change(r)
+        if (n != r) {
+            reviews[id] = n
+            save()
+        }
+        return n
+    }
+
+    /**
+     * Deletes review [id]. Its writer deleting it ([keep]): a copy stays for admins ([DeletedReview]), with what was
+     * reported of it, for [DELETED_KEEP_MS]; otherwise (nothing to keep) what was reported of it goes too.
+     */
+    @Synchronized
+    fun removeReview(id: String, keep: Boolean = false, now: Long = System.currentTimeMillis()): Review? {
+        val r = reviews.remove(id) ?: return null
+        if (keep) deletedReviews[id] = DeletedReview(r, now) else reports.removeAll { reviewOf(it.library) == id }
+        save()
+        return r
+    }
+
+    @Synchronized
+    fun deletedReview(id: String): DeletedReview? = deletedReviews[id]
+
+    @Synchronized
+    fun deletedReviews(): List<DeletedReview> = deletedReviews.values.toList()
+
+    @Synchronized
+    fun changeDeletedReview(id: String, change: (Review) -> Review) {
+        val d = deletedReviews[id] ?: return
+        val n = change(d.review)
+        if (n != d.review) {
+            deletedReviews[id] = d.copy(review = n)
+            save()
+        }
+    }
+
+    /** Drops the copies of reviews deleted before [before], and what was reported of them. */
+    @Synchronized
+    fun pruneDeletedReviews(before: Long) {
+        val gone = deletedReviews.values.filter { it.at < before }.map { it.review.id }.toSet()
+        if (gone.isEmpty()) return
+        deletedReviews.keys.removeAll(gone)
+        reports.removeAll { reviewOf(it.library) in gone }
+        save()
+    }
+
+    /** Hides the author's answer to review [id] for reports, until an admin looks at it. */
+    @Synchronized
+    fun hideReply(id: String) {
+        changeReview(id) { it.copy(replyHidden = true) }
+    }
+
+    @Synchronized
+    fun repliesSeen(userId: Long): Long = repliesSeen[userId] ?: 0L
+
+    @Synchronized
+    fun setRepliesSeen(userId: Long, at: Long) {
+        if ((repliesSeen[userId] ?: 0L) < at) {
+            repliesSeen[userId] = at
+            saveSoon(catalog = false)
+        }
+    }
+
+    /** Hides review [id] for reports, until an admin looks at it. */
+    @Synchronized
+    fun hideReview(id: String) {
+        changeReview(id) { it.copy(hidden = true) }
+    }
+
+    /** User [userId]'s reviews and answers to reviews removed by an admin (and not reversed) since [since]. */
+    @Synchronized
+    fun reviewStrikes(userId: Long, since: Long): Int =
+        if (userId == 0L) 0 else decisions.count { (it.kind == "review" || it.kind == "reply") && it.userId == userId && it.standing && it.at >= since }
+
+    /** Notes that user [userId] downloaded library [library] signed in: they may review it. */
+    @Synchronized
+    fun addDownloader(library: String, userId: Long) {
+        if (userId <= 0 || library !in libraries) return
+        if (downloaders.getOrPut(library) { HashSet() }.add(userId)) saveSoon(catalog = false)
+    }
+
+    @Synchronized
+    fun downloaded(library: String, userId: Long): Boolean = downloaders[library]?.contains(userId) == true
+
+    /** Library [id]'s downloads by day from [from] to [to] (days since 1970), one figure a day. */
+    @Synchronized
+    fun downloadsByDay(id: String, from: Long, to: Long): List<Int> = (from..to).map { downloadDays[id]?.get(it) ?: 0 }
+
+    /** Library [id]'s likes less likes taken back, by day from [from] to [to]. */
+    @Synchronized
+    fun likesByDay(id: String, from: Long, to: Long): List<Int> = (from..to).map { likeDays[id]?.get(it) ?: 0 }
+
+    /** Author [userId]'s new followers less those who stopped, by day from [from] to [to]. */
+    @Synchronized
+    fun followsByDay(userId: Long, from: Long, to: Long): List<Int> = (from..to).map { followDays[userId]?.get(it) ?: 0 }
+
+    @Synchronized
+    fun reviewsSeen(userId: Long): Long = reviewsSeen[userId] ?: 0L
+
+    @Synchronized
+    fun setReviewsSeen(userId: Long, at: Long) {
+        if ((reviewsSeen[userId] ?: 0L) < at) {
+            reviewsSeen[userId] = at
+            saveSoon(catalog = false)
+        }
+    }
+
+    @Synchronized
+    fun appointments(): List<Appointment> = appointments.values.toList()
+
+    @Synchronized
+    fun appointment(userId: Long): Appointment? = appointments[userId]
+
+    @Synchronized
+    fun putAppointment(a: Appointment) {
+        appointments[a.userId] = a
+        save()
+    }
+
+    @Synchronized
+    fun removeAppointment(userId: Long): Appointment? = appointments.remove(userId)?.also { save() }
+
+    /** Adds [delta] to today's figure in [days], letting days older than [STATS_DAYS] go. */
+    private fun countDay(days: HashMap<Long, Int>, delta: Int) {
+        val today = System.currentTimeMillis() / 86_400_000
+        days.merge(today, delta, Int::plus)
+        days.keys.removeIf { it <= today - STATS_DAYS }
+    }
 
     /** [counts] more downloads (library id -> how many) on [day]; days older than [DOWNLOAD_DAYS] are let go. */
     @Synchronized
@@ -751,6 +999,8 @@ class Store(private val dir: File) {
         sessions.values.forEach { add(it.userId, it.login) }
         libraries.values.forEach { add(it.ownerId, it.owner) }
         profiles.values.forEach { add(it.userId, it.login) }
+        reviews.values.forEach { add(it.userId, it.login) }
+        appointments.values.forEach { add(it.userId, it.login) }
         return m
     }
 
@@ -967,6 +1217,17 @@ class Store(private val dir: File) {
         likes.values.forEach { it.remove(userId) }
         likes.values.removeIf { it.isEmpty() }
         favorites.remove(userId)
+        // (Their reviews go as if they deleted them, a copy kept for admins for a while; who may review a library no longer
+        // names them.)
+        val gone = System.currentTimeMillis()
+        reviews.values.filter { it.userId == userId }.forEach { deletedReviews[it.id] = DeletedReview(it, gone) }
+        reviews.values.removeIf { it.userId == userId }
+        downloaders.values.forEach { it.remove(userId) }
+        downloaders.values.removeIf { it.isEmpty() }
+        reviewsSeen.remove(userId)
+        repliesSeen.remove(userId)
+        appointments.remove(userId)
+        followDays.remove(userId)
         follows.remove(userId)
         follows.values.forEach { it.remove(userId) }
         follows.values.removeIf { it.isEmpty() }
@@ -1123,6 +1384,14 @@ class Store(private val dir: File) {
             "downloads" to downloads.map { (id, total) ->
                 mapOf("library" to id, "total" to total, "days" to downloadDays[id].orEmpty().toSortedMap().map { (day, n) -> listOf(day, n) })
             },
+            "reviews" to reviews.values.map { reviewJson(it) },
+            "deletedReviews" to deletedReviews.values.map { reviewJson(it.review) + mapOf("deletedAt" to it.at) },
+            "downloaders" to downloaders.map { (id, users) -> mapOf("library" to id, "users" to users.sorted()) },
+            "likeDays" to likeDays.map { (id, days) -> mapOf("library" to id, "days" to days.toSortedMap().map { (day, n) -> listOf(day, n) }) },
+            "followDays" to followDays.map { (user, days) -> mapOf("user" to user, "days" to days.toSortedMap().map { (day, n) -> listOf(day, n) }) },
+            "reviewsSeen" to reviewsSeen.map { (user, at) -> mapOf("user" to user, "at" to at) },
+            "repliesSeen" to repliesSeen.map { (user, at) -> mapOf("user" to user, "at" to at) },
+            "appointments" to appointments.values.map { mapOf("user" to it.userId, "login" to it.login, "invited" to it.invited, "accepted" to it.accepted) },
             "repos" to repos.values.map { r ->
                 mapOf("library" to r.library, "user" to r.userId, "repoId" to r.repoId, "repo" to r.repo, "release" to r.release,
                     "asset" to r.asset, "tag" to r.tag, "etag" to r.etag, "checked" to r.checked, "error" to r.error, "since" to r.since,
@@ -1150,6 +1419,7 @@ class Store(private val dir: File) {
                     "name" to d.name, "rule" to d.rule, "note" to d.note, "at" to d.at).apply {
                     if (d.sha.isNotEmpty()) put("sha", d.sha)
                     if (d.print.isNotEmpty()) put("print", d.print)
+                    if (d.review.isNotEmpty()) put("review", d.review)
                     if (d.appeal.isNotEmpty()) put("appeal", d.appeal)
                     if (d.appealedAt > 0) put("appealedAt", d.appealedAt)
                     if (d.status.isNotEmpty()) put("status", d.status)
@@ -1270,14 +1540,64 @@ class Store(private val dir: File) {
         for (v in o.list("decisions")) {
             val m = v.asObject() ?: continue
             val dd = Decision(m.str("id"), m.str("kind"), m.long("user"), m.str("login"), m.str("library"), m.str("name"), m.str("rule"),
-                m.str("note"), m.long("at"), m.str("appeal"), m.long("appealedAt"), m.str("status"), m.str("answer"), m.long("answeredAt"), m.long("gone"), m.str("sha"), m.str("print"))
-            if (dd.id.isNotEmpty() && dd.kind in setOf("library", "account", "name")) decisions += dd
+                m.str("note"), m.long("at"), m.str("appeal"), m.long("appealedAt"), m.str("status"), m.str("answer"), m.long("answeredAt"), m.long("gone"), m.str("sha"), m.str("print"), m.str("review"))
+            if (dd.id.isNotEmpty() && dd.kind in setOf("library", "account", "name", "review")) decisions += dd
+        }
+        for (v in o.list("reviews")) {
+            val m = v.asObject() ?: continue
+            val r = readReview(m)
+            if (r.id.isNotEmpty() && r.library in libraries && r.userId != 0L) reviews[r.id] = r
+        }
+        for (v in o.list("deletedReviews")) {
+            val m = v.asObject() ?: continue
+            val r = readReview(m)
+            if (r.id.isNotEmpty() && r.library in libraries && r.userId != 0L && r.id !in reviews) deletedReviews[r.id] = DeletedReview(r, m.long("deletedAt"))
+        }
+        for (v in o.list("downloaders")) {
+            val m = v.asObject() ?: continue
+            val id = m.str("library").takeIf { it in libraries } ?: continue
+            val users = m.list("users").mapNotNull { (it as? Number)?.toLong() }.filter { it > 0 }.toHashSet()
+            if (users.isNotEmpty()) downloaders[id] = users
+        }
+        fun days(list: List<Any?>): HashMap<Long, Int> {
+            val days = HashMap<Long, Int>()
+            for (pair in list) {
+                val l = pair as? List<*> ?: continue
+                val day = (l.getOrNull(0) as? Number)?.toLong() ?: continue
+                days[day] = (l.getOrNull(1) as? Number)?.toInt() ?: continue
+            }
+            return days
+        }
+        for (v in o.list("likeDays")) {
+            val m = v.asObject() ?: continue
+            val id = m.str("library").takeIf { it in libraries } ?: continue
+            days(m.list("days")).takeIf { it.isNotEmpty() }?.let { likeDays[id] = it }
+        }
+        for (v in o.list("followDays")) {
+            val m = v.asObject() ?: continue
+            if (m.long("user") != 0L) days(m.list("days")).takeIf { it.isNotEmpty() }?.let { followDays[m.long("user")] = it }
+        }
+        for (v in o.list("reviewsSeen")) {
+            val m = v.asObject() ?: continue
+            if (m.long("user") != 0L) reviewsSeen[m.long("user")] = m.long("at")
+        }
+        for (v in o.list("repliesSeen")) {
+            val m = v.asObject() ?: continue
+            if (m.long("user") != 0L) repliesSeen[m.long("user")] = m.long("at")
+        }
+        for (v in o.list("appointments")) {
+            val m = v.asObject() ?: continue
+            val a = Appointment(m.long("user"), m.str("login"), m.long("invited"), m.long("accepted"))
+            if (a.userId > 0) appointments[a.userId] = a
         }
     }
 
     companion object {
         /** How many days of downloads are kept by day (for "this week"; the totals stay). */
         const val DOWNLOAD_DAYS = 30L
+
+        /** How many days of likes and follows are kept by day (for the figures authors see). */
+        const val STATS_DAYS = 90L
 
         /** How long a change that only counts waits to be saved ([saveSoon]). */
         const val SOON_MS = 2_000L
@@ -1314,6 +1634,38 @@ class Store(private val dir: File) {
          * not hidden by reports of an earlier one); "" for all their pictures' prefix.
          */
         fun avatarKey(userId: Long, sha: String) = "avatar:$userId:$sha"
+
+        /** How long a deleted review's copy stays ([DeletedReview]). */
+        const val DELETED_KEEP_MS = 30 * 86_400_000L
+
+        /** The review a report key is about: "review:<id>" (the review) or "reply:<id>" (the author's answer to it). */
+        fun reviewOf(key: String): String? = when {
+            key.startsWith("review:") -> key.removePrefix("review:")
+            key.startsWith("reply:") -> key.removePrefix("reply:")
+            else -> null
+        }
+
+        internal fun reviewJson(r: Review): Map<String, Any?> =
+            linkedMapOf<String, Any?>("id" to r.id, "library" to r.library, "user" to r.userId, "login" to r.login, "up" to r.up,
+                "text" to r.text, "at" to r.at).apply {
+                if (r.anonymous) put("anonymous", true)
+                if (r.edited > 0) put("edited", r.edited)
+                if (r.version.isNotEmpty()) put("version", r.version)
+                if (r.hidden) put("hidden", true)
+                if (r.removedBy.isNotEmpty()) put("removedBy", r.removedBy)
+                if (r.reply.isNotEmpty()) {
+                    put("reply", r.reply)
+                    put("repliedAt", r.repliedAt)
+                    if (r.replyEdited > 0) put("replyEdited", r.replyEdited)
+                    if (r.replyHidden) put("replyHidden", true)
+                    if (r.replyRemovedBy.isNotEmpty()) put("replyRemovedBy", r.replyRemovedBy)
+                }
+            }
+
+        internal fun readReview(m: Map<String, Any?>): Review =
+            Review(m.str("id"), m.str("library"), m.long("user"), m.str("login"), m["up"] == true, m.str("text"),
+                m["anonymous"] == true, m.long("at"), m.long("edited"), m.str("version"), m["hidden"] == true, m.str("removedBy"),
+                m.str("reply"), m.long("repliedAt"), m.long("replyEdited"), m["replyHidden"] == true, m.str("replyRemovedBy"))
 
         fun libraryJson(l: Library): Map<String, Any?> = linkedMapOf(
             "id" to l.id, "owner" to l.owner, "ownerId" to l.ownerId, "name" to l.name, "author" to l.author,

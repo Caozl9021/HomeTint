@@ -1665,6 +1665,12 @@ ${back(lang, from.ifEmpty { "/" })}
             "bad_link" -> "community_source_invalid"
             "bad_image" -> "srv_avatar_bad_image"
             "avatar_locked" -> "srv_avatar_locked"
+            "self" -> "err_self"
+            "own_library" -> "err_own_library"
+            "owner" -> "err_owner"
+            "not_downloaded" -> "err_not_downloaded"
+            "already_admin" -> "err_already_admin"
+            "too_long" -> "err_too_long"
             else -> "err_server"
         }
     }

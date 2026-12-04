@@ -16,6 +16,8 @@ data class Moderation(
     val reviewAt: Int = 6,
     val weightTakedowns: Int = 3,
     val weightNames: Int = 2,
+    /** Each review an admin removed. */
+    val weightReviews: Int = 2,
     val weightReports: Int = 1,
     /** Reporters waiting count up to this many (a crowd is no proof). */
     val reportsCap: Int = 5,
@@ -47,6 +49,7 @@ data class Moderation(
                 reviewAt = i("reviewAt", d.reviewAt).coerceAtLeast(1),
                 weightTakedowns = i("weightTakedowns", d.weightTakedowns),
                 weightNames = i("weightNames", d.weightNames),
+                weightReviews = i("weightReviews", d.weightReviews),
                 weightReports = i("weightReports", d.weightReports),
                 reportsCap = i("reportsCap", d.reportsCap),
                 weightReuploads = i("weightReuploads", d.weightReuploads),

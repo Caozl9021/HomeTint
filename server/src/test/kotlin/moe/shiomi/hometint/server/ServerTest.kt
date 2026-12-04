@@ -2661,4 +2661,250 @@ class ServerTest {
         // (Set for the JDK's server when the first one started, unless an operator set it.)
         assertEquals(Server.requestSeconds(ServerConfig().maxZipBytes).toString(), System.getProperty("sun.net.httpserver.maxReqTime"))
     }
+
+    /** [session]'s GitHub user number, from the export of their data. */
+    private fun userIdOf(session: String): Long = json(send("GET", "api/v1/me/export", session = session)).obj("account")!!.long("githubUserId")
+
+    @Test
+    fun reviewsNeedTheLibraryAndAnonymousOnesNameNobodyButToAdmins() {
+        val alice = signIn("alice")
+        val lib = json(send("POST", "api/v1/libraries", library("Reviewed"), alice, "application/zip")).obj("library")!!
+        val id = lib.str("id")
+        val url = lib.str("url")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        val admin = signIn("admin")
+        fun review(session: String, up: Boolean, text: String = "", anonymous: Boolean = false) =
+            send("PUT", "api/v1/libraries/$id/review", body("up" to up, "text" to text, "anonymous" to anonymous), session)
+
+        // Only after downloading it signed in; never one's own library; signed out, nothing.
+        assertEquals("not_downloaded", json(review(bob, true)).str("error"))
+        assertEquals(401, review("nope", true).statusCode())
+        assertEquals("own_library", json(review(alice, true)).str("error"))
+        assertEquals(false, json(send("GET", "api/v1/libraries/$id/reviews", session = bob))["canReview"])
+        assertEquals(200, send("GET", url, session = bob).statusCode())
+        assertEquals(true, json(send("GET", "api/v1/libraries/$id/reviews", session = bob))["canReview"])
+        assertEquals(200, review(bob, true, "Lovely ‮icons", anonymous = true).statusCode())
+        assertEquals(200, send("GET", url, session = carol).statusCode())
+        assertEquals(200, review(carol, false, "Too dark").statusCode())
+        // Words: 500 characters and 10 lines at most.
+        assertEquals("too_long", json(review(carol, false, (1..11).joinToString("\n") { "line $it" })).str("error"))
+
+        // Signed out: the words, the ratings, nobody named on the anonymous one.
+        val public = json(send("GET", "api/v1/libraries/$id/reviews"))
+        assertEquals(mapOf("up" to 1L, "down" to 1L), public["ratings"])
+        val shown = public.list("reviews").map { it as Map<*, *> }
+        assertEquals(2, shown.size)
+        val anonymous = shown.single { it["anonymous"] == true }
+        assertEquals("Lovely icons", anonymous["text"])
+        assertNull(anonymous["login"])
+        assertNull(anonymous["user"])
+        assertEquals("carol", shown.single { it["anonymous"] == false }["login"])
+        assertEquals(mapOf("up" to 1L, "down" to 1L), entryOf(id)!!["ratings"])
+        assertEquals(mapOf("up" to 1L, "down" to 1L), json(send("GET", "api/v1/libraries/$id"))["ratings"])
+        assertEquals(404, send("GET", "api/v1/libraries/000000000000").statusCode())
+        // Its writer sees it as theirs; an admin sees who wrote it.
+        val mine = json(send("GET", "api/v1/libraries/$id/reviews", session = bob)).obj("mine")!!
+        assertEquals("bob", mine["login"])
+        assertEquals(true, mine["mine"])
+        val seen = json(send("GET", "api/v1/libraries/$id/reviews", session = admin)).list("reviews").map { it as Map<*, *> }
+        assertEquals("bob", seen.single { it["anonymous"] == true }["login"])
+
+        // The author hears of them (anonymous ones stay anonymous), until they've looked.
+        assertEquals(2L, json(send("GET", "api/v1/me", session = alice))["newReviews"])
+        val inbox = json(send("GET", "api/v1/me/reviews", session = alice))
+        assertEquals(2L, inbox["new"])
+        assertNull((inbox.list("reviews").map { it as Map<*, *> }.single { it["anonymous"] == true })["login"])
+        assertEquals(204, send("POST", "api/v1/me/reviews/seen", ByteArray(0), alice).statusCode())
+        assertEquals(0L, json(send("GET", "api/v1/me", session = alice))["newReviews"])
+
+        // Written anew: the same review, marked edited, new to the author again.
+        val again = json(review(bob, false, "Changed my mind", anonymous = true))
+        assertEquals(mine["id"], again.obj("review")!!["id"])
+        assertTrue((again.obj("review")!!["edited"] as Long) > 0)
+        assertEquals(mapOf("up" to 0L, "down" to 2L), again["ratings"])
+        assertEquals(1L, json(send("GET", "api/v1/me", session = alice))["newReviews"])
+
+        // Reports: not one's own; two that count hide it until an admin looks.
+        val bobs = mine.str("id")
+        val spam = body("reason" to "spam", "note" to "")
+        assertEquals(403, send("POST", "api/v1/reviews/$bobs/report", spam, bob).statusCode())
+        assertEquals(204, send("POST", "api/v1/reviews/$bobs/report", spam, alice).statusCode())
+        assertEquals(204, send("POST", "api/v1/reviews/$bobs/report", spam, carol).statusCode())
+        assertEquals(1, json(send("GET", "api/v1/libraries/$id/reviews")).list("reviews").size)
+        assertEquals(mapOf("up" to 0L, "down" to 1L), json(send("GET", "api/v1/libraries/$id/reviews"))["ratings"])
+        assertEquals(true, json(send("GET", "api/v1/libraries/$id/reviews", session = bob)).obj("mine")!!["hidden"])
+        val queued = json(send("GET", "api/v1/admin/reviews", session = admin)).list("reviews").map { it as Map<*, *> }.single()
+        assertEquals("bob", queued["login"])
+        assertEquals(2, (queued["reports"] as List<*>).size)
+
+        // Removed by an admin: a decision bob sees and may appeal; reversed, it shows again.
+        assertEquals(204, send("POST", "api/v1/admin/reviews/$bobs", body("action" to "remove", "rule" to "spam"), admin).statusCode())
+        val decision = json(send("GET", "api/v1/me", session = bob)).list("decisions").map { it as Map<*, *> }.single { it["kind"] == "review" }
+        assertEquals("taken_down", json(review(bob, true, "Again")).str("error"))
+        assertEquals(204, send("POST", "api/v1/admin/decisions/${decision["id"]}", body("action" to "overturn", "answer" to ""), admin).statusCode())
+        assertEquals(2, json(send("GET", "api/v1/libraries/$id/reviews")).list("reviews").size)
+
+        // In their export; deleted, gone.
+        assertEquals(1, json(send("GET", "api/v1/me/export", session = carol)).list("reviews").size)
+        assertEquals(204, send("DELETE", "api/v1/libraries/$id/review", session = carol).statusCode())
+        assertEquals(mapOf("up" to 0L, "down" to 1L), json(send("GET", "api/v1/libraries/$id/reviews"))["ratings"])
+        assertEquals(1, json(send("GET", "api/v1/me/written", session = bob)).list("reviews").size)
+    }
+
+    @Test
+    fun authorsAnswerOnceReviewsFilterByRatingAndDeletedOnesStayForAdmins() {
+        val alice = signIn("alice")
+        val lib = json(send("POST", "api/v1/libraries", library("Answered"), alice, "application/zip")).obj("library")!!
+        val id = lib.str("id")
+        val bob = signIn("bob")
+        val carol = signIn("carol")
+        val dave = signIn("dave")
+        val admin = signIn("admin")
+        for (who in listOf(bob, carol, dave)) assertEquals(200, send("GET", lib.str("url"), session = who).statusCode())
+        fun review(session: String, up: Boolean, text: String) =
+            json(send("PUT", "api/v1/libraries/$id/review", body("up" to up, "text" to text), session)).obj("review")!!.str("id")
+        val bobs = review(bob, true, "Great")
+        val carols = review(carol, false, "Too dark")
+        review(dave, true, "Nice")
+
+        // Filtered by rating, with how many there are of each.
+        val ups = json(send("GET", "api/v1/libraries/$id/reviews?filter=up"))
+        assertEquals(2L, ups["total"])
+        assertEquals(mapOf("all" to 3L, "up" to 2L, "down" to 1L), ups["counts"])
+        assertEquals(listOf("Too dark"), json(send("GET", "api/v1/libraries/$id/reviews?filter=down")).list("reviews").map { (it as Map<*, *>)["text"] })
+        assertEquals(true, json(send("GET", "api/v1/libraries/$id/reviews", session = alice))["author"])
+
+        // Only the library's author answers; the reviewer can't answer back.
+        fun reply(session: String, review: String, text: String) = send("PUT", "api/v1/reviews/$review/reply", body("text" to text), session)
+        assertEquals("not_owner", json(reply(carol, carols, "But why")).str("error"))
+        assertEquals("not_owner", json(reply(bob, carols, "Agreed")).str("error"))
+        assertEquals(200, reply(alice, carols, "Try the light variant").statusCode())
+        fun carolsShown(session: String? = null) =
+            json(send("GET", "api/v1/libraries/$id/reviews", session = session)).list("reviews").map { it as Map<*, *> }.single { it["id"] == carols }
+        val answer = carolsShown()["reply"] as Map<*, *>
+        assertEquals("Try the light variant", answer["text"])
+        assertNull(answer["hidden"])
+        assertEquals(true, carolsShown(alice)["canReply"])
+        assertEquals(1L, json(send("GET", "api/v1/me", session = carol))["newReplies"])
+        assertEquals(true, (json(send("GET", "api/v1/me/written", session = carol)).list("reviews").single() as Map<*, *>)["newReply"])
+        assertEquals(204, send("POST", "api/v1/me/replies/seen", ByteArray(0), carol).statusCode())
+        assertEquals(0L, json(send("GET", "api/v1/me", session = carol))["newReplies"])
+        // Written anew: still one answer, new to the reviewer again.
+        assertTrue((json(reply(alice, carols, "Try the light one")).obj("review")!!.obj("reply")!!["edited"] as Long) > 0)
+        assertEquals(1L, json(send("GET", "api/v1/me", session = carol))["newReplies"])
+
+        // Reported (not by its writer): hidden until an admin looks; removed, a decision the author may appeal.
+        val spam = body("reason" to "inappropriate", "note" to "", "part" to "reply")
+        assertEquals(403, send("POST", "api/v1/reviews/$carols/report", spam, alice).statusCode())
+        assertEquals(204, send("POST", "api/v1/reviews/$carols/report", spam, bob).statusCode())
+        assertEquals(204, send("POST", "api/v1/reviews/$carols/report", spam, carol).statusCode())
+        assertNull(carolsShown()["reply"])
+        assertEquals(true, (carolsShown(alice)["reply"] as Map<*, *>)["hidden"])
+        assertEquals("Too dark", carolsShown()["text"])
+        val queued = json(send("GET", "api/v1/admin/reviews", session = admin)).list("reviews").map { it as Map<*, *> }.single { it["id"] == carols }
+        assertEquals(2, (queued["replyReports"] as List<*>).size)
+        assertEquals(204, send("POST", "api/v1/admin/reviews/$carols", body("action" to "remove-reply", "rule" to "inappropriate"), admin).statusCode())
+        val decision = json(send("GET", "api/v1/me", session = alice)).list("decisions").map { it as Map<*, *> }.single { it["kind"] == "reply" }
+        assertEquals("taken_down", json(reply(alice, carols, "Sorry")).str("error"))
+        assertEquals(false, carolsShown(alice)["canReply"])
+        assertEquals(204, send("POST", "api/v1/admin/decisions/${decision["id"]}", body("action" to "overturn", "answer" to ""), admin).statusCode())
+        assertEquals("Try the light one", (carolsShown()["reply"] as Map<*, *>)["text"])
+        // Deleted by its author: gone.
+        assertEquals(204, send("DELETE", "api/v1/reviews/$carols/reply", session = alice).statusCode())
+        assertNull(carolsShown()["reply"])
+
+        // A review its writer deleted: gone for everyone, a copy for admins while reports wait; removable, counted.
+        assertEquals(204, send("POST", "api/v1/reviews/$bobs/report", body("reason" to "spam", "note" to ""), carol).statusCode())
+        assertEquals(204, send("DELETE", "api/v1/libraries/$id/review", session = bob).statusCode())
+        assertEquals(mapOf("all" to 2L, "up" to 1L, "down" to 1L), json(send("GET", "api/v1/libraries/$id/reviews"))["counts"])
+        assertEquals(1, json(send("GET", "api/v1/me/export", session = bob)).list("deletedReviews").size)
+        val copy = json(send("GET", "api/v1/admin/reviews", session = admin)).list("reviews").map { it as Map<*, *> }.single { it["id"] == bobs }
+        assertTrue((copy["deleted"] as Long) > 0)
+        assertEquals("Great", copy["text"])
+        assertEquals(204, send("POST", "api/v1/admin/reviews/$bobs", body("action" to "remove", "rule" to "spam"), admin).statusCode())
+        assertEquals("review", (json(send("GET", "api/v1/me", session = bob)).list("decisions").single() as Map<*, *>)["kind"])
+        // Written again after deleting: a new review (the copy doesn't stand in the way).
+        assertEquals(200, send("PUT", "api/v1/libraries/$id/review", body("up" to true, "text" to "Back"), bob).statusCode())
+
+        // After 30 days the copy goes, with what was reported of it.
+        assertEquals(204, send("POST", "api/v1/reviews/$carols/report", body("reason" to "spam", "note" to ""), dave).statusCode())
+        assertEquals(204, send("DELETE", "api/v1/libraries/$id/review", session = carol).statusCode())
+        assertTrue(json(send("GET", "api/v1/admin/reviews", session = admin)).list("reviews").any { (it as Map<*, *>)["id"] == carols })
+        server.purgeDue(System.currentTimeMillis() + 31 * 86_400_000L)
+        val again = signIn("admin")
+        assertTrue(json(send("GET", "api/v1/admin/reviews", session = again)).list("reviews").none { (it as Map<*, *>)["id"] == carols })
+    }
+
+    @Test
+    fun adminsCantModerateThemselvesNorTheOwnerAndTheOwnerAppointsAdmins() {
+        val admin = signIn("admin")
+        val bob = signIn("bob")
+        val alice = signIn("alice")
+        val owners = json(send("POST", "api/v1/libraries", library("Owner's"), admin, "application/zip")).obj("library")!!.str("id")
+        val alices = json(send("POST", "api/v1/libraries", library("Alice's"), alice, "application/zip")).obj("library")!!.str("id")
+        val adminId = userIdOf(admin)
+        // Not on themselves, not on their own library.
+        assertEquals("own_library", json(send("POST", "api/v1/admin/libraries/$owners", body("action" to "ban", "rule" to "copyright"), admin)).str("error"))
+        assertEquals("self", json(send("POST", "api/v1/admin/users/$adminId", body("action" to "ban", "rule" to "repeated"), admin)).str("error"))
+        assertEquals(204, send("POST", "api/v1/admin/users/$adminId", body("action" to "sign-out"), admin).statusCode())
+        val owner = signIn("admin")
+        // Titles: the owner's on their page and their libraries.
+        assertEquals("owner", json(send("GET", "api/v1/authors/admin"))["role"])
+        assertEquals("owner", entryOf(owners)!!["ownerRole"])
+        assertNull(entryOf(alices)!!["ownerRole"])
+        assertEquals("owner", json(send("GET", "api/v1/me", session = owner))["role"])
+
+        // The owner asks bob; he is an admin only once he agrees.
+        assertEquals(204, send("POST", "api/v1/admin/admins", body("login" to "bob", "action" to "invite"), owner).statusCode())
+        assertEquals("already_admin", json(send("POST", "api/v1/admin/admins", body("login" to "bob", "action" to "invite"), owner)).str("error"))
+        val asked = json(send("GET", "api/v1/me", session = bob))
+        assertTrue(asked["adminInvite"] is Map<*, *>)
+        assertEquals(false, asked["admin"])
+        assertEquals(403, send("POST", "api/v1/admin/libraries/$alices", body("action" to "hide"), bob).statusCode())
+        assertEquals(204, send("POST", "api/v1/me/admin", body("action" to "accept"), bob).statusCode())
+        val now = json(send("GET", "api/v1/me", session = bob))
+        assertEquals("admin", now["role"])
+        assertEquals(true, now["admin"])
+        assertNull(now["adminInvite"])
+        // An admin, not the owner: can't touch the owner nor appoint anyone; can act on others.
+        assertEquals("owner", json(send("POST", "api/v1/admin/libraries/$owners", body("action" to "hide"), bob)).str("error"))
+        assertEquals("owner", json(send("POST", "api/v1/admin/users/$adminId", body("action" to "ban", "rule" to "repeated"), bob)).str("error"))
+        assertEquals("not_owner", json(send("POST", "api/v1/admin/admins", body("login" to "alice", "action" to "invite"), bob)).str("error"))
+        assertEquals(204, send("POST", "api/v1/admin/libraries/$alices", body("action" to "hide"), bob).statusCode())
+        val list = json(send("GET", "api/v1/admin/admins", session = owner))
+        assertEquals(true, list["canAppoint"])
+        assertEquals(listOf("owner", "admin"), list.list("admins").map { (it as Map<*, *>)["role"] })
+        // Stepping down, or the owner ending it.
+        assertEquals(204, send("POST", "api/v1/me/admin", body("action" to "resign"), bob).statusCode())
+        assertEquals(false, json(send("GET", "api/v1/me", session = bob))["admin"])
+        assertEquals(204, send("POST", "api/v1/admin/admins", body("login" to "bob", "action" to "invite"), owner).statusCode())
+        assertEquals(204, send("POST", "api/v1/admin/admins", body("login" to "bob", "action" to "revoke"), owner).statusCode())
+        assertEquals(404, send("POST", "api/v1/me/admin", body("action" to "accept"), bob).statusCode())
+    }
+
+    @Test
+    fun authorsSeeTheirOwnFiguresOnly() {
+        val alice = signIn("alice")
+        val id = json(send("POST", "api/v1/libraries", library("Counted"), alice, "application/zip")).obj("library")!!.str("id")
+        val bob = signIn("bob")
+        assertEquals(200, send("GET", entryOf(id)!!["url"] as String, session = bob).statusCode())
+        assertEquals(200, send("PUT", "api/v1/libraries/$id/like", ByteArray(0), bob).statusCode())
+        assertEquals(200, send("PUT", "api/v1/authors/alice/follow", ByteArray(0), bob).statusCode())
+        assertEquals(200, send("PUT", "api/v1/libraries/$id/review", body("up" to true, "text" to "", "anonymous" to false), bob).statusCode())
+        val stats = json(send("GET", "api/v1/me/stats", session = alice))
+        assertEquals(30, stats.list("days").size)
+        assertEquals(1L, stats["followers"])
+        assertEquals(1L, stats.list("followersByDay").last())
+        assertEquals(1L, stats.list("likesByDay").last())
+        assertEquals(1L, stats.list("downloadsByDay").last())
+        assertEquals(1L, stats["up"])
+        val one = stats.list("libraries").single() as Map<*, *>
+        assertEquals(1L, one["likes"])
+        assertEquals(1L, one["downloads"])
+        // Counts only: nobody named anywhere.
+        assertFalse(String(send("GET", "api/v1/me/stats", session = alice).body()).contains("bob"))
+        assertTrue(json(send("GET", "api/v1/me/stats", session = bob)).list("libraries").isEmpty())
+        assertEquals(401, send("GET", "api/v1/me/stats").statusCode())
+    }
 }

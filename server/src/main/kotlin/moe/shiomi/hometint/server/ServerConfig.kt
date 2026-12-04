@@ -25,6 +25,11 @@ data class ServerConfig(
     val mockGithub: Boolean = false,
     /** GitHub logins that may hide, restore and delete any library and read reports. */
     val admins: Set<String> = emptySet(),
+    /**
+     * The site owner (a GitHub user number; names only in the development mock): an admin who may also make others
+     * admins (each must agree). Empty: the first of [admins].
+     */
+    val owner: String = "",
     /** The apps (link schemes) sign-ins may return to; empty: any. */
     val apps: Set<String> = emptySet(),
     /** Library bytes a day to signed-out visitors in all (beyond it, they are asked to sign in). */
@@ -108,6 +113,7 @@ data class ServerConfig(
                 githubClientSecret = System.getenv("HOMETINT_GITHUB_SECRET").orEmpty(),
                 mockGithub = s("mockGithub", "false").toBoolean(),
                 admins = s("admins", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+                owner = s("owner", "").trim(),
                 apps = s("apps", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
                 anonymousBytesPerDay = s("anonymousGbPerDay", "40").toLong() shl 30,
                 bytesPerDay = s("downloadGbPerDay", "80").toLong() shl 30,

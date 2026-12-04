@@ -278,6 +278,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // (Who withdrew something is needed only while their uploads wait for an admin for it.)
         store.pruneWithdrawn(now - STRIKE_MS, now - config.moderation.holdDays * 86_400_000L)
         store.pruneOverruled(now - REPORT_MS)
+        store.pruneDeletedReviews(now - Store.DELETED_KEEP_MS)
         store.pruneSessions(now)
         // (Counts older than their window count for nothing: the maps keep only the recent.)
         limiter.prune(now)
@@ -332,6 +333,27 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 visibility(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/visibility"))
             (m == "PUT" || m == "DELETE") && p.startsWith("/api/v1/libraries/") && p.endsWith("/favorite") ->
                 favorite(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/favorite"), m == "PUT")
+            m == "GET" && p.startsWith("/api/v1/libraries/") && p.count { it == '/' } == 4 -> oneLibrary(c, p.removePrefix("/api/v1/libraries/"))
+            m == "GET" && p.startsWith("/api/v1/libraries/") && p.endsWith("/reviews") ->
+                reviews(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/reviews"))
+            m == "PUT" && p.startsWith("/api/v1/libraries/") && p.endsWith("/review") ->
+                putReview(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/review"))
+            m == "DELETE" && p.startsWith("/api/v1/libraries/") && p.endsWith("/review") ->
+                deleteReview(c, p.removePrefix("/api/v1/libraries/").removeSuffix("/review"))
+            m == "POST" && p.startsWith("/api/v1/reviews/") && p.endsWith("/report") ->
+                reportReview(c, p.removePrefix("/api/v1/reviews/").removeSuffix("/report"))
+            (m == "PUT" || m == "DELETE") && p.startsWith("/api/v1/reviews/") && p.endsWith("/reply") ->
+                reply(c, p.removePrefix("/api/v1/reviews/").removeSuffix("/reply"), m == "PUT")
+            m == "POST" && p == "/api/v1/me/replies/seen" -> repliesSeen(c)
+            m == "GET" && p == "/api/v1/me/reviews" -> myReviews(c)
+            m == "POST" && p == "/api/v1/me/reviews/seen" -> reviewsSeen(c)
+            m == "GET" && p == "/api/v1/me/written" -> myWritten(c)
+            m == "GET" && p == "/api/v1/me/stats" -> myStats(c)
+            m == "POST" && p == "/api/v1/me/admin" -> answerAppointment(c)
+            m == "GET" && p == "/api/v1/admin/reviews" -> adminReviews(c)
+            m == "POST" && p.startsWith("/api/v1/admin/reviews/") -> adminReview(c, p.removePrefix("/api/v1/admin/reviews/"))
+            m == "GET" && p == "/api/v1/admin/admins" -> adminAdmins(c)
+            m == "POST" && p == "/api/v1/admin/admins" -> appoint(c)
             m == "GET" && p == "/privacy" -> privacy(c)
             m == "POST" && p == "/api/v1/libraries" -> upload(c)
             m == "DELETE" && p.startsWith("/api/v1/libraries/") && p.count { it == '/' } == 4 -> delete(c, p.removePrefix("/api/v1/libraries/"))
@@ -661,6 +683,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "admin-ban", "admin-show", "admin-hide", "admin-decide", "admin-ban-user", "admin-unban-user", "admin-sign-out",
                 "admin-name-remove", "admin-name-show", "admin-avatar-remove", "admin-avatar-show", "admin-avatar-allow" -> {
                     if (!isAdmin(s)) throw Rejected(if (adminAccount(s)) "admin_reauth" else "not_admin", 403)
+                    // (Never on themselves, their own libraries, nor the site owner; signing themselves out is theirs to do.)
+                    when (action.substringBefore('/')) {
+                        "admin-show", "admin-hide", "admin-ban" -> mayModerate(s, store.get(id) ?: throw Rejected("not_found", 404))
+                        "admin-decide" -> mayDecide(s, id)
+                        "admin-sign-out" -> id.toLongOrNull()?.takeIf { it != s.userId }?.let { mayModerate(s, it) }
+                        else -> id.toLongOrNull()?.let { mayModerate(s, it) }
+                    }
                     val what = action.substringBefore('/') + if (action.startsWith("admin-decide")) ":" + f["action"].orEmpty() else ""
                     audited(s, what, id)
                     when (action.substringBefore('/')) {
@@ -678,6 +707,22 @@ class Server(private val config: ServerConfig, private val store: Store) {
                         else -> banUser(id.toLongOrNull() ?: throw Rejected("not_found", 404), f["rule"].orEmpty(), f["note"].orEmpty())
                     }
                 }
+                "admin-review-remove", "admin-review-show", "admin-review-remove-reply", "admin-review-show-reply" -> {
+                    if (!isAdmin(s)) throw Rejected(if (adminAccount(s)) "admin_reauth" else "not_admin", 403)
+                    moderateReview(s, id, action.substringBefore('/').removePrefix("admin-review-"), f["rule"].orEmpty(), f["note"].orEmpty())
+                }
+                "admin-appoint" -> {
+                    if (!isAdmin(s)) throw Rejected(if (adminAccount(s)) "admin_reauth" else "not_admin", 403)
+                    appointAdmin(s, f["login"].orEmpty(), f["action"].orEmpty())
+                }
+                "appointment" -> answerAppointment(s, f["action"].orEmpty())
+                "review" -> writeReview(s, id, f["up"] == "1", f["text"].orEmpty(), f["anonymous"] == "1")
+                "review-delete" -> store.reviewBy(id, s.userId)?.let { store.removeReview(it.id, keep = true) } ?: throw Rejected("not_found", 404)
+                "report-review" -> flagReview(s, id, f["reason"].orEmpty(), f["note"].orEmpty(), f["part"] == "reply")
+                "reviews-seen" -> store.setReviewsSeen(s.userId, System.currentTimeMillis())
+                "review-reply" -> writeReply(s, id, f["text"].orEmpty())
+                "review-reply-delete" -> deleteReply(s, id)
+                "replies-seen" -> store.setRepliesSeen(s.userId, System.currentTimeMillis())
                 "follow" -> setFollow(s, id, f["on"] == "1")
                 "repo-publish" -> {
                     limiter.check("repo:" + s.userId, 20, 86_400_000)
@@ -732,7 +777,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         action == "appeal" -> 24 shl 10
         action == "profile" -> 16 shl 10
         action.startsWith("admin-") || action == "delete" -> 12 shl 10
-        action == "report" || action == "report-name" -> 8 shl 10
+        action == "report" || action == "report-name" || action == "report-review" || action == "review" || action == "review-reply" -> 8 shl 10
         else -> 2 shl 10
     }
 
@@ -841,7 +886,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         "github" to (l.ownerId > 0),
         "likes" to store.likeCount(l.id),
         "downloads" to store.downloadCount(l.id),
+        "ratings" to store.ratings(l.id).let { (up, down) -> mapOf("up" to up, "down" to down) },
     ).apply {
+        role(l.ownerId, l.owner)?.let { put("ownerRole", it) }
         putSupport(this, store.supportFor(l))
         if (withState) {
             put("hidden", l.hidden)
@@ -849,6 +896,16 @@ class Server(private val config: ServerConfig, private val store: Store) {
             if (l.private) put("expires", l.expires)
             store.repoLink(l.id)?.let { put("repo", repoJson(it)) }
         }
+    }
+
+    /** Library [id] as the catalog has it (its uploader and admins: also when it isn't public, with its state). */
+    private fun oneLibrary(c: Call, id: String) {
+        limiter.check("catalog:" + c.client, 600, 60_000)
+        val viewer = c.bearer()?.let(store::session)
+        val l = store.get(id) ?: return c.error(404, "not_found")
+        val mine = viewer != null && owns(viewer, l)
+        if (!listed(l) && !mine && !(viewer != null && isAdmin(viewer))) return c.error(404, "not_found")
+        c.json(200, entry(l, withState = mine))
     }
 
     /** How to support someone, as the API gives it: a code with its picture's address. */
@@ -976,6 +1033,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         // A whole download of a public library, not by its uploader: counted (once a day for each person).
         if (zip && shown != null && sent == size && (viewer == null || !owns(viewer, shown))) {
             countDownload(shown.id, viewer?.let { "u" + it.userId } ?: ("a" + sha256((daySalt + c.client).toByteArray()).take(20)))
+            // (Signed in, they may now review it: a rating only from someone who has the library.)
+            viewer?.let { store.addDownloader(shown.id, it.userId) }
         }
     }
 
@@ -1447,9 +1506,51 @@ class Server(private val config: ServerConfig, private val store: Store) {
         return s
     }
 
-    /** [s]'s user is one of this server's admins (by GitHub user number; names only in the development mock). */
-    private fun adminAccount(s: Session) = config.admins.any { a ->
-        a.toLongOrNull()?.let { it == s.userId } ?: (config.mockGithub && a.equals(s.login, ignoreCase = true))
+    /** [s]'s user is one of this server's admins ([isAdminUser]). */
+    private fun adminAccount(s: Session) = isAdminUser(s.userId, s.login)
+
+    /** The site owner as the configuration names them: [ServerConfig.owner], else the first of its admins ("" : none). */
+    private fun ownerKey(): String = config.owner.ifEmpty { config.admins.firstOrNull().orEmpty() }.trim()
+
+    /** Whether user [userId] is the site owner (by GitHub user number; names only in the development mock). */
+    private fun isOwner(userId: Long, login: String? = null): Boolean {
+        val k = ownerKey()
+        if (k.isEmpty() || userId == 0L) return false
+        return k.toLongOrNull()?.let { it == userId } ?: (config.mockGithub && k.equals(login ?: store.logins()[userId], ignoreCase = true))
+    }
+
+    /**
+     * Whether user [userId] is an admin: the site owner, one of the configuration's admins, or someone the owner asked who
+     * agreed ([Appointment]). (Admin powers also need a recent sign-in: [isAdmin].)
+     */
+    private fun isAdminUser(userId: Long, login: String): Boolean = userId != 0L && (isOwner(userId, login) || config.admins.any { a ->
+        a.toLongOrNull()?.let { it == userId } ?: (config.mockGithub && a.equals(login, ignoreCase = true))
+    } || (store.appointment(userId)?.accepted ?: 0L) > 0L)
+
+    /** The title shown with user [userId]'s name: "owner" (the site owner), "admin", or none. */
+    private fun role(userId: Long, login: String): String? = when {
+        userId == 0L -> null
+        isOwner(userId, login) -> "owner"
+        isAdminUser(userId, login) -> "admin"
+        else -> null
+    }
+
+    /** Admin [s] may act on user [userId]: never on themselves, nor on the site owner. */
+    private fun mayModerate(s: Session, userId: Long) {
+        if (userId == s.userId) throw Rejected("self", 403)
+        if (isOwner(userId)) throw Rejected("owner", 403)
+    }
+
+    /** Admin [s] may act on library [l]: never on their own, nor on the site owner's. */
+    private fun mayModerate(s: Session, l: Library) {
+        if (owns(s, l)) throw Rejected("own_library", 403)
+        if (l.ownerId != 0L) mayModerate(s, l.ownerId)
+    }
+
+    /** Admin [s] may answer decision [id]: not one about themselves, nor about the site owner. */
+    private fun mayDecide(s: Session, id: String) {
+        val d = store.decision(id) ?: throw Rejected("not_found", 404)
+        if (d.userId != 0L) mayModerate(s, d.userId)
     }
 
     /**
@@ -1492,6 +1593,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // (Agreed to before a change: the app asks again.)
             "policies" to POLICIES_VERSION,
             "warned" to (!store.banned(s.userId) && store.strikes(s.userId, System.currentTimeMillis() - STRIKE_MS) > 0),
+            // (Their title, the site owner's invitation to be an admin waiting for their answer, reviews of their libraries
+            // written since they last looked.)
+            "role" to role(s.userId, s.login),
+            "adminInvite" to store.appointment(s.userId)?.takeIf { it.accepted == 0L }?.let { mapOf("invited" to it.invited) },
+            "newReviews" to newReviews(s, mine),
+            // (Answers from library authors to their reviews since they last looked.)
+            "newReplies" to newReplies(s),
         ).apply {
             // (Always there, an empty list too: the app can tell "none" from a server without support entries.)
             put("support", emptyList<Any>())
@@ -1578,6 +1686,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
         } ?: throw Rejected("not_found", 404)
         if (!d.standing && d.kind == "library") store.update(d.library) { it.copy(hidden = false) }?.let { store.dismissReports(it.id, it.sha256) }
+        // (A review removed shows again, unless its writer wrote it anew meanwhile.)
+        if (!d.standing && d.kind == "review") {
+            store.changeReview(d.review) { if (it.removedBy == d.id) it.copy(removedBy = "") else it }
+            store.changeDeletedReview(d.review) { if (it.removedBy == d.id) it.copy(removedBy = "") else it }
+        }
+        if (!d.standing && d.kind == "reply") store.changeReview(d.review) { if (it.replyRemovedBy == d.id) it.copy(replyRemovedBy = "") else it }
         // (The text removed shows again as it was, unless they wrote another meanwhile. Removed before the server kept it,
         // the name is given back, unless they chose another; a profile with nothing in it is not kept, so there may be
         // none to give it back to: made again.)
@@ -1604,6 +1718,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val names: List<NameCase>,
         /** Pictures of people reported, one case for each picture. */
         val avatars: List<AvatarCase> = emptyList(),
+        /**
+         * Reviews hidden for reports or reported, and those with an author's answer hidden or reported, newest first; copies
+         * of reviews their writers deleted ([DeletedReview]) while reports of them wait.
+         */
+        val reviews: List<Review> = emptyList(),
     )
 
     internal class NameCase(val userId: Long, val login: String, val text: String, val reports: List<Report>)
@@ -1643,11 +1762,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
             AvatarCase(uid, p?.login ?: logins[uid].orEmpty(), sha, avatarFileUrl(sha)!!, p?.picture == sha, p != null && p.picture == sha && p.avatarHidden,
                 p?.avatarLocked == true, rs)
         }
-        return Queue(review, appeals, reported, done, accounts, names, avatars)
+        val reviewed = reports.keys.mapNotNull { Store.reviewOf(it) }.toSet()
+        val reviews = (store.reviews().filter { (it.hidden && it.removedBy.isEmpty()) || (it.replyHidden && it.replyRemovedBy.isEmpty()) || it.id in reviewed } +
+            store.deletedReviews().map { it.review }.filter { it.id in reviewed && it.removedBy.isEmpty() }).sortedByDescending { it.at }
+        return Queue(review, appeals, reported, done, accounts, names, avatars, reviews)
     }
 
     private fun adminQueue(c: Call) {
-        admin(user(c))
+        val s = admin(user(c))
         val q = queue()
         c.json(200, mapOf(
             "review" to q.review.map(::caseJson), "reported" to q.reported.map(::caseJson),
@@ -1659,6 +1781,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 mapOf("user" to a.userId, "login" to a.login, "avatar" to a.url, "current" to a.current, "hidden" to a.hidden, "locked" to a.locked,
                     "reports" to a.reports.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) })
             },
+            "reviews" to q.reviews.map { adminReviewJson(it, s) },
         ))
     }
 
@@ -1675,6 +1798,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val s = admin(user(c))
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
         val uid = userId.toLongOrNull() ?: throw Rejected("not_found", 404)
+        if (!(o.str("action") == "sign-out" && uid == s.userId)) mayModerate(s, uid)
         audited(s, "user:" + o.str("action"), userId)
         when (o.str("action")) {
             "ban" -> banUser(uid, o.str("rule"), o.str("note"))
@@ -1694,6 +1818,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private fun adminDecision(c: Call, id: String) {
         val s = admin(user(c))
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
+        mayDecide(s, id)
         audited(s, "decision:" + o.str("action"), id)
         decide(id, o.str("action"), o.str("answer"))
         c.send(204, null, ByteArray(0))
@@ -1799,7 +1924,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         )
         val q = queue()
         val waiting = linkedMapOf("review" to q.review.size, "reported" to q.reported.size, "appeals" to q.appeals.size,
-            "accounts" to q.accounts.size, "names" to q.names.size, "avatars" to q.avatars.size, "decided" to q.done.size)
+            "accounts" to q.accounts.size, "names" to q.names.size, "avatars" to q.avatars.size, "reviews" to q.reviews.size, "decided" to q.done.size)
         val rt = Runtime.getRuntime()
         val files = store.files.listFiles().orEmpty()
         val server = linkedMapOf<String, Any?>(
@@ -1883,13 +2008,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val libs = store.byOwnerId(userId, login).sortedByDescending { it.updated }
         val ids = libs.map { it.id }.toSet()
         val pictures = Store.avatarKey(userId, "")
+        val reviewKeys = (store.reviewsBy(userId) + store.deletedReviews().map { it.review }.filter { it.userId == userId }).map { "review:${it.id}" }.toSet() +
+            store.reviewsOf(ids).filter { it.reply.isNotEmpty() }.map { "reply:${it.id}" }
         val sessions = store.sessionsOf(userId)
         val latest = sessions.maxByOrNull { it.created }
         val decisions = store.decisionsOf(userId).sortedByDescending { it.at }
         return PersonFile(
             userId, login, store.profile(userId), libs, decisions,
             banned = decisions.firstOrNull { it.kind == "account" && it.standing && it.gone == 0L },
-            reportsAbout = store.reports().filter { it.library in ids || it.library == "user:$userId" || it.library.startsWith(pictures) }.sortedByDescending { it.at },
+            reportsAbout = store.reports().filter { it.library in ids || it.library == "user:$userId" || it.library.startsWith(pictures) || it.library in reviewKeys }.sortedByDescending { it.at },
             reportsBy = store.reportsBy(userId, login).sortedByDescending { it.at },
             risk = risk(userId, login), incidents = store.incidentsOf(userId, now - STRIKE_MS).sortedByDescending { it.at },
             sessions = sessions.count { it.expires > now }, lastSignIn = latest?.created ?: 0L,
@@ -1897,7 +2024,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             liked = store.likedBy(userId).size, kept = store.favoritesOf(userId).size, following = store.following(userId).size,
             followers = store.followerCounts()[userId] ?: 0, likesReceived = libs.sumOf { store.likeCount(it.id) },
             downloads = libs.sumOf { store.downloadCount(it.id) },
-            admin = config.admins.any { a -> a.toLongOrNull()?.let { it == userId } ?: (config.mockGithub && a.equals(login, ignoreCase = true)) },
+            admin = isAdminUser(userId, login),
         )
     }
 
@@ -2218,11 +2345,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun authorJson(a: AuthorStats): MutableMap<String, Any?> {
         val newest = a.libraries.first()
-        return linkedMapOf(
+        return linkedMapOf<String, Any?>(
             "login" to a.login, "name" to a.name.ifEmpty { null }, "avatar" to shownAvatar(store.profile(a.userId)), "github" to a.github, "libraries" to a.libraries.size,
             "likes" to a.likes, "downloads" to a.downloads, "week" to a.week, "followers" to a.followers, "updated" to a.updated,
             "cover" to newest.previews.firstOrNull()?.let { config.publicUrl + "files/$it" }, "coverKind" to newest.previews.firstOrNull()?.let { newest.kind(0) },
-        )
+        ).apply { role(a.userId, a.login)?.let { put("role", it) } }
     }
 
     /** `?q=&sort=&offset=&limit=`: authors with public libraries, found and ranked. */
@@ -2720,6 +2847,21 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "reports" to store.reportsBy(s.userId, s.login).map { mapOf("library" to it.library, "reason" to it.reason, "note" to it.note, "at" to it.at) },
             "sessions" to store.sessionsOf(s.userId).map { mapOf("expires" to it.expires, "current" to (it.hash == s.hash)) },
             "decisions" to store.decisionsOf(s.userId).map { decisionJson(it, full = true) },
+            "reviews" to store.reviewsBy(s.userId).map {
+                linkedMapOf("library" to it.library, "recommend" to it.up, "text" to it.text, "anonymous" to it.anonymous, "at" to it.at,
+                    "edited" to it.edited, "version" to it.version, "hidden" to it.hidden, "removed" to it.removedBy.isNotEmpty(),
+                    "reply" to it.reply.takeIf { _ -> it.replyShown })
+            },
+            // (Copies of the reviews they deleted, kept for a while: see the privacy policy.)
+            "deletedReviews" to store.deletedReviews().filter { it.review.userId == s.userId }.map {
+                linkedMapOf("library" to it.review.library, "recommend" to it.review.up, "text" to it.review.text, "at" to it.review.at, "deleted" to it.at)
+            },
+            // (Their answers to reviews of their libraries.)
+            "replies" to store.reviewsOf(store.byOwnerId(s.userId, s.login).map { it.id }.toSet()).filter { it.reply.isNotEmpty() }.map {
+                linkedMapOf("library" to it.library, "text" to it.reply, "at" to it.repliedAt, "edited" to it.replyEdited,
+                    "hidden" to it.replyHidden, "removed" to it.replyRemovedBy.isNotEmpty())
+            },
+            "adminAppointment" to store.appointment(s.userId)?.let { mapOf("invited" to it.invited, "accepted" to it.accepted) },
         )
     }
 
@@ -2748,6 +2890,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             .replace("{operator}", config.operator.ifEmpty { "—" }).replace("{contact}", config.contact.ifEmpty { "—" })
             .replace("{server}", config.publicUrl).replace("{deleteDays}", config.deleteAfterDays.toString())
             .replace("{privateDays}", config.privateDays.toString()).replace("{appealDays}", (APPEAL_MS / 86_400_000).toString())
+            .replace("{reviewChars}", REVIEW_MAX.toString())
         val others = docs.filterKeys { it != pick }.entries.joinToString("") { (tag, v) ->
             """<a class="chip" href="${esc(config.publicUrl)}$path?lang=$tag" lang="$tag" hreflang="$tag">${v.second}</a>"""
         }
@@ -2937,6 +3080,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val l = store.get(id) ?: throw Rejected("not_found", 404)
         if (!owns(s, l)) {
             if (!isAdmin(s)) throw Rejected(if (adminAccount(s)) "admin_reauth" else "not_owner", 403)
+            mayModerate(s, l)
             audited(s, "library:ban", id)
             return banLibrary(id, rule, note)
         }
@@ -3046,7 +3190,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     private fun risk(userId: Long, login: String, now: Long = System.currentTimeMillis()): Risk {
         val since = now - STRIKE_MS
-        val mine = store.byOwnerId(userId, login).map { it.id }.toSet() + "user:$userId"
+        val libs = store.byOwnerId(userId, login).map { it.id }.toSet()
+        val mine = libs + "user:$userId" + store.reviewsBy(userId).map { "review:${it.id}" } +
+            store.deletedReviews().map { it.review }.filter { it.userId == userId }.map { "review:${it.id}" } +
+            store.reviewsOf(libs).filter { it.reply.isNotEmpty() }.map { "reply:${it.id}" }
         val reporters = store.reports().filter { (it.library in mine || it.library.startsWith(Store.avatarKey(userId, ""))) && it.counts }
             .map { if (it.byId > 0) "#${it.byId}" else it.by.lowercase() }.distinct().size
         val incidents = store.incidentsOf(userId, since).groupingBy { it.kind }.eachCount()
@@ -3055,6 +3202,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val parts = listOf(
             Triple("srv_risk_takedowns", store.strikes(userId, since), m.weightTakedowns),
             Triple("srv_risk_names", store.nameStrikes(userId, since), m.weightNames),
+            Triple("srv_risk_reviews", store.reviewStrikes(userId, since), m.weightReviews),
             Triple("srv_risk_reports", reporters, m.weightReports),
             Triple("srv_risk_reuploads", incidents["reupload"] ?: 0, m.weightReuploads),
             Triple("srv_risk_unsafe", incidents["unsafe"] ?: 0, m.weightUnsafe),
@@ -3080,6 +3228,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
         // (Moderation hides, it never deletes: "delete" takes the library down as "ban" does, with a rule and note.)
         val action = o.str("action").let { if (it == "delete") "ban" else it }
+        mayModerate(s, l)
         audited(s, "library:$action", id)
         when (action) {
             "hide" -> store.update(id) { it.copy(hidden = true) }
@@ -3099,6 +3248,475 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (ban != null) return decide(ban.id, "overturn", "")
         val shown = store.update(l.id) { it.copy(hidden = false) } ?: return
         store.dismissReports(l.id, shown.sha256)
+    }
+
+    // ---- reviews: a rating (recommend or not) and a few words, from people who downloaded the library ---------------
+
+    /**
+     * Review [r] as [viewer] may see it. An anonymous review names nobody, except to its writer and to admins, who see
+     * through it for moderation only ([admin]: with what only admins see: the writer's number and the review's reports).
+     * Its writer sees whether it is hidden for reports or was removed. The library author's answer ("reply") is shown
+     * with it; the author and admins also see whether that is hidden or was removed, and the author whether they may
+     * answer ("canReply").
+     */
+    private fun reviewJson(r: Review, viewer: Session?, admin: Boolean = false): MutableMap<String, Any?> {
+        val mine = viewer != null && viewer.userId == r.userId
+        val author = viewer != null && store.get(r.library)?.let { owns(viewer, it) } == true
+        return linkedMapOf<String, Any?>("id" to r.id, "library" to r.library, "up" to r.up, "text" to r.text, "anonymous" to r.anonymous,
+            "at" to r.at, "edited" to r.edited, "version" to r.version).apply {
+            if (!r.anonymous || mine || admin) {
+                put("login", r.login)
+                put("name", shownProfile(r.userId)?.name.orEmpty().ifEmpty { null })
+                put("avatar", shownAvatar(store.profile(r.userId)))
+                // (No title on an anonymous review: it would say who wrote it.)
+                if (!r.anonymous) role(r.userId, r.login)?.let { put("role", it) }
+            }
+            if (mine) put("mine", true)
+            if (mine || admin) {
+                put("hidden", r.hidden)
+                put("removed", r.removedBy.isNotEmpty())
+            }
+            if (r.reply.isNotEmpty() && (r.replyShown || author || admin)) {
+                put("reply", linkedMapOf<String, Any?>("text" to r.reply, "at" to r.repliedAt, "edited" to r.replyEdited).apply {
+                    if (author || admin) {
+                        put("hidden", r.replyHidden)
+                        put("removed", r.replyRemovedBy.isNotEmpty())
+                    }
+                })
+            }
+            if (author) put("canReply", r.replyRemovedBy.isEmpty() && r.text.isNotEmpty() && store.shown(r))
+        }
+    }
+
+    /**
+     * A review before an admin: its writer named (an anonymous one too), its library, its reports and those of the
+     * author's answer (without who sent them); "deleted": when its writer deleted it, for a copy ([DeletedReview]).
+     */
+    private fun adminReviewJson(r: Review, s: Session): Map<String, Any?> = reviewJson(r, s, admin = true).apply {
+        put("user", r.userId)
+        put("libraryName", store.get(r.library)?.name)
+        fun reports(key: String) = store.reports().filter { it.library == key }.map { mapOf("reason" to it.reason, "note" to it.note, "at" to it.at) }
+        put("reports", reports("review:${r.id}"))
+        if (r.reply.isNotEmpty()) put("replyReports", reports("reply:${r.id}"))
+        store.deletedReview(r.id)?.let { put("deleted", it.at) }
+    }
+
+    /**
+     * Why [s] may not review [l] now ("" : they may): signed in, not banned, not its uploader, the library public, and
+     * downloaded by them signed in ([Store.addDownloader]). (The app asks only once the library has been in use a while.)
+     */
+    private fun cannotReview(s: Session?, l: Library): String = when {
+        s == null -> "signed_out"
+        store.banned(s.userId) -> "banned"
+        owns(s, l) -> "own_library"
+        !listed(l) -> "not_found"
+        !store.downloaded(l.id, s.userId) -> "not_downloaded"
+        store.reviewBy(l.id, s.userId)?.removedBy?.isNotEmpty() == true -> "taken_down"
+        else -> ""
+    }
+
+    /**
+     * `?offset=`, `?filter=up|down` (recommending, or not, only): library [id]'s reviews with words, newest first (admins:
+     * every review, hidden and removed ones too); how many there are of each ("counts"); its ratings; the asker's own
+     * review; whether they may write one, and if not, why; whether they wrote the library ("author": they may answer).
+     */
+    private fun reviews(c: Call, id: String) {
+        limiter.check("reviews:" + c.client, 600, 60_000)
+        val viewer = c.bearer()?.let(store::session) ?: webSession(c)
+        val l = store.get(id) ?: return c.error(404, "not_found")
+        val admin = viewer != null && isAdmin(viewer)
+        if (!listed(l) && !admin && (viewer == null || !owns(viewer, l))) return c.error(404, "not_found")
+        val offset = c.query["offset"]?.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
+        val filter = c.query["filter"]?.takeIf { it == "up" || it == "down" }
+        val all = store.reviewsOf(id).filter { admin || (store.shown(it) && it.text.isNotEmpty()) }
+        val list = if (filter == null) all else all.filter { it.up == (filter == "up") }
+        val (up, down) = store.ratings(id)
+        val why = cannotReview(viewer, l)
+        c.json(200, linkedMapOf<String, Any?>(
+            "ratings" to mapOf("up" to up, "down" to down), "total" to list.size, "filter" to filter,
+            "counts" to mapOf("all" to all.size, "up" to all.count { it.up }, "down" to all.count { !it.up }),
+            "author" to (viewer != null && owns(viewer, l)),
+            "reviews" to list.drop(offset).take(REVIEWS_PAGE).map { if (admin) adminReviewJson(it, viewer!!) else reviewJson(it, viewer) },
+            "mine" to viewer?.let { store.reviewBy(id, it.userId) }?.let { reviewJson(it, viewer) },
+            "canReview" to why.isEmpty(), "why" to why.ifEmpty { null },
+            "maxLength" to REVIEW_MAX, "maxLines" to REVIEW_LINES,
+        ))
+    }
+
+    /** `{"up": true|false, "text", "anonymous"}`: writes [s]'s review of library [id], or writes it anew. */
+    private fun putReview(c: Call, id: String) {
+        val s = active(user(c))
+        val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
+        val up = o["up"] as? Boolean ?: throw Rejected("bad_request")
+        val r = writeReview(s, id, up, o.str("text"), o["anonymous"] == true)
+        val (ups, downs) = store.ratings(id)
+        c.json(200, mapOf("review" to reviewJson(r, s), "ratings" to mapOf("up" to ups, "down" to downs)))
+    }
+
+    /**
+     * [s]'s review of library [id]: a rating, words if they want ([REVIEW_MAX] characters, [REVIEW_LINES] lines), shown
+     * under their name or anonymously. Written anew, it keeps its place and is marked edited; hidden for reports, it stays
+     * hidden until an admin looked at it; removed by an admin, it can't be written anew (deleted, it can).
+     */
+    private fun writeReview(s: Session, id: String, up: Boolean, said: String, anonymous: Boolean): Review {
+        active(s)
+        limiter.check("review:" + s.userId, 30, 86_400_000)
+        val l = store.get(id) ?: throw Rejected("not_found", 404)
+        cannotReview(s, l).takeIf { it.isNotEmpty() }?.let { throw Rejected(it, if (it == "not_found") 404 else if (it == "taken_down") 409 else 403) }
+        val text = Safe.text(said, REVIEW_MAX, multiline = true).trim()
+        if (text.lines().size > REVIEW_LINES) throw Rejected("too_long")
+        val now = System.currentTimeMillis()
+        val old = store.reviewBy(id, s.userId)
+        val r = old?.copy(login = s.login, up = up, text = text, anonymous = anonymous, edited = now, version = l.version)
+            ?: Review(store.newId(), id, s.userId, s.login, up, text, anonymous, now, version = l.version)
+        store.putReview(r)
+        stats.add("review")
+        return r
+    }
+
+    /**
+     * Deletes [s]'s review of library [id] (theirs to delete, banned too). Gone for everyone; a copy stays for admins for
+     * [Store.DELETED_KEEP_MS] ([DeletedReview]).
+     */
+    private fun deleteReview(c: Call, id: String) {
+        val s = user(c)
+        val r = store.reviewBy(id, s.userId) ?: throw Rejected("not_found", 404)
+        store.removeReview(r.id, keep = true)
+        c.send(204, null, ByteArray(0))
+    }
+
+    /** `{"reason", "note", "part": "reply"?}`: reports review [id], or the author's answer to it. */
+    private fun reportReview(c: Call, id: String) {
+        val s = active(user(c))
+        val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
+        flagReview(s, id, o.str("reason"), o.str("note"), o.str("part") == "reply")
+        c.send(204, null, ByteArray(0))
+    }
+
+    /**
+     * Reports review [id] (shown, of a public library) for [why] ([REVIEW_REASONS]), or the library author's answer to it
+     * ([reply]): enough reports that count hide it until an admin looked at it. What its writer wrote, reported, counts
+     * against their account ([risk]).
+     */
+    private fun flagReview(s: Session, id: String, why: String, said: String, reply: Boolean = false) {
+        active(s)
+        limiter.check("report:" + s.userId, 30, 86_400_000)
+        val r = store.review(id)?.takeIf { store.shown(it) && (!reply || it.replyShown) } ?: throw Rejected("not_found", 404)
+        val l = store.get(r.library)?.takeIf(::listed) ?: throw Rejected("not_found", 404)
+        if (if (reply) owns(s, l) else r.userId == s.userId) throw Rejected("self", 403)
+        val reason = why.takeIf { it in REVIEW_REASONS } ?: throw Rejected("bad_request")
+        val note = Safe.text(said, Limits.DESCRIPTION_MAX, multiline = true)
+        if (reason == "other" && note.isBlank()) throw Rejected("note_required", 400)
+        stats.add("report")
+        val now = System.currentTimeMillis()
+        if (reply) {
+            val count = store.report(Report("reply:$id", s.login, reason, note, now, s.userId, counts(s), r.reply.take(SUBJECT_MAX)), r.reply)
+            if (count >= config.hideAfterReports) store.hideReply(id)
+        } else {
+            val content = (if (r.up) "+" else "-") + r.text
+            val count = store.report(Report("review:$id", s.login, reason, note, now, s.userId, counts(s), r.text.take(SUBJECT_MAX)), content)
+            if (count >= config.hideAfterReports) store.hideReview(id)
+        }
+    }
+
+    /** `PUT {"text"}` writes the author's answer to review [id], or writes it anew; `DELETE` deletes it. */
+    private fun reply(c: Call, id: String, put: Boolean) {
+        val s = active(user(c))
+        if (!put) {
+            deleteReply(s, id)
+            return c.send(204, null, ByteArray(0))
+        }
+        val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
+        c.json(200, mapOf("review" to reviewJson(writeReply(s, id, o.str("text")), s)))
+    }
+
+    /**
+     * The author of the library review [id] is about answers it: once (they may write it anew or delete it), in at most
+     * [REVIEW_MAX] characters and [REVIEW_LINES] lines, under the review. The review's writer can't answer back: the
+     * answer is the end of it. Hidden for reports, it stays hidden until an admin looked at it; removed by an admin, it
+     * can't be written again.
+     */
+    private fun writeReply(s: Session, id: String, said: String): Review {
+        active(s)
+        limiter.check("reply:" + s.userId, 60, 86_400_000)
+        val r = store.review(id)?.takeIf { store.shown(it) && it.text.isNotEmpty() } ?: throw Rejected("not_found", 404)
+        val l = store.get(r.library) ?: throw Rejected("not_found", 404)
+        if (!owns(s, l)) throw Rejected("not_owner", 403)
+        if (r.replyRemovedBy.isNotEmpty()) throw Rejected("taken_down", 409)
+        val text = Safe.text(said, REVIEW_MAX, multiline = true).trim()
+        if (text.isEmpty()) throw Rejected("bad_request")
+        if (text.lines().size > REVIEW_LINES) throw Rejected("too_long")
+        val now = System.currentTimeMillis()
+        stats.add("reply")
+        return store.changeReview(id) {
+            if (it.reply.isEmpty()) it.copy(reply = text, repliedAt = now, replyEdited = 0, replyHidden = false) else it.copy(reply = text, replyEdited = now)
+        } ?: throw Rejected("not_found", 404)
+    }
+
+    /** The author deletes their answer to review [id], and what was reported of it (not one an admin removed). */
+    private fun deleteReply(s: Session, id: String) {
+        val r = store.review(id) ?: throw Rejected("not_found", 404)
+        val l = store.get(r.library) ?: throw Rejected("not_found", 404)
+        if (!owns(s, l)) throw Rejected("not_owner", 403)
+        if (r.reply.isEmpty()) throw Rejected("not_found", 404)
+        if (r.replyRemovedBy.isNotEmpty()) throw Rejected("taken_down", 409)
+        store.changeReview(id) { it.copy(reply = "", repliedAt = 0, replyEdited = 0, replyHidden = false) }
+        store.clearReports("reply:$id")
+    }
+
+    /** Reviews waiting for an admin: hidden for reports, or reported. */
+    private fun adminReviews(c: Call) {
+        val s = admin(user(c))
+        c.json(200, mapOf("reviews" to queue().reviews.map { adminReviewJson(it, s) }))
+    }
+
+    /** `{"action": "remove"|"show"|"remove-reply"|"show-reply", "rule", "note"}` on review [id]. */
+    private fun adminReview(c: Call, id: String) {
+        val s = admin(user(c))
+        val o = Json.obj(c.body(16 shl 10)) ?: throw Rejected("bad_request")
+        moderateReview(s, id, o.str("action"), o.str("rule"), o.str("note"))
+        c.send(204, null, ByteArray(0))
+    }
+
+    /**
+     * Admin [s] removes review [id] for [rule] (one of [REVIEW_REASONS]): a decision its writer sees and may appeal; kept,
+     * shown again if the decision is reversed. Or "show": nothing wrong, shown again, its reporters can't hide it again by
+     * reporting it again. A copy of a deleted review ([DeletedReview]) can be removed too: it counts against its writer
+     * the same way. "remove-reply" / "show-reply": the same for the library author's answer to it. Never their own review
+     * or answer, one about their own library, nor the site owner's.
+     */
+    private fun moderateReview(s: Session, id: String, action: String, rule: String, note: String) {
+        val deleted = store.deletedReview(id)?.review
+        val r = store.review(id) ?: deleted ?: throw Rejected("not_found", 404)
+        val l = store.get(r.library)
+        val now = System.currentTimeMillis()
+        when (action) {
+            "remove", "show" -> {
+                mayModerate(s, r.userId)
+                l?.let { if (owns(s, it)) throw Rejected("own_library", 403) }
+            }
+            "remove-reply", "show-reply" -> {
+                if (deleted != null || r.reply.isEmpty() || l == null) throw Rejected("not_found", 404)
+                mayModerate(s, l)
+            }
+        }
+        when (action) {
+            "remove" -> {
+                if (rule !in REVIEW_REASONS) throw Rejected("bad_request")
+                if (r.removedBy.isNotEmpty()) throw Rejected("already_banned", 409)
+                val d = Decision(store.newId(), "review", r.userId, r.login, r.library, l?.name.orEmpty(), rule, said(rule, note), now, review = r.id)
+                audited(s, "review:remove", id)
+                store.addDecision(d)
+                if (deleted != null) store.changeDeletedReview(id) { it.copy(removedBy = d.id, hidden = false) }
+                else store.changeReview(id) { it.copy(removedBy = d.id, hidden = false) }
+                store.clearReports("review:$id")
+            }
+            "show" -> {
+                audited(s, "review:show", id)
+                if (deleted == null) store.changeReview(id) { it.copy(hidden = false) }
+                store.dismissReports("review:$id", (if (r.up) "+" else "-") + r.text)
+            }
+            "remove-reply" -> {
+                if (rule !in REVIEW_REASONS) throw Rejected("bad_request")
+                if (r.replyRemovedBy.isNotEmpty()) throw Rejected("already_banned", 409)
+                val d = Decision(store.newId(), "reply", l!!.ownerId, l.owner, r.library, l.name, rule, said(rule, note), now, review = r.id)
+                audited(s, "reply:remove", id)
+                store.addDecision(d)
+                store.changeReview(id) { it.copy(replyRemovedBy = d.id, replyHidden = false) }
+                store.clearReports("reply:$id")
+            }
+            "show-reply" -> {
+                audited(s, "reply:show", id)
+                store.changeReview(id) { it.copy(replyHidden = false) }
+                store.dismissReports("reply:$id", r.reply)
+            }
+            else -> throw Rejected("bad_request")
+        }
+    }
+
+    // ---- what an author hears and sees of their own libraries --------------------------------------------------------
+
+    /** Reviews of [s]'s libraries ([mine]) written or written anew since they last looked. */
+    private fun newReviews(s: Session, mine: List<Library>): Int {
+        val seen = store.reviewsSeen(s.userId)
+        return store.reviewsOf(mine.map { it.id }.toSet()).count { store.shown(it) && maxOf(it.at, it.edited) > seen }
+    }
+
+    /**
+     * `?offset=`: the reviews of [s]'s libraries, ratings without words too, newest first, each marked "new" when written
+     * since they last looked ([reviewsSeen]). Anonymous ones stay anonymous to the author.
+     */
+    private fun myReviews(c: Call) {
+        val s = user(c)
+        limiter.check("me:" + s.userId, 300, 60_000)
+        val mine = store.byOwnerId(s.userId, s.login).associateBy { it.id }
+        val seen = store.reviewsSeen(s.userId)
+        val list = store.reviewsOf(mine.keys).filter { store.shown(it) }
+        val offset = c.query["offset"]?.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
+        c.json(200, linkedMapOf(
+            "total" to list.size, "seen" to seen, "new" to list.count { maxOf(it.at, it.edited) > seen },
+            "reviews" to list.drop(offset).take(REVIEWS_PAGE).map { r ->
+                reviewJson(r, s).apply {
+                    put("libraryName", mine[r.library]?.name)
+                    put("new", maxOf(r.at, r.edited) > seen)
+                }
+            },
+        ))
+    }
+
+    /** Answers to [s]'s reviews written or written anew since they last looked ([repliesSeen]). */
+    private fun newReplies(s: Session): Int {
+        val seen = store.repliesSeen(s.userId)
+        return store.reviewsBy(s.userId).count { store.shown(it) && it.replyShown && maxOf(it.repliedAt, it.replyEdited) > seen }
+    }
+
+    /** [s] has read the answers to their reviews: none is new until the next one. */
+    private fun repliesSeen(c: Call) {
+        val s = user(c)
+        store.setRepliesSeen(s.userId, System.currentTimeMillis())
+        c.send(204, null, ByteArray(0))
+    }
+
+    /** [s] has read the reviews of their libraries: none is new until the next one. */
+    private fun reviewsSeen(c: Call) {
+        val s = user(c)
+        store.setReviewsSeen(s.userId, System.currentTimeMillis())
+        c.send(204, null, ByteArray(0))
+    }
+
+    /**
+     * The reviews [s] wrote, newest first, with the library's name, whether each is hidden or was removed, and the
+     * author's answer ("newReply": written since they last looked, [repliesSeen]).
+     */
+    private fun myWritten(c: Call) {
+        val s = user(c)
+        limiter.check("me:" + s.userId, 300, 60_000)
+        val seen = store.repliesSeen(s.userId)
+        c.json(200, mapOf("reviews" to store.reviewsBy(s.userId).map { r ->
+            reviewJson(r, s).apply {
+                put("libraryName", store.get(r.library)?.name)
+                put("newReply", r.replyShown && maxOf(r.repliedAt, r.replyEdited) > seen)
+            }
+        }))
+    }
+
+    /**
+     * [s]'s own figures, theirs alone to see: for each of their libraries and in all, downloads, likes (less those taken
+     * back) and new followers (less those who stopped) a day for the last [STATS_SPAN] days (UTC day numbers in "days",
+     * oldest first), keeps, ratings, reviews and totals. Counts only: never who downloaded, liked, kept, followed or wrote
+     * (anonymous reviews stay anonymous), nor reports, moderation or anything about anyone else.
+     */
+    private fun myStats(c: Call) {
+        val s = user(c)
+        limiter.check("stats:" + s.userId, 120, 60_000)
+        runCatching { flushDownloads() }
+        val today = System.currentTimeMillis() / 86_400_000
+        val from = today - STATS_SPAN + 1
+        val libs = store.byOwnerId(s.userId, s.login).sortedByDescending { it.updated }
+        val downloads = libs.associate { it.id to store.downloadsByDay(it.id, from, today) }
+        val likes = libs.associate { it.id to store.likesByDay(it.id, from, today) }
+        fun total(series: Map<String, List<Int>>) = (0 until STATS_SPAN.toInt()).map { i -> series.values.sumOf { it[i] } }
+        val perLibrary = libs.map { l ->
+            val (up, down) = store.ratings(l.id)
+            linkedMapOf<String, Any?>(
+                "id" to l.id, "name" to l.name, "version" to l.version, "private" to l.private, "hidden" to l.hidden,
+                "downloads" to store.downloadCount(l.id), "likes" to store.likeCount(l.id), "keeps" to store.favoriteCount(l.id),
+                "up" to up, "down" to down, "reviews" to store.reviewsOf(l.id).count { store.shown(it) && it.text.isNotEmpty() },
+                "downloadsByDay" to downloads[l.id], "likesByDay" to likes[l.id],
+            )
+        }
+        c.json(200, linkedMapOf(
+            "days" to (from..today).toList(),
+            "followers" to (store.followerCounts()[s.userId] ?: 0), "followersByDay" to store.followsByDay(s.userId, from, today),
+            "downloads" to libs.sumOf { store.downloadCount(it.id) }, "downloadsByDay" to total(downloads),
+            "likes" to libs.sumOf { store.likeCount(it.id) }, "likesByDay" to total(likes),
+            "keeps" to libs.sumOf { store.favoriteCount(it.id) },
+            "up" to perLibrary.sumOf { it["up"] as Int }, "down" to perLibrary.sumOf { it["down"] as Int },
+            "reviews" to perLibrary.sumOf { it["reviews"] as Int },
+            "libraries" to perLibrary,
+        ))
+    }
+
+    // ---- the site owner and the admins they appoint ------------------------------------------------------------------
+
+    /**
+     * The admins: the site owner, the configuration's admins, and those the owner asked ([Appointment]: "accepted" 0 while
+     * they haven't agreed). "canAppoint": whether the asker is the owner.
+     */
+    private fun adminAdmins(c: Call) {
+        val s = admin(user(c))
+        val logins = store.logins()
+        val fixed = (listOf(ownerKey()) + config.admins).map { it.trim() }.filter { it.isNotEmpty() }.distinct().map { k ->
+            val id = k.toLongOrNull() ?: logins.entries.firstOrNull { it.value.equals(k, ignoreCase = true) }?.key ?: 0L
+            linkedMapOf<String, Any?>("user" to id, "login" to (logins[id] ?: k), "role" to (if (isOwner(id, logins[id] ?: k)) "owner" else "admin"),
+                "appointed" to false)
+        }
+        val appointed = store.appointments().map {
+            linkedMapOf<String, Any?>("user" to it.userId, "login" to (logins[it.userId] ?: it.login), "role" to "admin", "appointed" to true,
+                "invited" to it.invited, "accepted" to it.accepted)
+        }
+        c.json(200, mapOf("canAppoint" to isOwner(s.userId, s.login), "admins" to fixed + appointed))
+    }
+
+    /** `{"login", "action": "invite"|"revoke"}`: the site owner asks someone to be an admin, or ends their appointment. */
+    private fun appoint(c: Call) {
+        val s = admin(user(c))
+        val o = Json.obj(c.body(4096)) ?: throw Rejected("bad_request")
+        appointAdmin(s, o.str("login"), o.str("action"))
+        c.send(204, null, ByteArray(0))
+    }
+
+    /**
+     * The site owner [s] asks user [login] (someone the server knows) to be an admin: they become one only once they agree
+     * ([answerAppointment]). "revoke": an invitation withdrawn or an appointment ended. Admins of the configuration are
+     * changed there.
+     */
+    private fun appointAdmin(s: Session, login: String, action: String) {
+        if (!isOwner(s.userId, s.login)) throw Rejected("not_owner", 403)
+        val name = login.trim().removePrefix("@")
+        val (uid, known) = store.people().entries.firstOrNull { it.value.isNotEmpty() && it.value.equals(name, ignoreCase = true) }?.toPair()
+            ?: throw Rejected("not_found", 404)
+        if (uid == s.userId) throw Rejected("self", 403)
+        when (action) {
+            "invite" -> {
+                if (isAdminUser(uid, known) || store.appointment(uid) != null) throw Rejected("already_admin", 409)
+                if (store.banned(uid)) throw Rejected("not_found", 404)
+                audited(s, "admin:invite", known)
+                store.putAppointment(Appointment(uid, known, System.currentTimeMillis()))
+            }
+            "revoke" -> {
+                store.appointment(uid) ?: throw Rejected("not_found", 404)
+                audited(s, "admin:revoke", known)
+                store.removeAppointment(uid)
+            }
+            else -> throw Rejected("bad_request")
+        }
+    }
+
+    /** `{"action": "accept"|"decline"|"resign"}`: the person the site owner asked answers, or an appointed admin steps down. */
+    private fun answerAppointment(c: Call) {
+        val s = user(c)
+        val o = Json.obj(c.body(1024)) ?: throw Rejected("bad_request")
+        answerAppointment(s, o.str("action"))
+        c.send(204, null, ByteArray(0))
+    }
+
+    private fun answerAppointment(s: Session, action: String) {
+        val a = store.appointment(s.userId) ?: throw Rejected("not_found", 404)
+        val now = System.currentTimeMillis()
+        when (action) {
+            "accept" -> {
+                active(s)
+                if (a.accepted > 0) throw Rejected("already_admin", 409)
+                store.putAppointment(a.copy(login = s.login, accepted = now))
+                store.audit(AdminAction(now, s.userId, "admin:accept", s.login))
+            }
+            "decline", "resign" -> {
+                store.removeAppointment(s.userId)
+                if (a.accepted > 0) store.audit(AdminAction(now, s.userId, "admin:resign", s.login))
+            }
+            else -> throw Rejected("bad_request")
+        }
     }
 
     // ---- development stand-in for GitHub ---------------------------------------------------------------------------
@@ -3420,7 +4038,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * The privacy policy's and the Usage Policy's version (their "last updated" date): raised with every change
          * that people must agree to again (docs/PRIVACY*.md, docs/RULES*.md).
          */
-        const val POLICIES_VERSION = "2026-12-04.2"
+        const val POLICIES_VERSION = "2026-12-04.3"
         /** What a library is reported for, and taken down for. */
         internal val REASONS = setOf("copyright", "inappropriate", "broken", "other")
         /** Rules an account is banned for: those a library breaks, or breaking them again and again. */
@@ -3433,6 +4051,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
         internal const val KEPT_MS = 30L * 86_400_000
         /** What a display name is removed for. */
         private val NAME_REASONS = setOf("inappropriate", "other")
+        /** What a review is reported for, and removed for. */
+        internal val REVIEW_REASONS = setOf("spam", "inappropriate", "other")
+        /** A review's words: characters and lines at most (a rating needs none). */
+        internal const val REVIEW_MAX = 500
+        internal const val REVIEW_LINES = 10
+        private const val REVIEWS_PAGE = 50
+        /** The days an author's own figures cover ([myStats]). */
+        private const val STATS_SPAN = 30L
         /** What a user is reported for: their profile's text (as a name is removed for), or their picture. */
         private val USER_REPORT_REASONS = NAME_REASONS + "avatar"
         /** How long an account ban is kept after the account is deleted. */
