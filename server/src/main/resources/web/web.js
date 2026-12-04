@@ -122,6 +122,94 @@
     });
   }
 
+  // ---- the admins' charts -----------------------------------------------------------------------------------------
+  // Each column of a chart says its date and values in a title (read without the script); with it, a tooltip shows
+  // them instead: under the pointer, or with the arrow keys once the chart has focus (Home and End: the first and last).
+  // The other columns dim. The daily table under the charts holds the same values for screen readers.
+  document.querySelectorAll('.chart .plot').forEach((plot) => {
+    const cols = Array.from(plot.querySelectorAll('.col'));
+    if (!cols.length) return;
+    const names = Array.from(plot.closest('.chart').querySelectorAll('.legend li')).map((li) => li.textContent);
+    cols.forEach((c) => c.removeAttribute('title'));
+    const rtl = getComputedStyle(plot).direction === 'rtl';
+    let tip = null;
+    let at = -1;
+    function show(i) {
+      if (at >= 0) cols[at].classList.remove('on');
+      at = i;
+      const c = cols[i];
+      c.classList.add('on');
+      if (!tip) {
+        tip = document.createElement('div');
+        tip.className = 'tip';
+        tip.setAttribute('aria-hidden', 'true');
+        plot.appendChild(tip);
+      }
+      tip.textContent = '';
+      (c.dataset.v || '').split('|').forEach((v, k) => {
+        const row = document.createElement('div');
+        row.className = 'tip-row';
+        if (names.length > 1) {
+          const key = document.createElement('span');
+          key.className = 'key s' + (k + 1);
+          const name = document.createElement('span');
+          name.textContent = names[k] || '';
+          row.append(key, name);
+        }
+        const b = document.createElement('b');
+        b.textContent = v;
+        row.appendChild(b);
+        tip.appendChild(row);
+      });
+      const date = document.createElement('div');
+      date.className = 'tip-date';
+      date.textContent = c.dataset.d || '';
+      tip.appendChild(date);
+      // (Centred over the column and kept inside the chart; above its bars.)
+      const p = plot.getBoundingClientRect();
+      const r = c.getBoundingClientRect();
+      const top = Array.from(c.children).reduce((m, b) => Math.min(m, b.getBoundingClientRect().top), r.bottom);
+      const x = Math.max(0, Math.min(p.width - tip.offsetWidth, r.left - p.left + r.width / 2 - tip.offsetWidth / 2));
+      tip.style.left = x + 'px';
+      tip.style.top = (top - p.top - tip.offsetHeight - 8) + 'px';
+      tip.hidden = false;
+    }
+    function hide() {
+      if (at >= 0) cols[at].classList.remove('on');
+      at = -1;
+      if (tip) tip.hidden = true;
+    }
+    plot.addEventListener('pointermove', (e) => {
+      const c = e.target.closest('.col');
+      if (c && cols.indexOf(c) !== at) show(cols.indexOf(c));
+    });
+    plot.addEventListener('pointerdown', (e) => {
+      const c = e.target.closest('.col');
+      if (c) show(cols.indexOf(c));
+    });
+    plot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && document.activeElement !== plot) hide(); });
+    plot.tabIndex = 0;
+    plot.addEventListener('focus', () => show(at >= 0 ? at : cols.length - 1));
+    plot.addEventListener('blur', hide);
+    plot.addEventListener('keydown', (e) => {
+      const step = { ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1 }[e.key];
+      let i = at;
+      if (step) i = Math.max(0, Math.min(cols.length - 1, (at < 0 ? cols.length - 1 : at) + step));
+      else if (e.key === 'Home') i = 0;
+      else if (e.key === 'End') i = cols.length - 1;
+      else if (e.key === 'Escape') return hide();
+      else return;
+      e.preventDefault();
+      show(i);
+    });
+  });
+  // (A tap outside a chart puts its tooltip away.)
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.chart .plot')) return;
+    document.querySelectorAll('.chart .tip').forEach((t) => { t.hidden = true; });
+    document.querySelectorAll('.chart .col.on').forEach((c) => c.classList.remove('on'));
+  });
+
   // ---- uploading --------------------------------------------------------------------------------------------------
   const section = document.getElementById('upload');
   if (!section) return;

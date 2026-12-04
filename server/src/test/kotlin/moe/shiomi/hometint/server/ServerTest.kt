@@ -1492,8 +1492,8 @@ class ServerTest {
         assertEquals(true, json(send("GET", "api/v1/me/export", session = alice)).obj("profile")!!["avatarLocked"])
         // Allowed again from the admins' page (its form token), and noted in its log.
         val web = webSignIn("admin", "/")
+        assertTrue(String(send("GET", "admin/audit", cookie = web).body()).contains("user:remove-avatar"))
         val page = String(send("GET", "admin", cookie = web).body())
-        assertTrue(page.contains("user:remove-avatar"))
         val token = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(page)!!.groupValues[1]
         assertEquals(303, post("web/admin-avatar-allow/$uid", mapOf("token" to token, "back" to "/admin"), web).statusCode())
         // (The same picture as before, shown again to everyone.)
@@ -1800,6 +1800,66 @@ class ServerTest {
     }
 
     @Test
+    fun theAdminsWebPagesShowTheOverviewFilesAndLog() {
+        val alice = signIn("alice")
+        val id = json(send("POST", "api/v1/libraries", library("Alice's"), alice, "application/zip")).obj("library")!!.str("id")
+        val uid = ((json(send("GET", "api/v1/admin/search?q=alice", session = signIn("admin"))).list("people").single() as Map<*, *>)["user"] as Number).toLong()
+        val pages = listOf("admin/overview", "admin/search?q=a", "admin/user/$uid", "admin/library/$id", "admin/audit")
+        // Signed out: sent to sign in, back to the page after; anyone else: a missing page like any other.
+        val out = send("GET", "admin/overview")
+        assertEquals(303, out.statusCode())
+        assertTrue(out.headers().firstValue("Location").get().endsWith("sign-in?next=%2Fadmin%2Foverview"))
+        val bob = webSignIn("bob", "/")
+        for (p in pages) assertEquals(p, 404, send("GET", p, cookie = bob).statusCode())
+        val admin = webSignIn("admin", "/admin/overview")
+        fun page(path: String, language: String? = null): String {
+            val r = send("GET", path, cookie = admin, language = language)
+            assertEquals(path, 200, r.statusCode())
+            assertEquals(path, "no-store", r.headers().firstValue("Cache-Control").get())
+            // (The pages' CSP allows no style attributes.)
+            return String(r.body()).also { assertFalse(path, it.contains(" style=")) }
+        }
+        // The overview: its periods, the charts (nothing counted yet is drawn as 0), no operator's site without its file.
+        val overview = page("admin/overview")
+        assertTrue(overview.contains("class=\"chart\"") && overview.contains("admin/overview?days=7") && overview.contains("Last 30 days"))
+        assertFalse(overview.contains("Operator&#39;s website") || overview.contains("Operator's website"))
+        assertTrue(page("admin/overview?days=365").contains("""href="/admin/overview?days=365" aria-current="true""""))
+        assertTrue(page("admin/overview?days=12").contains("Last 30 days"))
+        assertTrue(page("admin/overview", "zh-CN").contains("数据概览"))
+        // Found by name; their file, its library's file, each with what admins can do there.
+        val found = page("admin/search?q=ali")
+        assertTrue(found.contains("admin/user/$uid") && found.contains("admin/library/$id"))
+        assertTrue(page("admin/search?q=nobody-here").contains("Nothing found"))
+        val file = page("admin/user/$uid")
+        assertTrue(file.contains("@alice") && file.contains("web/admin-ban-user/$uid") && file.contains("web/admin-sign-out/$uid") && file.contains("Alice&#39;s"))
+        assertEquals(404, send("GET", "admin/user/999999999", cookie = admin).statusCode())
+        assertEquals(404, send("GET", "admin/library/no-such", cookie = admin).statusCode())
+        // A report shows on the library's and its uploader's files without who sent it; on the sender's own file, as sent.
+        val libPage = String(send("GET", "library/$id", cookie = bob).body())
+        assertFalse(libPage.contains("admin/library/$id"))
+        val bobToken = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(libPage)!!.groupValues[1]
+        assertEquals(303, post("web/report/$id", mapOf("token" to bobToken, "reason" to "broken", "note" to "Nothing in it", "back" to "/library/$id"), bob).statusCode())
+        val lib = page("admin/library/$id")
+        assertTrue(lib.contains("Nothing in it") && lib.contains("web/admin-hide/$id") && lib.contains("web/admin-ban/$id"))
+        assertFalse(lib.contains("bob"))
+        assertTrue(page("admin/user/$uid").let { it.contains("Nothing in it") && !it.contains("bob") })
+        val bobId = ((json(send("GET", "api/v1/admin/search?q=bob", session = signIn("admin"))).list("people").single() as Map<*, *>)["user"] as Number).toLong()
+        assertTrue(page("admin/user/$bobId").contains("Nothing in it"))
+        // The way there from the public pages, for admins only.
+        assertTrue(String(send("GET", "library/$id", cookie = admin).body()).contains("admin/library/$id"))
+        assertTrue(String(send("GET", "user/alice", cookie = admin).body()).contains("admin/user/$uid"))
+        // What an admin did, in the log: who, what, and the file of what it was done to; narrowed by action.
+        val token = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(lib)!!.groupValues[1]
+        assertEquals(303, post("web/admin-hide/$id", mapOf("token" to token, "back" to "/admin/library/$id"), admin).statusCode())
+        val log = page("admin/audit")
+        assertTrue(log.contains("admin-hide") && log.contains("""href="/admin/library/$id""""))
+        assertTrue(page("admin/audit?action=admin-hide").contains("class=\"chip\""))
+        assertTrue(page("admin/audit?action=nothing-like-it").contains("Nothing found"))
+        // Every admins' page leads to the others.
+        assertTrue(page("admin").let { it.contains("admin/overview") && it.contains("admin/audit") })
+    }
+
+    @Test
     fun aCrowdIsTurnedAwayBeforeItCostsMemory() {
         val port = URI(base).port
         /** A request whose headers say [length] body bytes and whose body never comes; the socket, held open. */
@@ -2026,7 +2086,7 @@ class ServerTest {
         fun decisions() = mine().list("decisions").map { it as Map<*, *> }
         fun state(id: String) = mine().list("libraries").map { it as Map<*, *> }.firstOrNull { it["id"] == id }
         fun admin(path: String, vararg pairs: Pair<String, Any?>) = send("POST", "api/v1/admin/$path", body(*pairs), admin).statusCode()
-        fun audit() = String(send("GET", "admin", cookie = adminWeb).body())
+        fun audit() = String(send("GET", "admin/audit", cookie = adminWeb).body())
 
         // The admin action "delete" is a take-down, as "ban" is: a rule (and for "other" a note), a decision, nothing deleted.
         val bytes = lib("Asked to delete", "1")
@@ -2045,7 +2105,7 @@ class ServerTest {
         val d = decisions().single()
         assertEquals("library", d["kind"]); assertEquals(id, d["library"]); assertEquals("Not theirs", d["note"]); assertEquals(true, d["canAppeal"])
         assertTrue(String(send("GET", "me", cookie = webSignIn("alice")).body()).let { it.contains("Not theirs") && it.contains("web/appeal/${d["id"]}") })
-        assertTrue(audit().contains("library:ban · $id"))
+        assertTrue(audit().let { it.contains("library:ban") && it.contains("admin/library/$id") })
         assertEquals(204, send("POST", "api/v1/decisions/${d["id"]}/appeal", body("text" to "I drew these"), alice).statusCode())
         assertEquals("pending", decisions().single()["status"])
         // Reversed: back as it was, the same file, its likes kept.
@@ -2063,7 +2123,7 @@ class ServerTest {
         assertEquals(null, entryOf(second))
         assertEquals(true, state(second)!!["hidden"])
         assertEquals(true, decisions().single { it["library"] == second }["canAppeal"])
-        assertTrue(audit().contains("library:ban · $second"))
+        assertTrue(audit().contains("admin/library/$second"))
         // ("show" reverses it.)
         assertEquals(204, admin("libraries/$second", "action" to "show"))
         assertTrue(entryOf(second) != null)

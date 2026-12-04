@@ -36,10 +36,13 @@ internal class Web(
         val locale: Locale = Locale.forLanguageTag(tag)
         val rtl = tag in Messages.RTL
         private val compact by lazy { NumberFormat.getCompactNumberInstance(locale, NumberFormat.Style.SHORT).apply { maximumFractionDigits = 1 } }
+        private val integer by lazy { NumberFormat.getIntegerInstance(locale) }
         fun t(key: String, vararg args: String) = esc(messages.text(tag, key, *args))
         fun p(key: String, n: Number) = esc(messages.plural(tag, key, n.toLong()))
         /** A count as short as the language writes it (1.2万, 12K). */
         fun n(x: Number): String = esc(compact.format(x.toLong()))
+        /** A count in full, its digits grouped as the language groups them (12,345): the admins' figures. */
+        fun whole(x: Number): String = esc(integer.format(x.toLong()))
         fun date(ms: Long): String =
             esc(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC)))
         /** [key]'s text with [name] (someone's) in place of its one placeholder, kept to its own direction ([bdi]). */
@@ -149,7 +152,7 @@ internal class Web(
 
     /** Figures in a row, each a value over its name, with dividers between (as Google Play's and the Web Store's headers). */
     private fun stats(items: List<Pair<String, String>>) =
-        "<ul class=\"stats\">" + items.joinToString("") { (v, label) -> "<li><span class=\"stat-value\">$v</span><span class=\"stat-label\">$label</span></li>" } + "</ul>"
+        "<ul class=\"stats${if (items.size == 5) " five" else ""}\">" + items.joinToString("") { (v, label) -> "<li><span class=\"stat-value\">$v</span><span class=\"stat-label\">$label</span></li>" } + "</ul>"
 
     /** The way back, as a breadcrumb naming the page it goes to ([label]). */
     private fun back(lang: Lang, to: String, label: String = lang.t("back")) =
@@ -395,7 +398,7 @@ ${back(lang, "/", lang.t("libraries"))}
 <p class="eyebrow"><a class="by" href="${esc(base)}user/${esc(l.owner)}">${avatar(who(i), "avatar tiny", i.ownerAvatar)}${bdi(who(i))}</a>${if (l.license.isEmpty()) "" else "<span>${esc(l.license)}</span>"}</p>
 <h1 class="display"><bdi>$name</bdi></h1>
 ${if (description.isNotEmpty()) """<p class="lead" dir="auto">$description</p>""" else ""}
-<div class="hero-actions">${actions(lang, i, viewer)}${share(lang, "/library/" + l.id)}</div>
+<div class="hero-actions">${actions(lang, i, viewer)}${share(lang, "/library/" + l.id)}${if (viewer?.admin == true) manage(lang, "admin/library/" + l.id) else ""}</div>
 <p class="hint">${lang.t("srv_import_hint")}</p>
 </div><div class="article-art">${cover(l, "cover large")}</div></header>
 $figures
@@ -496,7 +499,7 @@ ${back(lang, "/authors", lang.t("community_authors"))}
 ${if (first.ownerName.isEmpty()) "" else "<p class=\"eyebrow\"><span><bdi>@${esc(login)}</bdi></span></p>"}
 <h1 class="display"><bdi>$title</bdi></h1>
 ${if (author.bio.isNotEmpty()) "<p class=\"lead\" dir=\"auto\">${lines(author.bio)}</p>" else ""}
-<div class="hero-actions">$follow${share(lang, "/user/$login")}$unlock</div>
+<div class="hero-actions">$follow${share(lang, "/user/$login")}$unlock${if (viewer?.admin == true && author.userId > 0) manage(lang, "admin/user/${author.userId}") else ""}</div>
 </div><div class="article-art">${avatar(author.shown, "avatar huge", author.avatar)}</div></header>
 $figures
 <section class="block">${sectionTitle(lang.t("libraries"))}
@@ -558,12 +561,15 @@ $report
         return sb.toString()
     }
 
+    /** Someone on the admins' pages: "@" and their user name, a link to their file when they have a user number. */
+    private fun person(userId: Long, login: String) = if (userId > 0) """<a href="${esc(base)}admin/user/$userId"><bdi>@${esc(login)}</bdi></a>"""
+        else "<bdi>@${esc(login)}</bdi>"
+
     /**
      * Moderation, for admins: hidden libraries not decided yet (their reports; take down or put back), appeals (uphold
      * or reverse, with an answer), accounts with repeated take-downs (ban). [rules] / [accountRules]: what may be named.
      */
-    fun admin(lang: Lang, v: Viewer, q: Server.Queue, rules: Collection<String>, accountRules: Collection<String>, nameRules: Collection<String>,
-              audit: List<AdminAction> = emptyList()): String {
+    fun admin(lang: Lang, v: Viewer, q: Server.Queue, rules: Collection<String>, accountRules: Collection<String>, nameRules: Collection<String>): String {
         val review = q.review
         val appeals = q.appeals
         val accounts = q.accounts
@@ -572,15 +578,15 @@ $report
         fun field(name: String, label: String) = textArea(name, label, 2, 1000)
         fun post(action: String, inner: String, buttons: String) =
             """<form class="stack" method="post" action="${esc(base)}web/$action"><input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="/admin">$inner<div class="row-actions">$buttons</div></form>"""
-        val sb = StringBuilder("""<main class="page">
-${back(lang, "/account", lang.t("community_account"))}
-<h1 class="display">${lang.t("srv_admin")}</h1>""")
+        val sb = StringBuilder("""<main class="page admin">
+${adminNav(lang, "")}
+<div class="page-head"><h1 class="display">${lang.t("srv_admin_queue")}</h1></div>""")
         if (review.isEmpty() && appeals.isEmpty() && accounts.isEmpty() && names.isEmpty() && q.avatars.isEmpty() && q.reported.isEmpty() && q.done.isEmpty()) sb.append("""<p class="empty">${lang.t("srv_admin_empty")}</p>""")
         // A library to decide on: what it is, who sent it and what speaks against them, its reports; take down or leave.
         fun case(k: Server.Case, hidden: Boolean) {
             val l = k.lib
-            sb.append("""<section class="notice plain"><div class="case">${cover(l, "cover")}<div><h3 class="notice-title">${esc(l.name)}</h3>""")
-            sb.append("""<p class="meta"><bdi>@${esc(l.owner)}</bdi> · ${esc(l.license)} · ${lang.date(l.updated)}</p></div><a class="button text" href="${esc(base)}files/${esc(l.sha256)}.zip">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")}</a></div>""")
+            sb.append("""<section class="notice plain"><div class="case">${cover(l, "cover")}<div><h3 class="notice-title"><a href="${esc(base)}admin/library/${esc(l.id)}">${bdi(l.name)}</a></h3>""")
+            sb.append("""<p class="meta">${person(l.ownerId, l.owner)} · ${esc(l.license)} · ${lang.date(l.updated)}</p></div><a class="button text" href="${esc(base)}files/${esc(l.sha256)}.zip">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")}</a></div>""")
             if (l.description.isNotEmpty()) sb.append("<p dir=\"auto\">${lines(l.description)}</p>")
             if (k.risk.reasons.isNotEmpty()) sb.append("<ul class=\"reports\">" + k.risk.reasons.joinToString("") { (key, n) -> "<li>${lang.t(key).replace("%s", n.toString())}</li>" } + "</ul>")
             if (k.reports.isNotEmpty()) sb.append("<ul class=\"reports\">" + k.reports.joinToString("") { r ->
@@ -598,7 +604,7 @@ ${back(lang, "/account", lang.t("community_account"))}
             sb.append(sectionTitle(lang.t("srv_admin_appeals")))
             for (d in appeals) {
                 val title = decisionTitle(lang, d)
-                sb.append("""<section class="notice plain"><h3 class="notice-title">$title</h3><p class="meta"><bdi>@${esc(d.login)}</bdi> · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}</p>""")
+                sb.append("""<section class="notice plain"><h3 class="notice-title">$title</h3><p class="meta">${person(d.userId, d.login)} · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}</p>""")
                 if (d.note.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_note")}</p><p dir="auto">${lines(d.note)}</p>""")
                 sb.append("""<p class="label">${lang.t("mod_appeal")}</p><p dir="auto">${lines(d.appeal)}</p>""")
                 sb.append(post("admin-decide/${d.id}", field("answer", lang.t("mod_answer")),
@@ -610,7 +616,7 @@ ${back(lang, "/account", lang.t("community_account"))}
         if (accounts.isNotEmpty()) {
             sb.append(sectionTitle(lang.t("srv_admin_accounts")))
             for ((uid, login, risk) in accounts) {
-                sb.append("""<section class="notice plain"><h3 class="notice-title"><bdi>@${esc(login)}</bdi></h3>""")
+                sb.append("""<section class="notice plain"><h3 class="notice-title">${person(uid, login)}</h3>""")
                 sb.append("<ul class=\"reports\">" + risk.reasons.joinToString("") { (key, n) -> "<li>${lang.t(key).replace("%s", n.toString())}</li>" } + "</ul>")
                 sb.append(post("admin-ban-user/$uid", choose(accountRules) + field("note", lang.t("srv_admin_note")),
                     """<button class="button" type="submit">${lang.t("srv_admin_ban_account")}</button>"""))
@@ -630,7 +636,7 @@ ${back(lang, "/account", lang.t("community_account"))}
                     "overturned" -> lang.t("mod_appeal_overturned")
                     else -> ""
                 }
-                sb.append("""<section class="notice plain"><h3 class="notice-title">${decisionTitle(lang, d)}</h3><p class="meta"><bdi>@${esc(d.login)}</bdi> · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}${if (status.isEmpty()) "" else " · $status"}</p>""")
+                sb.append("""<section class="notice plain"><h3 class="notice-title">${decisionTitle(lang, d)}</h3><p class="meta">${person(d.userId, d.login)} · ${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}${if (status.isEmpty()) "" else " · $status"}</p>""")
                 if (d.note.isNotEmpty()) sb.append("<p dir=\"auto\">${lines(d.note)}</p>")
                 if (d.standing) sb.append(post("admin-decide/${d.id}", """<input type="hidden" name="action" value="overturn">""",
                     """<button class="button text" type="submit">${lang.t("srv_admin_overturn")}</button>"""))
@@ -642,7 +648,7 @@ ${back(lang, "/account", lang.t("community_account"))}
             for (n in names) {
                 val uid = n.userId
                 val rs = n.reports
-                sb.append("""<section class="notice plain"><h3 class="notice-title"><bdi>@${esc(n.login)}</bdi></h3><p dir="auto">${lines(n.text)}</p>""")
+                sb.append("""<section class="notice plain"><h3 class="notice-title">${person(uid, n.login)}</h3><p dir="auto">${lines(n.text)}</p>""")
                 sb.append("<ul class=\"reports\">" + rs.joinToString("") { r ->
                     "<li>${lang.t("reason_" + r.reason)}${if (r.note.isNotEmpty()) " · " + lines(r.note) else ""}</li>" } + "</ul>")
                 sb.append(post("admin-name-remove/$uid", choose(nameRules) + field("note", lang.t("srv_admin_note")),
@@ -661,7 +667,7 @@ ${back(lang, "/account", lang.t("community_account"))}
                     if (a.locked) add(lang.t("srv_admin_avatar_locked"))
                 }.joinToString("") { """<span class="tag">$it</span>""" }
                 sb.append("""<section class="notice plain"><div class="case"><span class="avatar large pic" aria-hidden="true"><img src="${esc(a.url)}" alt="" loading="lazy" decoding="async"></span>""")
-                sb.append("""<div><h3 class="notice-title"><a href="${esc(base)}user/${esc(a.login)}"><bdi>@${esc(a.login)}</bdi></a></h3>${if (tags.isEmpty()) "" else "<span class=\"labels\">$tags</span>"}</div></div>""")
+                sb.append("""<div><h3 class="notice-title">${person(a.userId, a.login)}</h3>${if (tags.isEmpty()) "" else "<span class=\"labels\">$tags</span>"}</div></div>""")
                 sb.append("<ul class=\"reports\">" + a.reports.joinToString("") { r ->
                     "<li>${lang.t("srv_avatar")}${if (r.note.isNotEmpty()) " · " + lines(r.note) else ""}</li>" } + "</ul>")
                 val buttons = StringBuilder()
@@ -671,15 +677,502 @@ ${back(lang, "/account", lang.t("community_account"))}
                 sb.append(buttons).append("</section>")
             }
         }
-        // What admins did, newest first (a year is kept).
-        if (audit.isNotEmpty()) {
-            sb.append("""<details class="disclosure"><summary class="button text">${lang.t("srv_admin_audit")}${WebIcons.svg(WebIcons.EXPAND, cls = "disclosure-arrow")}</summary><ul class="reports">""")
-            audit.forEach { a -> sb.append("<li>${esc(java.time.Instant.ofEpochMilli(a.at).toString().take(16).replace('T', ' '))} UTC · #${a.admin} · ${esc(a.action)} · ${esc(a.target)}</li>") }
-            sb.append("</ul></details>")
-        }
         sb.append("</main>")
         return sb.toString()
     }
+
+    // ---- the admins' pages: the overview, finding people and libraries, a person's file, a library's file, the log ------
+
+    /** One series of an admins' chart: its name (text for the page) and a count for each day. */
+    class Series(val name: String, val values: List<Long>)
+
+    /** A line of the admins' log, with the admins' page of what it acted on ([href], under [base]; null: none known). */
+    class AuditRow(val at: Long, val admin: Long, val adminLogin: String, val action: String, val target: String, val href: String?)
+
+    /** A row of an admins' list: its page, a picture, a title, a line under it, labels, and its figures. */
+    private class Line(val href: String, val pic: String, val title: String, val sub: String, val tags: String, val nums: List<String>)
+
+    /** The admins' search, in the app bar of their pages: people and libraries, hidden, private and taken down ones too. */
+    fun adminSearch(lang: Lang, q: String) = SearchBox(base + "admin/search", q.trim().take(100), lang.t("srv_admin_search"), clearLabel = lang.t("clear"))
+
+    /** The admins' own destinations, as pills above their pages: what waits, the overview, the log ([current]: the one shown; null: none). */
+    private fun adminNav(lang: Lang, current: String?) =
+        """<nav class="admin-nav" aria-label="${lang.t("srv_admin")}">""" + listOf("" to "srv_admin_queue", "overview" to "srv_admin_overview", "audit" to "srv_admin_audit")
+            .joinToString("") { (path, key) ->
+                """<a class="pill" href="${esc(base)}admin${if (path.isEmpty()) "" else "/$path"}"${if (path == current) " aria-current=\"page\"" else ""}>${lang.t(key)}</a>"""
+            } + "</nav>"
+
+    /** A day (its UTC number) as the page's language writes a date. */
+    private fun day(lang: Lang, d: Long) = lang.date(d * 86_400_000)
+
+    /** A moment to the minute, in UTC (the log, sign-ins, the server's start). */
+    private fun utc(ms: Long) = esc(Instant.ofEpochMilli(ms).toString().take(16).replace('T', ' ')) + " UTC"
+
+    private fun tag(text: String, cls: String = "") = """<span class="tag${if (cls.isEmpty()) "" else " $cls"}">$text</span>"""
+
+    /** A share of [whole] as one of the classes p0…p100 (web.css: the pages allow no style attributes); anything above 0 shows. */
+    private fun share(part: Long, whole: Long) = "p" + if (part <= 0 || whole <= 0) 0 else Math.round(part * 100.0 / whole).toInt().coerceIn(1, 100)
+
+    private fun facts(rows: List<Pair<String, String>>) = rows.joinToString("", "<dl class=\"facts-grid\">", "</dl>") { (k, v) -> "<div><dt>$k</dt><dd>$v</dd></div>" }
+
+    /** Nothing in a part of a page: a dash. */
+    private val none = """<p class="quiet">—</p>"""
+
+    /**
+     * A column chart of [series] over [days] (UTC day numbers), stacked when there are several (named in a legend), a
+     * column a day (a week over a year); the total over it, the highest column's value at the top line, the first and
+     * last dates under it. Each column says its date and values in a title, which web.js shows as a tooltip (and with
+     * the arrow keys); the daily table below the charts holds every value too.
+     */
+    private fun chart(lang: Lang, title: String, days: List<Long>, series: List<Series>, fmt: (Long) -> String): String {
+        val step = if (days.size > 120) 7 else 1
+        // (Weeks counted back from today: the last column ends today, the first may be short.)
+        val groups = days.indices.reversed().chunked(step).map { it.reversed() }.reversed()
+        val sums = groups.map { g -> series.map { s -> g.sumOf { s.values.getOrElse(it) { 0L } } } }
+        val max = sums.maxOfOrNull { it.sum() } ?: 0L
+        fun said(g: List<Int>) = if (g.size == 1) day(lang, days[g[0]]) else day(lang, days[g.first()]) + " – " + day(lang, days[g.last()])
+        val total = fmt(series.sumOf { it.values.sum() })
+        val cols = groups.zip(sums).joinToString("") { (g, vs) ->
+            val at = said(g)
+            val tip = at + " · " + series.zip(vs).joinToString(" · ") { (s, v) -> (if (series.size > 1) s.name + " " else "") + fmt(v) }
+            """<span class="col" title="$tip" data-d="$at" data-v="${vs.joinToString("|") { fmt(it) }}">""" +
+                vs.mapIndexed { i, v -> if (v <= 0) "" else """<span class="bar s${i + 1} ${share(v, max)}"></span>""" }.joinToString("") + "</span>"
+        }
+        val legend = if (series.size < 2) "" else
+            "<ul class=\"legend\">" + series.mapIndexed { i, s -> """<li><span class="key s${i + 1}"></span>${s.name}</li>""" }.joinToString("") + "</ul>"
+        return """<figure class="chart"><figcaption><span class="chart-title">$title</span><span class="chart-total">$total</span></figcaption>$legend""" +
+            """<div class="plot${if (max > 0) " has-max" else ""}" role="img" aria-label="$title, $total">""" +
+            (if (max > 0) """<span class="plot-max" aria-hidden="true">${fmt(max)}</span>""" else "") +
+            """<div class="cols">$cols</div></div><div class="chart-axis" aria-hidden="true"><span>${day(lang, days.first())}</span><span>${day(lang, days.last())}</span></div></figure>"""
+    }
+
+    /** Names with counts, most first, each with a bar as long as its share of the largest (one hue: one series). */
+    private fun ranked(lang: Lang, items: List<Pair<String, Long>>): String {
+        if (items.isEmpty()) return none
+        val max = items.maxOf { it.second }
+        return "<ul class=\"ranked\">" + items.joinToString("") { (name, n) ->
+            """<li><span class="ranked-line"><span class="ranked-name">$name</span><span class="ranked-num">${lang.whole(n)}</span></span>""" +
+                """<span class="ranked-bar" aria-hidden="true"><span class="${share(n, max)}"></span></span></li>"""
+        } + "</ul>"
+    }
+
+    /** Figures as compact items (anthropic.com's): each a hairline, a mono label and its value; [href]: where it leads. */
+    private fun figures(items: List<Triple<String, String, String?>>) = "<ul class=\"figures\">" + items.joinToString("") { (value, label, href) ->
+        val inner = "<span class=\"stat-value\">$value</span><span class=\"stat-label\">$label</span>"
+        if (href == null) "<li>$inner</li>" else """<li><a href="${esc(href)}">$inner</a></li>"""
+    } + "</ul>"
+
+    /** A list in rows (as the authors'): [head] names the main column and each figure's; each row leads to its page. */
+    private fun rowList(head: List<String>, rows: List<Line>): String =
+        """<ul class="rows n${head.size - 1}"><li class="rows-head" aria-hidden="true">""" + head.joinToString("") { "<span>$it</span>" } + "</li>" + rows.joinToString("") { r ->
+            """<li><a class="row" href="${esc(r.href)}"><span class="row-main">${r.pic}<span class="row-text"><span class="row-title">${r.title}</span>""" +
+                (if (r.sub.isEmpty()) "" else "<span class=\"row-sub\">${r.sub}</span>") + (if (r.tags.isEmpty()) "" else "<span class=\"labels\">${r.tags}</span>") + "</span></span>" +
+                r.nums.mapIndexed { i, v -> """<span class="num"><span class="num-label">${head[i + 1]}</span>$v</span>""" }.joinToString("") + "</a></li>"
+        } + "</ul>"
+
+    /** What an admin's lists say about a library's state (see [Server.LibraryFile]); [public] said too when asked. */
+    private fun stateTag(lang: Lang, state: String, public: Boolean = false) = when (state) {
+        "hidden" -> tag(lang.t("srv_hidden"), "error")
+        "taken-down" -> tag(lang.t("mod_taken_down"), "error")
+        "owner-banned" -> tag(lang.t("srv_state_owner_banned"), "error")
+        "private" -> tag(lang.t("srv_private"), "tertiary")
+        "owner-leaving" -> tag(lang.t("srv_state_owner_leaving"), "tertiary")
+        else -> if (public) tag(lang.t("srv_state_public")) else ""
+    }
+
+    private fun libLine(lang: Lang, l: Library, state: String, nums: List<String>) =
+        Line(base + "admin/library/" + l.id, cover(l, "cover"), bdi(l.name), "<bdi>@${esc(l.owner)}</bdi>", stateTag(lang, state), nums)
+
+    /** What a page counted ([Stats.PAGE_KINDS]) is called. */
+    private fun pageKind(lang: Lang, kind: String) = lang.t(when (kind) {
+        "home" -> "srv_page_home"
+        "search" -> "srv_page_search"
+        "library" -> "srv_page_library"
+        "author" -> "community_author_page"
+        "authors" -> "srv_page_authors"
+        "policy" -> "srv_page_policy"
+        "account" -> "srv_page_account"
+        "sign-in" -> "srv_page_sign_in"
+        else -> "reason_other"
+    })
+
+    /** A site or app version in the overview ([Stats.OTHER]: the rest of a busy day's). */
+    private fun named(lang: Lang, key: String) = if (key == Stats.OTHER) lang.t("reason_other") else "<bdi>${esc(key)}</bdi>"
+
+    /** A button opening dialog [id]. */
+    private fun opens(id: String, label: String, cls: String = "button tonal") = """<button class="$cls" type="button" data-dialog="$id">$label</button>"""
+
+    /** An admin's step that needs a reason ([rules]; null: none) and a note to the person, asked in a dialog, then [back]. */
+    private fun adminDialog(lang: Lang, v: Viewer, id: String, action: String, back: String, title: String, rules: Collection<String>?): String =
+        """<dialog class="dialog" id="$id" aria-labelledby="$id-title"><form method="post" action="${esc(base)}web/${esc(action)}">
+<input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(back)}">
+<h2 id="$id-title">$title</h2><div class="stack">""" + (rules?.let { r -> select("rule", lang.t("srv_admin_choose"), r.map { it to lang.t("reason_$it") }) } ?: "") +
+            textArea("note", lang.t("srv_admin_note"), 3, 1000) + """</div>
+<div class="dialog-actions"><button class="button tonal" type="button" data-close>${lang.t("srv_cancel")}</button><button class="button" type="submit">$title</button></div>
+</form></dialog>
+"""
+
+    /** A decision on a file: what, why, when and its state; its note, appeal and answer; answering an appeal, or reversing it. */
+    private fun adminDecision(lang: Lang, v: Viewer, d: Decision, back: String): String {
+        val status = when (d.status) {
+            "pending" -> lang.t("mod_appeal_pending")
+            "upheld" -> lang.t("mod_appeal_upheld")
+            "overturned" -> lang.t("mod_appeal_overturned")
+            else -> ""
+        }
+        fun post(inner: String, buttons: String) = """<form class="stack" method="post" action="${esc(base)}web/admin-decide/${esc(d.id)}"><input type="hidden" name="token" value="${esc(v.token)}">""" +
+            """<input type="hidden" name="back" value="${esc(back)}">$inner<div class="row-actions">$buttons</div></form>"""
+        val sb = StringBuilder("""<section class="notice plain"><h3 class="notice-title">${decisionTitle(lang, d)}</h3>""" +
+            """<p class="meta">${lang.t("mod_rule").replace("%s", lang.t("reason_" + d.rule))} · ${lang.date(d.at)}${if (status.isEmpty()) "" else " · $status"}</p>""")
+        if (d.note.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_note")}</p><p dir="auto">${lines(d.note)}</p>""")
+        if (d.appeal.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_appeal")}</p><p dir="auto">${lines(d.appeal)}</p>""")
+        if (d.answer.isNotEmpty()) sb.append("""<p class="label">${lang.t("mod_answer")}</p><p dir="auto">${lines(d.answer)}</p>""")
+        when {
+            d.status == "pending" -> sb.append(post(textArea("answer", lang.t("mod_answer"), 2, 1000),
+                """<button class="button tonal" type="submit" name="action" value="uphold">${lang.t("srv_admin_uphold")}</button>""" +
+                    """<button class="button text" type="submit" name="action" value="overturn">${lang.t("srv_admin_overturn")}</button>"""))
+            d.standing && d.status.isEmpty() -> sb.append(post("""<input type="hidden" name="action" value="overturn">""",
+                """<button class="button text" type="submit">${lang.t("srv_admin_overturn")}</button>"""))
+        }
+        return sb.append("</section>").toString()
+    }
+
+    /** Reports in a table: what ([what]), why, the note, when; [counted]: say those that don't count towards hiding. Never who. */
+    private fun reportTable(lang: Lang, reports: List<Report>, what: (Report) -> String, counted: Boolean = false): String =
+        """<div class="table-wrap"><table class="data log"><thead><tr><th scope="col">${lang.t("srv_target")}</th><th scope="col">${lang.t("community_report_reason")}</th>""" +
+            """<th scope="col">${lang.t("community_report_note")}</th><th scope="col">${lang.t("srv_date")}</th></tr></thead><tbody>""" + reports.joinToString("") { r ->
+            val reason = lang.t(if (r.reason == "avatar") "srv_avatar" else "reason_" + r.reason) + if (counted && !r.counts) " " + tag(lang.t("srv_report_not_counted")) else ""
+            """<tr><td>${what(r)}</td><td>$reason</td><td dir="auto">${lines(r.note)}</td><td class="mono-text">${lang.date(r.at)}</td></tr>"""
+        } + "</tbody></table></div>"
+
+    /** What speaks against someone: its sum, then each reason with its count. */
+    private fun riskBlock(lang: Lang, r: Server.Risk): String = if (r.reasons.isEmpty()) "" else
+        """<section class="block">${sectionTitle(lang.t("srv_risk"))}${facts(listOf(lang.t("srv_risk_score") to lang.whole(r.score)))}""" +
+            "<ul class=\"reports\">" + r.reasons.joinToString("") { (key, n) -> "<li>${lang.t(key).replace("%s", n.toString())}</li>" } + "</ul></section>"
+
+    /**
+     * The admins' overview of the last [days] days (as [Server.overview] counts them): what waits; the activity as charts;
+     * pages by kind, the sites that linked here, the app's versions; the operator's own site, when its counts are kept;
+     * the totals now; the most downloaded libraries this week, the newest, the most downloaded authors; the server; every
+     * day's counts in a table. Counting began with the server that counts: the days before it show as 0.
+     */
+    fun adminOverview(lang: Lang, o: Server.Overview, days: Int): String {
+        fun of(key: String) = o.series[key].orEmpty()
+        val count: (Long) -> String = { lang.whole(it) }
+        val data: (Long) -> String = { bytes(it) }
+        fun one(key: String, label: String, fmt: (Long) -> String = count) = chart(lang, lang.t(label), o.days, listOf(Series(lang.t(label), of(key))), fmt)
+        fun many(label: String, vararg parts: Pair<String, String>) = chart(lang, lang.t(label), o.days, parts.map { (k, l) -> Series(lang.t(l), of(k)) }, count)
+        val charts = one("pages", "srv_stat_pages") + one("catalog", "srv_stat_catalog") +
+            many("srv_downloads", "downloadsApp" to "srv_from_app", "downloadsWeb" to "srv_from_web") + one("bytes", "srv_stat_traffic", data) +
+            one("newAccounts", "srv_new_accounts") + one("signins", "srv_signins") +
+            many("srv_stat_uploads", "uploads" to "srv_new_libraries", "versions" to "srv_new_versions") +
+            many("srv_stat_interactions", "likes" to "srv_stat_likes", "keeps" to "community_kept", "follows" to "srv_stat_follows") +
+            many("srv_stat_moderation", "reports" to "srv_reports", "appeals" to "srv_stat_appeals") + one("robots", "srv_stat_robots")
+        val periods = ADMIN_DAYS.joinToString("") { d ->
+            """<a class="seg-btn" href="${esc(base)}admin/overview${if (d == 30) "" else "?days=$d"}"${if (d == days) " aria-current=\"true\"" else ""}>${lang.p("srv_last_days", d)}</a>"""
+        }
+        // What waits for an admin (as on /admin, which each leads to), and what was decided in the last 30 days.
+        val waits = listOf("review" to "srv_admin_review", "reported" to "srv_admin_reported", "appeals" to "srv_admin_appeals", "accounts" to "srv_admin_accounts",
+            "names" to "srv_admin_names", "avatars" to "srv_admin_avatars", "decided" to "srv_admin_done").filter { (o.waiting[it.first] ?: 0) > 0 }
+        val open = waits.any { it.first != "decided" }
+        val queue = (if (open) "" else """<p class="quiet">${lang.t("srv_admin_empty")}</p>""") +
+            (if (waits.isEmpty()) "" else figures(waits.map { (k, label) -> Triple(lang.whole(o.waiting[k] ?: 0), lang.t(label), base + "admin") }))
+        val kinds = Stats.PAGE_KINDS.map { pageKind(lang, it) to (o.pages[it] ?: 0L) }.filter { it.second > 0 }.sortedByDescending { it.second }
+        // The operator's own site (counted by its reverse proxy, read from its file): people and programs, its parts, who linked there.
+        val site = o.site?.let { s ->
+            fun sv(key: String) = s.series[key].orEmpty()
+            val siteCharts = chart(lang, lang.t("srv_stat_pages"), o.days, listOf(Series(lang.t("srv_stat_pages"), sv("pages"))), count) +
+                chart(lang, lang.t("srv_stat_robots"), o.days, listOf(Series(lang.t("srv_stat_robots"), sv("robots"))), count)
+            val sections = s.sections.map { (k, n) -> (if (k == "home") lang.t("srv_page_home") else if (k == Stats.OTHER) lang.t("reason_other") else "<bdi>/${esc(k)}/</bdi>") to n }
+            """<section class="block">${sectionTitle(lang.t("srv_site"))}<p class="quiet">${lang.t("srv_site_counted", utc(s.updatedAt))}</p><div class="charts two">$siteCharts</div>""" +
+                """<div class="split"><section>${sectionTitle(lang.t("srv_site_sections"))}${ranked(lang, sections)}</section>""" +
+                """<section>${sectionTitle(lang.t("srv_referrers"))}${ranked(lang, s.referrers.map { named(lang, it.first) to it.second })}</section></div></section>"""
+        }.orEmpty()
+        val t = o.totals
+        val totals = figures(listOf("libraries" to "libraries", "creators" to "srv_creators", "people" to "srv_people", "signedIn" to "srv_signed_in_now",
+            "monoIcons" to "section_mono", "colorIcons" to "section_color", "fromGithub" to "srv_from_github", "private" to "srv_private",
+            "downloads" to "srv_downloads", "likes" to "srv_stat_likes", "keeps" to "community_kept", "follows" to "srv_stat_follows",
+            "hidden" to "srv_hidden", "takenDown" to "mod_taken_down", "banned" to "srv_banned", "deleting" to "srv_deleting")
+            .map { (k, label) -> Triple(lang.whole(t[k] ?: 0L), lang.t(label), null) })
+        val popular = if (o.popular.isEmpty()) none else
+            rowList(listOf(lang.t("libraries"), lang.t("srv_downloads")), o.popular.map { (l, n) -> libLine(lang, l, "public", listOf(lang.whole(n))) })
+        val newest = if (o.newest.isEmpty()) none else
+            rowList(listOf(lang.t("libraries"), lang.t("srv_created")), o.newest.map { libLine(lang, it, "public", listOf(lang.date(it.created))) })
+        val authors = if (o.authors.isEmpty()) none else
+            rowList(listOf(lang.t("community_authors"), lang.t("libraries"), lang.t("srv_downloads"), lang.t("srv_stat_followers")), o.authors.map { a ->
+                Line(base + "admin/user/" + a.userId, avatar("@" + a.login), "<bdi>@${esc(a.login)}</bdi>", "#${a.userId}", "",
+                    listOf(lang.whole(a.libraries), lang.whole(a.downloads), lang.whole(a.followers)))
+            })
+        // The server: since when, memory, threads, files, disk, today's bytes against the day's limits (a meter where there is one).
+        val sv = o.server
+        fun num(k: String) = (sv[k] as? Number)?.toLong() ?: 0L
+        fun meter(part: Long, whole: Long) = if (whole <= 0) "" else """<span class="meter" aria-hidden="true"><span class="${share(part, whole)}"></span></span>"""
+        fun against(part: Long, whole: Long) = bytes(part) + (if (whole > 0) " / " + bytes(whole) else "") + meter(part, whole)
+        val server = facts(listOf(
+            lang.t("srv_uptime") to """<span class="mono-text">${utc(num("startedAt"))}</span>""",
+            "Java" to esc(sv["java"]?.toString().orEmpty()),
+            lang.t("srv_memory") to against(num("memoryUsed"), num("memoryMax")),
+            lang.t("srv_threads") to "${lang.whole(num("threadsBusy"))} / ${lang.whole(num("threads"))}",
+            lang.t("srv_files") to "${lang.whole(num("files"))} · ${bytes(num("filesBytes"))}",
+            lang.t("srv_disk") to against(num("diskFree"), num("diskTotal")),
+            lang.t("srv_traffic_today") to against(num("bytesToday"), num("bytesPerDay")),
+            lang.t("srv_traffic_anon") to against(num("anonymousBytesToday"), num("anonymousBytesPerDay")),
+        ))
+        // Every day's counts (the charts' values, without the pointer), newest first.
+        val columns = listOf("pages" to lang.t("srv_stat_pages"), "robots" to lang.t("srv_stat_robots"), "catalog" to lang.t("srv_stat_catalog"),
+            "downloadsApp" to lang.t("srv_downloads") + " · " + lang.t("srv_from_app"), "downloadsWeb" to lang.t("srv_downloads") + " · " + lang.t("srv_from_web"),
+            "bytes" to lang.t("srv_stat_traffic"), "uploads" to lang.t("srv_new_libraries"), "versions" to lang.t("srv_new_versions"),
+            "newAccounts" to lang.t("srv_new_accounts"), "signins" to lang.t("srv_signins"), "likes" to lang.t("srv_stat_likes"),
+            "keeps" to lang.t("community_kept"), "follows" to lang.t("srv_stat_follows"), "reports" to lang.t("srv_reports"), "appeals" to lang.t("srv_stat_appeals"))
+        val table = """<div class="table-wrap"><table class="data"><thead><tr><th scope="col">${lang.t("srv_date")}</th>""" +
+            columns.joinToString("") { "<th scope=\"col\">${it.second}</th>" } + "</tr></thead><tbody>" + o.days.indices.reversed().joinToString("") { i ->
+            "<tr><th scope=\"row\">${day(lang, o.days[i])}</th>" + columns.joinToString("") { (k, _) ->
+                val v = of(k).getOrElse(i) { 0L }
+                "<td>${if (k == "bytes") bytes(v) else lang.whole(v)}</td>"
+            } + "</tr>"
+        } + "</tbody></table></div>"
+        return """<main class="page admin">
+${adminNav(lang, "overview")}
+<div class="page-head"><h1 class="display">${lang.t("srv_admin_overview")}</h1><div class="segmented">$periods</div></div>
+<section class="block first">${sectionTitle(lang.t("srv_admin_queue"), base + "admin")}$queue</section>
+<section class="block">${sectionTitle(lang.p("srv_last_days", days))}<div class="charts">$charts</div></section>
+<div class="block split three"><section>${sectionTitle(lang.t("srv_page_kinds"))}${ranked(lang, kinds)}</section>
+<section>${sectionTitle(lang.t("srv_referrers"))}${ranked(lang, o.referrers.map { named(lang, it.first) to it.second })}</section>
+<section>${sectionTitle(lang.t("srv_app_versions"))}${ranked(lang, o.appVersions.map { named(lang, it.first) to it.second })}</section></div>
+$site
+<section class="block">${sectionTitle(lang.t("srv_totals"))}$totals</section>
+<div class="block split"><section>${sectionTitle(lang.t("community_sort_popular"))}$popular</section><section>${sectionTitle(lang.t("community_sort_new"))}$newest</section></div>
+<section class="block">${sectionTitle(lang.t("srv_top_authors"))}$authors</section>
+<section class="block">${sectionTitle(lang.t("srv_server"))}$server</section>
+<details class="disclosure"><summary class="button text">${lang.t("srv_daily")}${WebIcons.svg(WebIcons.EXPAND, cls = "disclosure-arrow")}</summary>$table</details>
+</main>${script()}"""
+    }
+
+    /** What the admins' search [q] found ([states]: each library's, as [stateTag] says it): people, then libraries. */
+    fun adminFound(lang: Lang, q: String, f: Server.Found, states: Map<String, String>): String {
+        val people = if (f.people.isEmpty()) "" else """<section class="block first">${sectionTitle(lang.t("srv_people"))}""" +
+            rowList(listOf(lang.t("srv_people"), lang.t("libraries")), f.people.map { p ->
+                val shown = p.name.ifEmpty { "@" + p.login }
+                Line(base + "admin/user/" + p.userId, avatar(shown), bdi(shown), (if (p.name.isEmpty()) "" else "<bdi>@${esc(p.login)}</bdi> · ") + "#${p.userId}",
+                    if (p.banned) tag(lang.t("srv_banned"), "error") else "", listOf(lang.whole(p.libraries)))
+            }) + "</section>"
+        val libraries = if (f.libraries.isEmpty()) "" else """<section class="block${if (people.isEmpty()) " first" else ""}">${sectionTitle(lang.t("libraries"))}""" +
+            rowList(listOf(lang.t("libraries"), lang.t("srv_updated")), f.libraries.map { libLine(lang, it, states[it.id].orEmpty(), listOf(lang.date(it.updated))) }) + "</section>"
+        val nothing = if (q.isNotBlank() && people.isEmpty() && libraries.isEmpty()) empty(lang, lang.t("srv_nothing_found"), null) else ""
+        return """<main class="page admin">
+${adminNav(lang, null)}
+<div class="page-head"><h1 class="display">${lang.t("srv_admin_search")}</h1></div>
+$people$libraries$nothing
+</main>"""
+    }
+
+    /**
+     * Someone's file, for admins: who they are and their state; banning them or lifting it, signing them out; their figures,
+     * account, profile (removing its text or picture, or putting it back), what speaks against them, their libraries,
+     * the decisions about them, the reports about them (never who sent them), the reports they sent, what they did.
+     * [picture]: theirs, shown or not; [authorPage]: others can see one of their libraries; [states]: their libraries';
+     * [names]: libraries' names by id, for the reports.
+     */
+    fun adminPerson(lang: Lang, v: Viewer, p: Server.PersonFile, picture: String?, authorPage: Boolean, states: Map<String, String>,
+                    names: Map<String, String>, accountRules: Collection<String>, nameRules: Collection<String>): String {
+        val pr = p.profile
+        val shown = pr?.name?.ifEmpty { null } ?: "@${p.login}"
+        val back = "/admin/user/${p.userId}"
+        val dialogs = StringBuilder()
+        val tags = buildList {
+            if (p.admin) add(tag(lang.t("srv_admin_tag")))
+            if (p.banned != null) add(tag(lang.t("srv_banned"), "error"))
+            if ((pr?.deleteAt ?: 0L) > 0L) add(tag(lang.t("community_deleting", lang.date(pr!!.deleteAt)), "tertiary"))
+        }.joinToString("")
+        val actions = StringBuilder()
+        if (authorPage) actions.append("""<a class="button tonal" href="${esc(base)}user/${esc(p.login)}">${lang.t("community_author_page")}</a>""")
+        if (p.banned == null) {
+            actions.append(opens("ban", lang.t("srv_admin_ban_account")))
+            dialogs.append(adminDialog(lang, v, "ban", "admin-ban-user/${p.userId}", back, lang.t("srv_admin_ban_account"), accountRules))
+        } else {
+            actions.append(opens("unban", lang.t("srv_admin_unban")))
+            dialogs.append(adminDialog(lang, v, "unban", "admin-unban-user/${p.userId}", back, lang.t("srv_admin_unban"), null))
+        }
+        if (p.sessions > 0) actions.append(form(v, "admin-sign-out/${p.userId}", back, emptyMap(), lang.t("srv_admin_sign_out")))
+        fun yes(b: Boolean) = lang.t(if (b) "srv_yes" else "srv_no")
+        val signedIn = p.lastSignIn > 0
+        val account = facts(listOf(
+            lang.t("srv_user_number") to "<span class=\"mono-text\">#${p.userId}</span>",
+            "GitHub" to (if (p.userId > 0) """<a href="https://github.com/${esc(p.login)}" rel="noopener noreferrer nofollow"><bdi>@${esc(p.login)}</bdi></a>""" else "<bdi>@${esc(p.login)}</bdi>"),
+            lang.t("srv_last_sign_in") to (if (signedIn) "<span class=\"mono-text\">${utc(p.lastSignIn)}</span>" else "—"),
+            lang.t("srv_sessions") to lang.whole(p.sessions),
+            lang.t("srv_github_age") to (if (signedIn) yes(p.seasoned) else "—"),
+            lang.t("srv_hosting") to (if (signedIn) yes(p.hosting) else "—"),
+            lang.t("srv_liked") to lang.whole(p.liked), lang.t("community_kept") to lang.whole(p.kept), lang.t("community_following") to lang.whole(p.following),
+        ))
+        // The profile as they wrote it (shown or not), with its state; the picture their choice points at, with its state.
+        val profile = StringBuilder()
+        if (pr != null) {
+            val textState = when {
+                pr.removedBy.isNotEmpty() -> tag(lang.t("srv_profile_removed"), "error")
+                pr.nameHidden -> tag(lang.t("srv_hidden"), "error")
+                else -> ""
+            }
+            val avatarState = listOfNotNull(if (pr.avatarLocked) tag(lang.t("srv_admin_avatar_locked"), "error") else null,
+                if (pr.avatarHidden) tag(lang.t("srv_hidden"), "error") else null).joinToString("")
+            val avatarActions = StringBuilder()
+            if (picture != null && !pr.avatarLocked) avatarActions.append(form(v, "admin-avatar-remove/${p.userId}", back, emptyMap(), lang.t("srv_admin_remove_avatar")))
+            if (pr.avatarHidden) avatarActions.append(form(v, "admin-avatar-show/${p.userId}", back, emptyMap(), lang.t("srv_admin_restore"), "button text"))
+            if (pr.avatarLocked) avatarActions.append(form(v, "admin-avatar-allow/${p.userId}", back, emptyMap(), lang.t("srv_admin_allow_avatar"), "button text"))
+            val choice = lang.t(when (pr.avatar) { "custom" -> "srv_avatar_custom"; "none" -> "srv_avatar_none"; else -> "srv_avatar_github" })
+            val rows = buildList {
+                add(lang.t("community_name") to (if (pr.name.isEmpty()) "—" else bdi(pr.name)) + if (textState.isEmpty()) "" else " $textState")
+                if (pr.bio.isNotEmpty()) add(lang.t("community_bio") to "<span dir=\"auto\">${lines(pr.bio)}</span>")
+                if (pr.contacts.isNotEmpty()) add(lang.t("community_contacts") to pr.contacts.joinToString("<br>") { c -> (if (c.label.isEmpty()) "" else esc(c.label) + " · ") + "<bdi>${esc(c.value)}</bdi>" })
+                if (pr.support.isNotEmpty()) add(lang.t("community_tip") to pr.support.joinToString("<br>") { e ->
+                    esc(e.label) + " · " + if (e.kind == "code") """<a href="${esc(base)}files/code-${esc(e.value)}.png">code-${esc(e.value.take(12))}</a>""" else "<bdi>${esc(e.value)}</bdi>"
+                })
+                add(lang.t("srv_avatar") to "<span class=\"avatar-line\">" + avatar(shown, "avatar large", picture) + "<span>$choice${if (avatarState.isEmpty()) "" else " $avatarState"}</span></span>" +
+                    (if (avatarActions.isEmpty()) "" else "<div class=\"row-actions\">$avatarActions</div>"))
+            }
+            profile.append(facts(rows))
+            // (Removing the text: a decision they may appeal; hidden for reports: shown again.)
+            val textActions = StringBuilder()
+            if (pr.text.isNotEmpty() && pr.removedBy.isEmpty()) {
+                textActions.append(opens("remove-name", lang.t("srv_admin_remove_name")))
+                dialogs.append(adminDialog(lang, v, "remove-name", "admin-name-remove/${p.userId}", back, lang.t("srv_admin_remove_name"), nameRules))
+            }
+            if (pr.nameHidden) textActions.append(form(v, "admin-name-show/${p.userId}", back, emptyMap(), lang.t("srv_admin_restore"), "button text"))
+            if (textActions.isNotEmpty()) profile.append("<div class=\"row-actions block-actions\">$textActions</div>")
+        }
+        fun library(id: String) = names[id]?.let { """<a href="${esc(base)}admin/library/${esc(id)}">${bdi(it)}</a>""" } ?: "<span class=\"mono-text\">${esc(id)}</span>"
+        fun ofPerson(key: String, label: String): String {
+            val uid = key.split(':').getOrNull(1)?.toLongOrNull() ?: return label
+            return if (uid == p.userId) label else """<a href="${esc(base)}admin/user/$uid">$label · #$uid</a>"""
+        }
+        fun what(r: Report) = when {
+            r.library.startsWith("user:") -> ofPerson(r.library, lang.t("community_profile"))
+            r.library.startsWith("avatar:") -> ofPerson(r.library, lang.t("srv_avatar"))
+            else -> library(r.library)
+        }
+        val libraries = if (p.libraries.isEmpty()) "" else """<section class="block">${sectionTitle(lang.t("libraries"))}""" +
+            rowList(listOf(lang.t("libraries"), lang.t("srv_updated")), p.libraries.map { libLine(lang, it, states[it.id].orEmpty(), listOf(lang.date(it.updated))) }) + "</section>"
+        val decisions = if (p.decisions.isEmpty()) "" else
+            """<section class="block">${sectionTitle(lang.t("srv_decisions"))}""" + p.decisions.joinToString("") { adminDecision(lang, v, it, back) } + "</section>"
+        val about = if (p.reportsAbout.isEmpty()) "" else """<section class="block">${sectionTitle(lang.t("srv_reports_about"))}${reportTable(lang, p.reportsAbout, ::what)}</section>"""
+        val sent = if (p.reportsBy.isEmpty()) "" else """<section class="block">${sectionTitle(lang.t("srv_reports_by"))}${reportTable(lang, p.reportsBy, ::what, counted = true)}</section>"""
+        val incidents = if (p.incidents.isEmpty()) "" else """<section class="block">${sectionTitle(lang.t("srv_incidents"))}<ul class="reports">""" + p.incidents.joinToString("") { i ->
+            val kind = when (i.kind) { "reupload" -> "srv_incident_reupload"; "unsafe" -> "srv_incident_unsafe"; else -> "srv_incident_rate" }
+            "<li>${lang.t(kind)} · <span class=\"mono-text\">${utc(i.at)}</span></li>"
+        } + "</ul></section>"
+        return """<main class="page admin">
+${adminNav(lang, null)}
+<header class="hero person-hero">${avatar(shown, "avatar large", picture)}<div class="hero-text"><h1 class="display">${bdi(shown)}</h1><p class="byline"><bdi>@${esc(p.login)}</bdi> · #${p.userId}</p>${if (tags.isEmpty()) "" else "<p class=\"labels\">$tags</p>"}</div></header>
+<div class="hero-actions">$actions</div>
+${stats(listOf(lang.n(p.libraries.size) to lang.t("libraries"), lang.n(p.likesReceived) to lang.t("srv_stat_likes"), lang.n(p.downloads) to lang.t("srv_downloads"), lang.n(p.followers) to lang.t("srv_stat_followers")))}
+<section class="block">${sectionTitle(lang.t("srv_details"))}$account</section>
+${if (profile.isEmpty()) "" else """<section class="block">${sectionTitle(lang.t("community_profile"))}$profile</section>"""}
+${riskBlock(lang, p.risk)}$libraries$decisions$about$sent$incidents
+</main>$dialogs${script()}"""
+    }
+
+    /**
+     * A library's file, for admins: its head (uploader, state, name, description; its public page, the zip, hiding or
+     * putting it back, taking it down); its figures; its details (the repository it comes from too); its icons; its
+     * reports (never who sent them); the decisions about it; the same zip uploaded by others; what speaks against its
+     * uploader. [states]: those copies' states.
+     */
+    fun adminLibrary(lang: Lang, v: Viewer, f: Server.LibraryFile, states: Map<String, String>, rules: Collection<String>): String {
+        val l = f.lib
+        val back = "/admin/library/${l.id}"
+        val dialogs = StringBuilder()
+        val uploader = f.ownerName.ifEmpty { "@" + l.owner }
+        val owner = if (l.ownerId > 0) """<a class="by" href="${esc(base)}admin/user/${l.ownerId}">${bdi(uploader)}</a>""" else bdi(uploader)
+        val down = f.state == "taken-down"
+        val actions = StringBuilder()
+        if (f.state == "public") actions.append("""<a class="button tonal" href="${esc(base)}library/${esc(l.id)}">${lang.t("srv_public_page")}</a>""")
+        actions.append("""<a class="button tonal" href="${esc(base)}files/${esc(l.sha256)}.zip" download="${esc(fileName(l))}">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.t("download")}</a>""")
+        actions.append(if (l.hidden || down) form(v, "admin-show/${l.id}", back, emptyMap(), lang.t("srv_admin_restore"))
+            else form(v, "admin-hide/${l.id}", back, emptyMap(), lang.t("srv_admin_hide")))
+        if (!down) {
+            actions.append(opens("take-down", lang.t("srv_admin_ban")))
+            dialogs.append(adminDialog(lang, v, "take-down", "admin-ban/${l.id}", back, lang.t("srv_admin_ban"), rules))
+        }
+        val details = facts(buildList {
+            add(lang.t("srv_id") to "<code>${esc(l.id)}</code>")
+            add(lang.t("community_sort_name") to bdi(l.name))
+            if (l.author.isNotEmpty()) add(lang.t("library_author") to bdi(l.author))
+            add(lang.t("srv_uploader") to owner)
+            if (l.version.isNotEmpty()) add(lang.t("library_version") to esc(l.version))
+            if (l.license.isNotEmpty()) add(lang.t("library_license") to esc(l.license))
+            add(lang.t("srv_icons") to counts(lang, l).joinToString("<br>"))
+            add(lang.t("srv_size") to size(l.size))
+            add(lang.t("srv_created") to lang.date(l.created))
+            add(lang.t("srv_updated") to lang.date(l.updated))
+            l.homepage?.let { add(lang.t("library_homepage") to """<a href="${esc(it)}" rel="noopener noreferrer nofollow ugc">${esc(it.removePrefix("https://").removeSuffix("/"))}</a>""") }
+            if (l.private) add(lang.t("srv_private") to lang.t("mine_private_until").replace("%s", lang.date(l.expires)))
+            f.repo?.let { r ->
+                add("GitHub" to """<a href="https://github.com/${esc(r.repo)}" rel="noopener noreferrer nofollow">${esc(r.repo)}</a>""" +
+                    (if (r.tag.isEmpty()) "" else " · ${esc(r.tag)}") + (if (r.checked > 0) " · ${lang.date(r.checked)}" else "") +
+                    (if (r.error.isEmpty()) "" else " " + tag(lang.t(errorKey(r.error)), "error")))
+            }
+            add("SHA-256" to "<code>${esc(l.sha256)}</code>")
+        })
+        val description = esc(l.description).replace("\n", "<br>")
+        val reports = if (f.reports.isEmpty()) "" else """<section class="block">${sectionTitle(lang.t("srv_reports"))}${reportTable(lang, f.reports, { bdi(l.name) })}</section>"""
+        val decisions = if (f.decisions.isEmpty()) "" else
+            """<section class="block">${sectionTitle(lang.t("srv_decisions"))}""" + f.decisions.joinToString("") { adminDecision(lang, v, it, back) } + "</section>"
+        val same = if (f.sameContent.isEmpty()) "" else """<section class="block">${sectionTitle(lang.t("srv_same_content"))}""" +
+            rowList(listOf(lang.t("libraries"), lang.t("srv_updated")), f.sameContent.map { libLine(lang, it, states[it.id].orEmpty(), listOf(lang.date(it.updated))) }) + "</section>"
+        return """<main class="page admin">
+${adminNav(lang, null)}
+<header class="article-head"><div class="article-text">
+<p class="eyebrow">$owner${stateTag(lang, f.state, public = true)}</p>
+<h1 class="display"><bdi>${esc(l.name)}</bdi></h1>
+${if (description.isEmpty()) "" else """<p class="lead" dir="auto">$description</p>"""}
+<div class="hero-actions">$actions</div>
+</div><div class="article-art">${cover(l, "cover large")}</div></header>
+${stats(listOf(lang.n(f.downloads) to lang.t("srv_downloads"), lang.n(f.downloads7) to lang.p("srv_last_days", 7), lang.n(f.downloads30) to lang.p("srv_last_days", 30),
+            lang.n(f.likes) to lang.t("srv_stat_likes"), lang.n(f.kept) to lang.t("community_kept")))}
+<section class="block">${sectionTitle(lang.t("srv_details"))}$details</section>
+${previews(lang, l)}$reports$decisions$same${riskBlock(lang, f.risk)}
+</main>$dialogs${script()}"""
+    }
+
+    /**
+     * The admins' log, newest first, [size] lines a page from [offset]: when (UTC), who, what, on what (its file, when
+     * known). An admin, an action or a target narrows it (each a chip to take off); newer and older pages.
+     */
+    fun adminAudit(lang: Lang, rows: List<AuditRow>, offset: Int, more: Boolean, size: Int, admin: Long, action: String, target: String): String {
+        fun link(o: Int = 0, a: Long = admin, ac: String = action, t: String = target): String {
+            val ps = listOfNotNull("offset=$o".takeIf { o > 0 }, "admin=$a".takeIf { a > 0 }, ac.takeIf { it.isNotEmpty() }?.let { "action=" + enc(it) },
+                t.takeIf { it.isNotEmpty() }?.let { "target=" + enc(it) })
+            return base + "admin/audit" + if (ps.isEmpty()) "" else "?" + ps.joinToString("&")
+        }
+        val chips = buildList {
+            if (admin > 0) add(lang.t("srv_admin_tag") + " #" + admin to link(a = 0))
+            if (action.isNotEmpty()) add(lang.t("srv_action") + " " + esc(action) to link(ac = ""))
+            if (target.isNotEmpty()) add(lang.t("srv_target") + " " + esc(target) to link(t = ""))
+        }.joinToString("") { (label, href) -> """<a class="chip" href="${esc(href)}" title="${lang.t("clear")}">$label${WebIcons.svg(WebIcons.CLOSE)}</a>""" }
+        val filtered = admin > 0 || action.isNotEmpty() || target.isNotEmpty()
+        val list = if (rows.isEmpty()) empty(lang, lang.t("srv_nothing_found"), if (filtered) link(a = 0, ac = "", t = "") else null) else
+            """<div class="table-wrap"><table class="data log"><thead><tr><th scope="col">${lang.t("srv_time")}</th><th scope="col">${lang.t("srv_admin_tag")}</th>""" +
+                """<th scope="col">${lang.t("srv_action")}</th><th scope="col">${lang.t("srv_target")}</th></tr></thead><tbody>""" + rows.joinToString("") { r ->
+                // (User number 0: the operator, from the server's own commands.)
+                val who = if (r.admin == 0L) lang.t("srv_operator") else """<a href="${esc(link(a = r.admin))}"><bdi>@${esc(r.adminLogin.ifEmpty { "#" + r.admin })}</bdi></a>"""
+                val on = if (r.href != null) """<a class="mono-text" href="${esc(base + r.href)}">${esc(r.target)}</a>""" else "<span class=\"mono-text\">${esc(r.target)}</span>"
+                """<tr><td class="mono-text">${utc(r.at)}</td><td>$who</td><td><a class="mono-text" href="${esc(link(ac = r.action))}">${esc(r.action)}</a></td><td>$on</td></tr>"""
+            } + "</tbody></table></div>"
+        val pager = listOfNotNull(
+            if (offset > 0) """<a class="button tonal" href="${esc(link(o = maxOf(0, offset - size)))}">${lang.t("srv_newer")}</a>""" else null,
+            if (more) """<a class="button tonal" href="${esc(link(o = offset + size))}">${lang.t("srv_older")}</a>""" else null,
+        ).joinToString("")
+        return """<main class="page admin">
+${adminNav(lang, "audit")}
+<div class="page-head"><h1 class="display">${lang.t("srv_admin_audit")}</h1></div>
+${if (chips.isEmpty()) "" else "<div class=\"chips\">$chips</div>"}
+$list
+${if (pager.isEmpty()) "" else "<div class=\"pager\">$pager</div>"}
+</main>"""
+    }
+
+    /** The way from a public page to its admins' file ([path] under [base]). */
+    private fun manage(lang: Lang, path: String) = """<a class="button tonal" href="${esc(base)}$path">${WebIcons.svg(WebIcons.GAVEL)}${lang.t("srv_manage")}</a>"""
 
     // ---- My uploads -----------------------------------------------------------------------------------------------------
 
@@ -995,6 +1488,12 @@ ${back(lang, from.ifEmpty { "/" })}
         /** How many cards a list shows at first, and how many more each "show more" adds. */
         const val PAGE = 48
 
+        /** The overview's periods (days); 30 unless asked. */
+        val ADMIN_DAYS = listOf(7, 30, 90, 365)
+
+        /** Lines of the admins' log a page. */
+        const val ADMIN_LOG_PAGE = 100
+
         /** Stands in for a name while its sentence is escaped (a private-use character: no text holds it). */
         private const val MARK = "\uE000"
 
@@ -1009,6 +1508,13 @@ ${back(lang, from.ifEmpty { "/" })}
             bytes < 1024 -> "$bytes B"
             bytes < 1024 * 1024 -> String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
             else -> String.format(Locale.ROOT, "%.1f MB", bytes / 1024.0 / 1024.0)
+        }
+
+        /** A count of bytes up to terabytes (the admins' pages). */
+        fun bytes(n: Long): String = when {
+            n < 1L shl 30 -> size(n)
+            n < 1L shl 40 -> String.format(Locale.ROOT, "%.1f GB", n / (1L shl 30).toDouble())
+            else -> String.format(Locale.ROOT, "%.1f TB", n / (1L shl 40).toDouble())
         }
 
         private fun host(url: String) = runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.").orEmpty()

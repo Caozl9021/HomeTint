@@ -363,6 +363,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/language" -> webLanguage(c)
             m == "GET" && p == "/regions" -> webRegions(c)
             m == "GET" && p == "/admin" -> webAdmin(c)
+            m == "GET" && p == "/admin/overview" -> webAdminOverview(c)
+            m == "GET" && p == "/admin/search" -> webAdminSearch(c)
+            m == "GET" && p == "/admin/audit" -> webAdminAudit(c)
+            m == "GET" && p.startsWith("/admin/user/") && p.count { it == '/' } == 3 -> webAdminUser(c, p.removePrefix("/admin/user/"))
+            m == "GET" && p.startsWith("/admin/library/") && p.count { it == '/' } == 3 -> webAdminLibrary(c, p.removePrefix("/admin/library/"))
             m == "GET" && p == "/rules" -> docPage(c, RULES_DOCS, "rules", "community_rules")
             m == "POST" && p == "/sign-out" -> webSignOut(c)
             m == "GET" && p == "/me" -> webMe(c)
@@ -503,12 +508,99 @@ class Server(private val config: ServerConfig, private val store: Store) {
         return s
     }
 
+    /**
+     * An admins' page: [body] under the title "[title] · admin · server", the admins' search (with [q]) in its app bar,
+     * the way back to [back]; kept by no cache (it shows what others can't see).
+     */
+    private fun webAdminPage(c: Call, lang: Web.Lang, title: String?, body: String, q: String = "", back: String = "/admin", status: Int = 200) {
+        val admin = messages.text(lang.tag, "srv_admin")
+        c.webHtml(status, web.page(lang, (if (title == null) "" else "$title · ") + "$admin · " + config.name, body, webViewer(c),
+            search = web.adminSearch(lang, q), back = back), lang.tag, noStore = true)
+    }
+
+    /** A library's state as the admins' pages say it (see [LibraryFile.state]). */
+    private fun libraryState(l: Library): String = when {
+        store.libraryBan(l.id) != null -> "taken-down"
+        l.private -> "private"
+        l.hidden -> "hidden"
+        store.banned(l.ownerId) -> "owner-banned"
+        (store.profile(l.ownerId)?.deleteAt ?: 0L) > 0L -> "owner-leaving"
+        else -> "public"
+    }
+
     private fun webAdmin(c: Call) {
         val lang = webLang(c)
         webAdminOnly(c, "/admin") ?: return
-        val q = queue()
-        c.webHtml(200, web.page(lang, messages.text(lang.tag, "srv_admin") + " · " + config.name,
-            web.admin(lang, webViewer(c)!!, q, REASONS, ACCOUNT_RULES, NAME_REASONS, store.auditLog()), webViewer(c), back = "/account"), lang.tag)
+        webAdminPage(c, lang, null, web.admin(lang, webViewer(c)!!, queue(), REASONS, ACCOUNT_RULES, NAME_REASONS), back = "/account")
+    }
+
+    /** The overview of the last 7, 30 (unless asked), 90 or 365 days. */
+    private fun webAdminOverview(c: Call) {
+        val lang = webLang(c)
+        webAdminOnly(c, "/admin/overview") ?: return
+        val days = c.query["days"]?.toIntOrNull()?.takeIf { it in Web.ADMIN_DAYS } ?: 30
+        webAdminPage(c, lang, messages.text(lang.tag, "srv_admin_overview"), web.adminOverview(lang, overview(days), days), back = "/account")
+    }
+
+    /** What an admin's search finds: people and libraries of every state. */
+    private fun webAdminSearch(c: Call) {
+        val lang = webLang(c)
+        webAdminOnly(c, "/admin") ?: return
+        val q = c.query["q"].orEmpty().trim().take(100)
+        val found = search(q)
+        webAdminPage(c, lang, messages.text(lang.tag, "srv_admin_search"),
+            web.adminFound(lang, q, found, found.libraries.associate { it.id to libraryState(it) }), q)
+    }
+
+    /** Someone's file; the same page as any missing one when the server knows nothing of them. */
+    private fun webAdminUser(c: Call, id: String) {
+        val lang = webLang(c)
+        val userId = id.toLongOrNull()
+        webAdminOnly(c, if (userId != null) "/admin/user/$userId" else "/admin") ?: return
+        val p = userId?.let(::person)
+            ?: return webAdminPage(c, lang, null, web.notFound(lang, "srv_page_not_found"), status = 404)
+        // (Libraries named in the reports they sent: by id, any of them.)
+        val names = (p.reportsBy + p.reportsAbout).mapNotNull { r -> store.get(r.library)?.let { it.id to it.name } }.toMap()
+        val authorPage = p.libraries.any(::listed)
+        val shown = p.profile?.name?.ifEmpty { null } ?: "@${p.login}"
+        webAdminPage(c, lang, shown, web.adminPerson(lang, webViewer(c)!!, p, avatarFileUrl(p.profile?.picture.orEmpty()), authorPage,
+            p.libraries.associate { it.id to libraryState(it) }, names, ACCOUNT_RULES, NAME_REASONS))
+    }
+
+    /** A library's file, whatever its state; the same page as any missing one when there is no such library. */
+    private fun webAdminLibrary(c: Call, id: String) {
+        val lang = webLang(c)
+        val known = id.matches(Regex("[0-9a-z-]{1,40}"))
+        webAdminOnly(c, if (known) "/admin/library/$id" else "/admin") ?: return
+        val f = (if (known) libraryFile(id) else null)
+            ?: return webAdminPage(c, lang, null, web.notFound(lang, "err_not_found"), status = 404)
+        webAdminPage(c, lang, f.lib.name, web.adminLibrary(lang, webViewer(c)!!, f, f.sameContent.associate { it.id to libraryState(it) }, REASONS))
+    }
+
+    /** The admins' log, [Web.ADMIN_LOG_PAGE] lines a page, narrowed by admin, action or target; each target linked to its file. */
+    private fun webAdminAudit(c: Call) {
+        val lang = webLang(c)
+        webAdminOnly(c, "/admin/audit") ?: return
+        val offset = c.query["offset"]?.toIntOrNull()?.coerceIn(0, 1_000_000) ?: 0
+        val admin = c.query["admin"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0
+        val action = c.query["action"].orEmpty().trim().take(40)
+        val target = c.query["target"].orEmpty().trim().take(80)
+        // (One more than a page: whether there is an older one.)
+        val lines = auditLines(Web.ADMIN_LOG_PAGE + 1, offset, admin, action, target)
+        val people = store.people()
+        val decisions = store.decisions().associateBy { it.id }
+        fun href(a: AuditLine): String? {
+            if (a.action.startsWith("decision:") || a.action.startsWith("admin-decide")) {
+                val d = decisions[a.target] ?: return null
+                return if (d.kind == "library" && store.get(d.library) != null) "admin/library/${d.library}"
+                    else if (d.userId in people) "admin/user/${d.userId}" else null
+            }
+            a.target.toLongOrNull()?.let { return if (it in people) "admin/user/$it" else null }
+            return store.get(a.target)?.let { "admin/library/${it.id}" }
+        }
+        val rows = lines.take(Web.ADMIN_LOG_PAGE).map { Web.AuditRow(it.at, it.admin, it.adminLogin, it.action, it.target, href(it)) }
+        webAdminPage(c, lang, messages.text(lang.tag, "srv_admin_audit"),
+            web.adminAudit(lang, rows, offset, lines.size > Web.ADMIN_LOG_PAGE, Web.ADMIN_LOG_PAGE, admin, action, target), back = "/account")
     }
 
     /** Deleting one's library on the web: asked on a page of its own first. */
