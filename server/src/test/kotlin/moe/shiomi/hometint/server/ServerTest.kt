@@ -1590,23 +1590,53 @@ class ServerTest {
         assertEquals(null, refused(good))
     }
 
+    /** One answer read off a raw connection: its head (status line and headers) and its body. */
+    private fun answerOn(input: java.io.InputStream): Pair<String, ByteArray> {
+        val head = StringBuilder()
+        while (!head.endsWith("\r\n\r\n")) head.append(input.read().also { check(it >= 0) { "connection ended" } }.toChar())
+        val length = Regex("(?im)^Content-Length: *(\\d+)").find(head)?.groupValues?.get(1)?.toInt() ?: 0
+        return head.toString() to ByteArray(length).also { var at = 0; while (at < length) at += input.read(it, at, length - at).also { n -> check(n > 0) } }
+    }
+
+    private fun closes(head: String) = head.lines().any { it.trim().equals("Connection: close", ignoreCase = true) }
+
     @Test
-    fun anAnswerSentBeforeTheBodyIsReadEndsTheConnectionCleanly() {
-        // A request refused before its body is read (here: a sign-in request that doesn't exist) gets its whole answer,
-        // marked as the connection's last; the connection then ends, not reset.
+    fun aConnectionTakesTheNextRequestAfterAnEarlyAnswerOrOneWithoutABody() {
+        // A request refused before its body is read (here: a sign-in request that doesn't exist), its body sent a moment
+        // after its headers as clients do: the whole answer comes first; the body is then read and dropped.
         val body = """{"code":"x","verifier":"y"}"""
         java.net.Socket("127.0.0.1", URI(base).port).use { s ->
             s.soTimeout = 10_000
-            s.getOutputStream().write(("POST /api/v1/login/${rnd(16)}/redeem HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n" +
-                "Content-Length: ${body.length}\r\n\r\n$body").toByteArray())
-            s.getOutputStream().flush()
-            val text = String(s.getInputStream().readBytes())
-            val head = text.substringBefore("\r\n\r\n")
-            val rest = text.substringAfter("\r\n\r\n")
+            val out = s.getOutputStream()
+            val input = java.io.BufferedInputStream(s.getInputStream())
+            out.write("POST /api/v1/login/${rnd(16)}/redeem HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n".toByteArray())
+            out.flush()
+            val (head, answer) = answerOn(input)
             assertTrue(head.startsWith("HTTP/1.1 410 "))
-            assertTrue(head.lines().any { it.trim().equals("Connection: close", ignoreCase = true) })
-            assertEquals(Regex("(?im)^Content-Length: (\\d+)").find(head)!!.groupValues[1].toInt(), rest.toByteArray().size)
-            assertEquals("expired", (Json.obj(rest.toByteArray()) ?: emptyMap()).str("error"))
+            assertEquals("expired", (Json.obj(answer) ?: emptyMap()).str("error"))
+            assertFalse(closes(head))
+            Thread.sleep(200)
+            out.write(body.toByteArray())
+            // The same connection takes the next request; an answer without a body (a redirect) keeps it too.
+            out.write("GET /account HTTP/1.1\r\nHost: x\r\n\r\n".toByteArray())
+            out.flush()
+            val (redirect, empty) = answerOn(input)
+            assertTrue(redirect.startsWith("HTTP/1.1 303 "))
+            assertEquals(0, empty.size)
+            assertFalse(closes(redirect))
+            out.write("GET /api/v1/info HTTP/1.1\r\nHost: x\r\n\r\n".toByteArray())
+            out.flush()
+            assertTrue(answerOn(input).first.startsWith("HTTP/1.1 200 "))
+        }
+        // A body too large to read and drop (an upload sent signed out): the answer says the connection ends with it.
+        java.net.Socket("127.0.0.1", URI(base).port).use { s ->
+            s.soTimeout = 10_000
+            s.getOutputStream().write(("POST /api/v1/libraries HTTP/1.1\r\nHost: x\r\nContent-Type: application/zip\r\n" +
+                "Content-Length: ${Server.DRAIN_BYTES + 1}\r\n\r\nPK").toByteArray())
+            s.getOutputStream().flush()
+            val (head, _) = answerOn(java.io.BufferedInputStream(s.getInputStream()))
+            assertTrue(head.startsWith("HTTP/1.1 401 "))
+            assertTrue(closes(head))
         }
     }
 

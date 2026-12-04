@@ -116,9 +116,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
         //   or not at all, can't hold a thread for ever;
         // - a request's headers are 32 KB at most (the proxy lets through 1 MB: kept in memory, a few hundred such would
         //   fill it);
-        // - a body left unread (a request refused before it: signed out, too large) is not drained: the connection is
-        //   closed instead (by default the JDK first reads up to 64 KB of it, waiting as long as the client makes it wait,
-        //   with the answer held back meanwhile);
+        // - a body left unread (a request answered before it: signed out, too large) is read to its end after the answer
+        //   and dropped, up to [DRAIN_BYTES], so the connection takes the next request. A connection closed with bytes
+        //   still unread is reset, and the reset can take the answer with it: the client would see a broken connection
+        //   instead of the error, through the proxy a 502. An empty body is read the same way: without it, every answer
+        //   without a body (a redirect) would end its connection with the client unaware, and its next request would fail.
+        //   The answer goes out before (Call.send flushes it), and the wait counts toward the client's requests at once.
+        //   A larger body: the connection ends with the answer, and the client is told so;
         // - connections at once: beyond, a new one is closed at once (the proxy answers 502).
         fun limit(key: String, value: Any) {
             if (System.getProperty(key) == null) System.setProperty(key, value.toString())
@@ -126,7 +130,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         limit("sun.net.httpserver.maxReqTime", requestSeconds(config.maxZipBytes))
         limit("sun.net.httpserver.maxRspTime", maxOf(600L, 120 + config.maxZipBytes / MIN_SEND_RATE))
         limit("sun.net.httpserver.maxReqHeaderSize", 32 shl 10)
-        limit("sun.net.httpserver.drainAmount", 0)
+        limit("sun.net.httpserver.drainAmount", DRAIN_BYTES)
         limit("jdk.httpserver.maxConnections", MAX_CONNECTIONS)
         // (The country table read before the first request: blocking is never open while it loads.)
         if (regions.blocked.isNotEmpty()) runCatching { regions.loadNow() }
@@ -156,17 +160,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 System.err.println("${ex.requestMethod} $path: ${e.javaClass.name}")
                 runCatching { c.error(500, "server_error") }
             } finally {
-                if (entered) clients.leave(client)
-                // (A request without a body: its empty body read to its end, so the connection is kept for the next one;
-                // see drainAmount above.)
-                val h = ex.requestHeaders
-                if (h.getFirst("Transfer-Encoding") == null && (h.getFirst("Content-Length")?.trim()?.toLongOrNull() ?: 0L) == 0L) runCatching { ex.requestBody.read() }
-                // (A body left unread because the answer went out first (a request refused before it): what has already
-                // arrived is read and dropped, never waiting for more. A connection closed with bytes still unread is
-                // reset, and the reset can take the answer with it: the client would see a broken connection instead of
-                // the error, through the proxy a 502.)
-                else runCatching { dropArrived(ex.requestBody) }
+                // (A body left unread is read and dropped here, still counted as one of the client's requests: see
+                // drainAmount above.)
                 runCatching { ex.close() }
+                if (entered) clients.leave(client)
             }
         }
         server.start()
@@ -2734,9 +2731,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
         fun send(status: Int, type: String?, body: ByteArray) {
             if (type != null) ex.responseHeaders.add("Content-Type", type)
-            // (Answered before its body was read: the connection ends with this answer, and the client is told so; it
-            // would otherwise send its next request on a connection the server is closing.)
-            if (!bodyRead && hasBody()) ex.responseHeaders.set("Connection", "close")
+            // (Answered before a body too large to read and drop: the connection ends with this answer, and the client is
+            // told so; it would otherwise send its next request on a connection the server is closing. See drainAmount.)
+            if (!bodyRead && hasBody() && (header("Transfer-Encoding") != null || (header("Content-Length")?.trim()?.toLongOrNull() ?: 0L) > DRAIN_BYTES))
+                ex.responseHeaders.set("Connection", "close")
             // (A HEAD request gets the headers, with the length the body would have, and no body: HttpServer refuses one.)
             if (method == "HEAD") {
                 if (body.isNotEmpty()) ex.responseHeaders.set("Content-Length", body.size.toString())
@@ -2744,7 +2742,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 return
             }
             ex.sendResponseHeaders(status, if (body.isEmpty()) -1 else body.size.toLong())
-            if (body.isNotEmpty()) ex.responseBody.write(body)
+            // (Sent now: an unread body is read and dropped before the exchange ends, and the client gets the answer
+            // meanwhile.)
+            if (body.isNotEmpty()) ex.responseBody.apply { write(body); flush() }
         }
 
         fun json(status: Int, o: Any?) {
@@ -2875,6 +2875,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val CLIENT_AT_ONCE = 8
         /** Zips being sent at once, to one client and in all (beyond: 503 "busy"). */
         private const val DOWNLOADS_PER_CLIENT = 3
+        /**
+         * Most of an unread request body read and dropped after the answer (see drainAmount in [start]): the largest body
+         * read whole (a payment code), and a little more.
+         */
+        internal const val DRAIN_BYTES = Pictures.CODE_BYTES_MAX + (64 shl 10)
         private const val DOWNLOADS_AT_ONCE = 24
         /** The slowest an answer may be read, in bytes a second (beyond, it is broken off: see [start]). */
         private const val MIN_SEND_RATE = 16L shl 10
@@ -3080,18 +3085,3 @@ internal fun withinBudget(translations: Map<String, LocalText>): Map<String, Loc
 
 internal const val TRANSLATIONS_BUDGET = 6000
 
-/**
- * Reads and drops what has already arrived of a request's [body] (at most [max] bytes), without waiting for more: a
- * client sending slowly, or not at all, holds nothing here.
- */
-internal fun dropArrived(body: java.io.InputStream, max: Int = 64 shl 10) {
-    val buf = ByteArray(8 shl 10)
-    var left = max
-    while (left > 0) {
-        val ready = body.available()
-        if (ready <= 0) return
-        val n = body.read(buf, 0, minOf(ready, buf.size, left))
-        if (n <= 0) return
-        left -= n
-    }
-}
