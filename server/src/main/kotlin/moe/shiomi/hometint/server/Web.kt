@@ -205,7 +205,8 @@ internal class Web(
             """<p>${lang.t("community_notice")}</p></div><nav class="foot-col" aria-label="${lang.t("community")}">""" +
             destinations(lang, viewer).joinToString("") { (_, href, v) -> """<a href="${esc(href)}">${v.second}</a>""" } +
             """</nav><nav class="foot-col" aria-label="${lang.t("community_rules")}"><a href="${esc(base)}rules">${lang.t("community_rules")}</a>""" +
-            """<a href="${esc(base)}privacy">${lang.t("community_privacy")}</a><a href="${esc(base)}language">${lang.t("language")}</a></nav></div></footer>"""
+            """<a href="${esc(base)}privacy">${lang.t("community_privacy")}</a><a href="${esc(base)}language">${lang.t("language")}</a></nav>""" +
+            """<nav class="foot-col" aria-label="${lang.t("about_support")}"><a href="${esc(base)}support">${lang.t("about_support")}</a></nav></div></footer>"""
 
     // ---- the catalog, the authors, what one keeps ---------------------------------------------------------------------
 
@@ -537,18 +538,36 @@ $report
     }
 
     /** How to support an uploader: pages open, addresses can be selected and copied, codes are shown to scan. */
-    private fun support(lang: Lang, entries: List<SupportEntry>): String = if (entries.isEmpty()) "" else {
-        "<section class=\"block\">${sectionTitle(lang.t("community_tip"))}<ul class=\"seg\">" + entries.joinToString("") { e ->
-            when (e.kind) {
-                "page" -> """<li><a class="li" href="${esc(e.value)}" rel="noopener noreferrer nofollow ugc">${WebIcons.svg(WebIcons.SUPPORT)}<span class="body"><span class="headline">${esc(e.label)}</span><span class="supporting">${esc(host(e.value))}</span></span></a></li>"""
-                "address" -> """<li><div class="li">${WebIcons.svg(WebIcons.ADDRESS, mirrored = true)}<span class="body"><span class="headline">${esc(e.label)}</span><code>${esc(e.value)}</code></span></div></li>"""
-                // (Scanned by payment apps: kept dark on light whatever the page's theme; not shown when no code holds it.)
-                "qr" -> QrSvg.svg(e.value, e.label)?.let { qr ->
-                    """<li><div class="li code">${WebIcons.svg(WebIcons.CODE)}<span class="body"><span class="headline">${esc(e.label)}</span><span class="qr-plate">$qr</span></span></div></li>"""
-                }.orEmpty()
-                else -> """<li><div class="li code">${WebIcons.svg(WebIcons.CODE)}<span class="body"><span class="headline">${esc(e.label)}</span><img src="${esc(base)}files/code-${esc(e.value)}.png" alt="${esc(e.label)}" width="240" height="240" loading="lazy" decoding="async"></span></div></li>"""
-            }
-        } + "</ul></section>"
+    private fun support(lang: Lang, entries: List<SupportEntry>): String = if (entries.isEmpty()) "" else
+        "<section class=\"block\">${sectionTitle(lang.t("community_tip"))}<ul class=\"seg\">${supportRows(entries)}</ul></section>"
+
+    /**
+     * Supporting HomeTint's development (the footer's link): the author's ways in the rows an uploader's support uses.
+     * Alipay only in Chinese, where it is used (as in the Chinese READMEs, the app's About page and shiomi.moe's
+     * donation page); the EVM address everywhere.
+     */
+    fun donate(lang: Lang): String {
+        val entries = buildList {
+            if (lang.tag.startsWith("zh")) add(SupportEntry("qr", if (lang.tag == "zh-CN") "支付宝" else "支付寶", AUTHOR_ALIPAY))
+            add(SupportEntry("address", "Ethereum / EVM", AUTHOR_EVM))
+        }
+        return """<main class="page narrow">
+${back(lang, "/")}
+<h1 class="display">${lang.t("about_support")}</h1>
+<ul class="seg">${supportRows(entries)}</ul>
+</main>"""
+    }
+
+    private fun supportRows(entries: List<SupportEntry>): String = entries.joinToString("") { e ->
+        when (e.kind) {
+            "page" -> """<li><a class="li" href="${esc(e.value)}" rel="noopener noreferrer nofollow ugc">${WebIcons.svg(WebIcons.SUPPORT)}<span class="body"><span class="headline">${esc(e.label)}</span><span class="supporting">${esc(host(e.value))}</span></span></a></li>"""
+            "address" -> """<li><div class="li">${WebIcons.svg(WebIcons.ADDRESS, mirrored = true)}<span class="body"><span class="headline">${esc(e.label)}</span><code>${esc(e.value)}</code></span></div></li>"""
+            // (Scanned by payment apps: kept dark on light whatever the page's theme; not shown when no code holds it.)
+            "qr" -> QrSvg.svg(e.value, e.label)?.let { qr ->
+                """<li><div class="li code">${WebIcons.svg(WebIcons.CODE)}<span class="body"><span class="headline">${esc(e.label)}</span><span class="qr-plate">$qr</span></span></div></li>"""
+            }.orEmpty()
+            else -> """<li><div class="li code">${WebIcons.svg(WebIcons.CODE)}<span class="body"><span class="headline">${esc(e.label)}</span><img src="${esc(base)}files/code-${esc(e.value)}.png" alt="${esc(e.label)}" width="240" height="240" loading="lazy" decoding="async"></span></div></li>"""
+        }
     }
 
     // ---- moderation notices and the admins' page ----------------------------------------------------------------------
@@ -1523,6 +1542,10 @@ ${back(lang, from.ifEmpty { "/" })}
 
         /** Stands in for a name while its sentence is escaped (a private-use character: no text holds it). */
         private const val MARK = "\uE000"
+
+        /** The author's Alipay payment code (its QR Code's text) and EVM wallet address: the app's (Author.kt), for [donate]. */
+        private const val AUTHOR_ALIPAY = "https://qr.alipay.com/fkx10965yoxqgumgshyyyda"
+        private const val AUTHOR_EVM = "0x065DD4B7409FCFC466373ed2E3b693a6262d0D0E"
 
         /** The site's icon: HomeTint's mark on its plate (the scheme's primary container), light or dark as the system. */
         const val FAVICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><style>rect{fill:#141413}path{fill:#faf9f5}@media (prefers-color-scheme:dark){rect{fill:#faf9f5}path{fill:#141413}}</style><rect width="108" height="108" rx="30"/><path fill-rule="evenodd" d="M40,34 H45 A6,6 0 0 1 51,40 V45 A6,6 0 0 1 45,51 H40 A6,6 0 0 1 34,45 V40 A6,6 0 0 1 40,34 Z M40,36.5 H45 A3.5,3.5 0 0 1 48.5,40 V45 A3.5,3.5 0 0 1 45,48.5 H40 A3.5,3.5 0 0 1 36.5,45 V40 A3.5,3.5 0 0 1 40,36.5 Z M63,34 H68 A6,6 0 0 1 74,40 V45 A6,6 0 0 1 68,51 H63 A6,6 0 0 1 57,45 V40 A6,6 0 0 1 63,34 Z M40,57 H45 A6,6 0 0 1 51,63 V68 A6,6 0 0 1 45,74 H40 A6,6 0 0 1 34,68 V63 A6,6 0 0 1 40,57 Z M63,57 H68 A6,6 0 0 1 74,63 V68 A6,6 0 0 1 68,74 H63 A6,6 0 0 1 57,68 V63 A6,6 0 0 1 63,57 Z"/></svg>"""

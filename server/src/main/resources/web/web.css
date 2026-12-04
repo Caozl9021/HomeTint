@@ -673,10 +673,11 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
 @keyframes gate-in { from { opacity: 0; transform: translateY(10px); } }
 
 /* ---- Footer (anthropic.com's): Slate in both themes, 80 px above and below; the site and its notice in the first
-   third, the destinations and the policies as rows 52 px high under hairlines; links recede to grey, light on hover. ---- */
+   column, the destinations, the policies and supporting development as rows 52 px high under hairlines; links recede
+   to grey, light on hover. Below 1024 px the site takes a row of its own over the three. ---- */
 .site-foot { margin-top: 128px; background: var(--foot-bg); color: var(--foot-text); }
 .foot-inner {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 16px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px 16px;
   max-width: 1920px; margin: 0 auto; padding: 80px var(--side);
 }
 .site-foot .brand { color: var(--foot-text); }
@@ -691,6 +692,10 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
   color: var(--foot-link); font-size: 15px; text-decoration: none; transition: color .2s ease-out;
 }
 .foot-col a:hover { color: var(--foot-text); }
+@media (max-width: 1023px) {
+  .foot-inner { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .foot-brand { grid-column: 1 / -1; padding: 0; }
+}
 @media (max-width: 767px) {
   .foot-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 16px; padding-top: 64px; padding-bottom: 64px; }
   .foot-brand { grid-column: 1 / -1; padding: 0; }

@@ -2,6 +2,7 @@
  "generated": "tools/strings_gen.py from tools/i18n/*.json",
  "languages": {
   "en": {
+   "about_support": "Support development",
    "back": "Back",
    "clear": "Clear",
    "community": "Community libraries",
@@ -322,6 +323,7 @@
    "version_value": "Version %s"
   },
   "en-GB": {
+   "about_support": "Support development",
    "back": "Back",
    "clear": "Clear",
    "community": "Community libraries",
@@ -642,6 +644,7 @@
    "version_value": "Version %s"
   },
   "zh-CN": {
+   "about_support": "支持开发",
    "back": "返回",
    "clear": "清除",
    "community": "社区图标库",
@@ -962,6 +965,7 @@
    "version_value": "版本 %s"
   },
   "zh-TW": {
+   "about_support": "支持開發",
    "back": "返回",
    "clear": "清除",
    "community": "社群圖示庫",
@@ -1282,6 +1286,7 @@
    "version_value": "版本 %s"
   },
   "zh-HK": {
+   "about_support": "支持開發",
    "back": "返回",
    "clear": "清除",
    "community": "社群圖示庫",
@@ -1602,6 +1607,7 @@
    "version_value": "版本 %s"
   },
   "ja": {
+   "about_support": "開発を支援",
    "back": "戻る",
    "clear": "クリア",
    "community": "コミュニティのライブラリ",
@@ -1922,6 +1928,7 @@
    "version_value": "バージョン %s"
   },
   "ko": {
+   "about_support": "개발 후원",
    "back": "뒤로",
    "clear": "지우기",
    "community": "커뮤니티 라이브러리",
@@ -2242,6 +2249,7 @@
    "version_value": "버전 %s"
   },
   "de": {
+   "about_support": "Entwicklung unterstützen",
    "back": "Zurück",
    "clear": "Löschen",
    "community": "Community-Bibliotheken",
@@ -2562,6 +2570,7 @@
    "version_value": "Version %s"
   },
   "es": {
+   "about_support": "Apoyar el desarrollo",
    "back": "Atrás",
    "clear": "Borrar",
    "community": "Bibliotecas de la comunidad",
@@ -2882,6 +2891,7 @@
    "version_value": "Versión %s"
   },
   "fr": {
+   "about_support": "Soutenir le développement",
    "back": "Retour",
    "clear": "Effacer",
    "community": "Bibliothèques de la communauté",
@@ -3202,6 +3212,7 @@
    "version_value": "Version %s"
   },
   "pt-BR": {
+   "about_support": "Apoiar o desenvolvimento",
    "back": "Voltar",
    "clear": "Limpar",
    "community": "Bibliotecas da comunidade",
@@ -3522,6 +3533,7 @@
    "version_value": "Versão %s"
   },
   "ru": {
+   "about_support": "Поддержать разработку",
    "back": "Назад",
    "clear": "Очистить",
    "community": "Библиотеки сообщества",
@@ -3842,6 +3854,7 @@
    "version_value": "Версия %s"
   },
   "tr": {
+   "about_support": "Geliştirmeyi destekle",
    "back": "Geri",
    "clear": "Temizle",
    "community": "Topluluk kitaplıkları",
@@ -4162,6 +4175,7 @@
    "version_value": "Sürüm %s"
   },
   "ar": {
+   "about_support": "دعم التطوير",
    "back": "رجوع",
    "clear": "محو",
    "community": "مكتبات المجتمع",
@@ -4482,6 +4496,7 @@
    "version_value": "الإصدار %s"
   },
   "vi": {
+   "about_support": "Ủng hộ phát triển",
    "back": "Quay lại",
    "clear": "Xóa",
    "community": "Thư viện cộng đồng",
@@ -4802,6 +4817,7 @@
    "version_value": "Phiên bản %s"
   },
   "id": {
+   "about_support": "Dukung pengembangan",
    "back": "Kembali",
    "clear": "Hapus",
    "community": "Pustaka komunitas",

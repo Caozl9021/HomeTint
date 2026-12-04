@@ -78,7 +78,7 @@ SERVER = {"srv_admin_queue", "srv_admin_overview", "srv_admin_search", "srv_stat
           "srv_avatar", "srv_avatar_github", "srv_avatar_custom", "srv_avatar_none", "srv_avatar_upload", "srv_avatar_delete",
           "srv_avatar_hint", "srv_avatar_locked", "srv_avatar_hidden", "srv_avatar_bad_image", "srv_admin_avatars",
           "srv_admin_remove_avatar", "srv_admin_allow_avatar", "srv_admin_avatar_locked", "srv_admin_avatar_replaced",
-          "srv_unavailable_title", "srv_unavailable_text", "srv_view_regions", "srv_regions_title", "srv_regions_text", "srv_regions_none"}
+          "srv_unavailable_title", "srv_unavailable_text", "srv_view_regions", "srv_regions_title", "srv_regions_text", "srv_regions_none", "about_support"}
 SERVER_PLURALS = {"srv_last_days", "community_delete_account_body", "community_likes", "mono_count", "color_count", "upload_private_summary", "library_count", "community_downloads", "community_followers"}
 SERVER_ONLY = {k for k in SERVER if k.startswith("srv_")}
 SERVER_JSON = os.path.join(SRC, "..", "..", "server", "src", "main", "resources", "messages.json")

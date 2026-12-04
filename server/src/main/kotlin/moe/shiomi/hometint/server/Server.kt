@@ -363,6 +363,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/sign-in" -> webSignIn(c)
             m == "GET" && p == "/language" -> webLanguage(c)
             m == "GET" && p == "/regions" -> webRegions(c)
+            m == "GET" && p == "/support" -> webSupport(c)
             m == "GET" && p == "/admin" -> webAdmin(c)
             m == "GET" && p == "/admin/overview" -> webAdminOverview(c)
             m == "GET" && p == "/admin/search" -> webAdminSearch(c)
@@ -477,6 +478,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val s = webSession(c) ?: return redirect(c, "sign-in?next=/saved")
         val kept = store.favoritesOf(s.userId).asReversed().mapNotNull { store.get(it)?.takeIf(::listed) }.map(::webItem)
         c.webHtml(200, web.page(lang, messages.text(lang.tag, "community_kept") + " · " + config.name, web.saved(lang, kept), webViewer(c), back = "/"), lang.tag)
+    }
+
+    /** Supporting HomeTint's development: the author's ways (the footer's link). */
+    private fun webSupport(c: Call) {
+        val lang = webLang(c)
+        c.webHtml(200, web.page(lang, lang.t("about_support") + " · " + config.name, web.donate(lang), webViewer(c), back = "/"), lang.tag)
     }
 
     /** Moderation on the web, for admins (others: not found). */
