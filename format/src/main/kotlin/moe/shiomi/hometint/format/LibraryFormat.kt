@@ -38,11 +38,11 @@ data class LibraryInfo(
     val translations: Map<String, LocalText> = emptyMap(),
     /** App -> the app whose folder it uses ("aliases"). */
     val aliases: Map<String, String> = emptyMap(),
-    /** The zip has an info file that is not valid JSON: read as format 2 anyway, and the preview says so. */
+    /** The zip has an info file that is not valid JSON: its files are read by their locations anyway (§2; the preview says so). */
     val broken: Boolean = false,
 ) {
     companion object {
-        /** A zip without an info file (the older layout: Monet icons only). */
+        /** A zip without an info file: System redraw's layout, Monet icons only (§7). */
         val PLAIN = LibraryInfo(0, null)
 
         /** An info file that could not be read. */
@@ -63,7 +63,7 @@ data class LibraryInfo(
                 }
             }
             return LibraryInfo(
-                format = o.int("format", 1),
+                format = o.int("format", LibraryZip.FORMAT),
                 name = text("name", Limits.NAME_MAX).ifEmpty { null },
                 id = Safe.libraryId(o.str("id")),
                 author = text("author", Limits.AUTHOR_MAX),
@@ -175,17 +175,17 @@ object LibraryZip {
         val entries = entries(zip)
         val base = baseFolder(entries)
         val infoEntry = entries[base + INFO]
-        // (An info file that is there but unreadable means a format 2 library with a typo: not a plain zip.)
+        // (An info file that is there but unreadable means a library with a typo: not a System redraw zip.)
         val info = if (infoEntry == null) LibraryInfo.PLAIN
         else zip.getInputStream(infoEntry).use { readLimited(it, MAX_INFO_BYTES) }?.let(LibraryInfo::parse) ?: LibraryInfo.BROKEN
-        val v2 = info.format >= 2
+        val described = infoEntry != null
         val items = ArrayList<Item>()
         var images = 0
         for ((name, e) in entries) {
             if (e.isDirectory) continue
             // Classified by its path with "/" (zips made on Windows may use "\\"); read later by its own name.
             val path = Safe.zipPath(name.removePrefix(base)) ?: continue
-            val kind = kind(path, v2) ?: continue
+            val kind = kind(path, described) ?: continue
             if (++images > MAX_ENTRIES) break
             if (e.size > MAX_ENTRY_BYTES || !usable(e)) continue
             items += Item(e.name, path, kind)
@@ -208,7 +208,7 @@ object LibraryZip {
 
     /**
      * The app an image is for, as readers match images to apps: a colour icon by its package folder ([colorTarget]), a
-     * Monet icon by its path ([monoTarget]: also the older layout's "com.example.png", in any folder); null for a cover
+     * Monet icon by its path ([monoTarget]: also System redraw's "com.example.png", in any folder); null for a cover
      * and for names that say nothing. The one rule for it: [target], [aliased], [aliasCount] and the app's own import
      * (which passes its [dialer]) all go by it.
      */
@@ -310,15 +310,18 @@ object LibraryZip {
         return if ("$f/$INFO" in entries) "$f/" else ""
     }
 
-    /** What the file at [path] is in a library ([v2]: the zip has an info file), or null if it is not one of its images. */
-    fun kind(path: String, v2: Boolean): Kind? {
+    /**
+     * What the file at [path] is in a library, or null if it is not one of its images. Without an info file ([described]
+     * false) every image is a Monet icon (System redraw's layout, §7).
+     */
+    fun kind(path: String, described: Boolean): Kind? {
         val file = path.substringAfterLast('/')
         if (path.contains("__MACOSX") || file.startsWith(".")) return null
         val lower = file.lowercase()
         if (!lower.endsWith(".png") && !lower.endsWith(".webp")) return null
         if (SIZE_VARIANT.containsMatchIn(file.substringBeforeLast('.'))) return null
-        if (v2 && (path == "cover.png" || path == "cover.webp")) return Kind.COVER
-        return if (v2 && colorTarget(path) != null) Kind.COLOR else Kind.MONO
+        if (described && (path == "cover.png" || path == "cover.webp")) return Kind.COVER
+        return if (described && colorTarget(path) != null) Kind.COLOR else Kind.MONO
     }
 
     /** The app a colour icon belongs to ("<package>/icon.png", "<package>/<Activity>_icon.png"); null for any other path. */

@@ -76,11 +76,11 @@ import moe.shiomi.hometint.R
 
 /**
  * Back: a filled icon button in neutral colours (Surface container highest under On surface variant, not the wallpaper's
- * accent; the owner's choice, 2026-11-29), round (IconButtonDefaults.shapes()). An app bar that doesn't fill on scroll
+ * accent, as in NavTint), round (IconButtonDefaults.shapes()). An app bar that doesn't fill on scroll
  * gives its icon buttons a container fill (app bar guidelines). Tooltip below the button, as for every element in an app
  * bar (m3 Tooltips › Placement).
  *
- * Its round container's edge is on the page's content edge, as the title and the list (the owner's choice, 2026-11-28).
+ * Its round container's edge is on the page's content edge, as the title and the list.
  * The app bar puts the button's 48 dp target 4 dp in (app bar specs), so the 40 dp container would start 8 dp from the
  * window edge, 8 dp outside the content on a phone (16 dp margin) and 16 dp on wider windows (24 dp): moved by that.
  */

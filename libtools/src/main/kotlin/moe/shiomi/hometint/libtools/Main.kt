@@ -157,7 +157,7 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
         out.println(t("Library: ", "图标库：") + lib.source.path)
         val head = ArrayList<String>()
         head += info.name ?: lib.source.canonicalFile.let { if (lib.isZip) it.nameWithoutExtension else it.name }
-        head += if (lib.infoBytes == null) t("older layout (no info file)", "旧格式（没有信息文件）") else t("format ${info.format}", "格式 ${info.format}")
+        head += if (lib.infoBytes == null) t("System redraw zip (no info file)", "System redraw 压缩包（没有信息文件）") else t("format ${info.format}", "格式 ${info.format}")
         if (info.version.isNotEmpty()) head += t("version ${info.version}", "版本 ${info.version}")
         info.id?.let { head += "id $it" }
         out.println("  " + head.joinToString(" · "))
@@ -199,7 +199,7 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
         m["notes"] = c.findings.size - c.errors - c.warnings
         m["library"] = linkedMapOf(
             "name" to info.name, "id" to info.id, "version" to info.version.ifEmpty { null },
-            "author" to info.author.ifEmpty { null }, "format" to if (lib.infoBytes == null) 1 else info.format,
+            "author" to info.author.ifEmpty { null }, "format" to if (lib.infoBytes == null) null else info.format,
         )
         m["stats"] = linkedMapOf(
             "apps" to c.apps().size, "monetApps" to c.monoByApp.size, "colorApps" to c.colorByApp.size,
@@ -273,8 +273,8 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
             if (shown.size < r.skipped.size) out.println("  " + t("… and ${r.skipped.size - shown.size} more (--all lists every one)", "……还有 ${r.skipped.size - shown.size} 个（加 --all 全部列出）"))
         }
         if (r.legacyIcons > 0) out.println(t(
-            "Note: there is no ${INFO}, so ${n(r.legacyIcons, "file")} named <package>/icon.png were read as Monet icons (the older layout) and now sit in icons/. If they are colour icons, run `$TOOL init` on the folder and pack again.",
-            "注意：没有 ${INFO}，所以 ${r.legacyIcons} 个名为 <包名>/icon.png 的文件按旧格式当作莫奈图标处理，现在放在 icons/ 中。如果它们是彩色图标，请先对文件夹运行 `$TOOL init`，再重新打包。",
+            "Note: there is no ${INFO}, so ${n(r.legacyIcons, "file")} named <package>/icon.png were read as Monet icons (System redraw's layout) and now sit in icons/. If they are colour icons, run `$TOOL init` on the folder and pack again.",
+            "注意：没有 ${INFO}，所以 ${r.legacyIcons} 个名为 <包名>/icon.png 的文件按 System redraw 布局当作莫奈图标处理，现在放在 icons/ 中。如果它们是彩色图标，请先对文件夹运行 `$TOOL init`，再重新打包。",
         ))
         if (pre.warnings > 0) out.println(t(
             "The original has ${n(pre.warnings, "warning")} `pack` can't fix for you: `$TOOL check ${src.path}` lists them.",
@@ -375,7 +375,7 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
             |  - Monet icons reduced to their shape (white + alpha: only the alpha is ever drawn) and scaled to 432 px;
             |    colour icons made square and at most 512 px (the sizes HomeTint stores);
             |  - apps whose icons repeat another app's written once, as aliases;
-            |  - an info file added when there is none; older-layout names moved into package folders.
+            |  - an info file added when there is none; System redraw names moved into package folders.
             |
             |  -o, --out FILE   Where to write (default: <folder>.zip, or <name>-packed.zip for a zip)
             |  --name NAME      Library name (when there is no info file, the folder's name is used)
@@ -393,7 +393,7 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
             |  - 莫奈图标只保留图形（白色 + 透明度：显示时只用透明度），并缩小到 432 px；
             |    彩色图标补成正方形，最大 512 px（即 HomeTint 保存的尺寸）；
             |  - 图标与其他应用相同的应用只存一份，写成别名；
-            |  - 没有信息文件时自动添加；旧格式的文件名移入包名文件夹。
+            |  - 没有信息文件时自动添加；System redraw 的文件名移入包名文件夹。
             |
             |  -o, --out 文件   输出位置（默认：<文件夹>.zip；输入是 zip 时为 <名称>-packed.zip）
             |  --name 名称      图标库名称（没有信息文件时默认用文件夹名）

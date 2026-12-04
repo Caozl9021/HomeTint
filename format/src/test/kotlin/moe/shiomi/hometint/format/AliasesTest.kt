@@ -70,7 +70,7 @@ class AliasesTest {
 
     @Test
     fun aliasesAddWhatAReaderGivesTheirAppEvenOutsideItsFolder() {
-        // (A reader gives "com.a.png" in any folder to com.a, as the older layout names it: so do aliases.)
+        // (A reader gives "com.a.png" in any folder to com.a, as System redraw names it: so do aliases.)
         val f = zip("""{"format":2,"name":"L","aliases":{"com.b":"com.a"}}""", "com.a/monochrome.png", "d1/com.a.png", "d2/com.a_monochrome.png", "icons/star.png")
         ZipFile(f).use { z ->
             val scan = LibraryZip.scan(z) { true }

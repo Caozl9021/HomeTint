@@ -317,7 +317,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
 
     /**
      * Turns a library on. Asked first when there is a choice to make: how its colour icons are drawn, and whether
-     * apps set one by one keep their settings (the owner's rule: ask, don't decide).
+     * apps set one by one keep their settings (HomeTint asks rather than decides).
      */
     fun apply(lib: LibraryRef) {
         val (mono, color) = conflictsOf(lib)
@@ -637,7 +637,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     },
                 ) { Text(lib.title(locale)) }
                 // Expressive menu: DropdownMenuPopup + DropdownMenuGroup + position-shaped items (official sample).
-                // (label, icon, action); every item carries its icon (owner's choice, as in NavTint).
+                // (label, icon, action); every item carries its icon, as in NavTint.
                 val actions = buildList<Triple<Int, Int, () -> Unit>> {
                     add(Triple(R.string.browse, R.drawable.ic_grid_view) {
                         ctx.startActivity(Intent(ctx, IconPickerActivity::class.java)

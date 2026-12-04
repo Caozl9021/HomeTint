@@ -23,7 +23,7 @@ import moe.shiomi.hometint.format.Safe
  * - unless [Options.lossless]: Monet icons reduced to their shape (white on transparency: only their alpha is ever
  *   drawn) and scaled to the 432 px HomeTint keeps; colour icons made square and at most 512 px, as HomeTint stores them;
  * - apps whose icons are all the same as another app's written as aliases of it ([Dedupe], the app's export rule);
- * - names of the older layout ("com.example.png") moved into package folders, an info file added when there is none;
+ * - System redraw's names ("com.example.png") moved into package folders, an info file added when there is none;
  * then the result is read back and compared app by app with what went in.
  */
 class Pack(private val lib: Library, private val o: Options, private val progress: ((done: Int, total: Int) -> Unit)? = null) {
@@ -83,13 +83,13 @@ class Pack(private val lib: Library, private val o: Options, private val progres
             }
         }
 
-        // Paths: the older layout's names moved into package folders (only where that says exactly the same).
-        val v1 = !lib.v2
+        // Paths: System redraw's names moved into package folders (only where that says exactly the same).
+        val redraw = !lib.described
         val used = outs.mapTo(HashSet()) { it.path }
         var moved = 0
         var legacyIcons = 0
         val placed = outs.map { out ->
-            val path = tidy(out, v1, used)
+            val path = tidy(out, redraw, used)
             if (path != out.path) {
                 used -= out.path
                 used += path
@@ -192,14 +192,17 @@ class Pack(private val lib: Library, private val o: Options, private val progres
         return Picture.Done(out, reshaped, resized)
     }
 
-    /** [out]'s path in package-folder form when the older layout names its app another way and that path is free. */
-    private fun tidy(out: Out, v1: Boolean, used: Set<String>): String {
+    /**
+     * [out]'s path in package-folder form when its name says its app another way and that path is free; [redraw]: the
+     * library has no info file yet (System redraw's layout).
+     */
+    private fun tidy(out: Out, redraw: Boolean, used: Set<String>): String {
         if (out.kind != LibraryZip.Kind.MONO) return out.path
         val item = LibraryZip.Item(out.path, out.path, out.kind)
         val ext = out.path.substringAfterLast('.').lowercase()
-        if (v1 && (LibraryZip.colorTarget(out.path) != null || out.path == "cover.png" || out.path == "cover.webp")) {
-            // In the older layout "<package>/icon.png" (and "cover.png") was a Monet icon matching nothing: in format 2 it
-            // would turn into a colour icon (a cover), so it moves to "icons/" (still a Monet icon to pick by hand, as it was).
+        if (redraw && (LibraryZip.colorTarget(out.path) != null || out.path == "cover.png" || out.path == "cover.webp")) {
+            // Without an info file "<package>/icon.png" (and "cover.png") is a Monet icon matching nothing: with the info
+            // file added it would turn into a colour icon (a cover), so it moves to "icons/" (a Monet icon to pick by hand).
             val p = "icons/" + out.path.replace('/', '-')
             return if (p !in used) p else out.path
         }
@@ -216,7 +219,7 @@ class Pack(private val lib: Library, private val o: Options, private val progres
         val m = LinkedHashMap<String, Any?>()
         val given = lib.infoJson
         if (given != null) m.putAll(given)
-        if (given == null || lib.info.format < 2) m["format"] = LibraryZip.FORMAT
+        if (given?.get("format") == null) m["format"] = LibraryZip.FORMAT
         if (given == null) {
             val name = o.name ?: lib.source.canonicalFile.let { if (lib.isZip) it.nameWithoutExtension else it.name }
             m["name"] = name

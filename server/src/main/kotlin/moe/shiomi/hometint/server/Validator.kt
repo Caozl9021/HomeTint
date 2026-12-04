@@ -22,8 +22,9 @@ class Checked(val info: LibraryInfo, val mono: Int, val color: Int, val previews
 
 /**
  * Checks an uploaded zip with the same code the app imports with (":format"): entries outside the archive, names,
- * sizes and image headers. On top, a community library must be format 2 with a name and a license, and hold at least
- * one icon. Nothing is decoded or run; the zip is kept byte for byte, and every app checks it again when importing.
+ * sizes and image headers. On top, a community library must have a readable info file with a name and a license, and
+ * hold at least one icon. Nothing is decoded or run; the zip is kept byte for byte, and every app checks it again when
+ * importing.
  */
 object Validator {
     internal const val MAX_PREVIEW_BYTES = 512 shl 10
@@ -98,7 +99,7 @@ object Validator {
                 throw Rejected("unsafe_paths")
             }
             val info = scan.info
-            if (info.format < 2 || info.broken) throw Rejected("no_info")
+            if (info === LibraryInfo.PLAIN || info.broken) throw Rejected("no_info")
             if (info.name == null) throw Rejected("no_name")
             if (info.license.isEmpty()) throw Rejected("no_license")
             // (Aliases adding more images than any library needs: every app would make them all, counted first. The count

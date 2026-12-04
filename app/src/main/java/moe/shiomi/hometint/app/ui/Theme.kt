@@ -110,8 +110,8 @@ val MEDIUM_WIDTH = 600.dp
 
 /**
  * Page background: Surface container, with lighter list items (Surface bright) on it, and the app bar keeping this
- * colour on scroll (the app bar guideline's transparent configuration). The owner's choice over the stock filling bar
- * on a Surface page, which "looks like plain M3, not Expressive".
+ * colour on scroll (the app bar guideline's transparent configuration), rather than the stock filling bar on a Surface
+ * page: the lighter items set the list apart from the page, as in NavTint.
  */
 @Composable
 fun pageColor(): Color = MaterialTheme.colorScheme.surfaceContainer

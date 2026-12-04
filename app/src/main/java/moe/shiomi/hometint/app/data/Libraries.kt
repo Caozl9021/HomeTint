@@ -428,7 +428,7 @@ object Libraries {
 
     // ---- reading a zip ---------------------------------------------------------------------------------------------
 
-    /** A library's info as its zip states it (format 2), or what is known of a plain zip. All text is cleaned. */
+    /** A library's info as its zip states it, or what is known of a zip without one. All text is cleaned. */
     data class Meta(
         val format: Int,
         val name: String?,
@@ -441,7 +441,7 @@ object Libraries {
         val translations: Map<String, LocalText> = emptyMap(),
         /** App -> the app whose folder it uses ("aliases"): both are targets. */
         val aliases: Map<String, String> = emptyMap(),
-        /** The zip has an info file that couldn't be read as JSON: read as format 2 anyway, and the preview says so. */
+        /** The zip has an info file that couldn't be read as JSON: its files are read by their locations anyway (the preview says so). */
         val broken: Boolean = false,
         /** The library's own id (§4.4), if it has one. */
         val id: String? = null,
@@ -670,7 +670,7 @@ object Libraries {
     fun fileName(name: String): String = name.replace(UNSAFE, "_").trim().ifEmpty { "HomeTint" } + ".zip"
 
     /**
-     * Writes [lib] as a zip in format 2 (docs/LIBRARY_FORMAT.md): its info, cover, "<package>/monochrome.png" and
+     * Writes [lib] as a library zip (docs/LIBRARY_FORMAT.md): its info, cover, "<package>/monochrome.png" and
      * "<package>/icon.png" (or "<package>/<Activity>_…" for one entry point), Monet icons without an app under
      * "icons/". On another phone it matches the apps by itself. Returns the icons written.
      *

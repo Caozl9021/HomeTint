@@ -83,7 +83,7 @@ typealias LocalText = moe.shiomi.hometint.format.LocalText
 /**
  * An icon library; [saved] marks the one HomeTint fills itself (icons saved from an app page, borrowed icons).
  * [count] is its Monet icons, [color] its colour icons; [author], [description], [version], [license], [homepage],
- * [translations] and [cover] come from a library's info (format 2). [shape] is how its colour icons are drawn: the
+ * [translations] and [cover] come from a library's info. [shape] is how its colour icons are drawn: the
  * author's suggestion until it is chosen when the library is applied.
  */
 data class LibraryRef(
@@ -272,7 +272,6 @@ data class Config(
     fun rulesText() = rules.entries.sortedBy { it.key }.joinToString("\n") { "${it.key} = ${it.value.line()}" }
 
     fun toJson(): JSONObject = JSONObject().apply {
-        put("version", 1)
         put("chain", JSONArray().apply {
             chain.forEach { put(JSONObject().put("id", it.stage.id).put("on", it.enabled)) }
         })

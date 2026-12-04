@@ -70,8 +70,8 @@ class Check(private val lib: Library, private val decodeImages: Boolean = true) 
             lib.infoBytes == null && lib.entries.any { it.name == lib.base + LibraryZip.INFO } ->
                 error("info_size", LibraryZip.INFO, "larger than 1 MB: not read (the library loses its name and colour icons)", "超过 1 MB，不会被读取（图标库会失去名称和彩色图标）")
             lib.infoBytes == null -> {
-                note("no_info", null, "no ${LibraryZip.INFO}: read in the older layout (Monet icons only, named after the file). `pack --name …` or `init` adds one",
-                    "没有 ${LibraryZip.INFO}：按旧格式读取（只有莫奈图标，名称取文件名）。可以用 `pack --name …` 或 `init` 添加")
+                note("no_info", null, "no ${LibraryZip.INFO}: read as a System redraw zip (Monet icons only, named after the file). `pack --name …` or `init` adds one",
+                    "没有 ${LibraryZip.INFO}：按 System redraw 压缩包读取（只有莫奈图标，名称取文件名）。可以用 `pack --name …` 或 `init` 添加")
                 return
             }
             json == null -> {
@@ -80,10 +80,7 @@ class Check(private val lib: Library, private val decodeImages: Boolean = true) 
             }
         }
         json!!
-        val format = json["format"]
-        if (format == null) warn("format", LibraryZip.INFO, "\"format\" is missing: read as format 1 (colour icons are not read). Add \"format\": 2", "缺少 \"format\"：按第 1 版读取（不读取彩色图标）。请加上 \"format\": 2")
-        else if (lib.info.format < 2) warn("format", LibraryZip.INFO, "\"format\" is ${lib.info.format}: colour icons are not read. Use 2", "\"format\" 为 ${lib.info.format}：不读取彩色图标。请改为 2")
-        else if (lib.info.format > 2) note("format", LibraryZip.INFO, "\"format\" ${lib.info.format} is newer than this tool knows (2): checked by the rules of 2", "\"format\" ${lib.info.format} 比本工具认识的（2）新：按第 2 版的规则检查")
+        if (lib.info.format > LibraryZip.FORMAT) note("format", LibraryZip.INFO, "\"format\" ${lib.info.format} is newer than this tool knows (${LibraryZip.FORMAT}): checked by the rules it knows", "\"format\" ${lib.info.format} 比本工具认识的（${LibraryZip.FORMAT}）新：按本工具已知的规则检查")
 
         text(json, "name", Limits.NAME_MAX, false, lib.info.name ?: "")
         if (lib.info.name == null) warn("name", LibraryZip.INFO, "no \"name\": HomeTint shows the file name instead", "没有 \"name\"：HomeTint 会改用文件名")
@@ -192,7 +189,7 @@ class Check(private val lib: Library, private val decodeImages: Boolean = true) 
                     if (pixels != null && !pixels.hasTransparency())
                         warn("mono_opaque", img.path, "no transparent pixels: read as a picture, and HomeTint generates a shape from it. A Monet icon is a white shape on transparency", "没有透明像素：会被当作普通图片，由 HomeTint 生成图形。莫奈图标应为白色图形加透明背景")
                     val file = img.path.substringAfterLast('/').substringBeforeLast('.')
-                    if ((file == "icon" || file.endsWith("_icon")) && LibraryZip.colorTarget(img.path) == null && lib.v2)
+                    if ((file == "icon" || file.endsWith("_icon")) && LibraryZip.colorTarget(img.path) == null && lib.described)
                         warn("color_place", img.path, "named like a colour icon, but colour icons must be in a package folder (<package>/icon.png): read as a Monet icon", "名称像彩色图标，但彩色图标必须放在包名文件夹中（<包名>/icon.png）：会被当作莫奈图标")
                     val app = LibraryZip.appOf(item)
                     if (app == null) {

@@ -134,12 +134,12 @@ class LibtoolsTest {
     }
 
     @Test
-    fun packMovesTheOlderLayoutIntoPackageFoldersReadingTheSame() {
+    fun packMovesSystemRedrawNamesIntoPackageFoldersReadingTheSame() {
         val dir = folder("com.a.png" to shape(seed = 1), "com.b/icon.png" to shape(seed = 2), "cover.png" to shape(seed = 3))
         val (r, out) = packed(dir)
         val n = names(out)
         assertTrue(n.toString(), "com.a/monochrome.png" in n)
-        // Monet icons matching nothing in the older layout: in format 2 these names would mean a colour icon and a cover.
+        // Monet icons matching nothing without an info file: with one, these names would mean a colour icon and a cover.
         assertTrue(n.toString(), "icons/com.b-icon.png" in n)
         assertTrue(n.toString(), "icons/cover.png" in n)
         assertEquals(2, r.legacyIcons)
@@ -248,7 +248,7 @@ class LibtoolsTest {
     }
 
     @Test
-    fun initStartsALibraryHomeTintReadsAsFormat2() {
+    fun initStartsALibraryWithAnInfoFile() {
         val d = File(tmp.root, "My Icons")
         Init.run(d, null, "Me", null, false)
         val info = Json.obj(File(d, LibraryZip.INFO).readBytes())!!

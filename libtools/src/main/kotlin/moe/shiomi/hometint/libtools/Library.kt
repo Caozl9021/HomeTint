@@ -53,7 +53,8 @@ class Library(
         val item get() = LibraryZip.Item(path, path, kind)
     }
 
-    val v2 get() = info.format >= 2
+    /** The library has an info file (else it is read in System redraw's layout: Monet icons only). */
+    val described get() = infoBytes != null || info.broken
 
     /** A file left out: [harmless] (a README, a licence, a work file: nothing meant as an icon), [hidden] (system litter). */
     class Ignored(val path: String, val why: String, val harmless: Boolean = false, val hidden: Boolean = false)
@@ -140,7 +141,7 @@ class Library(
                     ignored += Ignored(e.name, Msg.t("name not allowed (empty part, control character or longer than 240)", "名称不合规则（有空的路径段、控制字符或超过 240 个字符）"))
                     continue
                 }
-                val kind = LibraryZip.kind(path, info.format >= 2)
+                val kind = LibraryZip.kind(path, infoEntry != null)
                 if (kind == null) {
                     val file = path.substringAfterLast('/')
                     val ext = file.substringAfterLast('.', "").lowercase()

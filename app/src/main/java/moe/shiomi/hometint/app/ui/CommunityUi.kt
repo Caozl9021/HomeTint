@@ -167,7 +167,7 @@ fun rememberSignOut(source: String?, @Suppress("UNUSED_PARAMETER") snackbar: Sna
 
 /**
  * A short state under a list item ("Installed", "Only you until …"): label medium text on a tonal container, small
- * shape. Material 3 has no static label component; this is the owner's choice for states that must stand out.
+ * shape. Material 3 has no static label component; this is HomeTint's for states that must stand out.
  */
 @Composable
 fun StatusLabel(text: String, container: androidx.compose.ui.graphics.Color, content: androidx.compose.ui.graphics.Color) {
