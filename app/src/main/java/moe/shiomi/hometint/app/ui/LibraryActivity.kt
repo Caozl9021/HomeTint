@@ -571,7 +571,7 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                     },
                     supportingContent = {
                         val parts = listOf(meta.author, meta.license).filter { it.isNotEmpty() }
-                        if (parts.isNotEmpty()) Text(parts.joinToString(" · "))
+                        if (parts.isNotEmpty()) Text(lines(parts))
                     },
                 ) { Text(meta.name.ifEmpty { p.label }) }
             }
@@ -619,15 +619,13 @@ fun LibraryScreen(nav: Nav, incoming: Incoming? = null) {
                         }
                     },
                     supportingContent = {
-                        // Who made it, what it holds, what it covers here.
-                        val parts = buildList {
-                            if (lib.author.isNotEmpty()) add(lib.author)
-                            packUpdates[lib.id]?.let { add(stringResource(R.string.update_available)) }
-                            if (lib.count > 0 || lib.color == 0) add(pluralStringResource(R.plurals.mono_count, lib.count, lib.count))
-                            if (lib.color > 0) add(pluralStringResource(R.plurals.color_count, lib.color, lib.color))
-                            add(pluralStringResource(R.plurals.app_count, lib.matched, lib.matched))
+                        // Who made it and how many apps here it has icons for, each on its line (what it holds is on its
+                        // page); a newer version of it as a label under them.
+                        androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50)) {
+                            Text(lines(lib.author, pluralStringResource(R.plurals.covers_apps, lib.matched, lib.matched)))
+                            if (packUpdates[lib.id] != null) StatusLabel(stringResource(R.string.update_available),
+                                MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
                         }
-                        Text(parts.joinToString(" · "))
                     },
                     trailingContent = {
                         SettingSwitch(lib.enabled, label = lib.title(locale)) { on ->

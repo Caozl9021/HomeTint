@@ -173,5 +173,5 @@ private fun CountsRow(diff: Diff, shapes: androidx.compose.material3.ListItemSha
         shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
         leadingContent = { IconRes(R.drawable.ic_collections) },
         supportingContent = if (diff.unchanged > 0) ({ Text(pluralStringResource(R.plurals.diff_unchanged, diff.unchanged, diff.unchanged)) }) else null,
-    ) { Text(if (parts.isEmpty()) stringResource(R.string.diff_no_icon_changes) else parts.joinToString(" · ")) }
+    ) { Text(if (parts.isEmpty()) stringResource(R.string.diff_no_icon_changes) else listPhrase(parts)) }
 }

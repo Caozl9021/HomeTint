@@ -53,7 +53,7 @@ object CommunityFeature {
     /** The start page's line for it: the source, and who is signed in there. */
     fun summary(ctx: Context): String? = if (!enabled) null else runCatching {
         val s = Community.current(ctx) ?: return null
-        listOfNotNull(s.removePrefix("https://").removeSuffix("/"), Community.login(ctx, s)?.let { "@$it" }).joinToString(" · ")
+        listOfNotNull(s.removePrefix("https://").removeSuffix("/"), Community.login(ctx, s)?.let { "@$it" }).joinToString("\n")
     }.getOrNull()
 
     fun upload(ctx: Context, libraryId: String) =

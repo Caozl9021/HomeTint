@@ -579,6 +579,11 @@
     <string name="community_sort_followers">Paling banyak diikuti</string>
     <string name="community_sort_libraries">Pustaka terbanyak</string>
     <string name="community_following">Diikuti</string>
+    <string name="stat_libraries">Pustaka</string>
+    <string name="stat_likes">Suka</string>
+    <string name="stat_downloads">Unduhan</string>
+    <string name="stat_followers">Pengikut</string>
+    <string name="value_detail">%1$s (%2$s)</string>
     <string name="community_follow">Ikuti</string>
     <string name="community_unfollow">Berhenti mengikuti</string>
     <string name="community_profile">Profil pembuat</string>

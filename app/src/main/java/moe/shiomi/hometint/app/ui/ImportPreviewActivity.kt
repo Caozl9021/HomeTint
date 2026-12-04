@@ -305,7 +305,7 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                     else PreviewImage("zipauto:${s.file.name}:$px", Spacing.Space700) { Covers.forInspection(ctx, s, px) }
                 },
                 supportingContent = { Text(pluralStringResource(R.plurals.covers_apps, s.matched, s.matched)) },
-            ) { Text(parts.joinToString(" · ")) }
+            ) { Text(listPhrase(parts)) }
         }
         val about = s.about(locale)
         if (about.isNotEmpty()) item(contentType = "about", key = "about") {

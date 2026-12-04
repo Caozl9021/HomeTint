@@ -579,6 +579,11 @@
     <string name="community_sort_followers">팔로워순</string>
     <string name="community_sort_libraries">라이브러리순</string>
     <string name="community_following">팔로잉</string>
+    <string name="stat_libraries">라이브러리</string>
+    <string name="stat_likes">좋아요</string>
+    <string name="stat_downloads">다운로드</string>
+    <string name="stat_followers">팔로워</string>
+    <string name="value_detail">%1$s(%2$s)</string>
     <string name="community_follow">팔로우</string>
     <string name="community_unfollow">팔로우 취소</string>
     <string name="community_profile">제작자 프로필</string>

@@ -44,18 +44,15 @@ internal fun LazyListScope.authorSorts(sort: String, onSort: (String) -> Unit) {
     }
 }
 
-/** One author: their name, user name and counts (the one ranked by first); opens their page. */
+/** One author: their name, then their user name and the figure the list is ranked by, each on its line; opens their page. */
 @Composable
 internal fun AuthorRow(a: Community.Author, sort: String, source: String, shapes: ListItemShapes) {
     val ctx = LocalContext.current
-    val counts = buildList {
-        when (sort) {
-            "downloads" -> add(pluralStringResource(R.plurals.community_downloads, a.downloads.toInt().coerceAtLeast(0), a.downloads))
-            "followers" -> add(pluralStringResource(R.plurals.community_followers, a.followers, a.followers))
-            "libraries" -> add(pluralStringResource(R.plurals.library_count, a.libraries, a.libraries))
-            else -> add(pluralStringResource(R.plurals.community_likes, a.likes, a.likes))
-        }
-        if (sort != "libraries") add(pluralStringResource(R.plurals.library_count, a.libraries, a.libraries))
+    val figure = when (sort) {
+        "downloads" -> pluralStringResource(R.plurals.community_downloads, a.downloads.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), a.downloads)
+        "followers" -> pluralStringResource(R.plurals.community_followers, a.followers, a.followers)
+        "libraries" -> pluralStringResource(R.plurals.library_count, a.libraries, a.libraries)
+        else -> pluralStringResource(R.plurals.community_likes, a.likes, a.likes)
     }
     SegmentedListItem(
         verticalAlignment = listItemAlignment(),
@@ -63,6 +60,6 @@ internal fun AuthorRow(a: Community.Author, sort: String, source: String, shapes
         shapes = shapes,
         colors = segmentedColors(),
         leadingContent = { CommunityAvatar(a.who, a.avatar, LIST_AVATAR, source = source) },
-        supportingContent = { Text((listOfNotNull(a.name?.let { "@" + a.login }) + counts).joinToString(" · ")) },
+        supportingContent = { Text(lines(a.name?.let { "@" + a.login }, figure)) },
     ) { Text(a.who) }
 }

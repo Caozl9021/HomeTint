@@ -269,7 +269,7 @@ fun MainScreen(nav: Nav) {
     val libSummary = listOfNotNull(
         if (c.libraries.isEmpty()) null else pluralStringResource(R.plurals.library_count, c.libraries.size, c.libraries.size),
         migrateFrom?.let { stringResource(R.string.migrate_hint, it) },
-    ).joinToString(" · ").ifEmpty { null }
+    ).joinToString("\n").ifEmpty { null }
     val packTick = moe.shiomi.hometint.app.data.IconPackExport.recordsTick.intValue
     val packCount by produceState(0, packTick) {
         value = withContext(Dispatchers.IO) { moe.shiomi.hometint.app.data.IconPackExport.records(ctx).size }
@@ -629,8 +629,8 @@ private fun liveStatus(ctx: Context, s: Xposed.Status): Status {
             // turns the launcher's setting on itself.
             if (Launchers.stylePicker(ctx) != null) StatusAction.ICON_STYLE else StatusAction.THEMED_ON)
         else -> Status(Tone.GOOD, R.string.status_active,
-            ctx.getString(R.string.status_framework, s.framework) + " · API ${s.api}" +
-                (live?.launcherVersion?.let { " · " + ctx.getString(R.string.launcher_version, it) } ?: ""), null)
+            lines(ctx.getString(R.string.value_detail, ctx.getString(R.string.status_framework, s.framework), "API ${s.api}"),
+                live?.launcherVersion?.let { ctx.getString(R.string.launcher_version, it) }), null)
     }
 }
 

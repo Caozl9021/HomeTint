@@ -209,12 +209,12 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
                     else PreviewImage("auto:${lib.id}:$px:${lib.count}:${lib.color}", Spacing.Space700) { Covers.forLibrary(ctx, lib, px) }
                 },
                 supportingContent = {
-                    val parts = buildList {
-                        if (lib.version.isNotEmpty()) add(stringResource(R.string.version_value, lib.version))
+                    // Which version, then what it holds as one phrase.
+                    val held = buildList {
                         if (lib.count > 0 || lib.color == 0) add(pluralStringResource(R.plurals.mono_count, lib.count, lib.count))
                         if (lib.color > 0) add(pluralStringResource(R.plurals.color_count, lib.color, lib.color))
                     }
-                    Text(parts.joinToString(" · "))
+                    Text(lines(lib.version.ifEmpty { null }?.let { stringResource(R.string.version_value, it) }, listPhrase(held)))
                 },
             ) { Text(lib.title(locale)) }
         }
@@ -239,11 +239,11 @@ fun UploadScreen(nav: Nav, libraryId: String?) {
                 )
                 "visibility" -> Triple(
                     R.string.upload_visibility,
-                    if (private) stringResource(R.string.upload_private) + " · " + pluralStringResource(R.plurals.upload_private_summary, me?.privateDays ?: 7, me?.privateDays ?: 7)
+                    if (private) lines(stringResource(R.string.upload_private), pluralStringResource(R.plurals.upload_private_summary, me?.privateDays ?: 30, me?.privateDays ?: 30))
                     else stringResource(R.string.upload_public),
                     false,
                 )
-                else -> Triple(R.string.community_support, me?.support?.joinToString(" · ") { it.label }?.ifEmpty { null } ?: stringResource(R.string.not_set), false)
+                else -> Triple(R.string.community_support, listPhrase(me?.support.orEmpty().map { it.label }).ifEmpty { stringResource(R.string.not_set) }, false)
             }
             SegmentedListItem(
                 verticalAlignment = listItemAlignment(),

@@ -579,6 +579,11 @@
     <string name="community_sort_followers">Mais seguidos</string>
     <string name="community_sort_libraries">Mais bibliotecas</string>
     <string name="community_following">Seguindo</string>
+    <string name="stat_libraries">Bibliotecas</string>
+    <string name="stat_likes">Curtidas</string>
+    <string name="stat_downloads">Downloads</string>
+    <string name="stat_followers">Seguidores</string>
+    <string name="value_detail">%1$s (%2$s)</string>
     <string name="community_follow">Seguir</string>
     <string name="community_unfollow">Deixar de seguir</string>
     <string name="community_profile">Perfil de autor</string>

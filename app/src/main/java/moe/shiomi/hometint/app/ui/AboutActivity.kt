@@ -73,7 +73,7 @@ fun AboutScreen(nav: Nav) {
         // (The version isolated left-to-right, so RTL languages keep "0.6.0 (123)" in that order.) The edition follows it
         // (both editions are called HomeTint), the copyright goes under them.
         item(key = "header") {
-            AboutHeader(ltr("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") + " · " + stringResource(Edition.label) + "\n" + copyright)
+            AboutHeader(ltr("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") + "\n" + stringResource(Edition.label) + "\n" + copyright)
         }
         item(key = "author") { AuthorCard(avatar, onSupport = if (support.isEmpty()) null else ({ supporting = true })) }
         // (None to show, none loaded: no group.)
@@ -118,7 +118,7 @@ fun AboutScreen(nav: Nav) {
             // (m3 Lists: a short label; what it bundles goes with the licence in the supporting text. No leading icon:
             // "a leading icon should provide a quick visual cue that relates to the item's label text", and the same
             // gavel on every component told them apart from nothing.)
-            val detail = listOfNotNull(c.detail, c.license.id).joinToString(" · ")
+            val detail = lines(c.detail, c.license.id)
             NavItem(null, c.title, detail, shapes) { nav.open(Dest.License(c.license.id)) }
         }
     }

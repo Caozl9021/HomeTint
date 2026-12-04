@@ -579,6 +579,11 @@
     <string name="community_sort_followers">Больше всего подписчиков</string>
     <string name="community_sort_libraries">Больше всего библиотек</string>
     <string name="community_following">Подписки</string>
+    <string name="stat_libraries">Библиотеки</string>
+    <string name="stat_likes">Нравится</string>
+    <string name="stat_downloads">Загрузки</string>
+    <string name="stat_followers">Подписчики</string>
+    <string name="value_detail">%1$s (%2$s)</string>
     <string name="community_follow">Подписаться</string>
     <string name="community_unfollow">Отписаться</string>
     <string name="community_profile">Профиль автора</string>

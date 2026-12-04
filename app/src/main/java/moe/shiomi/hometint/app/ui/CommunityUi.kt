@@ -289,11 +289,12 @@ fun ConsentDialog(source: String, signIn: Boolean = true, onDismiss: () -> Unit,
                     i != null && !i.available -> Text(stringResource(R.string.err_region_unsupported), color = MaterialTheme.colorScheme.error)
                     // (A server from before it could say who runs it: its privacy policy, linked below, does.)
                     i != null -> {
-                        val who = listOfNotNull(i.operator.ifEmpty { null }, i.contact.ifEmpty { null }).joinToString(" · ")
+                        // (Who runs it, then how to reach them, on lines of their own.)
+                        val who = lines(i.operator, i.contact)
                         val where = i.location.ifEmpty { null }?.let { java.util.Locale.Builder().setRegion(it).build().displayCountry }
-                        val lines = listOfNotNull(who.ifEmpty { null }?.let { stringResource(R.string.community_consent_who, it) },
+                        val text = lines(who.ifEmpty { null }?.let { stringResource(R.string.community_consent_who, it) },
                             where?.let { stringResource(R.string.community_consent_where, it) })
-                        if (lines.isNotEmpty()) Text(lines.joinToString("\n"))
+                        if (text.isNotEmpty()) Text(text)
                     }
                 }
                 val link = androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(

@@ -583,6 +583,11 @@
     <string name="community_sort_followers">Most followed</string>
     <string name="community_sort_libraries">Most libraries</string>
     <string name="community_following">Following</string>
+    <string name="stat_libraries">Libraries</string>
+    <string name="stat_likes">Likes</string>
+    <string name="stat_downloads">Downloads</string>
+    <string name="stat_followers">Followers</string>
+    <string name="value_detail">%1$s (%2$s)</string>
     <string name="community_follow">Follow</string>
     <string name="community_unfollow">Unfollow</string>
     <string name="community_profile">Author profile</string>

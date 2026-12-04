@@ -340,9 +340,11 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
         val ctx = LocalContext.current
         val resources = LocalResources.current
         val selected = !pick && openBeside(Dest.AppDetail(item.entry.component.flattenToString())) == true
-        val parts = mutableListOf(Labels.source(ctx, item.source))
-        if (item.scale != 1f && item.source != Resolver.Source.ORIGINAL) parts += Labels.percent(item.scale)
-        if (item.custom) parts += stringResource(R.string.filter_custom)
+        // Where its icon comes from (its size after it, when not the usual one), then whether it has settings of its own.
+        val from = Labels.source(ctx, item.source).let { s ->
+            if (item.scale != 1f && item.source != Resolver.Source.ORIGINAL) stringResource(R.string.value_detail, s, Labels.percent(item.scale)) else s
+        }
+        val parts = lines(from, if (item.custom) stringResource(R.string.filter_custom) else null)
         val leading: @Composable () -> Unit = {
             val size = resources.getDimensionPixelSize(R.dimen.list_icon)
             // (Keys as every page draws them: the app's own layer and its Monet icon apart, each in the system's light
@@ -367,7 +369,7 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
                 shapes = shapes,
                 colors = segmentedColors(),
                 leadingContent = leading,
-                supportingContent = { Text(parts.joinToString(" · ")) },
+                supportingContent = { Text(parts) },
                 trailingContent = { Checkbox(checked = on, onCheckedChange = null) },
             ) { Text(item.entry.label) }
             return@group
@@ -380,7 +382,7 @@ private fun LazyListScope.appGroup(list: List<AppItem>, d: AppsData?, pick: Bool
             shapes = shapes,
             colors = segmentedColors(),
             leadingContent = leading,
-            supportingContent = { Text(if (pick) item.entry.pkg else parts.joinToString(" · ")) },
+            supportingContent = { Text(if (pick) item.entry.pkg else parts) },
         ) { Text(item.entry.label) }
     }
 }

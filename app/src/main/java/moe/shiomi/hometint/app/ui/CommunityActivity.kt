@@ -494,15 +494,16 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 } else Box(Modifier.size(Spacing.Space700), contentAlignment = Alignment.Center) { IconRes(R.drawable.ic_collections) }
             },
             supportingContent = {
-                // Who uploaded it and its likes; the rest (licence, size, version…) is on its preview page. Its state
-                // here as labels under them.
+                // Who uploaded it, then the figure the list is ranked by (its likes; its downloads when ranked by them),
+                // each on its line; the rest (licence, size, version…) is on its preview page. Its state here as labels
+                // under them.
                 val likes = counts[e.id] ?: e.likes
+                val figure = if (sort == "downloads") pluralStringResource(R.plurals.community_downloads, e.downloads.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), e.downloads)
+                    else pluralStringResource(R.plurals.community_likes, likes, likes)
                 // (One's own uploads: which version is up, to tell it from the one here.)
-                val line = listOfNotNull(e.who.takeIf { !own && owner == null }, e.version.takeIf { own && it.isNotEmpty() }?.let { stringResource(R.string.version_value, it) },
-                    pluralStringResource(R.plurals.community_likes, likes, likes),
-                    e.downloads.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.community_downloads, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), it) })
+                val line = lines(e.who.takeIf { !own && owner == null }, e.version.takeIf { own && it.isNotEmpty() }?.let { stringResource(R.string.version_value, it) }, figure)
                 Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50)) {
-                    Text(line.joinToString(" · "))
+                    Text(line)
                     val c = MaterialTheme.colorScheme
                     val labels = buildList {
                         if (!own && local.isNotEmpty()) add(if (upToDate) Triple(R.string.installed, c.secondaryContainer, c.onSecondaryContainer)
@@ -706,7 +707,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     colors = segmentedColors(),
                     leadingContent = { CommunityAvatar(account.name.ifEmpty { "@$login" }, account.avatar.chosen, LIST_AVATAR, source = source) },
                     supportingContent = {
-                        Text((account.name.ifEmpty { null } ?: "@$login") + if (account.nameHidden) " · " + stringResource(R.string.community_hidden) else "")
+                        Text(lines(account.name.ifEmpty { null } ?: "@$login", if (account.nameHidden) stringResource(R.string.community_hidden) else null))
                     },
                 ) { Text(stringResource(R.string.community_name)) }
             }
@@ -735,9 +736,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         Text(stringResource(R.string.community_deleting, date(account!!.deleteAt)), color = MaterialTheme.colorScheme.error)
                     }
                     "profile" -> NavItem(R.drawable.ic_edit, stringResource(R.string.community_profile),
-                        listOfNotNull(account?.bio?.lineSequence()?.firstOrNull()?.ifEmpty { null },
-                            account?.contacts?.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.shown })
-                            .joinToString(" · ").ifEmpty { stringResource(R.string.not_set) }, shapes) {
+                        lines(account?.bio?.lineSequence()?.firstOrNull(), listPhrase(account?.contacts.orEmpty().map { it.shown }))
+                            .ifEmpty { stringResource(R.string.not_set) }, shapes) {
                         ctx.startActivity(android.content.Intent(ctx, CommunityProfileActivity::class.java))
                     }
                     "page" -> NavItem(R.drawable.ic_account_circle, stringResource(R.string.community_author_page), "@$login", shapes) {
@@ -745,7 +745,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     }
                     "repo" -> NavItem(R.drawable.ic_code, stringResource(R.string.repo_publish), null, shapes) { dialog = "repo_publish" }
                     "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_support),
-                        account?.support?.joinToString(" · ") { it.label }?.ifEmpty { null } ?: stringResource(R.string.not_set), shapes) {
+                        listPhrase(account?.support.orEmpty().map { it.label }).ifEmpty { stringResource(R.string.not_set) }, shapes) {
                         ctx.startActivity(android.content.Intent(ctx, CommunitySupportActivity::class.java))
                     }
                     else -> NavItem(R.drawable.ic_download, stringResource(R.string.community_export), null, shapes) {
@@ -788,7 +788,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         shapes = shapes,
                         colors = segmentedColors(),
                         leadingContent = { IconRes(R.drawable.ic_language) },
-                        supportingContent = { Text(listOfNotNull(name, source.removePrefix("https://").removeSuffix("/")).distinct().joinToString(" · ")) },
+                        supportingContent = { Text(lines(listOfNotNull(name, source.removePrefix("https://").removeSuffix("/")).distinct())) },
                     ) { Text(stringResource(R.string.community_source)) }
                 }
                 "privacy" -> NavItem(R.drawable.ic_gavel, stringResource(R.string.community_privacy), null, shapes) { open(privacy) }
@@ -876,12 +876,12 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space200)) {
                                 CommunityAvatar(a.who, a.avatar, Spacing.Space700, MaterialTheme.typography.titleLarge, source = s)
-                                Text(listOf(
-                                    pluralStringResource(R.plurals.library_count, a.libraries, a.libraries),
-                                    pluralStringResource(R.plurals.community_likes, a.likes, a.likes),
-                                    pluralStringResource(R.plurals.community_downloads, a.downloads.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), a.downloads),
-                                    pluralStringResource(R.plurals.community_followers, followers, followers),
-                                ).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Figures(listOf(
+                                    a.libraries.toLong() to R.string.stat_libraries,
+                                    a.likes.toLong() to R.string.stat_likes,
+                                    a.downloads to R.string.stat_downloads,
+                                    followers.toLong() to R.string.stat_followers,
+                                ), Modifier.weight(1f))
                             }
                             if (p.bio.isNotEmpty()) Text(p.bio, style = MaterialTheme.typography.bodyLarge)
                             // One's own page: changing what it shows. Someone else's (a GitHub account): following them (a
@@ -918,7 +918,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                             row == "report" -> NavItem(R.drawable.ic_error, stringResource(R.string.community_report_profile), null, shapes) {
                                 if (login == null) signInAsked() else dialog = "report_name"
                             }
-                            row == "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip), p.support.joinToString(" · ") { it.label }, shapes) {
+                            row == "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_tip), listPhrase(p.support.map { it.label }), shapes) {
                                 supportingAuthor = true
                             }
                             else -> ContactItem(p.contacts[row.removePrefix("contact:").toInt()], shapes) { message(it) }

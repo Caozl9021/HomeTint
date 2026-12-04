@@ -400,8 +400,8 @@ fun IconPacksScreen(nav: Nav) {
                                 State.Installing, is State.Confirm -> add(stringResource(R.string.pack_installing))
                                 is State.Failed -> add(if (state.conflict) stringResource(R.string.pack_conflict) else stringResource(R.string.pack_failed, state.message.ifEmpty { "—" }))
                                 else -> {
-                                    if (r != null) add(stringResource(R.string.pack_version, r.versionCode.toInt()))
-                                    if (r != null) add(pluralStringResource(R.plurals.icon_count, r.icons, r.icons))
+                                    if (r != null) add(stringResource(R.string.value_detail, stringResource(R.string.pack_version, r.versionCode.toInt()),
+                                        pluralStringResource(R.plurals.icon_count, r.icons, r.icons)))
                                     // (Apps here it had no icon for when it was made: theirs are still to find or make.)
                                     if (r != null && r.missing > 0) add(pluralStringResource(R.plurals.pack_missing_apps, r.missing, r.missing))
                                     when {
@@ -422,7 +422,7 @@ fun IconPacksScreen(nav: Nav) {
                                 }
                             }
                         }
-                        Text(parts.joinToString(" · "))
+                        Text(lines(parts))
                     },
                 ) { Text(r?.name ?: inst?.label ?: row.pkg) }
                 val actions = buildList<Triple<Int, Int, () -> Unit>> {

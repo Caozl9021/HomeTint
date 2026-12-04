@@ -579,6 +579,11 @@
     <string name="community_sort_followers">الأكثر متابَعة</string>
     <string name="community_sort_libraries">الأكثر مكتبات</string>
     <string name="community_following">المتابَعون</string>
+    <string name="stat_libraries">المكتبات</string>
+    <string name="stat_likes">الإعجابات</string>
+    <string name="stat_downloads">التنزيلات</string>
+    <string name="stat_followers">المتابعون</string>
+    <string name="value_detail">%1$s (%2$s)</string>
     <string name="community_follow">متابعة</string>
     <string name="community_unfollow">إلغاء المتابعة</string>
     <string name="community_profile">الملف الشخصي للمؤلف</string>

@@ -579,6 +579,11 @@
     <string name="community_sort_followers">关注最多</string>
     <string name="community_sort_libraries">图标库最多</string>
     <string name="community_following">已关注</string>
+    <string name="stat_libraries">图标库</string>
+    <string name="stat_likes">获赞</string>
+    <string name="stat_downloads">下载</string>
+    <string name="stat_followers">关注者</string>
+    <string name="value_detail">%1$s（%2$s）</string>
     <string name="community_follow">关注</string>
     <string name="community_unfollow">取消关注</string>
     <string name="community_profile">作者资料</string>
