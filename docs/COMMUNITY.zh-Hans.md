@@ -43,7 +43,7 @@
 
 ### 服务器
 
-- 上传的压缩包使用与应用完全相同的代码（`:format` 模块）检查：越界路径直接拒收，同一名称出现两次（`\` 与 `/` 视为相同）也整个拒收（`unsafe_paths`：检查的和读取的可能不是同一个文件）；名称、大小和图片尺寸都受限制；别名为其他应用添加的图标合计不超过 40000 个（按任何手机上最多可能添加的数目计算，超出时 413 `too_large`）；必须是第 2 版格式，并且有名称、许可协议和至少一个图标。服务器不解码、不执行其中的任何内容，按原样保存。
+- 上传的压缩包使用与应用完全相同的代码（`:format` 模块）检查：越界路径直接拒收，同一名称出现两次（`\` 与 `/` 视为相同）也整个拒收（`unsafe_paths`：检查的和读取的可能不是同一个文件）；名称、大小和图片尺寸都受限制；别名为其他应用添加的图标合计不超过 40000 个（按任何手机上最多可能添加的数目计算，超出时 413 `too_large`）；必须有信息文件、名称、许可协议和至少一个图标。服务器不解码、不执行其中的任何内容，按原样保存。
 - 限制：单个文件 25 MB、每人总空间 200 MB、每人每天 10 次上传，以及按客户端的请求频率限制（IPv4 按地址，IPv6 按 /64；网页登录 `/sign-in` 与应用登录分开计数）（均可配置）。别人已经公开（或曾公开、被隐藏）的压缩包不能再次上传（409 `duplicate`）；与别人“仅自己可见”的图标库完全相同的压缩包照常接受（拒绝会让上传者知道有人私下上传过它），两个图标库共用同一个文件，但同一内容最多只能有一个是公开的（另一个改为公开时返回 409 `duplicate`）。自己的图标库已经是这个压缩包时，再作为新上传只改变它的可见范围；作为另一个图标库的新版本（上传或从 GitHub 仓库取得）则返回 409 `duplicate`，两个图标库都不变。
 - 下载：登录用户每人每天最多 `userDownloadMbPerDay`（默认 1024 MB）、500 个图标库；所有下载合计每天最多 `downloadGbPerDay`（默认 80 GB，按 3 TB/月的流量留出网页和图片的余量），其中未登录访客合计 `anonymousGbPerDay`。超出时返回 429 `rate_limited`（未登录访客只用完了未登录的限额时返回 401 `signed_out`，提示登录）。只计实际发出的字节：HEAD、被拒绝的请求和中断后没发出的部分都不计。全站合计数保存在 `dataDir/traffic.json`，重启不会清零；按地址和按人的计数只在内存中。
 - 负载：同时处理 64 个请求、最多 256 个排队、最多 400 个连接，超出的连接立即关闭；每个客户端同时最多 8 个请求、3 个图标库下载（全站 24 个），超出时立即返回 503 `busy`（带 `Retry-After: 10`）。请求头最多 32 KB；没有在时限内传完的请求（以最大文件按 32 KB/s 计算再加 2 分钟，至少 5 分钟；25 MB 时约 15 分钟）、读得太慢的回应（以最大文件按 16 KB/s 计算时限）会被断开；被拒绝的请求不再读取其内容，直接关闭连接。网页表单先检查登录再读取内容，内容按表单种类限 2–24 KB（申诉 24 KB，资料 16 KB，管理员操作 12 KB，举报 8 KB，其余 2 KB）。这些 JDK 参数可以用 `-D` 覆盖（`sun.net.httpserver.maxReqTime`、`maxRspTime`、`maxReqHeaderSize`、`drainAmount`、`jdk.httpserver.maxConnections`）。
@@ -70,7 +70,7 @@
 | `POST /api/v1/login/<request>/redeem` | 否 | 浏览器带回的 `code` 和开始时的 `verifier`：都对才返回 `session`、`login`、`expires`（只返回一次，错 5 次作废） |
 | `POST /api/v1/logout` | 是 | 注销当前会话 |
 | `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏和仅自己可见的，带 `private`、`expires`）、已用空间、限额、`liked`、`favorites`、`support`、`deleteAt`、`deleteDays`、`privateDays`；头像：`avatar`（显示的头像地址，不显示时为 `null`）、`avatarChoice`（`github`、`custom` 或 `none`）、`githubAvatar` 和 `customAvatar`（GitHub 头像和上传的头像的地址，没有时为 `null`）、`avatarLocked`（被管理员禁止显示头像） |
-| `PUT /api/v1/me/profile` | 是 | 每个键只在发送时修改：`{"name": "…"}` 设置显示的昵称（最多 40 个字符，空：显示 GitHub 用户名）；`{"bio": "…"}` 个人简介（最多 300 个字符、6 行）；`{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` 联系方式（最多 4 个；`link` 须为 https，`email` 为普通 ASCII 地址），都公开显示在作者页上；`{"avatar": "github\|custom\|none"}` 选择显示的头像：GitHub 头像、上传的头像或不显示；`{"support": [{"kind": "code\|qr\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号，`qr` 的 `value` 是二维码中的文字（最多 1024 个字符，一行，可含空格，不含其他空白和控制字符）。旧版应用发送的 `{"tip": "https://…"}` 只替换其中的网页 |
+| `PUT /api/v1/me/profile` | 是 | 每个键只在发送时修改：`{"name": "…"}` 设置显示的昵称（最多 40 个字符，空：显示 GitHub 用户名）；`{"bio": "…"}` 个人简介（最多 300 个字符、6 行）；`{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` 联系方式（最多 4 个；`link` 须为 https，`email` 为普通 ASCII 地址），都公开显示在作者页上；`{"avatar": "github\|custom\|none"}` 选择显示的头像：GitHub 头像、上传的头像或不显示；`{"support": [{"kind": "code\|qr\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号，`qr` 的 `value` 是二维码中的文字（最多 1024 个字符，一行，可含空格，不含其他空白和控制字符）。 |
 | `POST /api/v1/me/codes` | 是 | 上传一张收款码（请求体为 PNG）；返回 `id`（重新绘制后的 SHA-256）和 `url` |
 | `POST /api/v1/me/avatar` | 是 | 上传头像（请求体为 PNG，正方形，边长 64–512 px，不超过 1 MB，每天 10 次）；被管理员禁止显示头像时返回 403 `avatar_locked` |
 | `DELETE /api/v1/me/avatar` | 是 | 删除上传的头像 |
@@ -155,15 +155,14 @@
         { "kind": "code", "label": "WeChat Pay", "value": "9c1e…", "url": "https://example.org/files/code-9c1e….png" },
         { "kind": "qr", "label": "Alipay", "value": "https://qr.alipay.com/…" },
         { "kind": "page", "label": "Ko-fi", "value": "https://ko-fi.com/github-login" }
-      ],
-      "tip": "https://ko-fi.com/github-login"
+      ]
     }
   ]
 }
 ```
 
 - 兼容规则与图标库格式相同：只增加字段，不认识的字段一律忽略；`format` 更高时尽量读取，并提示用户更新 HomeTint。
-- `support` 是上传者的打赏方式（检查规则与图标包页面的相同），`qr` 的 `value` 是二维码中的文字，由应用画成二维码；`tip` 是其中第一个网页，供只认识它的旧版应用使用。
+- `support` 是上传者的打赏方式（检查规则与图标包页面的相同），`qr` 的 `value` 是二维码中的文字，由应用画成二维码。
 - `id` 只含小写字母、数字和连字符；`sha256` 为 64 位十六进制；`size` 不超过 64 MB；`url` 和 `previews` 必须是 https 或来源本身的地址。不合格的条目会被跳过。
 
 ## 6. 部署服务器

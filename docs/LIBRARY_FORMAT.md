@@ -1,4 +1,4 @@
-# HomeTint icon library format specification (version 2)
+# HomeTint icon library format specification
 
 **English** · [简体中文](LIBRARY_FORMAT.zh-Hans.md) · [繁體中文](LIBRARY_FORMAT.zh-Hant.md) · [日本語](LIBRARY_FORMAT.ja.md)
 
@@ -21,7 +21,7 @@ A library can contain only one of the two kinds, or both. Icons are matched to a
 
 ```
 MyLibrary.zip
-├── hometint-library.json        Library information (with this file, the zip is format 2)
+├── hometint-library.json        Library information
 ├── cover.png                    Cover (optional)
 ├── com.tencent.mm/              Folder named after the package
 │   ├── monochrome.png           Monet icon
@@ -205,8 +205,8 @@ The format evolves by the following rules, so that newer and older versions can 
    `format` reads as much as it can by the rules it knows, and does not refuse the import.
 4. **Image locations are written only the way section 2 describes.** There will be no image location that only newer
    versions can find, and older versions will not mistake colour icons for Monet icons.
-5. **Older formats stay supported for the long term.** Zips without an information file and format 1 files can both be
-   imported; see section 7.
+5. **Zips without an information file can be imported.** They are read in the folder layout of System redraw; see
+   section 7.
 
 Authors who need extra information for their own use can write it in any field that does not conflict with this
 specification; names starting with `x-`, such as `x-source`, are recommended, so they never clash with future fields.
@@ -236,21 +236,21 @@ Icon libraries may come from anyone. When HomeTint imports one:
 - **Settings that need root are left alone.** Neither importing a library nor restoring a backup turns on features that
   need root access, such as "Use colour icons in system screens".
 
-## 7. Older formats
+## 7. Zips without an information file (System redraw layout)
 
-Zips without `hometint-library.json` are imported by the earlier rules (Monet icons only):
+A zip without `hometint-library.json` is read in the folder layout of System redraw, with Monet icons only and the
+zip's file name as its name:
 
-- `<package>/monochrome.png`, `<package>/<Activity>_monochrome.png` (the folder layout of System redraw);
+- `<package>/monochrome.png`, `<package>/<Activity>_monochrome.png`;
   `com.android.contacts/dialer_monochrome.png` stands for the dialer entry point;
 - images named after a package, for example `com.tencent.mm.png`;
 - all other images as icons not tied to any app.
 
-Files with `format` 1 (early exports from HomeTint 0.5.0): the name and other fields are read from the information
-file, and icons are read by the older rules in this section.
+Community servers don't accept such zips (`no_info`).
 
 If a zip has `hometint-library.json` but its content is not valid JSON, HomeTint still reads it with the file locations
-of format 2, uses the zip's file name as the name, and says in the import preview that the information file could not
-be read.
+of section 2, uses the zip's file name as the name, and says in the import preview that the information file could
+not be read.
 
 ## 8. Import process
 

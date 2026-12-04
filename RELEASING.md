@@ -30,10 +30,9 @@ Checklist for the first public release (1.0.0) and later ones.
    updating. Never commit the keystore or `keystore.properties`.
    The release key is `signing/hometint.p12` (alias `hometint`, `CN=ShiomiMio`, certificate SHA-256
    `79:62:35:4C:C2:20:18:3E:08:C3:FA:4C:AA:A9:FE:EE:53:AD:0C:E8:4A:F0:F1:81:89:D9:0C:4A:95:58:1C:19`); its passwords
-   are in `keystore.properties`. Keep both backed up outside the project.
+   are kept outside the repository. Keep both backed up outside the project.
 2. Before the first push: no backups of rewritten history may be left (`git for-each-ref refs/original` prints
-   nothing; delete them with `git update-ref -d`, then `git gc --prune=now`), and nothing in the history may be
-   someone else's work that the repository can't carry.
+   nothing; delete them with `git update-ref -d`, then `git gc --prune=now`).
 3. Tag `v<version>` and push; the workflow builds and creates a draft release with the APKs, the community server jar
    and the library tool (`hometint-libtools.jar`, always under that name: the tool's guide links to it).
 
@@ -42,8 +41,7 @@ Checklist for the first public release (1.0.0) and later ones.
 The package name `moe.shiomi.hometint` is under the author's own domain, shiomi.moe. The repository asks for proof
 of that before a submission is approved: a TXT record on the root domain (shiomi.moe, not a subdomain) with the value
 `lsposed-modules-repo-verification=ShiomiMio` (the GitHub username that submits). Set it at the domain's DNS host
-before step 1. (Without a domain of one's own the rule is the `io.github.<GitHub username>` prefix, which HomeTint
-used before 0.6.0.)
+before step 1.
 
 1. First time: open an issue in `Xposed-Modules-Repo/submission` titled `[submission] moe.shiomi.hometint`.
    A bot creates `Xposed-Modules-Repo/moe.shiomi.hometint` and invites you as a maintainer.
@@ -53,7 +51,7 @@ used before 0.6.0.)
      API can't change them).
    - Other meta files the site understands are listed in the example repository linked from the submission README;
      check it when the repository is created.
-3. Each release: create a release with tag `<versionCode>-<versionName>` (e.g. `148-0.4.8`, from `gradle.properties`),
+3. Each release: create a release with tag `<versionCode>-<versionName>` (from `gradle.properties`),
    title = version name, body = the changelog entry, and the signed LSPosed edition's APK (`HomeTint-v<version>.apk`,
    not the `-noroot` one) from the GitHub release attached. Create it
    together with the APK: the bot only picks up releases created with their APK.
@@ -75,8 +73,4 @@ used before 0.6.0.)
   another app with a different signature already declares. So a store that signs with a key of its own (F-Droid's
   usual builds) would make the other edition impossible to install: use stores that publish the release APK as it is
   (IzzyOnDroid), or F-Droid's reproducible builds that keep the developer's signature.
-- Not on Google Play (decided 2026-12-01): the no-root edition installs the icon packs it makes, with
-  `REQUEST_INSTALL_PACKAGES`, which Play allows only for apps whose core purpose is one of its listed uses (browsers,
-  communication with attachments, file management, enterprise management, backup and restore, phone transfer,
-  wearable companions). Channels: GitHub Releases, F-Droid / IzzyOnDroid, other app stores, all taking the APK as it
-  is.
+- Channels: GitHub Releases, F-Droid / IzzyOnDroid, other app stores, all taking the APK as it is.

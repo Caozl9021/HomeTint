@@ -95,7 +95,7 @@ On the Icon libraries page, tap + → Community libraries.
   archive are refused outright, and a zip in which the same name appears twice (`\` and `/` count as the same) is
   refused as a whole (`unsafe_paths`: what is checked and what is read might not be the same file); names, sizes and
   image dimensions are limited; icons that aliases add for other apps total at most 40000 (counted as the most that
-  could be added on any phone; beyond that, 413 `too_large`); the zip must be format version 2 and have a name, a
+  could be added on any phone; beyond that, 413 `too_large`); the zip must have an information file, a name, a
   licence and at least one icon. The server decodes and runs nothing in it and stores it as it is.
 - Limits: 25 MB per file, 200 MB of total space per person, 10 uploads per person per day, and request rate limits per
   client (IPv4 by address, IPv6 by /64; web sign-in at `/sign-in` is counted separately from app sign-in) (all
@@ -184,7 +184,7 @@ Every endpoint returns JSON. Errors return `{"error": "<code>"}`.
 | `POST /api/v1/login/<request>/redeem` | No | The `code` brought back by the browser and the `verifier` from the start: only if both are right, returns `session`, `login`, `expires` (returned only once; void after 5 wrong attempts) |
 | `POST /api/v1/logout` | Yes | Ends the current session |
 | `GET /api/v1/me` | Yes | Your own libraries (including hidden and "Only you" ones, with `private`, `expires`), space used, limits, `liked`, `favorites`, `support`, `deleteAt`, `deleteDays`, `privateDays`; profile pictures: `avatar` (address of the profile picture shown, `null` when none is shown), `avatarChoice` (`github`, `custom` or `none`), `githubAvatar` and `customAvatar` (addresses of the GitHub profile picture and of the uploaded one, `null` when there is none), `avatarLocked` (an administrator has stopped the user from showing a profile picture) |
-| `PUT /api/v1/me/profile` | Yes | Each key is changed only when it is sent: `{"name": "…"}` sets the display name (up to 40 characters; empty: the GitHub user name is shown); `{"bio": "…"}` the about text (up to 300 characters, 6 lines); `{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` the contacts (up to 4; `link` must be https, `email` a plain ASCII address), all shown publicly on the author page; `{"avatar": "github\|custom\|none"}` chooses the profile picture shown: the GitHub one, the uploaded one or none; `{"support": [{"kind": "code\|qr\|address\|page", "label": "…", "value": "…"}]}` sets the ways to support, in order (an empty list deletes them all); for `code`, the `value` is an id returned by `/me/codes`; for `qr`, the `value` is the text in the QR code (up to 1024 characters, one line, spaces allowed, no other whitespace or control characters). `{"tip": "https://…"}`, sent by older app versions, replaces only the web page among them |
+| `PUT /api/v1/me/profile` | Yes | Each key is changed only when it is sent: `{"name": "…"}` sets the display name (up to 40 characters; empty: the GitHub user name is shown); `{"bio": "…"}` the about text (up to 300 characters, 6 lines); `{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` the contacts (up to 4; `link` must be https, `email` a plain ASCII address), all shown publicly on the author page; `{"avatar": "github\|custom\|none"}` chooses the profile picture shown: the GitHub one, the uploaded one or none; `{"support": [{"kind": "code\|qr\|address\|page", "label": "…", "value": "…"}]}` sets the ways to support, in order (an empty list deletes them all); for `code`, the `value` is an id returned by `/me/codes`; for `qr`, the `value` is the text in the QR code (up to 1024 characters, one line, spaces allowed, no other whitespace or control characters). |
 | `POST /api/v1/me/codes` | Yes | Uploads a payment code (request body is a PNG); returns `id` (the SHA-256 after redrawing) and `url` |
 | `POST /api/v1/me/avatar` | Yes | Uploads a profile picture (request body is a PNG, square, 64–512 px per side, at most 1 MB, 10 times a day); returns 403 `avatar_locked` when an administrator has stopped the user from showing a profile picture |
 | `DELETE /api/v1/me/avatar` | Yes | Deletes the uploaded profile picture |
@@ -306,8 +306,7 @@ are used up (HTTP 429).
         { "kind": "code", "label": "WeChat Pay", "value": "9c1e…", "url": "https://example.org/files/code-9c1e….png" },
         { "kind": "qr", "label": "Alipay", "value": "https://qr.alipay.com/…" },
         { "kind": "page", "label": "Ko-fi", "value": "https://ko-fi.com/github-login" }
-      ],
-      "tip": "https://ko-fi.com/github-login"
+      ]
     }
   ]
 }
@@ -316,8 +315,7 @@ are used up (HTTP 429).
 - The compatibility rules are the same as for the library format: fields are only added, and unknown fields are always
   ignored; a catalogue with a higher `format` is read as far as possible, and the user is prompted to update HomeTint.
 - `support` holds the uploader's ways to support (checked by the same rules as on icon pack pages); for `qr`, the
-  `value` is the text in the QR code, which the app draws as a QR code; `tip` is the first web page among them, for
-  older app versions that know only that field.
+  `value` is the text in the QR code, which the app draws as a QR code.
 - `id` contains only lower-case letters, digits and hyphens; `sha256` is 64 hexadecimal digits; `size` is at most
   64 MB; `url` and `previews` must be https addresses or addresses of the source itself. Entries that do not meet these
   rules are skipped.

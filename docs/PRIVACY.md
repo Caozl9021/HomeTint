@@ -8,7 +8,7 @@ Effective: 4 December 2026
 
 ## Introduction
 
-This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. It does not promise full compliance with the data protection law of any country or region; the practices it describes apply in the same way to all users, wherever they are. This Policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
+This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. The practices it describes apply in the same way to all users, wherever they are. This Policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
 
 This Policy covers both editions of the App: the LSPosed edition (moe.shiomi.hometint) and the no-root edition (moe.shiomi.hometint.noroot).
 

@@ -15,20 +15,20 @@
 ## GitHub（原始碼存放庫 `ShiomiMio/HomeTint`）
 
 1. 用於簽署的存放庫密鑰（secrets）：`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`。每個版本都必須以同一把金鑰簽署，否則使用者須先解除安裝才能更新。切勿提交金鑰庫或 `keystore.properties`。
-   發布金鑰為 `signing/hometint.p12`（別名 `hometint`，`CN=ShiomiMio`，憑證 SHA-256 `79:62:35:4C:C2:20:18:3E:08:C3:FA:4C:AA:A9:FE:EE:53:AD:0C:E8:4A:F0:F1:81:89:D9:0C:4A:95:58:1C:19`），其密碼在 `keystore.properties` 中。兩者都須在專案之外備份。
-2. 首次推送之前：不得留有改寫歷史的備份（`git for-each-ref refs/original` 沒有輸出；以 `git update-ref -d` 刪除，再執行 `git gc --prune=now`），歷史中也不得含有本存放庫無權收錄的他人作品。
+   發布金鑰為 `signing/hometint.p12`（別名 `hometint`，`CN=ShiomiMio`，憑證 SHA-256 `79:62:35:4C:C2:20:18:3E:08:C3:FA:4C:AA:A9:FE:EE:53:AD:0C:E8:4A:F0:F1:81:89:D9:0C:4A:95:58:1C:19`），密碼保存在存放庫之外。兩者都須在專案之外備份。
+2. 首次推送之前：不得留有改寫歷史的備份（`git for-each-ref refs/original` 沒有輸出；以 `git update-ref -d` 刪除，再執行 `git gc --prune=now`）。
 3. 建立標籤 `v<version>` 並推送；工作流程會建構並建立一個草稿發布，附上 APK、社群伺服器 jar 和圖示庫工具（`hometint-libtools.jar`，名稱固定不變：工具的指南連結到這個檔案）。
 
 ## LSPosed 模組存放庫（modules.lsposed.org）
 
-套件名稱 `moe.shiomi.hometint` 位於作者自己的網域 shiomi.moe 之下。該存放庫在核准提交之前要求證明這一點：在根網域（shiomi.moe，而非子網域）上新增一筆 TXT 記錄，值為 `lsposed-modules-repo-verification=ShiomiMio`（提交所用的 GitHub 使用者名稱）。請在第 1 步之前於網域的 DNS 服務商完成設定。（沒有自己的網域時，規則是使用 `io.github.<GitHub 使用者名稱>` 前綴，HomeTint 在 0.6.0 之前使用的就是這種套件名稱。）
+套件名稱 `moe.shiomi.hometint` 位於作者自己的網域 shiomi.moe 之下。該存放庫在核准提交之前要求證明這一點：在根網域（shiomi.moe，而非子網域）上新增一筆 TXT 記錄，值為 `lsposed-modules-repo-verification=ShiomiMio`（提交所用的 GitHub 使用者名稱）。請在第 1 步之前於網域的 DNS 服務商完成設定。
 
 1. 首次：在 `Xposed-Modules-Repo/submission` 中建立標題為 `[submission] moe.shiomi.hometint` 的 issue。機器人會建立 `Xposed-Modules-Repo/moe.shiomi.hometint`，並邀請你成為維護者。
 2. 在該存放庫中（不存放原始碼）：
    - `SUMMARY` 和 `README.md`：從 [docs/lsposed-repo](docs/lsposed-repo) 複製。
    - Description 填 `HomeTint`，Home page 填 `https://github.com/ShiomiMio/HomeTint`（兩者都須在瀏覽器中設定，API 無法修改）。
    - 網站支援的其他中繼資料檔案列在提交說明 README 所連結的範例存放庫中；建立存放庫時請查看。
-3. 每次發布：建立一個發布，標籤為 `<versionCode>-<versionName>`（例如 `148-0.4.8`，取自 `gradle.properties`），標題為版本名稱，內文為變更日誌中的對應條目，並附上 GitHub 發布中已簽署的 LSPosed 版 APK（`HomeTint-v<version>.apk`，不是 `-noroot` 那個）。建立發布時須同時附上 APK：機器人只會取用建立時已附帶 APK 的發布。
+3. 每次發布：建立一個發布，標籤為 `<versionCode>-<versionName>`（取自 `gradle.properties`），標題為版本名稱，內文為變更日誌中的對應條目，並附上 GitHub 發布中已簽署的 LSPosed 版 APK（`HomeTint-v<version>.apk`，不是 `-noroot` 那個）。建立發布時須同時附上 APK：機器人只會取用建立時已附帶 APK 的發布。
 
 ## 應用程式商店（免 root 版）
 
@@ -37,4 +37,4 @@
 - App Bundle：`./gradlew :app:bundleNorootRelease`（以發布金鑰簽署）→ `app/build/outputs/bundle/norootRelease/app-noroot-release.aab`。
 - 隱私權政策網址：公開存放庫中的 docs/PRIVACY.md（zh-CN 介紹用 docs/PRIVACY.zh-Hans.md，zh-TW 用 docs/PRIVACY.zh-Hant.md）。
 - 無論來自哪個管道，兩個版本都必須以同一把金鑰簽署：它們宣告了同一項簽章權限（`moe.shiomi.hometint.permission.MOVE_SETTINGS`），而某項權限已由另一個簽章不同的應用程式宣告時，Android 會拒絕安裝宣告該權限的應用程式。因此，以商店自有金鑰簽署的商店（F-Droid 的一般建構）會導致另一個版本無法安裝：請選擇按原樣發布正式版 APK 的商店（IzzyOnDroid），或保留開發者簽章的 F-Droid 可重現建構。
-- 不上架 Google Play（2026-12-01 決定）：免 root 版會安裝它產生的圖示包，因此需要 `REQUEST_INSTALL_PACKAGES`，而 Play 只允許核心用途屬於其所列用途之一的應用程式使用該權限（瀏覽器、可收發附件的通訊應用程式、檔案管理、企業管理、備份與還原、換機、穿戴式裝置配套應用程式）。發布管道：GitHub Releases、F-Droid / IzzyOnDroid 及其他應用程式商店，均按原樣使用 APK。
+- 發布管道：GitHub Releases、F-Droid / IzzyOnDroid 及其他應用程式商店，均按原樣使用 APK。

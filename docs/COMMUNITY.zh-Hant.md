@@ -43,7 +43,7 @@
 
 ### 伺服器
 
-- 上傳的壓縮檔使用與應用程式完全相同的程式碼（`:format` 模組）檢查：越界路徑直接拒收，同一名稱出現兩次（`\` 與 `/` 視為相同）也整個拒收（`unsafe_paths`：檢查的和讀取的可能不是同一個檔案）；名稱、大小和圖片尺寸都受限制；別名為其他應用程式新增的圖示合計不超過 40000 個（按任何手機上最多可能新增的數目計算，超出時 413 `too_large`）；必須是第 2 版格式，並且有名稱、授權條款和至少一個圖示。伺服器不解碼、不執行其中的任何內容，按原樣儲存。
+- 上傳的壓縮檔使用與應用程式完全相同的程式碼（`:format` 模組）檢查：越界路徑直接拒收，同一名稱出現兩次（`\` 與 `/` 視為相同）也整個拒收（`unsafe_paths`：檢查的和讀取的可能不是同一個檔案）；名稱、大小和圖片尺寸都受限制；別名為其他應用程式新增的圖示合計不超過 40000 個（按任何手機上最多可能新增的數目計算，超出時 413 `too_large`）；必須有資訊檔案、名稱、授權條款和至少一個圖示。伺服器不解碼、不執行其中的任何內容，按原樣儲存。
 - 限制：單一檔案 25 MB、每人總空間 200 MB、每人每天 10 次上傳，以及依用戶端的請求頻率限制（IPv4 依位址，IPv6 依 /64；網頁登入 `/sign-in` 與應用程式登入分開計數）（均可設定）。別人已經公開（或曾公開、被隱藏）的壓縮檔不能再次上傳（409 `duplicate`）；與別人「僅限自己」的圖示庫完全相同的壓縮檔照常接受（拒絕會讓上傳者知道有人私下上傳過它），兩個圖示庫共用同一個檔案，但同一內容最多只能有一個是公開的（另一個改為公開時傳回 409 `duplicate`）。自己的圖示庫已經是這個壓縮檔時，再作為新上傳只改變它的公開範圍；作為另一個圖示庫的新版本（上傳或從 GitHub 存放庫取得）則傳回 409 `duplicate`，兩個圖示庫都不變。
 - 下載：登入使用者每人每天最多 `userDownloadMbPerDay`（預設 1024 MB）、500 個圖示庫；所有下載合計每天最多 `downloadGbPerDay`（預設 80 GB，按 3 TB/月的流量為網頁和圖片預留餘裕），其中未登入訪客合計 `anonymousGbPerDay`。超出時傳回 429 `rate_limited`（未登入訪客只用完了未登入的限額時傳回 401 `signed_out`，提示登入）。只計實際送出的位元組：HEAD、被拒絕的請求和中斷後沒送出的部分都不計。全站合計數儲存在 `dataDir/traffic.json`，重新啟動不會歸零；依位址和依人的計數只在記憶體中。
 - 負載：同時處理 64 個請求、最多 256 個排隊、最多 400 個連線，超出的連線立即關閉；每個用戶端同時最多 8 個請求、3 個圖示庫下載（全站 24 個），超出時立即傳回 503 `busy`（帶 `Retry-After: 10`）。請求標頭最多 32 KB；沒有在時限內傳完的請求（以最大檔案按 32 KB/s 計算再加 2 分鐘，至少 5 分鐘；25 MB 時約 15 分鐘）、讀取太慢的回應（以最大檔案按 16 KB/s 計算時限）會被中斷；被拒絕的請求不再讀取其內容，直接關閉連線。網頁表單先檢查登入再讀取內容，內容依表單種類限 2–24 KB（申訴 24 KB，資料 16 KB，管理員操作 12 KB，檢舉 8 KB，其餘 2 KB）。這些 JDK 參數可以用 `-D` 覆寫（`sun.net.httpserver.maxReqTime`、`maxRspTime`、`maxReqHeaderSize`、`drainAmount`、`jdk.httpserver.maxConnections`）。
@@ -70,7 +70,7 @@
 | `POST /api/v1/login/<request>/redeem` | 否 | 瀏覽器帶回的 `code` 和開始時的 `verifier`：都正確才傳回 `session`、`login`、`expires`（只傳回一次，錯 5 次作廢） |
 | `POST /api/v1/logout` | 是 | 登出目前的工作階段 |
 | `GET /api/v1/me` | 是 | 自己的圖示庫（含已隱藏和僅限自己的，帶 `private`、`expires`）、已用空間、限額、`liked`、`favorites`、`support`、`deleteAt`、`deleteDays`、`privateDays`；頭像：`avatar`（顯示的頭像網址，不顯示時為 `null`）、`avatarChoice`（`github`、`custom` 或 `none`）、`githubAvatar` 和 `customAvatar`（GitHub 頭像和上傳的頭像的網址，沒有時為 `null`）、`avatarLocked`（被管理員禁止顯示頭像） |
-| `PUT /api/v1/me/profile` | 是 | 每個鍵只在傳送時修改：`{"name": "…"}` 設定顯示的暱稱（最多 40 個字元，空：顯示 GitHub 使用者名稱）；`{"bio": "…"}` 個人簡介（最多 300 個字元、6 行）；`{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` 聯絡方式（最多 4 個；`link` 須為 https，`email` 為一般 ASCII 地址），都公開顯示在作者頁面上；`{"avatar": "github\|custom\|none"}` 選擇顯示的頭像：GitHub 頭像、上傳的頭像或不顯示；`{"support": [{"kind": "code\|qr\|address\|page", "label": "…", "value": "…"}]}` 依序設定贊助方式（空清單刪除全部）；`code` 的 `value` 是 `/me/codes` 傳回的編號，`qr` 的 `value` 是 QR 碼中的文字（最多 1024 個字元，一行，可含空格，不含其他空白和控制字元）。舊版應用程式傳送的 `{"tip": "https://…"}` 只替換其中的網頁 |
+| `PUT /api/v1/me/profile` | 是 | 每個鍵只在傳送時修改：`{"name": "…"}` 設定顯示的暱稱（最多 40 個字元，空：顯示 GitHub 使用者名稱）；`{"bio": "…"}` 個人簡介（最多 300 個字元、6 行）；`{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` 聯絡方式（最多 4 個；`link` 須為 https，`email` 為一般 ASCII 地址），都公開顯示在作者頁面上；`{"avatar": "github\|custom\|none"}` 選擇顯示的頭像：GitHub 頭像、上傳的頭像或不顯示；`{"support": [{"kind": "code\|qr\|address\|page", "label": "…", "value": "…"}]}` 依序設定贊助方式（空清單刪除全部）；`code` 的 `value` 是 `/me/codes` 傳回的編號，`qr` 的 `value` 是 QR 碼中的文字（最多 1024 個字元，一行，可含空格，不含其他空白和控制字元）。 |
 | `POST /api/v1/me/codes` | 是 | 上傳一張收款碼（請求主體為 PNG）；傳回 `id`（重新繪製後的 SHA-256）和 `url` |
 | `POST /api/v1/me/avatar` | 是 | 上傳頭像（請求主體為 PNG，正方形，邊長 64–512 px，不超過 1 MB，每天 10 次）；被管理員禁止顯示頭像時傳回 403 `avatar_locked` |
 | `DELETE /api/v1/me/avatar` | 是 | 刪除上傳的頭像 |
@@ -155,15 +155,14 @@
         { "kind": "code", "label": "WeChat Pay", "value": "9c1e…", "url": "https://example.org/files/code-9c1e….png" },
         { "kind": "qr", "label": "Alipay", "value": "https://qr.alipay.com/…" },
         { "kind": "page", "label": "Ko-fi", "value": "https://ko-fi.com/github-login" }
-      ],
-      "tip": "https://ko-fi.com/github-login"
+      ]
     }
   ]
 }
 ```
 
 - 相容規則與圖示庫格式相同：只增加欄位，不認識的欄位一律忽略；`format` 更高時盡量讀取，並提示使用者更新 HomeTint。
-- `support` 是上傳者的贊助方式（檢查規則與圖示包頁面的相同），`qr` 的 `value` 是 QR 碼中的文字，由應用程式繪製成 QR 碼；`tip` 是其中第一個網頁，供只認識它的舊版應用程式使用。
+- `support` 是上傳者的贊助方式（檢查規則與圖示包頁面的相同），`qr` 的 `value` 是 QR 碼中的文字，由應用程式繪製成 QR 碼。
 - `id` 只含小寫字母、數字和連字號；`sha256` 為 64 位十六進位；`size` 不超過 64 MB；`url` 和 `previews` 必須是 https 或來源本身的網址。不合格的條目會被略過。
 
 ## 6. 部署伺服器

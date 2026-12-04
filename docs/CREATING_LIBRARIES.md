@@ -197,7 +197,7 @@ HomeTint ignores them, and they will never clash with future fields.
   `format`.
 - Readers ignore unknown fields and read files with a higher `format` as far as they understand them.
 - Images have one fixed location (Step 4), so an older reader never mistakes a colour icon for a Monet icon.
-- Zips without an information file are still imported, with Monet icons only (the older layout).
+- A zip without an information file is read as a System redraw zip, with Monet icons only.
 
 ## Troubleshooting
 

@@ -1,4 +1,4 @@
-# HomeTint 图标库格式规范（第 2 版）
+# HomeTint 图标库格式规范
 
 [English](LIBRARY_FORMAT.md) · **简体中文** · [繁體中文](LIBRARY_FORMAT.zh-Hant.md) · [日本語](LIBRARY_FORMAT.ja.md)
 
@@ -20,7 +20,7 @@
 
 ```
 我的图标库.zip
-├── hometint-library.json        图标库信息（有此文件即为第 2 版）
+├── hometint-library.json        图标库信息
 ├── cover.png                    封面（可选）
 ├── com.tencent.mm/              以包名命名的文件夹
 │   ├── monochrome.png           莫奈图标
@@ -178,7 +178,7 @@ UTF-8 编码的 JSON 对象，不超过 1 MB。
    （例如旧版不认识 `translations`，就显示主字段中的名称；不认识 `aliases`，别名应用就没有图标，但不会出错）。
 3. **`format` 只在已有字段的含义必须改变时才会增加。** 读取方遇到更高的 `format` 时，按自己认识的规则尽量读取，不会拒绝导入。
 4. **图片位置只有第 2 节这一种写法。** 不会出现只有新版才能找到的图片位置，旧版不会把彩色图标误当成莫奈图标。
-5. **旧格式长期支持。** 没有信息文件的压缩包和第 1 版文件都可以导入，见第 7 节。
+5. **没有信息文件的压缩包也可以导入。** 按系统重绘的目录结构读取，见第 7 节。
 
 作者如需自用的附加信息，可以写在任意不与本规范冲突的字段中；建议以 `x-` 开头命名，例如 `x-source`，以免与将来的字段重名。
 
@@ -199,18 +199,18 @@ UTF-8 编码的 JSON 对象，不超过 1 MB。
 - **先预览，后安装。** 导入前会显示图标库的信息和全部图标，用户确认后才会安装。
 - **不改变需要 root 的设置。** 导入图标库和恢复备份都不会开启“在系统界面使用彩色图标”这类需要 root 权限的功能。
 
-## 7. 旧格式
+## 7. 没有信息文件的压缩包（系统重绘结构）
 
-没有 `hometint-library.json` 的压缩包按以前的规则导入（只导入莫奈图标）：
+没有 `hometint-library.json` 的压缩包按系统重绘的目录结构读取，只导入莫奈图标，名称使用压缩包的文件名：
 
-- `<包名>/monochrome.png`、`<包名>/<Activity>_monochrome.png`（系统重绘的目录结构）；
+- `<包名>/monochrome.png`、`<包名>/<Activity>_monochrome.png`；
   `com.android.contacts/dialer_monochrome.png` 对应拨号入口；
 - 以包名命名的图片，例如 `com.tencent.mm.png`；
 - 其余图片作为不对应任何应用的图标。
 
-`format` 为 1 的文件（HomeTint 0.5.0 早期导出）：读取信息文件中的名称等字段，图标按本节的旧规则读取。
+社区服务器不接受这样的压缩包（`no_info`）。
 
-如果压缩包中有 `hometint-library.json` 但内容不是有效的 JSON，HomeTint 仍按第 2 版的文件位置读取，
+如果压缩包中有 `hometint-library.json` 但内容不是有效的 JSON，HomeTint 仍按第 2 节的文件位置读取，
 名称使用压缩包的文件名，并在导入预览中提示信息文件无法读取。
 
 ## 8. 导入流程

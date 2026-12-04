@@ -196,8 +196,8 @@ In one step `pack`:
    not square are scaled and made square. HomeTint does this on import anyway; doing it first makes the zip much smaller.
 4. **Removes duplicates**: an app whose icons are all the same as another app's keeps no copy of its own and becomes an
    alias (see the next section).
-5. **Tidies up**: adds an information file when there is none, and moves older-layout names (such as `com.example.png`)
-   into package folders.
+5. **Tidies up**: adds an information file when there is none, and moves pictures named after a package (such as
+   `com.example.png`) into package folders.
 6. **Checks the result**: reads the new zip as HomeTint does and compares every app's icons. On any difference it
    deletes the output and reports an error.
 
@@ -226,10 +226,6 @@ HomeTint's, so pixels may differ slightly.
 | `--thorough` | Try every PNG filter. On the library above: about 1% smaller (30.0 MB → 29.6 MB), about 5 times slower |
 | `--force` | Replace FILE if it exists |
 | `--all` | List every file left out |
-
-**The older layout**: a folder without `hometint-library.json` is read in the older layout, where every picture is a
-Monet icon, `<package>/icon.png` included. `pack` moves such files to `icons/` so they read the same, and says so. If
-they are colour icons, run `init` first to add an information file, then pack again.
 
 ## Aliases: optional
 
@@ -354,7 +350,6 @@ language and version.
 | Code | Meaning | What to do |
 |---|---|---|
 | `ignored` | A file isn't read: its name breaks a rule, it is a widget size variant (`_2x2`), or it is a picture format HomeTint doesn't read (JPG, SVG and others) | Rename it as the message says, or convert it to PNG |
-| `format` | `format` is missing or below 2: colour icons aren't read | Add `"format": 2` |
 | `name` | `name` is missing; HomeTint shows the file name | Add a name |
 | `field_type` | A text field holds a number, a list or the like | Write it as text in quotes |
 | `too_long` | A text is over its limit and is cut | Shorten it (name and author 80 characters, description 500, version 20, licence 80) |
@@ -387,8 +382,8 @@ language and version.
 | `top_folder` | Everything is in one folder; HomeTint reads it as the top, which is fine |
 | `side_file` | A file that isn't a picture (README and such) isn't read; it's fine to keep |
 | `hidden` | Hidden and system files (`.DS_Store`, `__MACOSX` and such) aren't read |
-| `no_info` | No information file: read in the older layout (Monet icons only, named after the file). `init` or `pack --name` adds one |
-| `format` | `format` is newer than this tool knows; checked by the rules of format 2 |
+| `no_info` | No information file: read as a System redraw zip (Monet icons only, named after the file). `init` or `pack --name` adds one |
+| `format` | `format` is newer than this tool knows: checked by the rules it knows |
 | `version` | No `version`; adding one lets versions be compared |
 | `id` | No `id`; adding one lets a new version update the installed library |
 | `cleaned` | Control characters, invisible characters or extra spaces are removed from a text |

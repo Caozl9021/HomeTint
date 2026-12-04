@@ -1,4 +1,4 @@
-# HomeTint 圖示庫格式規範（第 2 版）
+# HomeTint 圖示庫格式規範
 
 [English](LIBRARY_FORMAT.md) · [简体中文](LIBRARY_FORMAT.zh-Hans.md) · **繁體中文** · [日本語](LIBRARY_FORMAT.ja.md)
 
@@ -20,7 +20,7 @@
 
 ```
 我的圖示庫.zip
-├── hometint-library.json        圖示庫資訊（有此檔案即為第 2 版）
+├── hometint-library.json        圖示庫資訊
 ├── cover.png                    封面（選用）
 ├── com.tencent.mm/              以套件名稱命名的資料夾
 │   ├── monochrome.png           Monet 圖示
@@ -178,7 +178,7 @@ UTF-8 編碼的 JSON 物件，不超過 1 MB。
    （例如舊版無法辨識 `translations`，就顯示主欄位中的名稱；無法辨識 `aliases`，別名應用程式就沒有圖示，但不會出錯）。
 3. **`format` 只在既有欄位的含義必須改變時才會增加。** 讀取端遇到更高的 `format` 時，依自己能辨識的規則盡量讀取，不會拒絕匯入。
 4. **圖片位置只有第 2 節這一種寫法。** 不會出現只有新版才能找到的圖片位置，舊版不會把彩色圖示誤當成 Monet 圖示。
-5. **舊格式長期支援。** 沒有資訊檔案的壓縮檔和第 1 版檔案都可以匯入，見第 7 節。
+5. **沒有資訊檔案的壓縮檔也可以匯入。** 依系統重繪的目錄結構讀取，見第 7 節。
 
 作者如需自用的附加資訊，可以寫在任意不與本規範衝突的欄位中；建議以 `x-` 開頭命名，例如 `x-source`，以免與將來的欄位重名。
 
@@ -199,18 +199,18 @@ UTF-8 編碼的 JSON 物件，不超過 1 MB。
 - **先預覽，後安裝。** 匯入前會顯示圖示庫的資訊和全部圖示，使用者確認後才會安裝。
 - **不改變需要 root 的設定。** 匯入圖示庫和還原備份都不會開啟「在系統介面使用彩色圖示」這類需要 root 權限的功能。
 
-## 7. 舊格式
+## 7. 沒有資訊檔案的壓縮檔（系統重繪結構）
 
-沒有 `hometint-library.json` 的壓縮檔依以前的規則匯入（只匯入 Monet 圖示）：
+沒有 `hometint-library.json` 的壓縮檔依系統重繪的目錄結構讀取，只匯入 Monet 圖示，名稱使用壓縮檔的檔案名稱：
 
-- `<套件名稱>/monochrome.png`、`<套件名稱>/<Activity>_monochrome.png`（系統重繪的目錄結構）；
+- `<套件名稱>/monochrome.png`、`<套件名稱>/<Activity>_monochrome.png`；
   `com.android.contacts/dialer_monochrome.png` 對應撥號入口；
 - 以套件名稱命名的圖片，例如 `com.tencent.mm.png`；
 - 其餘圖片作為不對應任何應用程式的圖示。
 
-`format` 為 1 的檔案（HomeTint 0.5.0 早期匯出）：讀取資訊檔案中的名稱等欄位，圖示依本節的舊規則讀取。
+社群伺服器不接受這樣的壓縮檔（`no_info`）。
 
-如果壓縮檔中有 `hometint-library.json` 但內容不是有效的 JSON，HomeTint 仍依第 2 版的檔案位置讀取，
+如果壓縮檔中有 `hometint-library.json` 但內容不是有效的 JSON，HomeTint 仍依第 2 節的檔案位置讀取，
 名稱使用壓縮檔的檔案名稱，並在匯入預覽中提示資訊檔案無法讀取。
 
 ## 8. 匯入流程
