@@ -64,6 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.AppUpdates
 import moe.shiomi.hometint.app.ColorMode
 import moe.shiomi.hometint.app.Edition
 import moe.shiomi.hometint.app.LauncherControl
@@ -300,6 +301,7 @@ fun SettingsScreen(nav: Nav, handed: Handed? = null) {
     }
     val generalHeader = stringResource(R.string.section_general)
     val backupHeader = stringResource(R.string.section_backup)
+    val updatesHeader = stringResource(R.string.section_updates)
     val advancedHeader = stringResource(R.string.section_advanced)
 
     val iconsHeader = stringResource(R.string.section_icons)
@@ -453,6 +455,53 @@ fun SettingsScreen(nav: Nav, handed: Handed? = null) {
                     },
                     trailingContent = { SettingSwitch(hidden) },
                 ) { Text(stringResource(R.string.hide_icon)) }
+            }
+        }
+
+        // Newer versions of HomeTint from its GitHub repository (not in a build a store updates).
+        if (AppUpdates.available) {
+            val updateRows = listOf("check", "auto", "channel")
+            group(updatesHeader, updateRows.size, key = { updateRows[it] }) { i, shapes ->
+                when (updateRows[i]) {
+                    "check" -> {
+                        val found = AppUpdates.found
+                        val checking = AppUpdates.checking
+                        val summary = when {
+                            checking -> stringResource(R.string.status_checking)
+                            found != null -> stringResource(R.string.app_update_found, found.version)
+                            AppUpdates.last == AppUpdates.Result.FAILED -> stringResource(R.string.app_update_failed)
+                            AppUpdates.last == AppUpdates.Result.UP_TO_DATE -> stringResource(R.string.app_update_latest) + " · " +
+                                stringResource(R.string.app_update_checked, android.text.format.DateUtils.formatDateTime(ctx, AppUpdates.checked,
+                                    android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                                        android.text.format.DateUtils.FORMAT_ABBREV_MONTH))
+                            else -> null
+                        }
+                        // (A newer version found: its page, with Update.)
+                        NavItem(R.drawable.ic_refresh, stringResource(R.string.app_update_check), summary, shapes, enabled = !checking) {
+                            if (found != null) UpdateActivity.open(ctx) else AppUpdates.checkNow(ctx)
+                        }
+                    }
+                    "auto" -> {
+                        val on = AppUpdates.auto
+                        SegmentedListItem(
+                            verticalAlignment = listItemAlignment(),
+                            onClick = { AppUpdates.setAuto(ctx, !on) },
+                            shapes = shapes,
+                            colors = segmentedColors(),
+                            modifier = Modifier.switchRow(on),
+                            leadingContent = { IconRes(R.drawable.ic_sync) },
+                            supportingContent = { Text(stringResource(R.string.app_update_auto_summary)) },
+                            trailingContent = { SettingSwitch(on) },
+                        ) { Text(stringResource(R.string.app_update_auto)) }
+                    }
+                    else -> ChoiceRow(
+                        stringResource(R.string.app_update_channel), shapes,
+                        listOf(false to stringResource(R.string.app_update_stable), true to stringResource(R.string.app_update_test)),
+                        AppUpdates.test,
+                        supporting = if (AppUpdates.test) stringResource(R.string.app_update_test_summary) else null,
+                        leading = { IconRes(R.drawable.ic_tag) },
+                    ) { AppUpdates.setTest(ctx, it) }
+                }
             }
         }
 

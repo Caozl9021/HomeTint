@@ -14,6 +14,7 @@ class HomeTintApp : Application() {
     override fun onCreate() {
         super.onCreate()
         UiPrefs.load(this)
+        AppUpdates.load(this)
         Store.init(this)
         Launchers.init(this)
         if (Edition.MODULE) Xposed.init()

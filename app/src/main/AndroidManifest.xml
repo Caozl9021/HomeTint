@@ -165,6 +165,8 @@
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.CommunityProfileActivity" android:exported="false" />
         <!-- Results of installing an exported icon pack (PackageInstaller sessions; only the system sends them). -->
         <receiver android:name=".app.data.PackInstallReceiver" android:exported="false" />
+        <!-- Results of installing an update of HomeTint itself (PackageInstaller sessions; only the system sends them). -->
+        <receiver android:name=".app.AppUpdateReceiver" android:exported="false" />
         <!-- Packs that update by themselves follow apps installed while HomeTint is closed (JobScheduler only). -->
         <service
             android:name=".app.data.PackRefreshJob"
@@ -179,6 +181,7 @@
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.CreateLibraryActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.ImportPreviewActivity" android:exported="false" />
         <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.LibraryChangesActivity" android:exported="false" />
+        <activity android:configChanges="locale|layoutDirection" android:name=".app.ui.UpdateActivity" android:exported="false" />
 
         <!-- Shared libraries: a zip in the cache that the chosen app may read (Share in the library menu). -->
         <provider

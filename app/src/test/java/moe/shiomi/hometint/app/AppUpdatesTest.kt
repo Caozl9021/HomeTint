@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 汐見未央 (ShiomiMio). Part of HomeTint (see LICENSE).
+package moe.shiomi.hometint.app
+
+import java.util.Locale
+import moe.shiomi.hometint.BuildConfig
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Updates from GitHub: only releases of this repository with this edition's APK at GitHub's own address, stable versions
+ * unless test versions are chosen, the changelog (shiomi.moe) in the user's language, else English, and only the versions between the
+ * installed one and the update.
+ */
+class AppUpdatesTest {
+    private val repo = Contributors.repoPath(BuildConfig.REPO_URL)!!
+
+    private fun asset(tag: String, name: String, size: Long = 9_000_000, repo: String = this.repo) = JSONObject()
+        .put("name", name).put("state", "uploaded").put("size", size)
+        .put("browser_download_url", "https://github.com/$repo/releases/download/$tag/$name")
+
+    private fun release(tag: String, vararg assets: JSONObject, prerelease: Boolean = false, draft: Boolean = false) = JSONObject()
+        .put("tag_name", tag).put("prerelease", prerelease).put("draft", draft).put("published_at", "2026-12-04T10:00:00Z")
+        .put("html_url", "https://github.com/$repo/releases/tag/$tag").put("assets", JSONArray(assets.toList()))
+
+    private fun both(tag: String, version: String = tag.removePrefix("v"), prerelease: Boolean = false) =
+        release(tag, asset(tag, "HomeTint-v$version.apk"), asset(tag, "HomeTint-v$version-noroot.apk"), prerelease = prerelease)
+
+    @Test
+    fun releasesWithThisEditionsApk() {
+        val json = JSONArray(listOf(
+            both("v0.8.0-beta.1", prerelease = true),
+            both("v0.7.0"),
+            both("0.6.5"),
+            // GitHub's pre-release mark alone makes a test version, and so does a suffix alone.
+            both("v0.6.4", prerelease = true),
+            both("v0.6.3-rc.1"),
+            both("v0.9.0").put("draft", true),
+            both("latest"),
+            both("v0.6.2/../x"),
+            // Only the module edition's APK, only the no-root one's, a file elsewhere, an empty file.
+            release("v0.6.1", asset("v0.6.1", "HomeTint-v0.6.1.apk")),
+            release("v0.6.0", asset("v0.6.0", "HomeTint-v0.6.0-noroot.apk")),
+            release("v0.5.9", asset("v0.5.9", "HomeTint-v0.5.9.apk", repo = "someone/HomeTint")),
+            release("v0.5.8", asset("v0.5.8", "HomeTint-v0.5.8.apk", size = 0)),
+        )).toString()
+        val module = AppUpdates.parse(json, repo, noroot = false)
+        assertEquals(listOf("0.8.0-beta.1", "0.7.0", "0.6.5", "0.6.4", "0.6.3-rc.1", "0.6.1"), module.map { it.version })
+        assertEquals(listOf(true, false, false, true, true, false), module.map { it.test })
+        val noroot = AppUpdates.parse(json, repo, noroot = true)
+        assertEquals(listOf("0.8.0-beta.1", "0.7.0", "0.6.5", "0.6.4", "0.6.3-rc.1", "0.6.0"), noroot.map { it.version })
+        val first = module.first()
+        assertEquals("v0.8.0-beta.1", first.tag)
+        assertEquals("https://github.com/$repo/releases/download/v0.8.0-beta.1/HomeTint-v0.8.0-beta.1.apk", first.apk)
+        assertEquals(1_796_378_400_000L, first.published)
+        assertEquals("https://github.com/$repo/releases/tag/v0.8.0-beta.1", first.page)
+        assertTrue(AppUpdates.parse("not json", repo).isEmpty())
+        assertTrue(AppUpdates.parse("{}", repo).isEmpty())
+    }
+
+    @Test
+    fun newestOfTheChosenKind() {
+        val all = AppUpdates.parse(JSONArray(listOf(both("v0.8.0-beta.1", prerelease = true), both("v0.7.0"), both("v0.6.5"))).toString(), repo, false)
+        assertEquals("0.7.0", AppUpdates.pick(all, "0.6.0", test = false)?.version)
+        assertEquals("0.8.0-beta.1", AppUpdates.pick(all, "0.6.0", test = true)?.version)
+        assertEquals("0.8.0-beta.1", AppUpdates.pick(all, "0.7.0", test = true)?.version)
+        assertNull(AppUpdates.pick(all, "0.7.0", test = false))
+        // The release of a test version is newer than the test version.
+        assertEquals("0.7.0", AppUpdates.pick(all, "0.7.0-beta.3", test = false)?.version)
+        assertNull(AppUpdates.pick(all, "0.8.0", test = true))
+        assertNull(AppUpdates.pick(emptyList(), "0.6.0", test = true))
+    }
+
+    @Test
+    fun changelogLanguages() {
+        fun lang(tag: String) = AppUpdates.changelogLanguage(Locale.forLanguageTag(tag))
+        assertEquals("zh-Hans", lang("zh-CN"))
+        assertEquals("zh-Hans", lang("zh"))
+        assertEquals("zh-Hans", lang("zh-Hans-HK"))
+        assertEquals("zh-Hant", lang("zh-TW"))
+        assertEquals("zh-Hant", lang("zh-HK"))
+        assertEquals("zh-Hant", lang("zh-Hant"))
+        assertEquals("pt-BR", lang("pt-PT"))
+        assertEquals("id", AppUpdates.changelogLanguage(Locale("in", "ID")))
+        assertEquals("ja", lang("ja-JP"))
+        assertEquals("en", lang("en-GB"))
+        assertEquals("en", lang("nl"))
+        assertEquals("https://shiomi.moe/hometint/changelog/en.md", AppUpdates.changelogUrl("en"))
+        assertEquals("https://shiomi.moe/hometint/changelog/zh-Hans.md", AppUpdates.changelogUrl("zh-Hans"))
+    }
+
+    @Test
+    fun versionsBetweenInstalledAndUpdate() {
+        val md = """
+            # Changelog
+
+            Versions below 1.0.0 are pre-releases.
+
+            ## 0.8.0
+
+            - Not yet.
+
+            ## 0.7.0 (unreleased)
+
+            0.6.9 was not released.
+
+            - A first entry that is
+              wrapped over two lines, with a [link](https://example.org) and **bold** `code`.
+            * Second.
+
+            ### Fixes
+            - Third.
+
+            ## 0.6.5
+            - Older.
+
+            # Other
+            - Not a version's.
+        """.trimIndent()
+        val c = AppUpdates.changes(md, after = "0.6.5", upTo = "0.7.0")
+        assertEquals(listOf("0.7.0"), c.map { it.version })
+        assertEquals(listOf(
+            "0.6.9 was not released.",
+            "A first entry that is wrapped over two lines, with a link and bold code.",
+            "Second.",
+            "Third.",
+        ), c.single().items)
+        assertEquals(listOf("0.8.0", "0.7.0"), AppUpdates.changes(md, "0.6.5", "0.8.0").map { it.version })
+        assertEquals(listOf("0.7.0", "0.6.5"), AppUpdates.changes(md, "0.6.0", "0.7.0").map { it.version })
+        assertTrue(AppUpdates.changes(md, "0.8.0", "0.8.0").isEmpty())
+        // Chinese wrapped over lines is joined without a space.
+        val zh = AppUpdates.changes("## 0.7.0 (未发布)\n- 第一行\n  第二行\n- English\n  words", "0.6.0", "0.7.0").single()
+        assertEquals(listOf("第一行第二行", "English words"), zh.items)
+    }
+
+    @Test
+    fun savedReleaseCheckedAgain() {
+        val r = AppUpdates.parse(JSONArray(listOf(both("v0.7.0"))).toString(), repo).single()
+        assertEquals(r, AppUpdates.decode(AppUpdates.encode(r)))
+        fun tampered(key: String, value: Any) = AppUpdates.decode(JSONObject(AppUpdates.encode(r)).put(key, value).toString())
+        assertNull(tampered("apk", "https://example.org/HomeTint-v0.7.0.apk"))
+        assertNull(tampered("version", "0.7.1"))
+        assertNull(tampered("tag", "v0.7.0/../../x"))
+        assertNull(tampered("size", 0))
+        assertEquals("", tampered("page", "https://example.org/")?.page)
+        assertNull(AppUpdates.decode("{"))
+        assertFalse(AppUpdates.assetName("0.7.0", noroot = true) == AppUpdates.assetName("0.7.0", noroot = false))
+    }
+}

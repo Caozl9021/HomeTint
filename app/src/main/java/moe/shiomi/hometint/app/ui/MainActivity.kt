@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
+import moe.shiomi.hometint.app.AppUpdates
 import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.Edition
 import moe.shiomi.hometint.app.LauncherBridge
@@ -341,6 +342,8 @@ fun MainScreen(nav: Nav) {
         else -> null
     }
 
+    // Asks GitHub for a newer version once a day, when the start page shows (switched off in Settings).
+    LaunchedEffect(resumed) { if (AppUpdates.due()) AppUpdates.checkNow(ctx) }
     val guideHeader = stringResource(R.string.guide_header)
     Page(title = stringResource(R.string.app_name), onBack = null, large = true, snackbar = snackbar) {
         trouble?.let { t -> group(null, 1, id = "trouble") { _, shapes -> TroubleItem(t, shapes) } }
@@ -359,6 +362,21 @@ fun MainScreen(nav: Nav) {
                     UiPrefs.setMovedFrom(ctx, null)
                     movedTick++
                 }
+            }
+        }
+        // A newer version of HomeTint (found by the daily check or in Settings): its page, with what changed.
+        AppUpdates.found?.let { r ->
+            group(null, 1, id = "app_update") { _, shapes ->
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = { IconRes(R.drawable.ic_download) },
+                    supportingContent = if (r.test) ({ Text(stringResource(R.string.app_update_test_version)) }) else null,
+                    trailingContent = {
+                        FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { UpdateActivity.open(ctx) }) { Text(stringResource(R.string.update)) }
+                    },
+                ) { Text(stringResource(R.string.app_update_found, r.version)) }
             }
         }
         guide?.let { g ->
