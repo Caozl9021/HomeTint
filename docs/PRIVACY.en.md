@@ -6,46 +6,44 @@ Effective: 4 December 2026
 
 ## Introduction
 
-This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. The official community server is run by an individual, not a company, and has no representative or branch in any other country or region. Data protection laws (such as the EU General Data Protection Regulation) set some obligations that we cannot meet, so this Policy does not promise full compliance with any particular law. It describes only what we actually do and can keep doing, and these practices apply in the same way to all users, wherever they are. This Policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
+This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. It does not promise full compliance with the data protection law of any country or region; the practices it describes apply in the same way to all users, wherever they are. This Policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
 
-This Policy covers both editions of the App, the LSPosed edition (moe.shiomi.hometint) and the no-root edition (moe.shiomi.hometint.noroot); they process information in the same way, and only the LSPosed edition has the features below that need root access or LSPosed. Please read this Policy carefully before using the App or the Community Service. Provisions of particular importance to your rights are marked in **bold**.
+This Policy covers both editions of the App: the LSPosed edition (moe.shiomi.hometint) and the no-root edition (moe.shiomi.hometint.noroot).
 
 ## Controller
 
-This Policy applies to the community server you are currently visiting. Its controller (personal information handler) and contact details are:
+This Policy applies to the community server you are currently visiting, whose controller and contact details are:
 
 - Server: {server}
 - Controller: {operator}
 - Contact: {contact}
 
-The controller of the official community server (https://icons.shiomi.moe/) is 汐見未央 (ShiomiMio), contact mio@shiomi.moe. The server is run by an individual under a pen name, so there is no corporate representative; **the operator does not publish their legal name or home address and does not give them out on request. To reach the operator, use the email address above.** Community servers operated by third parties are the responsibility of their respective operators; the developer of the App is not responsible for their processing.
+The controller of the official community server (https://icons.shiomi.moe/) is 汐見未央 (ShiomiMio), contact mio@shiomi.moe. The server is run by an individual under a pen name and has no representative or branch in any other country or region; **the operator does not publish their legal name or home address and does not give them out on request. To reach the operator, use the email address above.** Community servers operated by third parties are the responsibility of their respective operators; the developer of the App is not responsible for their processing.
 
 ## 1. Definitions
 
-1. **Personal information**: any information relating to an identified or identifiable natural person, excluding anonymised information.
-2. **Sensitive personal information**: personal information whose leakage or misuse may easily harm a person's dignity or the security of their person or property. Neither the App nor the Community Service processes sensitive personal information.
-3. **Icon library**: a collection of images, with its descriptive information, made or downloaded by a user to replace app icons.
-4. **Ways to support**: links to web pages, blockchain addresses or payment codes that a user chooses to publish so that others may pay or sponsor them.
-5. **Icon fingerprint**: a hash computed from the path, CRC checksum and size of each icon in a library, used to recognise libraries that have the same icons but differ in other parts.
+1. **Icon library**: a collection of images, with its descriptive information, made or downloaded by a user to replace app icons.
+2. **Ways to support**: links to web pages, blockchain addresses or payment codes that a user chooses to publish so that others may pay or sponsor them.
+3. **Icon fingerprint**: a hash computed from the path, CRC checksum and size of each icon in a library, used to recognise libraries that have the same icons but differ in other parts.
 
 ## 2. Processing by the App on your device
 
 The App itself collects no personal information and contains no analytics, advertising or crash-reporting components. Apart from the network requests described in items 6 and 7 and your use of the Community Service (section 3), the following processing takes place on your device only; the data does not leave the device unless you export, share or upload it yourself:
 
-1. The App stores your settings, icon libraries, icon images and backups in its private storage, or in the folder you choose for automatic backups. Files such as the settings and the records of libraries and icon packs are saved with their previous version kept, which is used if a file is damaged; a file that cannot be read is renamed on the device to "<file name>.broken-<time>" and kept, and is never deleted automatically. Automatic backup keeps the two latest backups in the folder you chose: hometint-backup.zip and the one before it, hometint-backup.previous.zip. For an icon library made with icons from other libraries, the App records on the device where each icon came from, so that it can tell you when that library is updated.
+1. The App stores your settings, icon libraries, icon images and backups in its private storage, or in the folder you choose for automatic backups. Files such as the settings and the records of libraries and icon packs are saved with their previous version kept; a file that cannot be read is renamed on the device to "<file name>.broken-<time>" and kept, and is never deleted automatically. Automatic backup keeps the two latest backups in the folder you chose: hometint-backup.zip and the one before it, hometint-backup.previous.zip. For an icon library made with icons from other libraries, the App records on the device where each icon came from, so that it can tell you when that library is updated.
 2. To generate icons, the App reads the names and icons of the apps installed on the device.
 3. Features requiring root access (restarting the launcher, colour icons in system screens, moving settings from another launcher; LSPosed edition only) run only when you use them, and read or write only the files they require. The LSPosed edition's module runs in the launcher's process only to replace the icons on the home screen; it reads or sends nothing else from the launcher.
 4. When you make an icon pack, or install a community icon library as an icon pack of its own, the App builds the pack app on the device. You confirm the first installation and every removal of a pack in a system screen; for a pack set to update automatically, the App builds and installs a new version when its content changes (for example after the library it is made from is updated), without asking again. The pack's signing key stays on the device, and you choose where to save it when exporting.
 5. Searches of community icon libraries and authors are performed on the device; your search terms are not sent to any server.
-6. When the About page is opened, the App retrieves from GitHub (github.com, api.github.com and avatars.githubusercontent.com) the author's avatar and the list of contributors to the App's source code repository with their avatars, and caches them on the device, at most once a week. These requests contain none of your personal information; as with any website, GitHub can see your IP address and the App's version string (User-Agent).
-7. If you have installed community icon libraries, the App fetches the library catalogue from the community servers they come from once a day in the background (when a network is connected and the battery is not low), and also when you open the community page. These requests carry no session credential or other personal information, only the App's version string (User-Agent) and the tag of the catalogue last received (ETag, the same for every user); an unchanged catalogue is not sent again. New versions are shown in the App; no notifications are sent. If you switch on "Update automatically" for a library (off by default), the App downloads and installs its new versions in the background; if you are signed in to that server, the download request carries your session credential (section 3). Records of updates installed automatically, and what is needed to undo them, are kept on the device for 3 days.
+6. When the About page is opened, the App retrieves from GitHub (github.com, api.github.com and avatars.githubusercontent.com) the author's avatar and the list of contributors to the App's source code repository with their avatars, and caches them on the device, at most once a week. These requests contain none of your personal information, but GitHub can see your IP address and the App's version string (User-Agent).
+7. If you have installed community icon libraries, the App fetches the library catalogue from the community servers they come from once a day in the background (when a network is connected and the battery is not low), and also when you open the community page. These requests carry no session credential or other personal information, only the App's version string (User-Agent) and the tag of the catalogue last received (ETag, the same for every user). If you switch on "Update automatically" for a library (off by default), the App downloads and installs its new versions in the background; if you are signed in to that server, the download request carries your session credential (section 3). Records of updates installed automatically, and what is needed to undo them, are kept on the device for 3 days.
 8. Permissions the App requests and why: network access (INTERNET) for community libraries and the About page; view network connections (ACCESS_NETWORK_STATE) so that the daily update check runs when a network is available; run at startup (RECEIVE_BOOT_COMPLETED) to keep the daily update check and icon-pack auto-updates scheduled after the device restarts; request install packages, request delete packages and update apps without user action (REQUEST_INSTALL_PACKAGES, REQUEST_DELETE_PACKAGES, UPDATE_PACKAGES_WITHOUT_USER_ACTION), used only for the icon packs the App makes; and a signature permission used only to move settings between the App's two editions. The App does not request location, contacts, storage, camera, microphone, phone or SMS permissions.
 
 You may switch off community libraries under Settings › General. The App then connects to no community server (including for the daily update check); community libraries already installed keep working.
 
 ## 3. Personal information processed by the Community Service
 
-Browsing and downloading public icon libraries requires no sign-in; liking, bookmarking, following, uploading and reporting require signing in with a GitHub account. Giving your GitHub account information is necessary only for the features that need signing in; not signing in does not affect browsing or downloading public libraries. While you are signed out, the Community Service does not identify you; once you are signed in, the App sends your session credential when it downloads a library (on the community web pages, your sign-in cookie is sent), and the server uses it to apply download limits and count downloads by your user number. The table below lists the personal information the Community Service processes once you are signed in. Processing is lawful, fair, necessary and limited to the minimum required for the stated purposes.
+Browsing and downloading public icon libraries requires no sign-in; liking, bookmarking, following, uploading and reporting require signing in with a GitHub account. While you are signed out, the Community Service does not identify you; once you are signed in, the App sends your session credential when it downloads a library (on the community web pages, your sign-in cookie is sent), and the server uses it to apply download limits and count downloads by your user number. The table below lists the personal information the Community Service processes once you are signed in.
 
 | Function | Personal information | Purpose | Public |
 |---|---|---|---|
@@ -71,9 +69,9 @@ Browsing and downloading public icon libraries requires no sign-in; liking, book
 
 **We do not collect: passwords, GitHub access tokens (used once at sign-in to read your user name, user number and account creation date, after which the authorisation is revoked), e-mail addresses (unless you add one as a public contact), device identifiers, location data, contacts or any sensitive personal information. We do not keep IP addresses: an address is used in memory only, for the download limits, download counting, rate limits and service-area checks below, and to tell the kind of network by comparing it with a list of data-centre and proxy address ranges; the result is only "yes" or "no".**
 
-By default your profile picture is your GitHub one: when you sign in, or use the community while signed in, the server requests it from GitHub (avatars.githubusercontent.com) by your GitHub user number and keeps a copy, at most once a day; the request contains only that number. It does so whichever picture you choose to show, so that you can switch to your GitHub picture at any time. You may instead upload a picture: the App or the community web page first crops it to a square and shrinks it on your device (to at most 1 MB), then sends it to the server. The server redraws every profile picture as a 288 × 288 pixel PNG and keeps nothing of the original file, so metadata such as where a photo was taken is removed. An uploaded picture is kept until you delete it or upload another, even if you choose your GitHub picture or none. In your profile you choose whether to show your GitHub picture, the uploaded one or none. When you show none, and while your picture is hidden after reports or after an administrator has removed it, your initial is shown.
+By default your profile picture is your GitHub one: when you sign in, or use the community while signed in, the server requests it from GitHub (avatars.githubusercontent.com) by your GitHub user number and keeps a copy, at most once a day; the request contains only that number. It does so whichever picture you choose to show, so that you can switch to your GitHub picture at any time. You may instead upload a picture: the App or the community web page first crops it to a square and shrinks it on your device (to at most 1 MB), then sends it to the server. The server redraws every profile picture as a 288 × 288 pixel PNG and keeps nothing of the original file, so metadata such as where a photo was taken is removed. An uploaded picture is kept until you delete it or upload another, even if you choose your GitHub picture or none.
 
-To prevent abuse, the server counts the day's downloads and bytes in memory: per network address while you are signed out, and per user number once you are signed in; beyond the signed-out limit you are asked to sign in. These counts are never written to disk; they are cleared after about a day, and when the service restarts. Of the bytes downloaded, only two totals for the day are written to disk, all downloaded bytes and all bytes downloaded while signed out, which contain no network address or user information.
+To prevent abuse, the server counts the day's downloads and bytes in memory: per network address while you are signed out, and per user number once you are signed in. These counts are never written to disk; they are cleared after about a day, and when the service restarts. Of the bytes downloaded, only two totals for the day are written to disk, all downloaded bytes and all bytes downloaded while signed out, which contain no network address or user information.
 
 Downloads are counted as totals only. So that one person downloading a library several times in a day counts once, the server keeps in memory which libraries were downloaded that day and by whom: a signed-in user by user number, otherwise a one-way hash of the network address (keyed with a key made anew each day). These records are never written to disk and are cleared the next day.
 
@@ -101,7 +99,7 @@ The Community Service uses two strictly necessary cookies: the sign-in binding c
 
 ## 6. Processors, sharing, transfer and disclosure
 
-1. **Processors**: the official community server runs on a virtual server rented from StarryDNS (Hong Kong), located in Osaka, Japan. The provider supplies computing and storage resources only and does not access or process the personal information on the server.
+1. **Processors**: the official community server runs on a virtual server rented from StarryDNS (Hong Kong), located in Osaka, Japan. The provider supplies computing and storage resources only; we have not authorised it to access or process the personal information on the server.
 2. **Sharing**: we do not share, sell or rent your personal information, and do not use it for advertising or profiling.
 3. **Transfer**: if the Community Service is handed over to someone else to run and personal information must be transferred for that, we will inform you of the recipient's name and contact details and require it to continue to meet the obligations of this Policy; a recipient changing the purposes or means of processing must obtain your consent again.
 4. **Disclosure**: apart from the information you publish yourself (section 3), we disclose personal information only where required by law or by a competent authority acting lawfully.
@@ -115,8 +113,6 @@ The Community Service uses two strictly necessary cookies: the sign-in binding c
 2. Users elsewhere: before your first sign-in we inform you, in a separate dialog (in the App) or page (on the community web pages), of the overseas recipient's name and contact details, where the data is kept, the purposes and means of processing, the categories of personal information and how to exercise your rights, and obtain your separate consent. The overseas recipient is the controller named at the beginning of this Policy.
 
 ## 8. Retention
-
-Personal information is kept only for the shortest period necessary for its purposes:
 
 1. Account information, display name, profile pictures (including the copy of your GitHub picture when it is not the one shown, and an uploaded picture), about text, contacts, libraries, likes, bookmarks, authors followed, ways to support and linked GitHub repositories: until you delete them or your account.
 2. Decisions affect only what is shown and delete nothing: a library taken down, and an author profile, ways to support or profile picture removed by an administrator or hidden after reports, are kept as in item 1; you can still see and delete them, and they are shown again when the decision is reversed or the restriction lifted. The same applies to ways to support not shown while an account is banned.
@@ -142,28 +138,25 @@ When a retention period ends or you exercise your right to erasure, the informat
 
 ## 10. Your rights
 
-Wherever you are, you have the following rights:
-
 1. **Access, copy and portability**: in the account section of the App's community page, or on the account page of the community web pages, choose Export my data to obtain a JSON file containing what the Community Service holds about you: your account information, author profile, profile pictures and payment code images (as download links), libraries, likes, bookmarks, follows, linked GitHub repositories, the reports you submitted, when your sessions expire, records of unusual behaviour and decisions (with the part of the policy broken). Reports submitted by others, the administrator log, overruled reports and withdrawal records are not included.
 2. **Rectification**: your user name comes from GitHub; your display name, profile picture, about text, contacts and ways to support can be changed at any time (ways to support in the App, the others in the App and on the community web pages); a library's details are updated by uploading a new version.
 3. **Erasure**: you may delete individual libraries and your uploaded profile picture, or your whole account in the App or on the community web pages.
 4. **Withdrawal of consent, restriction and objection**: exercised by deleting your account or contacting the controller.
-5. **Explanation**: you may ask us to explain the processing rules described in this Policy.
-6. **Non-discrimination**: you will not be denied service for exercising your rights.
-7. **Complaint**: you may lodge a complaint with the data protection authority where you live.
+5. **Non-discrimination**: you will not be denied service for exercising your rights.
+6. **Complaint**: you may lodge a complaint with the data protection authority where you live.
 
 Requests that cannot be completed in the App may be made through the contact details in this Policy. We will reply within fifteen days of receiving a request and verifying your identity; if a request is complex and more time is needed, we will tell you why, and extend by no more than fifteen days. To verify your identity, we may ask you to act while signed in or to demonstrate control of the GitHub account concerned. **Exercising these rights is free of charge.**
 
 ## 11. Minors
 
-Community accounts are not intended for children under fourteen, or the higher age of digital consent (at most sixteen) where local law sets one. Users below that age may use them only with the consent and guidance of a parent or guardian. At your first sign-in, we ask you to confirm that you are of that age or have the consent of a parent or guardian; we do not collect your date of birth or age. GitHub, used for sign-in, sets its own age requirements.
+Community accounts are not intended for children under fourteen, or the higher age of digital consent (at most sixteen) where local law sets one. Users below that age may use them only with the consent and guidance of a parent or guardian. At your first sign-in, we ask you to confirm that you are of that age or have the consent of a parent or guardian; we do not collect your date of birth or age.
 
 If we learn that we have collected a minor's personal information without prior parental consent, we will delete it as soon as possible. Parents and guardians may contact us through the details in this Policy.
 
 ## 12. Changes to this Policy
 
-We may update this Policy to reflect changes in law or in the service, and will update the "Last updated" date on this page. **Changes that may materially affect your rights will be announced in advance, prominently, on the App's community page.** For changes that need your agreement again, the App asks you to confirm when you open the community page; if you do not agree, you are signed out.
+When this Policy is updated, the "Last updated" date on this page is updated with it. **For changes that need your agreement again, the App asks you to confirm when you open the community page; if you do not agree, you are signed out.**
 
 ## 13. Contact
 
-For any questions, comments or requests about this Policy or your personal information, please contact: {contact}
+For questions about this Policy or your personal information, please contact: {contact}
