@@ -63,6 +63,11 @@ data class ServerConfig(
      * say): their X-Forwarded-For is taken as the client's. The loopback address always is.
      */
     val trustedProxies: Set<String> = emptySet(),
+    /**
+     * Another site's daily visit counts, in [Stats]' file format (the operator's own site, counted by its reverse proxy:
+     * server-setup/shiomi-visits), shown to admins in the overview beside the community's own. Read only; null: none.
+     */
+    val siteVisitsFile: File? = null,
 ) {
     val githubBase: String get() = if (mockGithub) publicUrl + "mock/github" else "https://github.com"
     val githubApi: String get() = if (mockGithub) publicUrl + "mock/github" else "https://api.github.com"
@@ -118,6 +123,7 @@ data class ServerConfig(
                 moderation = Moderation.load(p.getProperty("moderationFile")?.trim()?.takeIf { it.isNotEmpty() }?.let(::File)),
                 blockedCountries = s("blockedCountries", "").split(',').map { it.trim().uppercase() }.filter { it.matches(Regex("[A-Z]{2}")) }.toSet(),
                 trustedProxies = s("trustedProxies", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+                siteVisitsFile = s("siteVisitsFile", "").takeIf { it.isNotEmpty() }?.let(::File),
             )
         }
     }

@@ -1572,14 +1572,40 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * The admins' overview of the [days] days up to today (UTC day numbers, oldest first): [series] has one count per
      * day for each key (see [overview]); [pages] by kind ([Stats.PAGE_KINDS]), [referrers] (sites that linked here) and
      * [appVersions] in those days, most first; [totals] now; [waiting] for an admin; the [server] itself; the public
-     * libraries most downloaded in the last seven days (with that count), the newest, and the authors most downloaded.
+     * libraries most downloaded in the last seven days (with that count), the newest, and the authors most downloaded;
+     * the operator's own [site], when its counts are kept ([ServerConfig.siteVisitsFile]).
      */
     internal class Overview(
         val days: List<Long>, val series: Map<String, List<Long>>, val pages: Map<String, Long>,
         val referrers: List<Pair<String, Long>>, val appVersions: List<Pair<String, Long>>,
         val totals: Map<String, Long>, val waiting: Map<String, Int>, val server: Map<String, Any?>,
         val popular: List<Pair<Library, Int>>, val newest: List<Library>, val authors: List<AuthorLine>,
+        val site: SiteVisits? = null,
     )
+
+    /**
+     * The operator's own site in the overview's days ([ServerConfig.siteVisitsFile]): [series] "pages" (people) and
+     * "robots" (programs) per day; pages people opened by the site's [sections] ("home", or the first part of the address)
+     * and the [referrers] that linked there, most first; when the counts were last written ([updatedAt], ms).
+     */
+    internal class SiteVisits(
+        val series: Map<String, List<Long>>, val sections: List<Pair<String, Long>>, val referrers: List<Pair<String, Long>>,
+        val updatedAt: Long,
+    )
+
+    /** [ServerConfig.siteVisitsFile] as last read, with the file's time and size then (read again when they change). */
+    private var siteVisits: Triple<Long, Long, Stats>? = null
+
+    @Synchronized
+    private fun siteStats(): Pair<Stats, Long>? {
+        val f = config.siteVisitsFile?.takeIf { it.isFile } ?: return null
+        val at = f.lastModified()
+        val size = f.length()
+        val cached = siteVisits?.takeIf { it.first == at && it.second == size }
+        // (Never written to: read only, and never given counts to save.)
+        val s = cached?.third ?: Stats(f).also { siteVisits = Triple(at, size, it) }
+        return s to at
+    }
 
     /** An author in the overview: user number, user name, public libraries, their downloads in all, followers. */
     internal class AuthorLine(val userId: Long, val login: String, val libraries: Int, val downloads: Long, val followers: Int)
@@ -1652,6 +1678,12 @@ class Server(private val config: ServerConfig, private val store: Store) {
         )
         fun top(m: Map<String, Long>) = m.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key }).take(TOP_MAX).map { it.key to it.value }
         val week = now / 86_400_000 - 6
+        val site = siteStats()?.let { (v, at) ->
+            SiteVisits(
+                series = linkedMapOf("pages" to v.series("pages", n, today), "robots" to v.series("robot", n, today)),
+                sections = top(v.sum("page:", n, today)), referrers = top(v.sum("ref:", n, today)), updatedAt = at,
+            )
+        }
         return Overview(
             days = (today - n + 1..today).toList(), series = series, pages = pages.mapValues { it.value.sum() },
             referrers = top(stats.sum("ref:", n, today)), appVersions = top(stats.sum("app:", n, today)),
@@ -1660,6 +1692,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             newest = listed.sortedByDescending { it.created }.take(TOP_MAX),
             authors = authorStats().filter { it.userId != 0L }.sortedByDescending { it.downloads }.take(TOP_MAX)
                 .map { AuthorLine(it.userId, it.login, it.libraries.size, it.downloads, it.followers) },
+            site = site,
         )
     }
 
@@ -1786,6 +1819,14 @@ class Server(private val config: ServerConfig, private val store: Store) {
             "popular" to o.popular.map { (l, n) -> adminLibraryJson(l) + ("downloads7" to n) },
             "newest" to o.newest.map(::adminLibraryJson),
             "authors" to o.authors.map { mapOf("user" to it.userId, "login" to it.login, "libraries" to it.libraries, "downloads" to it.downloads, "followers" to it.followers) },
+            "site" to o.site?.let { v ->
+                linkedMapOf(
+                    "series" to v.series,
+                    "sections" to v.sections.map { mapOf("section" to it.first, "count" to it.second) },
+                    "referrers" to v.referrers.map { mapOf("host" to it.first, "count" to it.second) },
+                    "updatedAt" to v.updatedAt,
+                )
+            },
         ))
     }
 

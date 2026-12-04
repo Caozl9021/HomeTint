@@ -23,6 +23,7 @@ import javax.imageio.ImageIO
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -1700,6 +1701,40 @@ class ServerTest {
         val again = Stats(File(dir, "stats.json"))
         assertEquals(3L, again.series("signin", 1).single())
         assertEquals(1L, again.sum("ref:", 1)["github.com"])
+    }
+
+    @Test
+    fun theOverviewShowsTheOperatorsOwnSiteFromItsCountsFile() {
+        // Not kept: no site in the overview.
+        assertNull(json(send("GET", "api/v1/admin/overview", session = signIn("admin")))["site"])
+        // The site's counter (server-setup/shiomi-visits) writes daily totals in Stats' format; the server only reads them.
+        val today = System.currentTimeMillis() / 86_400_000
+        val counts = File(dir, "visits.json")
+        fun write(pages: Int) {
+            counts.writeText("""{"format":1,"days":{"${today - 3}":{"pages":1,"page:home":1},"$today":{"pages":$pages,"robot":2,""" +
+                """"page:home":3,"page:hometint":${pages - 3},"ref:example.org":1}}}""")
+        }
+        write(5)
+        server.stop()
+        val port = nextPort()
+        val url = "http://127.0.0.1:$port/"
+        server = Server(ServerConfig(port = port, dataDir = dir, publicUrl = url, mockGithub = true, admins = setOf("admin"), siteVisitsFile = counts), Store(dir)).also { it.start() }
+        base = url
+        val admin = signIn("admin")
+        fun site() = json(send("GET", "api/v1/admin/overview?days=7", session = admin)).obj("site")!!
+        val s = site()
+        fun series(o: Map<String, Any?>, key: String) = (o.obj("series")!![key] as List<*>).map { (it as Number).toLong() }
+        assertEquals(listOf(0L, 0L, 0L, 1L, 0L, 0L, 5L), series(s, "pages"))
+        assertEquals(2L, series(s, "robots").last())
+        assertEquals(listOf("home" to 4L, "hometint" to 2L), s.list("sections").map { (it as Map<*, *>).let { m -> m["section"] to (m["count"] as Number).toLong() } })
+        assertEquals("example.org", (s.list("referrers").single() as Map<*, *>)["host"])
+        assertEquals(counts.lastModified(), s.long("updatedAt"))
+        // Read again when the counter writes the file again; never written by the server.
+        val before = counts.lastModified()
+        write(6)
+        counts.setLastModified(before + 2000)
+        assertEquals(6L, series(site(), "pages").last())
+        assertTrue(counts.readText().contains("\"pages\":6"))
     }
 
     @Test
