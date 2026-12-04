@@ -1,4 +1,4 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Report a community library / 举报社区图标库
     url: https://icons.shiomi.moe/

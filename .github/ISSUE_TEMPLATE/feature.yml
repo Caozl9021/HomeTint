@@ -1,0 +1,61 @@
+name: Feature request / 功能建议
+description: Something HomeTint could do, or a launcher it could support / 希望 HomeTint 增加的功能或适配的桌面
+labels: ["enhancement"]
+body:
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post / 提交前
+      options:
+        - label: I searched the issues, closed ones too, and none asks for the same thing. / 我搜索过已有的 issue（包括已关闭的），没有相同的建议。
+          required: true
+        - label: I'd like to build it myself and send a pull request. / 我打算自己实现并提交 PR。
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition / 版本
+      options:
+        - Both / 两个版本
+        - No-root edition / 免 root 版
+        - LSPosed edition / LSPosed 版
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do / 你想做什么
+      description: What you're trying to do and what stops you now. / 你想做到什么，现在卡在哪里。
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work / 你设想的做法
+      description: Sketches or screenshots help. / 附草图或截图更好。
+    validations:
+      required: false
+  - type: markdown
+    attributes:
+      value: |
+        **Support for another launcher / 适配其他桌面**
+
+        The author needs the launcher's APK. Its package name is in Settings › Advanced › Export logs, under `Launcher`.
+
+        - With a computer: `adb shell pm path <package>`, then `adb pull` each path it prints.
+        - On the phone: a file manager that can extract installed apps.
+
+        GitHub doesn't take `.apk` files: put all of the launcher's APK files in one `.zip` and drag it into the field below (25 MB at most), or paste a download link. The launcher is its maker's software and this page is public; if you'd rather not post it here, send the link to mio@shiomi.moe.
+
+        作者需要这个桌面的安装包。包名在 设置 › 高级 › 导出日志 的 `Launcher` 一节里。
+
+        - 用电脑：`adb shell pm path <包名>`，再用 `adb pull` 拉取它列出的每个路径。
+        - 只用手机：用能提取已安装应用的文件管理器。
+
+        GitHub 不接受 `.apk` 文件：把桌面的全部 APK 文件打包成一个 `.zip`，拖到下面的输入框里（最大 25 MB），或者贴下载链接。桌面属于其开发商，这个页面是公开的；不想公开的话，把链接发到 mio@shiomi.moe。
+  - type: textarea
+    id: launcher
+    attributes:
+      label: Launcher, its version and APK / 桌面、版本和安装包
+      placeholder: Some Launcher 2.1, launcher.zip / 某桌面 2.1、launcher.zip
+    validations:
+      required: false
