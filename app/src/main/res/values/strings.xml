@@ -547,6 +547,7 @@
     <string name="mod_view_reason">See why</string>
     <string name="err_account_deleting">Your account is being deleted; restore it in HomeTint to upload.</string>
     <string name="err_version_not_higher">A new version needs a higher version number than the one in the community.</string>
+    <string name="err_private_used_up">This library has been private for as long as a library can be in all, so it can\'t be made private again.</string>
     <string name="mod_policy_violation">After a review, we found this to be in violation of our Usage Policy.</string>
     <string name="community_consent_terms">By tapping “Agree and sign in” you confirm that you have read and agree to the %1$s and the %2$s.</string>
     <string name="community_policies_updated">Policies updated</string>
@@ -565,6 +566,7 @@
     <string name="community_follow">Follow</string>
     <string name="community_unfollow">Unfollow</string>
     <string name="community_profile">Author profile</string>
+    <string name="community_edit_profile">Edit profile</string>
     <string name="community_bio">About</string>
     <string name="community_contacts">Contact</string>
     <string name="community_contact_email">Email</string>
@@ -583,10 +585,8 @@
     <string name="community_contacts_public">Everyone can see your about text and contacts on your author page.</string>
     <string name="community_avatar">Profile picture</string>
     <string name="community_avatar_github">GitHub</string>
-    <string name="community_avatar_custom">Uploaded</string>
+    <string name="community_avatar_custom">My picture</string>
     <string name="community_avatar_none">None</string>
-    <string name="community_avatar_upload">Upload a picture</string>
-    <string name="community_avatar_uploaded">Uploaded picture</string>
     <string name="community_avatar_removed">Picture removed</string>
     <string name="community_avatar_locked">Removed by an administrator</string>
     <string name="err_avatar_locked">An administrator removed your profile picture</string>
@@ -713,8 +713,8 @@
         <item quantity="other">Your libraries leave the community at once. In %d days your account, uploads, likes, saved libraries and ways to support you are deleted for good; until then you can undo it, and signing in again restores it.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="one">Deleted after %d day</item>
-        <item quantity="other">Deleted after %d days</item>
+        <item quantity="one">Deleted once private for %d day in all</item>
+        <item quantity="other">Deleted once private for %d days in all</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="one">%d download</item>

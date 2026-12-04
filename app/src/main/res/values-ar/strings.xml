@@ -543,6 +543,7 @@
     <string name="mod_view_reason">عرض السبب</string>
     <string name="err_account_deleting">يجري حذف حسابك؛ استعده في HomeTint لتتمكن من الرفع.</string>
     <string name="err_version_not_higher">يجب أن يكون رقم الإصدار الجديد أعلى من الموجود في المجتمع.</string>
+    <string name="err_private_used_up">بقيت هذه المكتبة خاصة طوال المدة المسموح بها إجمالًا، فلا يمكن جعلها خاصة مرة أخرى.</string>
     <string name="mod_policy_violation">بعد المراجعة، تبيّن لنا أن هذا يخالف سياسة الاستخدام.</string>
     <string name="community_consent_terms">بالنقر على «الموافقة وتسجيل الدخول» تؤكد أنك قرأت %1$s و%2$s وتوافق عليهما.</string>
     <string name="community_policies_updated">تم تحديث السياسات</string>
@@ -561,6 +562,7 @@
     <string name="community_follow">متابعة</string>
     <string name="community_unfollow">إلغاء المتابعة</string>
     <string name="community_profile">الملف الشخصي للمؤلف</string>
+    <string name="community_edit_profile">تعديل الملف الشخصي</string>
     <string name="community_bio">نبذة</string>
     <string name="community_contacts">التواصل</string>
     <string name="community_contact_email">البريد الإلكتروني</string>
@@ -579,10 +581,8 @@
     <string name="community_contacts_public">يمكن للجميع رؤية نبذتك ووسائل التواصل في صفحتك كمؤلف.</string>
     <string name="community_avatar">صورة الملف الشخصي</string>
     <string name="community_avatar_github">صورة GitHub</string>
-    <string name="community_avatar_custom">المرفوعة</string>
+    <string name="community_avatar_custom">صورتي</string>
     <string name="community_avatar_none">بدون صورة</string>
-    <string name="community_avatar_upload">رفع صورة</string>
-    <string name="community_avatar_uploaded">الصورة المرفوعة</string>
     <string name="community_avatar_removed">تمت إزالة الصورة</string>
     <string name="community_avatar_locked">أزالها أحد المشرفين</string>
     <string name="err_avatar_locked">أزال أحد المشرفين صورة ملفك الشخصي</string>
@@ -805,12 +805,12 @@
         <item quantity="other">تخرج مكتباتك من المجتمع فورًا. بعد %d يوم يُحذف حسابك ومرفوعاتك وإعجاباتك ومكتباتك المحفوظة وطرق دعمك نهائيًا؛ وحتى ذلك الحين يمكنك التراجع، كما أن تسجيل الدخول مجددًا يستعيده.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="zero">تُحذف بعد %d يوم</item>
-        <item quantity="one">تُحذف بعد يوم واحد</item>
-        <item quantity="two">تُحذف بعد يومين</item>
-        <item quantity="few">تُحذف بعد %d أيام</item>
-        <item quantity="many">تُحذف بعد %d يومًا</item>
-        <item quantity="other">تُحذف بعد %d يوم</item>
+        <item quantity="zero">تُحذف بعد %d يوم إجمالًا</item>
+        <item quantity="one">تُحذف بعد يوم واحد إجمالًا</item>
+        <item quantity="two">تُحذف بعد يومين إجمالًا</item>
+        <item quantity="few">تُحذف بعد %d أيام إجمالًا</item>
+        <item quantity="many">تُحذف بعد %d يومًا إجمالًا</item>
+        <item quantity="other">تُحذف بعد %d يوم إجمالًا</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="zero">لا توجد تنزيلات</item>

@@ -645,6 +645,7 @@
   "mod_view_reason": "عرض السبب",
   "err_account_deleting": "يجري حذف حسابك؛ استعده في HomeTint لتتمكن من الرفع.",
   "err_version_not_higher": "يجب أن يكون رقم الإصدار الجديد أعلى من الموجود في المجتمع.",
+  "err_private_used_up": "بقيت هذه المكتبة خاصة طوال المدة المسموح بها إجمالًا، فلا يمكن جعلها خاصة مرة أخرى.",
   "mod_policy_violation": "بعد المراجعة، تبيّن لنا أن هذا يخالف سياسة الاستخدام.",
   "community_consent_terms": "بالنقر على «الموافقة وتسجيل الدخول» تؤكد أنك قرأت %1$s و%2$s وتوافق عليهما.",
   "community_policies_updated": "تم تحديث السياسات",
@@ -664,6 +665,7 @@
   "community_follow": "متابعة",
   "community_unfollow": "إلغاء المتابعة",
   "community_profile": "الملف الشخصي للمؤلف",
+  "community_edit_profile": "تعديل الملف الشخصي",
   "community_bio": "نبذة",
   "community_contacts": "التواصل",
   "community_contact_email": "البريد الإلكتروني",
@@ -682,10 +684,8 @@
   "community_contacts_public": "يمكن للجميع رؤية نبذتك ووسائل التواصل في صفحتك كمؤلف.",
   "community_avatar": "صورة الملف الشخصي",
   "community_avatar_github": "صورة GitHub",
-  "community_avatar_custom": "المرفوعة",
+  "community_avatar_custom": "صورتي",
   "community_avatar_none": "بدون صورة",
-  "community_avatar_upload": "رفع صورة",
-  "community_avatar_uploaded": "الصورة المرفوعة",
   "community_avatar_removed": "تمت إزالة الصورة",
   "community_avatar_locked": "أزالها أحد المشرفين",
   "err_avatar_locked": "أزال أحد المشرفين صورة ملفك الشخصي",
@@ -1057,12 +1057,12 @@
    "other": "تخرج مكتباتك من المجتمع فورًا. بعد %d يوم يُحذف حسابك ومرفوعاتك وإعجاباتك ومكتباتك المحفوظة وطرق دعمك نهائيًا؛ وحتى ذلك الحين يمكنك التراجع، كما أن تسجيل الدخول مجددًا يستعيده."
   },
   "upload_private_summary": {
-   "zero": "تُحذف بعد %d يوم",
-   "one": "تُحذف بعد يوم واحد",
-   "two": "تُحذف بعد يومين",
-   "few": "تُحذف بعد %d أيام",
-   "many": "تُحذف بعد %d يومًا",
-   "other": "تُحذف بعد %d يوم"
+   "zero": "تُحذف بعد %d يوم إجمالًا",
+   "one": "تُحذف بعد يوم واحد إجمالًا",
+   "two": "تُحذف بعد يومين إجمالًا",
+   "few": "تُحذف بعد %d أيام إجمالًا",
+   "many": "تُحذف بعد %d يومًا إجمالًا",
+   "other": "تُحذف بعد %d يوم إجمالًا"
   },
   "community_downloads": {
    "zero": "لا توجد تنزيلات",

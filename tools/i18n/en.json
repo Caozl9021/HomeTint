@@ -645,6 +645,7 @@
   "mod_view_reason": "See why",
   "err_account_deleting": "Your account is being deleted; restore it in HomeTint to upload.",
   "err_version_not_higher": "A new version needs a higher version number than the one in the community.",
+  "err_private_used_up": "This library has been private for as long as a library can be in all, so it can't be made private again.",
   "mod_policy_violation": "After a review, we found this to be in violation of our Usage Policy.",
   "community_consent_terms": "By tapping “Agree and sign in” you confirm that you have read and agree to the %1$s and the %2$s.",
   "community_policies_updated": "Policies updated",
@@ -664,6 +665,7 @@
   "community_follow": "Follow",
   "community_unfollow": "Unfollow",
   "community_profile": "Author profile",
+  "community_edit_profile": "Edit profile",
   "community_bio": "About",
   "community_contacts": "Contact",
   "community_contact_email": "Email",
@@ -682,10 +684,8 @@
   "community_contacts_public": "Everyone can see your about text and contacts on your author page.",
   "community_avatar": "Profile picture",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "Uploaded",
+  "community_avatar_custom": "My picture",
   "community_avatar_none": "None",
-  "community_avatar_upload": "Upload a picture",
-  "community_avatar_uploaded": "Uploaded picture",
   "community_avatar_removed": "Picture removed",
   "community_avatar_locked": "Removed by an administrator",
   "err_avatar_locked": "An administrator removed your profile picture",
@@ -937,8 +937,8 @@
    "other": "Your libraries leave the community at once. In %d days your account, uploads, likes, saved libraries and ways to support you are deleted for good; until then you can undo it, and signing in again restores it."
   },
   "upload_private_summary": {
-   "one": "Deleted after %d day",
-   "other": "Deleted after %d days"
+   "one": "Deleted once private for %d day in all",
+   "other": "Deleted once private for %d days in all"
   },
   "community_downloads": {
    "one": "%d download",

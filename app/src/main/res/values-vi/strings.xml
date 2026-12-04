@@ -543,6 +543,7 @@
     <string name="mod_view_reason">Xem lý do</string>
     <string name="err_account_deleting">Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.</string>
     <string name="err_version_not_higher">Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng.</string>
+    <string name="err_private_used_up">Thư viện này đã ở chế độ riêng tư hết thời gian cho phép, không thể chuyển sang riêng tư lần nữa.</string>
     <string name="mod_policy_violation">Sau khi xem xét, chúng tôi xác định điều này vi phạm chính sách sử dụng.</string>
     <string name="community_consent_terms">Khi nhấn “Đồng ý và đăng nhập”, bạn xác nhận đã đọc và đồng ý với %1$s và %2$s.</string>
     <string name="community_policies_updated">Đã cập nhật chính sách</string>
@@ -561,6 +562,7 @@
     <string name="community_follow">Theo dõi</string>
     <string name="community_unfollow">Bỏ theo dõi</string>
     <string name="community_profile">Hồ sơ tác giả</string>
+    <string name="community_edit_profile">Chỉnh sửa hồ sơ</string>
     <string name="community_bio">Giới thiệu</string>
     <string name="community_contacts">Liên hệ</string>
     <string name="community_contact_email">Email</string>
@@ -579,10 +581,8 @@
     <string name="community_contacts_public">Mọi người đều thấy phần giới thiệu và thông tin liên hệ trên trang tác giả của bạn.</string>
     <string name="community_avatar">Ảnh hồ sơ</string>
     <string name="community_avatar_github">GitHub</string>
-    <string name="community_avatar_custom">Đã tải lên</string>
+    <string name="community_avatar_custom">Ảnh của tôi</string>
     <string name="community_avatar_none">Không có</string>
-    <string name="community_avatar_upload">Tải ảnh lên</string>
-    <string name="community_avatar_uploaded">Ảnh đã tải lên</string>
     <string name="community_avatar_removed">Đã xóa ảnh</string>
     <string name="community_avatar_locked">Đã bị người quản lý gỡ bỏ</string>
     <string name="err_avatar_locked">Người quản lý đã gỡ ảnh hồ sơ của bạn</string>
@@ -685,7 +685,7 @@
         <item quantity="other">Các thư viện của bạn sẽ rời cộng đồng ngay. Sau %d ngày, tài khoản, nội dung tải lên, lượt thích, thư viện đã lưu và cách ủng hộ sẽ bị xóa vĩnh viễn; trước đó bạn có thể hoàn tác, đăng nhập lại cũng khôi phục tài khoản.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="other">Bị xóa sau %d ngày</item>
+        <item quantity="other">Bị xóa sau tổng cộng %d ngày</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="other">%d lượt tải</item>

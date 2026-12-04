@@ -645,6 +645,7 @@
   "mod_view_reason": "Nedeni gör",
   "err_account_deleting": "Hesabınız siliniyor; yüklemek için HomeTint'te geri alın.",
   "err_version_not_higher": "Yeni sürümün numarası topluluktakinden yüksek olmalı.",
+  "err_private_used_up": "Bu kitaplık toplamda izin verilen süre boyunca gizli kaldı, tekrar gizli yapılamaz.",
   "mod_policy_violation": "İnceleme sonucunda bunun kullanım politikamızı ihlal ettiğini belirledik.",
   "community_consent_terms": "“Kabul et ve giriş yap”a dokunarak %1$s ve %2$s metinlerini okuduğunuzu ve kabul ettiğinizi onaylarsınız.",
   "community_policies_updated": "Politikalar güncellendi",
@@ -664,6 +665,7 @@
   "community_follow": "Takip et",
   "community_unfollow": "Takibi bırak",
   "community_profile": "Yazar profili",
+  "community_edit_profile": "Profili düzenle",
   "community_bio": "Hakkında",
   "community_contacts": "İletişim",
   "community_contact_email": "E-posta",
@@ -682,10 +684,8 @@
   "community_contacts_public": "Hakkında metnin ve iletişim bilgilerin yazar sayfanda herkese görünür.",
   "community_avatar": "Profil resmi",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "Yüklenen",
+  "community_avatar_custom": "Kendi görselim",
   "community_avatar_none": "Yok",
-  "community_avatar_upload": "Resim yükle",
-  "community_avatar_uploaded": "Yüklenen resim",
   "community_avatar_removed": "Resim kaldırıldı",
   "community_avatar_locked": "Bir yönetici tarafından kaldırıldı",
   "err_avatar_locked": "Profil resminiz bir yönetici tarafından kaldırıldı",
@@ -937,8 +937,8 @@
    "other": "Kitaplıkların hemen topluluktan kalkar. %d gün sonra hesabın, yüklemelerin, beğenilerin, kaydettiğin kitaplıklar ve destek yolların kalıcı olarak silinir; o zamana kadar geri alabilirsin, yeniden oturum açmak da hesabı geri getirir."
   },
   "upload_private_summary": {
-   "one": "%d gün sonra silinir",
-   "other": "%d gün sonra silinir"
+   "one": "Toplam %d gün sonra silinir",
+   "other": "Toplam %d gün sonra silinir"
   },
   "community_downloads": {
    "one": "%d indirme",

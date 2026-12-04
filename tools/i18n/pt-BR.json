@@ -645,6 +645,7 @@
   "mod_view_reason": "Ver o motivo",
   "err_account_deleting": "Sua conta está sendo excluída; restaure-a no HomeTint para enviar.",
   "err_version_not_higher": "Uma nova versão precisa de um número maior que o da comunidade.",
+  "err_private_used_up": "Esta biblioteca já ficou privada pelo tempo máximo no total e não pode voltar a ser privada.",
   "mod_policy_violation": "Após uma análise, constatamos que isto viola nossa política de uso.",
   "community_consent_terms": "Ao tocar em “Concordar e entrar”, você confirma que leu e concorda com a %1$s e a %2$s.",
   "community_policies_updated": "Políticas atualizadas",
@@ -664,6 +665,7 @@
   "community_follow": "Seguir",
   "community_unfollow": "Deixar de seguir",
   "community_profile": "Perfil de autor",
+  "community_edit_profile": "Editar perfil",
   "community_bio": "Sobre mim",
   "community_contacts": "Contato",
   "community_contact_email": "E-mail",
@@ -682,10 +684,8 @@
   "community_contacts_public": "Qualquer pessoa pode ver sua apresentação e seus contatos na sua página de autor.",
   "community_avatar": "Foto do perfil",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "Enviada",
+  "community_avatar_custom": "Imagem própria",
   "community_avatar_none": "Nenhuma",
-  "community_avatar_upload": "Enviar uma imagem",
-  "community_avatar_uploaded": "Imagem enviada",
   "community_avatar_removed": "Imagem removida",
   "community_avatar_locked": "Removida por um administrador",
   "err_avatar_locked": "Um administrador removeu sua foto do perfil",
@@ -967,9 +967,9 @@
    "other": "Suas bibliotecas saem da comunidade na hora. Em %d dias, sua conta, envios, curtidas, bibliotecas salvas e formas de apoio serão excluídos para sempre; até lá você pode desfazer, e entrar de novo também a restaura."
   },
   "upload_private_summary": {
-   "one": "Excluída após %d dia",
-   "many": "Excluída após %d de dias",
-   "other": "Excluída após %d dias"
+   "one": "Excluída após %d dia no total",
+   "many": "Excluída após %d de dias no total",
+   "other": "Excluída após %d dias no total"
   },
   "community_downloads": {
    "one": "%d download",

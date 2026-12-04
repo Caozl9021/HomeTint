@@ -645,6 +645,7 @@
   "mod_view_reason": "Grund ansehen",
   "err_account_deleting": "Dein Konto wird gelöscht; stelle es in HomeTint wieder her, um hochzuladen.",
   "err_version_not_higher": "Eine neue Version braucht eine höhere Versionsnummer als die in der Community.",
+  "err_private_used_up": "Diese Bibliothek war insgesamt so lange privat, wie es geht, und kann nicht mehr privat gemacht werden.",
   "mod_policy_violation": "Nach einer Prüfung haben wir festgestellt, dass dies gegen unsere Nutzungsrichtlinie verstößt.",
   "community_consent_terms": "Mit „Zustimmen und anmelden“ bestätigst du, dass du die %1$s und die %2$s gelesen hast und ihnen zustimmst.",
   "community_policies_updated": "Richtlinien aktualisiert",
@@ -664,6 +665,7 @@
   "community_follow": "Folgen",
   "community_unfollow": "Nicht mehr folgen",
   "community_profile": "Autorenprofil",
+  "community_edit_profile": "Profil bearbeiten",
   "community_bio": "Über mich",
   "community_contacts": "Kontakt",
   "community_contact_email": "E-Mail",
@@ -682,10 +684,8 @@
   "community_contacts_public": "Deine Vorstellung und deine Kontakte sind auf deiner Autorenseite für alle sichtbar.",
   "community_avatar": "Profilbild",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "Hochgeladen",
+  "community_avatar_custom": "Eigenes Bild",
   "community_avatar_none": "Keins",
-  "community_avatar_upload": "Bild hochladen",
-  "community_avatar_uploaded": "Hochgeladenes Bild",
   "community_avatar_removed": "Bild entfernt",
   "community_avatar_locked": "Von einem Administrator entfernt",
   "err_avatar_locked": "Ein Administrator hat dein Profilbild entfernt",
@@ -937,8 +937,8 @@
    "other": "Deine Bibliotheken verschwinden sofort aus der Community. Nach %d Tagen werden Konto, Uploads, Likes, gemerkte Bibliotheken und Unterstützungswege endgültig gelöscht; bis dahin kannst du es rückgängig machen, und erneutes Anmelden stellt es wieder her."
   },
   "upload_private_summary": {
-   "one": "Wird nach %d Tag gelöscht",
-   "other": "Wird nach %d Tagen gelöscht"
+   "one": "Wird nach insgesamt %d Tag gelöscht",
+   "other": "Wird nach insgesamt %d Tagen gelöscht"
   },
   "community_downloads": {
    "one": "%d Download",

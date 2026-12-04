@@ -557,9 +557,12 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     if (owner != null) {
         // One author: their counts and what they say about themselves, following them, how to reach and support them,
         // their libraries.
-        val page by produceState<Result<Community.AuthorPage>?>(null, reload, source, login) {
-            value = null
-            value = source?.let { s -> withContext(Dispatchers.IO) { runCatching { Community.author(ctx, s, owner) } } }
+        val self = owner.equals(login, ignoreCase = true)
+        // (One's own page is read again on coming back: its bio and contacts may have been changed meanwhile. The last
+        // answer stays shown while it is asked again.)
+        val page by produceState<Result<Community.AuthorPage>?>(null, reload, source, login, resumed.takeIf { self }) {
+            val r = source?.let { s -> withContext(Dispatchers.IO) { runCatching { Community.author(ctx, s, owner) } } }
+            value = if (r?.isFailure == true && value?.isSuccess == true) value else r
         }
         val p = page?.getOrNull()
         LaunchedEffect(p) {
@@ -602,7 +605,6 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 }
                 else -> {
                     val a = p.author
-                    val self = owner.equals(login, ignoreCase = true)
                     item(contentType = "author", key = "author") {
                         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Space200, vertical = Spacing.Space100),
                             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space150)) {
@@ -617,14 +619,24 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                                 ).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (p.bio.isNotEmpty()) Text(p.bio, style = MaterialTheme.typography.bodyLarge)
-                            // (Following someone else, a GitHub account; as a stock tonal toggle button: the standard one's container is the page's colour.)
-                            if (!self && a.github && !banned) {
-                                androidx.compose.material3.FilledTonalToggleButton(checked = following, onCheckedChange = ::follow) {
+                            // One's own page: changing what it shows. Someone else's (a GitHub account): following them (a
+                            // filled button until followed, then a tonal one).
+                            if (self) {
+                                FilledTonalButton(shapes = ButtonDefaults.shapes(), enabled = !banned,
+                                    onClick = { ctx.startActivity(android.content.Intent(ctx, CommunityProfileActivity::class.java)) }) {
+                                    Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                                    androidx.compose.foundation.layout.Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                    Text(stringResource(R.string.community_edit_profile))
+                                }
+                            } else if (a.github && !banned) {
+                                val label: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                                     Icon(painterResource(if (following) R.drawable.ic_check else R.drawable.ic_person_add), contentDescription = null,
                                         modifier = Modifier.size(ButtonDefaults.IconSize))
                                     androidx.compose.foundation.layout.Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                                     Text(stringResource(if (following) R.string.community_following else R.string.community_follow))
                                 }
+                                if (following) FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { follow(false) }, content = label)
+                                else androidx.compose.material3.Button(shapes = ButtonDefaults.shapes(), onClick = { follow(true) }, content = label)
                             }
                         }
                     }
@@ -787,7 +799,11 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             val rows = buildList {
                 if (account != null && account.deleteAt > 0) add("deleting")
                 if (account != null) {
-                    if (!account.banned) { add("profile"); add("support"); add("repo") }
+                    if (!account.banned) {
+                        // (Their page is there while one of their libraries is in the catalog.)
+                        if (account.libraries.any { !it.private && !it.hidden }) add("page")
+                        add("profile"); add("support"); add("repo")
+                    }
                     add("export")
                 }
             }
@@ -810,6 +826,9 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                             account?.contacts?.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.shown })
                             .joinToString(" · ").ifEmpty { stringResource(R.string.not_set) }, shapes) {
                         ctx.startActivity(android.content.Intent(ctx, CommunityProfileActivity::class.java))
+                    }
+                    "page" -> NavItem(R.drawable.ic_account_circle, stringResource(R.string.community_author_page), "@$login", shapes) {
+                        CommunityFeature.author(ctx, login)
                     }
                     "repo" -> NavItem(R.drawable.ic_code, stringResource(R.string.repo_publish), null, shapes) { dialog = "repo_publish" }
                     "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_support),

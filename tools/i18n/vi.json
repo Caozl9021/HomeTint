@@ -645,6 +645,7 @@
   "mod_view_reason": "Xem lý do",
   "err_account_deleting": "Tài khoản của bạn đang bị xóa; khôi phục trong HomeTint để tải lên.",
   "err_version_not_higher": "Phiên bản mới cần số phiên bản cao hơn bản trong cộng đồng.",
+  "err_private_used_up": "Thư viện này đã ở chế độ riêng tư hết thời gian cho phép, không thể chuyển sang riêng tư lần nữa.",
   "mod_policy_violation": "Sau khi xem xét, chúng tôi xác định điều này vi phạm chính sách sử dụng.",
   "community_consent_terms": "Khi nhấn “Đồng ý và đăng nhập”, bạn xác nhận đã đọc và đồng ý với %1$s và %2$s.",
   "community_policies_updated": "Đã cập nhật chính sách",
@@ -664,6 +665,7 @@
   "community_follow": "Theo dõi",
   "community_unfollow": "Bỏ theo dõi",
   "community_profile": "Hồ sơ tác giả",
+  "community_edit_profile": "Chỉnh sửa hồ sơ",
   "community_bio": "Giới thiệu",
   "community_contacts": "Liên hệ",
   "community_contact_email": "Email",
@@ -682,10 +684,8 @@
   "community_contacts_public": "Mọi người đều thấy phần giới thiệu và thông tin liên hệ trên trang tác giả của bạn.",
   "community_avatar": "Ảnh hồ sơ",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "Đã tải lên",
+  "community_avatar_custom": "Ảnh của tôi",
   "community_avatar_none": "Không có",
-  "community_avatar_upload": "Tải ảnh lên",
-  "community_avatar_uploaded": "Ảnh đã tải lên",
   "community_avatar_removed": "Đã xóa ảnh",
   "community_avatar_locked": "Đã bị người quản lý gỡ bỏ",
   "err_avatar_locked": "Người quản lý đã gỡ ảnh hồ sơ của bạn",
@@ -907,7 +907,7 @@
    "other": "Các thư viện của bạn sẽ rời cộng đồng ngay. Sau %d ngày, tài khoản, nội dung tải lên, lượt thích, thư viện đã lưu và cách ủng hộ sẽ bị xóa vĩnh viễn; trước đó bạn có thể hoàn tác, đăng nhập lại cũng khôi phục tài khoản."
   },
   "upload_private_summary": {
-   "other": "Bị xóa sau %d ngày"
+   "other": "Bị xóa sau tổng cộng %d ngày"
   },
   "community_downloads": {
    "other": "%d lượt tải"

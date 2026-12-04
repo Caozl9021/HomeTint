@@ -645,6 +645,7 @@
   "mod_view_reason": "Voir le motif",
   "err_account_deleting": "Votre compte est en cours de suppression ; rétablissez-le dans HomeTint pour publier.",
   "err_version_not_higher": "Une nouvelle version doit avoir un numéro supérieur à celui de la communauté.",
+  "err_private_used_up": "Cette bibliothèque a déjà été privée aussi longtemps que permis au total et ne peut plus être rendue privée.",
   "mod_policy_violation": "Après examen, nous avons constaté que cela enfreint notre politique d’utilisation.",
   "community_consent_terms": "En appuyant sur « Accepter et se connecter », vous confirmez avoir lu et accepté la %1$s et la %2$s.",
   "community_policies_updated": "Politiques mises à jour",
@@ -664,6 +665,7 @@
   "community_follow": "Suivre",
   "community_unfollow": "Ne plus suivre",
   "community_profile": "Profil d'auteur",
+  "community_edit_profile": "Modifier le profil",
   "community_bio": "À propos",
   "community_contacts": "Contact",
   "community_contact_email": "E-mail",
@@ -682,10 +684,8 @@
   "community_contacts_public": "Tout le monde peut voir votre présentation et vos contacts sur votre page d'auteur.",
   "community_avatar": "Photo de profil",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "Importée",
+  "community_avatar_custom": "Image personnelle",
   "community_avatar_none": "Aucune",
-  "community_avatar_upload": "Importer une image",
-  "community_avatar_uploaded": "Image importée",
   "community_avatar_removed": "Image supprimée",
   "community_avatar_locked": "Supprimée par un administrateur",
   "err_avatar_locked": "Un administrateur a supprimé votre photo de profil",
@@ -967,9 +967,9 @@
    "other": "Vos bibliothèques quittent la communauté tout de suite. Dans %d jours, votre compte, vos publications, vos J'aime, vos bibliothèques gardées et vos moyens de soutien seront supprimés définitivement ; d'ici là, vous pouvez annuler, et vous reconnecter le rétablit aussi."
   },
   "upload_private_summary": {
-   "one": "Supprimée après %d jour",
-   "many": "Supprimée après %d de jours",
-   "other": "Supprimée après %d jours"
+   "one": "Supprimée après %d jour au total",
+   "many": "Supprimée après %d de jours au total",
+   "other": "Supprimée après %d jours au total"
   },
   "community_downloads": {
    "one": "%d téléchargement",

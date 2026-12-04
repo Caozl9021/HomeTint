@@ -543,6 +543,7 @@
     <string name="mod_view_reason">Ver o motivo</string>
     <string name="err_account_deleting">Sua conta está sendo excluída; restaure-a no HomeTint para enviar.</string>
     <string name="err_version_not_higher">Uma nova versão precisa de um número maior que o da comunidade.</string>
+    <string name="err_private_used_up">Esta biblioteca já ficou privada pelo tempo máximo no total e não pode voltar a ser privada.</string>
     <string name="mod_policy_violation">Após uma análise, constatamos que isto viola nossa política de uso.</string>
     <string name="community_consent_terms">Ao tocar em “Concordar e entrar”, você confirma que leu e concorda com a %1$s e a %2$s.</string>
     <string name="community_policies_updated">Políticas atualizadas</string>
@@ -561,6 +562,7 @@
     <string name="community_follow">Seguir</string>
     <string name="community_unfollow">Deixar de seguir</string>
     <string name="community_profile">Perfil de autor</string>
+    <string name="community_edit_profile">Editar perfil</string>
     <string name="community_bio">Sobre mim</string>
     <string name="community_contacts">Contato</string>
     <string name="community_contact_email">E-mail</string>
@@ -579,10 +581,8 @@
     <string name="community_contacts_public">Qualquer pessoa pode ver sua apresentação e seus contatos na sua página de autor.</string>
     <string name="community_avatar">Foto do perfil</string>
     <string name="community_avatar_github">GitHub</string>
-    <string name="community_avatar_custom">Enviada</string>
+    <string name="community_avatar_custom">Imagem própria</string>
     <string name="community_avatar_none">Nenhuma</string>
-    <string name="community_avatar_upload">Enviar uma imagem</string>
-    <string name="community_avatar_uploaded">Imagem enviada</string>
     <string name="community_avatar_removed">Imagem removida</string>
     <string name="community_avatar_locked">Removida por um administrador</string>
     <string name="err_avatar_locked">Um administrador removeu sua foto do perfil</string>
@@ -733,9 +733,9 @@
         <item quantity="other">Suas bibliotecas saem da comunidade na hora. Em %d dias, sua conta, envios, curtidas, bibliotecas salvas e formas de apoio serão excluídos para sempre; até lá você pode desfazer, e entrar de novo também a restaura.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="one">Excluída após %d dia</item>
-        <item quantity="many">Excluída após %d de dias</item>
-        <item quantity="other">Excluída após %d dias</item>
+        <item quantity="one">Excluída após %d dia no total</item>
+        <item quantity="many">Excluída após %d de dias no total</item>
+        <item quantity="other">Excluída após %d dias no total</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="one">%d download</item>

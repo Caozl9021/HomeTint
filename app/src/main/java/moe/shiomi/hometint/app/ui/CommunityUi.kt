@@ -102,6 +102,7 @@ fun communityError(res: android.content.res.Resources, e: Throwable): String = r
             "banned" -> R.string.err_banned
             "account_deleting" -> R.string.err_account_deleting
             "version_not_higher" -> R.string.err_version_not_higher
+            "private_used_up" -> R.string.err_private_used_up
             "taken_down" -> R.string.err_taken_down
             "admin_reauth" -> R.string.err_admin_reauth
             "already_appealed" -> R.string.err_already_appealed

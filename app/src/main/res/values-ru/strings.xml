@@ -543,6 +543,7 @@
     <string name="mod_view_reason">Посмотреть причину</string>
     <string name="err_account_deleting">Ваш аккаунт удаляется; восстановите его в HomeTint, чтобы загружать.</string>
     <string name="err_version_not_higher">Номер новой версии должен быть больше, чем в сообществе.</string>
+    <string name="err_private_used_up">Эта библиотека уже была личной максимально допустимое время и больше не может стать личной.</string>
     <string name="mod_policy_violation">После проверки мы установили, что это нарушает наши правила использования.</string>
     <string name="community_consent_terms">Нажимая «Принять и войти», вы подтверждаете, что прочитали и принимаете %1$s и %2$s.</string>
     <string name="community_policies_updated">Правила обновлены</string>
@@ -561,6 +562,7 @@
     <string name="community_follow">Подписаться</string>
     <string name="community_unfollow">Отписаться</string>
     <string name="community_profile">Профиль автора</string>
+    <string name="community_edit_profile">Изменить профиль</string>
     <string name="community_bio">О себе</string>
     <string name="community_contacts">Контакты</string>
     <string name="community_contact_email">Эл. почта</string>
@@ -579,10 +581,8 @@
     <string name="community_contacts_public">Ваш рассказ о себе и контакты видны всем на вашей странице автора.</string>
     <string name="community_avatar">Фото профиля</string>
     <string name="community_avatar_github">GitHub</string>
-    <string name="community_avatar_custom">Загруженное</string>
+    <string name="community_avatar_custom">Своё изображение</string>
     <string name="community_avatar_none">Нет</string>
-    <string name="community_avatar_upload">Загрузить изображение</string>
-    <string name="community_avatar_uploaded">Загруженное изображение</string>
     <string name="community_avatar_removed">Изображение удалено</string>
     <string name="community_avatar_locked">Удалено администратором</string>
     <string name="err_avatar_locked">Администратор удалил ваше фото профиля</string>
@@ -757,10 +757,10 @@
         <item quantity="other">Ваши библиотеки сразу исчезнут из сообщества. Через %d дня аккаунт, загрузки, отметки «Нравится», сохранённые библиотеки и способы поддержки будут удалены навсегда; до этого действие можно отменить, а повторный вход тоже восстановит аккаунт.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="one">Удаляется через %d день</item>
-        <item quantity="few">Удаляется через %d дня</item>
-        <item quantity="many">Удаляется через %d дней</item>
-        <item quantity="other">Удаляется через %d дня</item>
+        <item quantity="one">Удаляется через %d день в сумме</item>
+        <item quantity="few">Удаляется через %d дня в сумме</item>
+        <item quantity="many">Удаляется через %d дней в сумме</item>
+        <item quantity="other">Удаляется через %d дня в сумме</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="one">%d загрузка</item>

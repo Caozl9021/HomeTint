@@ -645,6 +645,7 @@
   "mod_view_reason": "查看原因",
   "err_account_deleting": "你的帳戶正在刪除中，在 HomeTint 中復原後才能上載。",
   "err_version_not_higher": "新版本的版本號必須高於社群中的版本。",
+  "err_private_used_up": "這個圖示庫只限自己的時間已累計用完，無法再設為只限自己。",
   "mod_policy_violation": "經審核，我們認定這違反了《使用政策》。",
   "community_consent_terms": "點按「同意並登入」，即表示你已閱讀並同意%1$s和%2$s。",
   "community_policies_updated": "政策已更新",
@@ -664,6 +665,7 @@
   "community_follow": "追蹤",
   "community_unfollow": "取消追蹤",
   "community_profile": "作者資料",
+  "community_edit_profile": "編輯資料",
   "community_bio": "簡介",
   "community_contacts": "聯絡方式",
   "community_contact_email": "電郵",
@@ -682,10 +684,8 @@
   "community_contacts_public": "所有人都能在你的作者主頁看到簡介和聯絡方式。",
   "community_avatar": "頭像",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "已上載",
+  "community_avatar_custom": "自訂圖片",
   "community_avatar_none": "不顯示",
-  "community_avatar_upload": "上載圖片",
-  "community_avatar_uploaded": "已上載的頭像",
   "community_avatar_removed": "已刪除上載的頭像",
   "community_avatar_locked": "已被管理員移除",
   "err_avatar_locked": "你的頭像已被管理員移除",
@@ -907,7 +907,7 @@
    "other": "你上載的圖示庫會即時從社群下架。%d 天後，帳戶、上載的圖示庫、讚好、收藏和贊助方式將永久刪除；在此之前可以復原，重新登入也會恢復。"
   },
   "upload_private_summary": {
-   "other": "%d 天後刪除"
+   "other": "累計 %d 天後刪除"
   },
   "community_downloads": {
    "other": "%d 次下載"

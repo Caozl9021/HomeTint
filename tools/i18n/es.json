@@ -645,6 +645,7 @@
   "mod_view_reason": "Ver el motivo",
   "err_account_deleting": "Tu cuenta se está eliminando; restáurala en HomeTint para subir.",
   "err_version_not_higher": "Una versión nueva necesita un número mayor que el de la comunidad.",
+  "err_private_used_up": "Esta biblioteca ya estuvo privada todo el tiempo permitido en total y no puede volver a hacerse privada.",
   "mod_policy_violation": "Tras una revisión, hemos determinado que esto incumple nuestra política de uso.",
   "community_consent_terms": "Al tocar «Aceptar e iniciar sesión», confirmas que has leído y aceptas la %1$s y la %2$s.",
   "community_policies_updated": "Políticas actualizadas",
@@ -664,6 +665,7 @@
   "community_follow": "Seguir",
   "community_unfollow": "Dejar de seguir",
   "community_profile": "Perfil de autor",
+  "community_edit_profile": "Editar perfil",
   "community_bio": "Acerca de mí",
   "community_contacts": "Contacto",
   "community_contact_email": "Correo",
@@ -682,10 +684,8 @@
   "community_contacts_public": "Cualquiera puede ver tu presentación y tus contactos en tu página de autor.",
   "community_avatar": "Foto de perfil",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "Subida",
+  "community_avatar_custom": "Imagen propia",
   "community_avatar_none": "Ninguna",
-  "community_avatar_upload": "Subir una imagen",
-  "community_avatar_uploaded": "Imagen subida",
   "community_avatar_removed": "Se quitó la imagen",
   "community_avatar_locked": "Quitada por un administrador",
   "err_avatar_locked": "Un administrador quitó tu foto de perfil",
@@ -967,9 +967,9 @@
    "other": "Tus bibliotecas salen de la comunidad al momento. En %d días se eliminarán para siempre tu cuenta, tus subidas, tus Me gusta, las bibliotecas guardadas y tus formas de apoyo; hasta entonces puedes deshacerlo, y volver a iniciar sesión también la recupera."
   },
   "upload_private_summary": {
-   "one": "Se elimina tras %d día",
-   "many": "Se elimina tras %d de días",
-   "other": "Se elimina tras %d días"
+   "one": "Se elimina tras %d día en total",
+   "many": "Se elimina tras %d de días en total",
+   "other": "Se elimina tras %d días en total"
   },
   "community_downloads": {
    "one": "%d descarga",

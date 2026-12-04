@@ -45,6 +45,12 @@ data class Library(
     /** Only its uploader sees it, until [expires] (ms); then it is deleted. */
     val private: Boolean = false,
     val expires: Long = 0,
+    /**
+     * Since when it is private (ms; 0 for a library made private before this was kept), and how long it was private
+     * before that: its private time adds up, [ServerConfig.privateDays] in all.
+     */
+    val privateSince: Long = 0,
+    val privateUsed: Long = 0,
     /** Its icons' fingerprint ([Validator.print]): the same pictures in another zip are the same content to moderation. */
     val print: String = "",
 ) {
@@ -67,6 +73,13 @@ data class Incident(val userId: Long, val kind: String, val at: Long)
  * [at]: sent again (by anyone), it is hidden again for the admin it never reached.
  */
 data class Withdrawn(val sha: String, val print: String, val userId: Long, val at: Long)
+
+/**
+ * The zip of a library its uploader deleted, replaced with a new version, let expire or deleted with their account ([why]
+ * "deleted", "replaced", "expired", "account"), kept [at] that time for admins (a report, an appeal or a legal request
+ * may need what was there) and deleted 30 days later: never shown or published again.
+ */
+data class KeptCopy(val sha: String, val library: String, val name: String, val ownerId: Long, val why: String, val at: Long, val size: Long)
 
 /** Reporters ("#<user number>", or a name for reports from before numbers were kept) an admin overruled, last [at]. */
 data class Overruled(val reporters: Set<String>, val at: Long)
@@ -188,6 +201,8 @@ data class RepoLink(
  */
 class Store(private val dir: File) {
     val files = File(dir, "files").apply { mkdirs() }
+    /** The zips of [KeptCopy]s (not served: outside [files]). */
+    val kept = File(dir, "kept").apply { mkdirs() }
     private val stateFile = File(dir, "state.json")
     private val spareFile = File(dir, "state.json.bak")
     private val libraries = LinkedHashMap<String, Library>()
@@ -204,6 +219,7 @@ class Store(private val dir: File) {
     private val audit = ArrayList<AdminAction>()
     /** Content deleted by its uploader while hidden, before anyone decided. */
     private val withdrawn = ArrayList<Withdrawn>()
+    private val keptCopies = ArrayList<KeptCopy>()
     /**
      * Reporters an admin overruled (found nothing wrong where they reported something), by what they reported and its
      * content then ([overruleKey]): their reports of that same content don't count towards hiding it again.
@@ -337,10 +353,14 @@ class Store(private val dir: File) {
         return lib
     }
 
-    /** Removes [id] and the files no other library uses (its likes and its place in favourites too). */
+    /**
+     * Removes [id] and the files no other library uses (its likes and its place in favourites too); its zip kept for admins
+     * a while ([KeptCopy], [why]).
+     */
     @Synchronized
-    fun remove(id: String): Library? {
+    fun remove(id: String, why: String = "deleted"): Library? {
         val l = libraries.remove(id) ?: return null
+        keep(l, why)
         reports.removeAll { it.library == id }
         likes.remove(id)
         downloads.remove(id)
@@ -373,10 +393,41 @@ class Store(private val dir: File) {
         libraries[kept.id] = kept
         // (A hidden library's reports stay for the admin who decides on it.)
         if (!kept.hidden) reports.removeAll { it.library == kept.id }
+        listOf(old, current).distinctBy { it.sha256 }.filter { it.sha256 != kept.sha256 }.forEach { keep(it, "replaced") }
         save()
         val used = libraries.values.flatMap { listOf("${it.sha256}.zip") + it.previews }.toSet()
         (listOf("${old.sha256}.zip", "${current.sha256}.zip") + old.previews + current.previews).distinct().filter { it !in used }.forEach { File(files, it).delete() }
         return kept
+    }
+
+    /** [l]'s zip linked (or copied) into [kept] and recorded (saved by the caller), before its file may be deleted. */
+    private fun keep(l: Library, why: String, now: Long = System.currentTimeMillis()) {
+        val from = File(files, "${l.sha256}.zip")
+        val to = File(kept, "${l.sha256}.zip")
+        if (!to.exists()) {
+            if (!from.isFile) return
+            runCatching { java.nio.file.Files.createLink(to.toPath(), from.toPath()) }
+                .recoverCatching { from.copyTo(to) }
+                .onFailure { to.delete(); return }
+        }
+        keptCopies += KeptCopy(l.sha256, l.id, l.name, l.ownerId, why, now, l.size)
+    }
+
+    /** The kept copies, newest first. */
+    @Synchronized
+    fun keptCopies(): List<KeptCopy> = keptCopies.sortedByDescending { it.at }
+
+    /** Kept zip [sha], while a copy is kept; null otherwise. */
+    @Synchronized
+    fun keptFile(sha: String): File? = File(kept, "$sha.zip").takeIf { f -> keptCopies.any { it.sha == sha } && f.isFile }
+
+    /** Forgets the copies kept before [before] and deletes their zips (the files of copies still kept stay). */
+    @Synchronized
+    fun pruneKept(before: Long) {
+        if (!keptCopies.removeAll { it.at < before }) return
+        save()
+        val still = keptCopies.map { it.sha }.toSet()
+        kept.listFiles().orEmpty().filter { it.name.removeSuffix(".zip") !in still }.forEach { it.delete() }
     }
 
     /**
@@ -912,7 +963,7 @@ class Store(private val dir: File) {
     @Synchronized
     fun deleteAccount(userId: Long, login: String) {
         libraries.values.filter { it.ownerId == userId || (it.ownerId == 0L && it.owner.equals(login, ignoreCase = true)) }
-            .map { it.id }.forEach { remove(it) }
+            .map { it.id }.forEach { remove(it, "account") }
         likes.values.forEach { it.remove(userId) }
         likes.values.removeIf { it.isEmpty() }
         favorites.remove(userId)
@@ -1061,6 +1112,7 @@ class Store(private val dir: File) {
             "reports" to reports.map { mapOf("library" to it.library, "by" to it.by, "byId" to it.byId, "counts" to it.counts, "reason" to it.reason, "note" to it.note, "at" to it.at, "subject" to it.subject) },
             "incidents" to incidents.map { mapOf("user" to it.userId, "kind" to it.kind, "at" to it.at) },
             "withdrawn" to withdrawn.map { mapOf("sha" to it.sha, "print" to it.print, "user" to it.userId, "at" to it.at) },
+            "kept" to keptCopies.map { mapOf("sha" to it.sha, "library" to it.library, "name" to it.name, "owner" to it.ownerId, "why" to it.why, "at" to it.at, "size" to it.size) },
             "overruled" to overruled.map { (key, o) -> mapOf("key" to key, "by" to o.reporters.sorted(), "at" to o.at) },
             "sessions" to sessions.values.filter { it.expires > now }
                 .map { mapOf("hash" to it.hash, "login" to it.login, "user" to it.userId, "expires" to it.expires, "seasoned" to it.seasoned, "hosting" to it.hosting, "created" to it.created) },
@@ -1131,6 +1183,7 @@ class Store(private val dir: File) {
                 previews = m.list("previews").filterIsInstance<String>(), previewKinds = m.list("previewKinds").filterIsInstance<String>(),
                 created = m.long("created"),
                 updated = m.long("updated"), hidden = m.bool("hidden"), private = m.bool("private"), expires = m.long("expires"),
+                privateSince = m.long("privateSince"), privateUsed = m.long("privateUsed"),
                 print = m.str("print"),
             )
             if (l.id.isNotEmpty()) libraries[l.id] = l
@@ -1146,6 +1199,10 @@ class Store(private val dir: File) {
         for (v in o.list("withdrawn")) {
             val m = v.asObject() ?: continue
             if (m.str("sha").isNotEmpty()) withdrawn += Withdrawn(m.str("sha"), m.str("print"), m.long("user"), m.long("at"))
+        }
+        for (v in o.list("kept")) {
+            val m = v.asObject() ?: continue
+            if (SHA.matches(m.str("sha"))) keptCopies += KeptCopy(m.str("sha"), m.str("library"), m.str("name"), m.long("owner"), m.str("why"), m.long("at"), m.long("size"))
         }
         for (v in o.list("overruled")) {
             val m = v.asObject() ?: continue
@@ -1265,7 +1322,8 @@ class Store(private val dir: File) {
             "license" to l.license, "homepage" to l.homepage, "version" to l.version, "mono" to l.mono, "color" to l.color,
             "size" to l.size, "sha256" to l.sha256, "previews" to l.previews, "previewKinds" to l.previewKinds,
             "created" to l.created, "updated" to l.updated,
-            "hidden" to l.hidden, "private" to l.private, "expires" to l.expires, "print" to l.print,
+            "hidden" to l.hidden, "private" to l.private, "expires" to l.expires, "privateSince" to l.privateSince,
+            "privateUsed" to l.privateUsed, "print" to l.print,
         )
     }
 }

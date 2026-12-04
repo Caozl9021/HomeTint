@@ -645,6 +645,7 @@
   "mod_view_reason": "理由を見る",
   "err_account_deleting": "アカウントを削除中です。HomeTint で元に戻すとアップロードできます。",
   "err_version_not_higher": "新しいバージョンはコミュニティのバージョンより大きい番号にしてください。",
+  "err_private_used_up": "このライブラリは「自分のみ」にできる期間を合計で使い切ったため、もう「自分のみ」にはできません。",
   "mod_policy_violation": "確認の結果、利用ポリシーに違反していると判断しました。",
   "community_consent_terms": "「同意してログイン」をタップすると、%1$sと%2$sを読み、同意したものとみなされます。",
   "community_policies_updated": "ポリシーを更新しました",
@@ -664,6 +665,7 @@
   "community_follow": "フォロー",
   "community_unfollow": "フォローをやめる",
   "community_profile": "作者プロフィール",
+  "community_edit_profile": "プロフィールを編集",
   "community_bio": "自己紹介",
   "community_contacts": "連絡先",
   "community_contact_email": "メール",
@@ -682,10 +684,8 @@
   "community_contacts_public": "自己紹介と連絡先は作者のページで誰でも見られます。",
   "community_avatar": "プロフィール画像",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "アップロード済み",
+  "community_avatar_custom": "自分の画像",
   "community_avatar_none": "なし",
-  "community_avatar_upload": "画像をアップロード",
-  "community_avatar_uploaded": "アップロードした画像",
   "community_avatar_removed": "アップロードした画像を削除しました",
   "community_avatar_locked": "管理者により削除されました",
   "err_avatar_locked": "プロフィール画像は管理者により削除されています",
@@ -907,7 +907,7 @@
    "other": "アップロードしたライブラリはすぐにコミュニティから外れます。%d 日後にアカウント、アップロード、いいね、保存したライブラリ、支援方法が完全に削除されます。それまでは取り消すことができ、もう一度ログインしても元に戻ります。"
   },
   "upload_private_summary": {
-   "other": "%d 日後に削除"
+   "other": "合計 %d 日で削除"
   },
   "community_downloads": {
    "other": "ダウンロード %d 件"

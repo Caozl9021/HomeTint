@@ -124,9 +124,14 @@ On the Icon libraries page, tap + → Community libraries.
   with `-D` (`sun.net.httpserver.maxReqTime`, `maxRspTime`, `maxReqHeaderSize`, `drainAmount`,
   `jdk.httpserver.maxConnections`).
 - An upload can be set to "Only you": it is not listed in the catalogue, others cannot like, bookmark or report it, and
-  it is deleted with its file after `privateDays` (default 7) days; uploading it again restarts the countdown, and
-  making it public again cancels the deletion. The server is not a cloud drive, and such uploads count towards the
-  space limit too.
+  it is deleted with its file once it has been "Only you" for `privateDays` (default 30) days in all: making it public
+  stops the count and making it "Only you" again carries on from where it stopped (409 `private_used_up` once nothing
+  is left); a new version keeps the count. The server is not a cloud drive, and such uploads count towards the space
+  limit too.
+- When a library file is deleted (by its uploader, with their account, at the end of its "Only you" time, or replaced
+  by a new version), the server keeps a copy in `kept/` (outside `files/`, never served) for 30 days, for
+  administrators dealing with reports, appeals and requests from authorities; it does not count towards the space limit
+  and is deleted automatically (see section 8 of [PRIVACY.md](PRIVACY.md)).
 - Up to 8 ways to support, of which at most 4 payment code images (`qr` counts only towards the 8). Payment code
   images are accepted only as PNG, 64–1024 px per side: after reading the dimensions, the server redraws the image pixel
   by pixel as its own PNG, and all other data in the original file (text chunks, appended data) is discarded; files are
@@ -214,6 +219,7 @@ Every endpoint returns JSON. Errors return `{"error": "<code>"}`.
 | `GET /api/v1/admin/users/<user number>` | Admin | User record: profile, all libraries, decisions (`banned` is the ban in force), reports about the user (without reporters), reports the user made, risk signals, events, number of sessions and last sign-in, numbers of likes / bookmarks / follows, likes received and downloads |
 | `GET /api/v1/admin/libraries/<id>` | Admin | Library record: `state` (`public\|hidden\|taken-down\|private\|owner-banned\|owner-leaving`), reports (without reporters), decisions, likes / bookmarks / downloads (total, last 7 days, last 30 days), linked GitHub repository, other libraries with the same content, the uploader's risk signals |
 | `GET /api/v1/admin/audit?limit=50&offset=0&action=…&target=…&admin=…` | Admin | Audit log, newest first; `action` filters by prefix (such as `user:ban`), `target` by substring; `next` is the `offset` of the next page |
+| `GET /api/v1/admin/kept`, `GET /api/v1/admin/kept/<sha256>.zip` | Admin | Copies of deleted library files, newest first (`sha256`, `library`, `name`, `ownerId`, `why`: `deleted`, `replaced`, `expired` or `account`, `at`, `until`, `size`, `url`); one copy's zip (not cached, recorded in the audit log as `kept:download`) |
 
 The sign-in credential goes in the request header `Authorization: Bearer <session>`.
 

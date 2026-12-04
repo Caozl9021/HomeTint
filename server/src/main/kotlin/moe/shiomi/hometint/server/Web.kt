@@ -1586,6 +1586,7 @@ ${back(lang, from.ifEmpty { "/" })}
             "not_owner" -> "err_not_owner"
             "not_found" -> "err_not_found"
             "version_not_higher" -> "srv_version_not_higher"
+            "private_used_up" -> "err_private_used_up"
             "account_deleting" -> "srv_account_deleting"
             "bad_token", "bad_origin", "already_banned", "not_pending" -> "srv_try_again"
             "banned" -> "err_banned"

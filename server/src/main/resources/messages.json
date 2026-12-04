@@ -81,6 +81,7 @@
    "err_no_release": "The repository has no release yet",
    "err_not_found": "This library is no longer in the community",
    "err_not_owner": "You can only change libraries you uploaded",
+   "err_private_used_up": "This library has been private for as long as a library can be in all, so it can't be made private again.",
    "err_quota": "You have used all of your storage space",
    "err_rate_limited": "Too many requests. Try again later.",
    "err_region_unsupported": "The community isn't available in your country or region.",
@@ -402,6 +403,7 @@
    "err_no_release": "The repository has no release yet",
    "err_not_found": "This library is no longer in the community",
    "err_not_owner": "You can only change libraries you uploaded",
+   "err_private_used_up": "This library has been private for as long as a library can be in all, so it can't be made private again.",
    "err_quota": "You have used all of your storage space",
    "err_rate_limited": "Too many requests. Try again later.",
    "err_region_unsupported": "The community isn't available in your country or region.",
@@ -723,6 +725,7 @@
    "err_no_release": "这个仓库还没有发行版",
    "err_not_found": "社区中已没有这个图标库",
    "err_not_owner": "只能修改自己上传的图标库",
+   "err_private_used_up": "这个图标库仅自己可见的时间已累计用完，不能再设为仅自己可见。",
    "err_quota": "你的存储空间已用完",
    "err_rate_limited": "操作过于频繁，请稍后再试",
    "err_region_unsupported": "社区在你所在的国家或地区不可用。",
@@ -1044,6 +1047,7 @@
    "err_no_release": "這個存放庫還沒有發行版",
    "err_not_found": "社群中已沒有這個圖示庫",
    "err_not_owner": "只能修改自己上傳的圖示庫",
+   "err_private_used_up": "這個圖示庫僅限自己的時間已累計用完，無法再設為僅限自己。",
    "err_quota": "你的儲存空間已用完",
    "err_rate_limited": "操作過於頻繁，請稍後再試",
    "err_region_unsupported": "社群在你所在的國家或地區無法使用。",
@@ -1365,6 +1369,7 @@
    "err_no_release": "這個存放庫還沒有發佈版本",
    "err_not_found": "社群中已沒有這個圖示庫",
    "err_not_owner": "只能修改自己上載的圖示庫",
+   "err_private_used_up": "這個圖示庫只限自己的時間已累計用完，無法再設為只限自己。",
    "err_quota": "你的儲存空間已用完",
    "err_rate_limited": "操作過於頻繁，請稍後再試",
    "err_region_unsupported": "社群在你所在的國家或地區無法使用。",
@@ -1686,6 +1691,7 @@
    "err_no_release": "このリポジトリにはまだリリースがありません",
    "err_not_found": "このライブラリはコミュニティにありません",
    "err_not_owner": "変更できるのは自分がアップロードしたライブラリだけです",
+   "err_private_used_up": "このライブラリは「自分のみ」にできる期間を合計で使い切ったため、もう「自分のみ」にはできません。",
    "err_quota": "保存容量をすべて使用しました",
    "err_rate_limited": "リクエストが多すぎます。しばらくしてからもう一度お試しください",
    "err_region_unsupported": "お住まいの国や地域ではコミュニティを利用できません。",
@@ -2007,6 +2013,7 @@
    "err_no_release": "이 저장소에는 아직 릴리스가 없습니다",
    "err_not_found": "이 라이브러리는 더 이상 커뮤니티에 없습니다",
    "err_not_owner": "직접 업로드한 라이브러리만 변경할 수 있습니다",
+   "err_private_used_up": "이 라이브러리는 나만 보기로 둘 수 있는 기간을 모두 사용해 다시 나만 보기로 설정할 수 없습니다.",
    "err_quota": "저장 공간을 모두 사용했습니다",
    "err_rate_limited": "요청이 너무 많습니다. 나중에 다시 시도하세요.",
    "err_region_unsupported": "현재 국가 또는 지역에서는 커뮤니티를 이용할 수 없습니다.",
@@ -2328,6 +2335,7 @@
    "err_no_release": "Das Repository hat noch kein Release",
    "err_not_found": "Diese Bibliothek ist nicht mehr in der Community",
    "err_not_owner": "Du kannst nur Bibliotheken ändern, die du hochgeladen hast",
+   "err_private_used_up": "Diese Bibliothek war insgesamt so lange privat, wie es geht, und kann nicht mehr privat gemacht werden.",
    "err_quota": "Dein Speicherplatz ist aufgebraucht",
    "err_rate_limited": "Zu viele Anfragen. Versuche es später erneut.",
    "err_region_unsupported": "Die Community ist in deinem Land oder deiner Region nicht verfügbar.",
@@ -2649,6 +2657,7 @@
    "err_no_release": "El repositorio aún no tiene versiones",
    "err_not_found": "Esta biblioteca ya no está en la comunidad",
    "err_not_owner": "Solo puedes cambiar las bibliotecas que hayas subido",
+   "err_private_used_up": "Esta biblioteca ya estuvo privada todo el tiempo permitido en total y no puede volver a hacerse privada.",
    "err_quota": "Has usado todo tu espacio de almacenamiento",
    "err_rate_limited": "Demasiadas solicitudes. Vuelve a intentarlo más tarde.",
    "err_region_unsupported": "La comunidad no está disponible en tu país o región.",
@@ -2970,6 +2979,7 @@
    "err_no_release": "Le dépôt n'a pas encore de version",
    "err_not_found": "Cette bibliothèque n'est plus dans la communauté",
    "err_not_owner": "Vous ne pouvez modifier que les bibliothèques que vous avez publiées",
+   "err_private_used_up": "Cette bibliothèque a déjà été privée aussi longtemps que permis au total et ne peut plus être rendue privée.",
    "err_quota": "Vous avez utilisé tout votre espace de stockage",
    "err_rate_limited": "Trop de requêtes. Réessayez plus tard.",
    "err_region_unsupported": "La communauté n'est pas disponible dans votre pays ou région.",
@@ -3291,6 +3301,7 @@
    "err_no_release": "O repositório ainda não tem versões",
    "err_not_found": "Esta biblioteca não está mais na comunidade",
    "err_not_owner": "Você só pode alterar as bibliotecas que enviou",
+   "err_private_used_up": "Esta biblioteca já ficou privada pelo tempo máximo no total e não pode voltar a ser privada.",
    "err_quota": "Você usou todo o seu espaço de armazenamento",
    "err_rate_limited": "Muitas solicitações. Tente novamente mais tarde.",
    "err_region_unsupported": "A comunidade não está disponível no seu país ou região.",
@@ -3612,6 +3623,7 @@
    "err_no_release": "В репозитории пока нет выпусков",
    "err_not_found": "Этой библиотеки больше нет в сообществе",
    "err_not_owner": "Можно изменять только свои библиотеки",
+   "err_private_used_up": "Эта библиотека уже была личной максимально допустимое время и больше не может стать личной.",
    "err_quota": "Вы израсходовали всё доступное место",
    "err_rate_limited": "Слишком много запросов. Повторите попытку позже.",
    "err_region_unsupported": "Сообщество недоступно в вашей стране или регионе.",
@@ -3933,6 +3945,7 @@
    "err_no_release": "Deponun henüz bir sürümü yok",
    "err_not_found": "Bu kitaplık artık toplulukta yok",
    "err_not_owner": "Yalnızca kendi kitaplıklarınızı değiştirebilirsiniz",
+   "err_private_used_up": "Bu kitaplık toplamda izin verilen süre boyunca gizli kaldı, tekrar gizli yapılamaz.",
    "err_quota": "Tüm depolama alanınızı kullandınız",
    "err_rate_limited": "Çok fazla istek gönderildi. Daha sonra tekrar deneyin.",
    "err_region_unsupported": "Topluluk, ülkende veya bölgende kullanılamıyor.",
@@ -4254,6 +4267,7 @@
    "err_no_release": "لا يحتوي المستودع على أي إصدار بعد",
    "err_not_found": "لم تعد هذه المكتبة موجودة في المجتمع",
    "err_not_owner": "يمكنك تغيير المكتبات التي رفعتها فقط",
+   "err_private_used_up": "بقيت هذه المكتبة خاصة طوال المدة المسموح بها إجمالًا، فلا يمكن جعلها خاصة مرة أخرى.",
    "err_quota": "لقد استخدمت كل مساحة التخزين المتاحة لك",
    "err_rate_limited": "طلبات كثيرة جدًا. حاول مرة أخرى لاحقًا.",
    "err_region_unsupported": "المجتمع غير متاح في بلدك أو منطقتك.",
@@ -4575,6 +4589,7 @@
    "err_no_release": "Kho chưa có bản phát hành nào",
    "err_not_found": "Thư viện này không còn trên cộng đồng",
    "err_not_owner": "Bạn chỉ có thể thay đổi thư viện do bạn tải lên",
+   "err_private_used_up": "Thư viện này đã ở chế độ riêng tư hết thời gian cho phép, không thể chuyển sang riêng tư lần nữa.",
    "err_quota": "Bạn đã dùng hết dung lượng lưu trữ",
    "err_rate_limited": "Quá nhiều yêu cầu. Hãy thử lại sau.",
    "err_region_unsupported": "Cộng đồng không khả dụng ở quốc gia hoặc khu vực của bạn.",
@@ -4896,6 +4911,7 @@
    "err_no_release": "Repositori belum punya rilis",
    "err_not_found": "Pustaka ini sudah tidak ada di komunitas",
    "err_not_owner": "Anda hanya dapat mengubah pustaka yang Anda unggah",
+   "err_private_used_up": "Pustaka ini sudah bersifat pribadi selama batas waktu totalnya, jadi tidak bisa dijadikan pribadi lagi.",
    "err_quota": "Ruang penyimpanan Anda sudah habis",
    "err_rate_limited": "Terlalu banyak permintaan. Coba lagi nanti.",
    "err_region_unsupported": "Komunitas tidak tersedia di negara atau wilayah Anda.",
@@ -5173,8 +5189,8 @@
     "other": "Last %d days"
    },
    "upload_private_summary": {
-    "one": "Deleted after %d day",
-    "other": "Deleted after %d days"
+    "one": "Deleted once private for %d day in all",
+    "other": "Deleted once private for %d days in all"
    }
   },
   "en-GB": {
@@ -5211,8 +5227,8 @@
     "other": "Last %d days"
    },
    "upload_private_summary": {
-    "one": "Deleted after %d day",
-    "other": "Deleted after %d days"
+    "one": "Deleted once private for %d day in all",
+    "other": "Deleted once private for %d days in all"
    }
   },
   "zh-CN": {
@@ -5241,7 +5257,7 @@
     "other": "近 %d 天"
    },
    "upload_private_summary": {
-    "other": "%d 天后删除"
+    "other": "累计 %d 天后删除"
    }
   },
   "zh-TW": {
@@ -5270,7 +5286,7 @@
     "other": "近 %d 天"
    },
    "upload_private_summary": {
-    "other": "%d 天後刪除"
+    "other": "累計 %d 天後刪除"
    }
   },
   "zh-HK": {
@@ -5299,7 +5315,7 @@
     "other": "近 %d 天"
    },
    "upload_private_summary": {
-    "other": "%d 天後刪除"
+    "other": "累計 %d 天後刪除"
    }
   },
   "ja": {
@@ -5328,7 +5344,7 @@
     "other": "過去 %d 日間"
    },
    "upload_private_summary": {
-    "other": "%d 日後に削除"
+    "other": "合計 %d 日で削除"
    }
   },
   "ko": {
@@ -5357,7 +5373,7 @@
     "other": "최근 %d일"
    },
    "upload_private_summary": {
-    "other": "%d일 후 삭제"
+    "other": "합계 %d일 후 삭제"
    }
   },
   "de": {
@@ -5394,8 +5410,8 @@
     "other": "Letzte %d Tage"
    },
    "upload_private_summary": {
-    "one": "Wird nach %d Tag gelöscht",
-    "other": "Wird nach %d Tagen gelöscht"
+    "one": "Wird nach insgesamt %d Tag gelöscht",
+    "other": "Wird nach insgesamt %d Tagen gelöscht"
    }
   },
   "es": {
@@ -5440,9 +5456,9 @@
     "other": "Últimos %d días"
    },
    "upload_private_summary": {
-    "one": "Se elimina tras %d día",
-    "many": "Se elimina tras %d de días",
-    "other": "Se elimina tras %d días"
+    "one": "Se elimina tras %d día en total",
+    "many": "Se elimina tras %d de días en total",
+    "other": "Se elimina tras %d días en total"
    }
   },
   "fr": {
@@ -5487,9 +5503,9 @@
     "other": "%d derniers jours"
    },
    "upload_private_summary": {
-    "one": "Supprimée après %d jour",
-    "many": "Supprimée après %d de jours",
-    "other": "Supprimée après %d jours"
+    "one": "Supprimée après %d jour au total",
+    "many": "Supprimée après %d de jours au total",
+    "other": "Supprimée après %d jours au total"
    }
   },
   "pt-BR": {
@@ -5534,9 +5550,9 @@
     "other": "Últimos %d dias"
    },
    "upload_private_summary": {
-    "one": "Excluída após %d dia",
-    "many": "Excluída após %d de dias",
-    "other": "Excluída após %d dias"
+    "one": "Excluída após %d dia no total",
+    "many": "Excluída após %d de dias no total",
+    "other": "Excluída após %d dias no total"
    }
   },
   "ru": {
@@ -5589,10 +5605,10 @@
     "other": "Последние %d дня"
    },
    "upload_private_summary": {
-    "one": "Удаляется через %d день",
-    "few": "Удаляется через %d дня",
-    "many": "Удаляется через %d дней",
-    "other": "Удаляется через %d дня"
+    "one": "Удаляется через %d день в сумме",
+    "few": "Удаляется через %d дня в сумме",
+    "many": "Удаляется через %d дней в сумме",
+    "other": "Удаляется через %d дня в сумме"
    }
   },
   "tr": {
@@ -5629,8 +5645,8 @@
     "other": "Son %d gün"
    },
    "upload_private_summary": {
-    "one": "%d gün sonra silinir",
-    "other": "%d gün sonra silinir"
+    "one": "Toplam %d gün sonra silinir",
+    "other": "Toplam %d gün sonra silinir"
    }
   },
   "ar": {
@@ -5699,12 +5715,12 @@
     "other": "آخر %d يوم"
    },
    "upload_private_summary": {
-    "zero": "تُحذف بعد %d يوم",
-    "one": "تُحذف بعد يوم واحد",
-    "two": "تُحذف بعد يومين",
-    "few": "تُحذف بعد %d أيام",
-    "many": "تُحذف بعد %d يومًا",
-    "other": "تُحذف بعد %d يوم"
+    "zero": "تُحذف بعد %d يوم إجمالًا",
+    "one": "تُحذف بعد يوم واحد إجمالًا",
+    "two": "تُحذف بعد يومين إجمالًا",
+    "few": "تُحذف بعد %d أيام إجمالًا",
+    "many": "تُحذف بعد %d يومًا إجمالًا",
+    "other": "تُحذف بعد %d يوم إجمالًا"
    }
   },
   "vi": {
@@ -5733,7 +5749,7 @@
     "other": "%d ngày qua"
    },
    "upload_private_summary": {
-    "other": "Bị xóa sau %d ngày"
+    "other": "Bị xóa sau tổng cộng %d ngày"
    }
   },
   "id": {
@@ -5762,7 +5778,7 @@
     "other": "%d hari terakhir"
    },
    "upload_private_summary": {
-    "other": "Dihapus setelah %d hari"
+    "other": "Dihapus setelah total %d hari"
    }
   }
  }

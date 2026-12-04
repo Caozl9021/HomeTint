@@ -543,6 +543,7 @@
     <string name="mod_view_reason">Lihat alasan</string>
     <string name="err_account_deleting">Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.</string>
     <string name="err_version_not_higher">Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.</string>
+    <string name="err_private_used_up">Pustaka ini sudah bersifat pribadi selama batas waktu totalnya, jadi tidak bisa dijadikan pribadi lagi.</string>
     <string name="mod_policy_violation">Setelah peninjauan, kami menilai hal ini melanggar kebijakan penggunaan kami.</string>
     <string name="community_consent_terms">Dengan mengetuk “Setuju dan masuk”, Anda menyatakan telah membaca dan menyetujui %1$s dan %2$s.</string>
     <string name="community_policies_updated">Kebijakan diperbarui</string>
@@ -561,6 +562,7 @@
     <string name="community_follow">Ikuti</string>
     <string name="community_unfollow">Berhenti mengikuti</string>
     <string name="community_profile">Profil pembuat</string>
+    <string name="community_edit_profile">Edit profil</string>
     <string name="community_bio">Tentang</string>
     <string name="community_contacts">Kontak</string>
     <string name="community_contact_email">Email</string>
@@ -579,10 +581,8 @@
     <string name="community_contacts_public">Semua orang dapat melihat teks tentang Anda dan kontak di halaman pembuat Anda.</string>
     <string name="community_avatar">Foto profil</string>
     <string name="community_avatar_github">GitHub</string>
-    <string name="community_avatar_custom">Diunggah</string>
+    <string name="community_avatar_custom">Gambar sendiri</string>
     <string name="community_avatar_none">Tidak ada</string>
-    <string name="community_avatar_upload">Unggah gambar</string>
-    <string name="community_avatar_uploaded">Gambar yang diunggah</string>
     <string name="community_avatar_removed">Gambar dihapus</string>
     <string name="community_avatar_locked">Dihapus oleh pengelola</string>
     <string name="err_avatar_locked">Pengelola telah menghapus foto profil Anda</string>
@@ -685,7 +685,7 @@
         <item quantity="other">Pustaka Anda langsung keluar dari komunitas. Setelah %d hari, akun, unggahan, suka, pustaka tersimpan, dan cara dukungan Anda dihapus permanen; sebelum itu Anda bisa membatalkannya, dan masuk lagi juga memulihkannya.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="other">Dihapus setelah %d hari</item>
+        <item quantity="other">Dihapus setelah total %d hari</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="other">%d unduhan</item>

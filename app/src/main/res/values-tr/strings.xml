@@ -543,6 +543,7 @@
     <string name="mod_view_reason">Nedeni gör</string>
     <string name="err_account_deleting">Hesabınız siliniyor; yüklemek için HomeTint\'te geri alın.</string>
     <string name="err_version_not_higher">Yeni sürümün numarası topluluktakinden yüksek olmalı.</string>
+    <string name="err_private_used_up">Bu kitaplık toplamda izin verilen süre boyunca gizli kaldı, tekrar gizli yapılamaz.</string>
     <string name="mod_policy_violation">İnceleme sonucunda bunun kullanım politikamızı ihlal ettiğini belirledik.</string>
     <string name="community_consent_terms">“Kabul et ve giriş yap”a dokunarak %1$s ve %2$s metinlerini okuduğunuzu ve kabul ettiğinizi onaylarsınız.</string>
     <string name="community_policies_updated">Politikalar güncellendi</string>
@@ -561,6 +562,7 @@
     <string name="community_follow">Takip et</string>
     <string name="community_unfollow">Takibi bırak</string>
     <string name="community_profile">Yazar profili</string>
+    <string name="community_edit_profile">Profili düzenle</string>
     <string name="community_bio">Hakkında</string>
     <string name="community_contacts">İletişim</string>
     <string name="community_contact_email">E-posta</string>
@@ -579,10 +581,8 @@
     <string name="community_contacts_public">Hakkında metnin ve iletişim bilgilerin yazar sayfanda herkese görünür.</string>
     <string name="community_avatar">Profil resmi</string>
     <string name="community_avatar_github">GitHub</string>
-    <string name="community_avatar_custom">Yüklenen</string>
+    <string name="community_avatar_custom">Kendi görselim</string>
     <string name="community_avatar_none">Yok</string>
-    <string name="community_avatar_upload">Resim yükle</string>
-    <string name="community_avatar_uploaded">Yüklenen resim</string>
     <string name="community_avatar_removed">Resim kaldırıldı</string>
     <string name="community_avatar_locked">Bir yönetici tarafından kaldırıldı</string>
     <string name="err_avatar_locked">Profil resminiz bir yönetici tarafından kaldırıldı</string>
@@ -709,8 +709,8 @@
         <item quantity="other">Kitaplıkların hemen topluluktan kalkar. %d gün sonra hesabın, yüklemelerin, beğenilerin, kaydettiğin kitaplıklar ve destek yolların kalıcı olarak silinir; o zamana kadar geri alabilirsin, yeniden oturum açmak da hesabı geri getirir.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="one">%d gün sonra silinir</item>
-        <item quantity="other">%d gün sonra silinir</item>
+        <item quantity="one">Toplam %d gün sonra silinir</item>
+        <item quantity="other">Toplam %d gün sonra silinir</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="one">%d indirme</item>

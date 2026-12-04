@@ -484,14 +484,18 @@ class ServerTest {
         val e = json(send("POST", "api/v1/libraries?private=1", zip, alice, "application/zip")).obj("library")!!
         val id = e.str("id")
         assertEquals(true, e["private"])
-        assertTrue(e.long("expires") > System.currentTimeMillis() + 6 * 86_400_000L)
+        assertTrue(e.long("expires") > System.currentTimeMillis() + 29 * 86_400_000L)
         // Not in the catalog, not to like, keep or report; in the uploader's own list.
         assertEquals(null, entryOf(id))
         assertEquals(404, send("PUT", "api/v1/libraries/$id/like", ByteArray(0), bob).statusCode())
         assertEquals(404, send("PUT", "api/v1/libraries/$id/favorite", ByteArray(0), bob).statusCode())
         assertEquals(404, send("POST", "api/v1/libraries/$id/report", body("reason" to "other", "note" to ""), bob).statusCode())
         assertEquals(listOf(id), json(send("GET", "api/v1/me", session = alice)).list("libraries").map { (it as Map<*, *>)["id"] })
-        assertEquals(7L, json(send("GET", "api/v1/me", session = alice)).long("privateDays"))
+        assertEquals(30L, json(send("GET", "api/v1/me", session = alice)).long("privateDays"))
+        // Nothing of theirs public: not among the authors, listed or searched, in the app or on the web.
+        assertTrue(json(send("GET", "api/v1/authors")).list("authors").isEmpty())
+        assertTrue(json(send("GET", "api/v1/authors?q=alice")).list("authors").isEmpty())
+        assertFalse(String(send("GET", "authors?q=alice").body()).contains("user/alice"))
         // Its files: its uploader's alone, even for someone who knows their names.
         assertEquals(200, send("GET", "files/${sha(zip)}.zip", session = alice).statusCode())
         assertEquals(404, send("GET", "files/${sha(zip)}.zip", session = bob).statusCode())
@@ -506,13 +510,71 @@ class ServerTest {
         assertEquals(null, entryOf(id))
 
         // Its days over: deleted with its files.
-        server.purgeDue(System.currentTimeMillis() + 8 * 86_400_000L)
+        server.purgeDue(System.currentTimeMillis() + 31 * 86_400_000L)
         assertTrue(json(send("GET", "api/v1/me", session = alice)).list("libraries").isEmpty())
         assertFalse(File(dir, "files/${sha(zip)}.zip").exists())
         // A public one stays.
         val pub = json(send("POST", "api/v1/libraries", library("Everyone's"), alice, "application/zip")).obj("library")!!.str("id")
-        server.purgeDue(System.currentTimeMillis() + 30 * 86_400_000L)
+        server.purgeDue(System.currentTimeMillis() + 40 * 86_400_000L)
         assertTrue(entryOf(pub) != null)
+    }
+
+    @Test
+    fun privateTimeAddsUpOverALibrarysLife() {
+        val day = 86_400_000L
+        val t = 1_000_000_000_000L
+        val lib = Library("id", "alice", 1, "N", "", "", emptyMap(), "CC0-1.0", null, "1.0", 1, 0, 1, "s".repeat(64), emptyList(), created = t, updated = t)
+        // New and private: all its days.
+        val a = withVisibility(lib, null, true, 30, t)
+        assertEquals(t + 30 * day, a.expires)
+        // Public after 20 days, private again 5 days later: 10 days left, not 30.
+        val b = withVisibility(a, a, false, 30, t + 20 * day)
+        assertEquals(listOf(false, 0L, 20 * day), listOf(b.private, b.expires, b.privateUsed))
+        val c = withVisibility(b, b, true, 30, t + 25 * day)
+        assertEquals(t + 35 * day, c.expires)
+        // A new version of a private library keeps its time.
+        assertEquals(c.expires, withVisibility(lib.copy(version = "2.0"), c, true, 30, t + 30 * day).expires)
+        // All of it used: not made private again.
+        val d = withVisibility(c, c, false, 30, t + 35 * day)
+        assertEquals(30 * day, d.privateUsed)
+        val refused = runCatching { withVisibility(d, d, true, 30, t + 40 * day) }.exceptionOrNull()
+        assertEquals("private_used_up", (refused as Rejected).code)
+        // A library made private before this was kept counts nothing for that time.
+        val old = lib.copy(private = true, expires = t + 7 * day)
+        assertEquals(0L, withVisibility(old, old, false, 30, t + 3 * day).privateUsed)
+    }
+
+    @Test
+    fun deletedLibrariesAreKeptForAdminsAMonth() {
+        val alice = signIn("alice")
+        val admin = signIn("admin")
+        val zip = library("Gone soon")
+        val id = json(send("POST", "api/v1/libraries", zip, alice, "application/zip")).obj("library")!!.str("id")
+        assertEquals(204, send("DELETE", "api/v1/libraries/$id", session = alice).statusCode())
+        // Not served any more, to anyone, from the files.
+        assertEquals(404, send("GET", "files/${sha(zip)}.zip", session = alice).statusCode())
+        assertFalse(File(dir, "files/${sha(zip)}.zip").exists())
+        // Admins see it and can fetch it; its uploader and others cannot; nor does it count towards the uploader's space.
+        assertEquals(403, send("GET", "api/v1/admin/kept", session = alice).statusCode())
+        assertEquals(403, send("GET", "api/v1/admin/kept/${sha(zip)}.zip", session = alice).statusCode())
+        val kept = json(send("GET", "api/v1/admin/kept", session = admin)).list("kept").map { it as Map<*, *> }
+        assertEquals(listOf(id to "deleted"), kept.map { it["library"] to it["why"] })
+        val got = send("GET", "api/v1/admin/kept/${sha(zip)}.zip", session = admin)
+        assertEquals(200, got.statusCode())
+        assertTrue(got.body().contentEquals(zip))
+        assertEquals(0L, json(send("GET", "api/v1/me", session = alice)).long("used"))
+        assertEquals(404, send("GET", "api/v1/admin/kept/${"0".repeat(64)}.zip", session = admin).statusCode())
+        // A replaced version too.
+        val v1 = library("Versions")
+        val vid = json(send("POST", "api/v1/libraries", v1, alice, "application/zip")).obj("library")!!.str("id")
+        assertEquals(201, send("POST", "api/v1/libraries?replace=$vid", library("Versions", extra = mapOf("com.c/icon.png" to png(64))), alice, "application/zip").statusCode())
+        assertTrue(File(dir, "kept/${sha(v1)}.zip").exists())
+        // Kept after a restart; gone a month later.
+        restart()
+        server.purgeDue(System.currentTimeMillis() + 20 * 86_400_000L)
+        assertTrue(File(dir, "kept/${sha(zip)}.zip").exists())
+        server.purgeDue(System.currentTimeMillis() + 31 * 86_400_000L)
+        assertFalse(File(dir, "kept/${sha(zip)}.zip").exists() || File(dir, "kept/${sha(v1)}.zip").exists())
     }
 
     @Test

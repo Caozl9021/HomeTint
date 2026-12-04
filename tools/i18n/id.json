@@ -645,6 +645,7 @@
   "mod_view_reason": "Lihat alasan",
   "err_account_deleting": "Akun Anda sedang dihapus; pulihkan di HomeTint untuk mengunggah.",
   "err_version_not_higher": "Versi baru perlu nomor versi lebih tinggi daripada yang di komunitas.",
+  "err_private_used_up": "Pustaka ini sudah bersifat pribadi selama batas waktu totalnya, jadi tidak bisa dijadikan pribadi lagi.",
   "mod_policy_violation": "Setelah peninjauan, kami menilai hal ini melanggar kebijakan penggunaan kami.",
   "community_consent_terms": "Dengan mengetuk “Setuju dan masuk”, Anda menyatakan telah membaca dan menyetujui %1$s dan %2$s.",
   "community_policies_updated": "Kebijakan diperbarui",
@@ -664,6 +665,7 @@
   "community_follow": "Ikuti",
   "community_unfollow": "Berhenti mengikuti",
   "community_profile": "Profil pembuat",
+  "community_edit_profile": "Edit profil",
   "community_bio": "Tentang",
   "community_contacts": "Kontak",
   "community_contact_email": "Email",
@@ -682,10 +684,8 @@
   "community_contacts_public": "Semua orang dapat melihat teks tentang Anda dan kontak di halaman pembuat Anda.",
   "community_avatar": "Foto profil",
   "community_avatar_github": "GitHub",
-  "community_avatar_custom": "Diunggah",
+  "community_avatar_custom": "Gambar sendiri",
   "community_avatar_none": "Tidak ada",
-  "community_avatar_upload": "Unggah gambar",
-  "community_avatar_uploaded": "Gambar yang diunggah",
   "community_avatar_removed": "Gambar dihapus",
   "community_avatar_locked": "Dihapus oleh pengelola",
   "err_avatar_locked": "Pengelola telah menghapus foto profil Anda",
@@ -907,7 +907,7 @@
    "other": "Pustaka Anda langsung keluar dari komunitas. Setelah %d hari, akun, unggahan, suka, pustaka tersimpan, dan cara dukungan Anda dihapus permanen; sebelum itu Anda bisa membatalkannya, dan masuk lagi juga memulihkannya."
   },
   "upload_private_summary": {
-   "other": "Dihapus setelah %d hari"
+   "other": "Dihapus setelah total %d hari"
   },
   "community_downloads": {
    "other": "%d unduhan"

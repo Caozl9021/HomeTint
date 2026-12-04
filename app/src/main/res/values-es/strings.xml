@@ -543,6 +543,7 @@
     <string name="mod_view_reason">Ver el motivo</string>
     <string name="err_account_deleting">Tu cuenta se está eliminando; restáurala en HomeTint para subir.</string>
     <string name="err_version_not_higher">Una versión nueva necesita un número mayor que el de la comunidad.</string>
+    <string name="err_private_used_up">Esta biblioteca ya estuvo privada todo el tiempo permitido en total y no puede volver a hacerse privada.</string>
     <string name="mod_policy_violation">Tras una revisión, hemos determinado que esto incumple nuestra política de uso.</string>
     <string name="community_consent_terms">Al tocar «Aceptar e iniciar sesión», confirmas que has leído y aceptas la %1$s y la %2$s.</string>
     <string name="community_policies_updated">Políticas actualizadas</string>
@@ -561,6 +562,7 @@
     <string name="community_follow">Seguir</string>
     <string name="community_unfollow">Dejar de seguir</string>
     <string name="community_profile">Perfil de autor</string>
+    <string name="community_edit_profile">Editar perfil</string>
     <string name="community_bio">Acerca de mí</string>
     <string name="community_contacts">Contacto</string>
     <string name="community_contact_email">Correo</string>
@@ -579,10 +581,8 @@
     <string name="community_contacts_public">Cualquiera puede ver tu presentación y tus contactos en tu página de autor.</string>
     <string name="community_avatar">Foto de perfil</string>
     <string name="community_avatar_github">GitHub</string>
-    <string name="community_avatar_custom">Subida</string>
+    <string name="community_avatar_custom">Imagen propia</string>
     <string name="community_avatar_none">Ninguna</string>
-    <string name="community_avatar_upload">Subir una imagen</string>
-    <string name="community_avatar_uploaded">Imagen subida</string>
     <string name="community_avatar_removed">Se quitó la imagen</string>
     <string name="community_avatar_locked">Quitada por un administrador</string>
     <string name="err_avatar_locked">Un administrador quitó tu foto de perfil</string>
@@ -733,9 +733,9 @@
         <item quantity="other">Tus bibliotecas salen de la comunidad al momento. En %d días se eliminarán para siempre tu cuenta, tus subidas, tus Me gusta, las bibliotecas guardadas y tus formas de apoyo; hasta entonces puedes deshacerlo, y volver a iniciar sesión también la recupera.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="one">Se elimina tras %d día</item>
-        <item quantity="many">Se elimina tras %d de días</item>
-        <item quantity="other">Se elimina tras %d días</item>
+        <item quantity="one">Se elimina tras %d día en total</item>
+        <item quantity="many">Se elimina tras %d de días en total</item>
+        <item quantity="other">Se elimina tras %d días en total</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="one">%d descarga</item>

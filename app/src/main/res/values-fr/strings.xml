@@ -543,6 +543,7 @@
     <string name="mod_view_reason">Voir le motif</string>
     <string name="err_account_deleting">Votre compte est en cours de suppression ; rétablissez-le dans HomeTint pour publier.</string>
     <string name="err_version_not_higher">Une nouvelle version doit avoir un numéro supérieur à celui de la communauté.</string>
+    <string name="err_private_used_up">Cette bibliothèque a déjà été privée aussi longtemps que permis au total et ne peut plus être rendue privée.</string>
     <string name="mod_policy_violation">Après examen, nous avons constaté que cela enfreint notre politique d’utilisation.</string>
     <string name="community_consent_terms">En appuyant sur « Accepter et se connecter », vous confirmez avoir lu et accepté la %1$s et la %2$s.</string>
     <string name="community_policies_updated">Politiques mises à jour</string>
@@ -561,6 +562,7 @@
     <string name="community_follow">Suivre</string>
     <string name="community_unfollow">Ne plus suivre</string>
     <string name="community_profile">Profil d\'auteur</string>
+    <string name="community_edit_profile">Modifier le profil</string>
     <string name="community_bio">À propos</string>
     <string name="community_contacts">Contact</string>
     <string name="community_contact_email">E-mail</string>
@@ -579,10 +581,8 @@
     <string name="community_contacts_public">Tout le monde peut voir votre présentation et vos contacts sur votre page d\'auteur.</string>
     <string name="community_avatar">Photo de profil</string>
     <string name="community_avatar_github">GitHub</string>
-    <string name="community_avatar_custom">Importée</string>
+    <string name="community_avatar_custom">Image personnelle</string>
     <string name="community_avatar_none">Aucune</string>
-    <string name="community_avatar_upload">Importer une image</string>
-    <string name="community_avatar_uploaded">Image importée</string>
     <string name="community_avatar_removed">Image supprimée</string>
     <string name="community_avatar_locked">Supprimée par un administrateur</string>
     <string name="err_avatar_locked">Un administrateur a supprimé votre photo de profil</string>
@@ -733,9 +733,9 @@
         <item quantity="other">Vos bibliothèques quittent la communauté tout de suite. Dans %d jours, votre compte, vos publications, vos J\'aime, vos bibliothèques gardées et vos moyens de soutien seront supprimés définitivement ; d\'ici là, vous pouvez annuler, et vous reconnecter le rétablit aussi.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="one">Supprimée après %d jour</item>
-        <item quantity="many">Supprimée après %d de jours</item>
-        <item quantity="other">Supprimée après %d jours</item>
+        <item quantity="one">Supprimée après %d jour au total</item>
+        <item quantity="many">Supprimée après %d de jours au total</item>
+        <item quantity="other">Supprimée après %d jours au total</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="one">%d téléchargement</item>

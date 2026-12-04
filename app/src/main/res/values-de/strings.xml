@@ -543,6 +543,7 @@
     <string name="mod_view_reason">Grund ansehen</string>
     <string name="err_account_deleting">Dein Konto wird gelöscht; stelle es in HomeTint wieder her, um hochzuladen.</string>
     <string name="err_version_not_higher">Eine neue Version braucht eine höhere Versionsnummer als die in der Community.</string>
+    <string name="err_private_used_up">Diese Bibliothek war insgesamt so lange privat, wie es geht, und kann nicht mehr privat gemacht werden.</string>
     <string name="mod_policy_violation">Nach einer Prüfung haben wir festgestellt, dass dies gegen unsere Nutzungsrichtlinie verstößt.</string>
     <string name="community_consent_terms">Mit „Zustimmen und anmelden“ bestätigst du, dass du die %1$s und die %2$s gelesen hast und ihnen zustimmst.</string>
     <string name="community_policies_updated">Richtlinien aktualisiert</string>
@@ -561,6 +562,7 @@
     <string name="community_follow">Folgen</string>
     <string name="community_unfollow">Nicht mehr folgen</string>
     <string name="community_profile">Autorenprofil</string>
+    <string name="community_edit_profile">Profil bearbeiten</string>
     <string name="community_bio">Über mich</string>
     <string name="community_contacts">Kontakt</string>
     <string name="community_contact_email">E-Mail</string>
@@ -579,10 +581,8 @@
     <string name="community_contacts_public">Deine Vorstellung und deine Kontakte sind auf deiner Autorenseite für alle sichtbar.</string>
     <string name="community_avatar">Profilbild</string>
     <string name="community_avatar_github">GitHub</string>
-    <string name="community_avatar_custom">Hochgeladen</string>
+    <string name="community_avatar_custom">Eigenes Bild</string>
     <string name="community_avatar_none">Keins</string>
-    <string name="community_avatar_upload">Bild hochladen</string>
-    <string name="community_avatar_uploaded">Hochgeladenes Bild</string>
     <string name="community_avatar_removed">Bild entfernt</string>
     <string name="community_avatar_locked">Von einem Administrator entfernt</string>
     <string name="err_avatar_locked">Ein Administrator hat dein Profilbild entfernt</string>
@@ -709,8 +709,8 @@
         <item quantity="other">Deine Bibliotheken verschwinden sofort aus der Community. Nach %d Tagen werden Konto, Uploads, Likes, gemerkte Bibliotheken und Unterstützungswege endgültig gelöscht; bis dahin kannst du es rückgängig machen, und erneutes Anmelden stellt es wieder her.</item>
     </plurals>
     <plurals name="upload_private_summary">
-        <item quantity="one">Wird nach %d Tag gelöscht</item>
-        <item quantity="other">Wird nach %d Tagen gelöscht</item>
+        <item quantity="one">Wird nach insgesamt %d Tag gelöscht</item>
+        <item quantity="other">Wird nach insgesamt %d Tagen gelöscht</item>
     </plurals>
     <plurals name="community_downloads">
         <item quantity="one">%d Download</item>

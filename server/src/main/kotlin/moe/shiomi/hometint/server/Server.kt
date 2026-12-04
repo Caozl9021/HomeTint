@@ -267,7 +267,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** Deletes the accounts whose time has come. */
     internal fun purgeDue(now: Long = System.currentTimeMillis()) {
         for (p in store.dueDeletions(now)) store.deleteAccount(p.userId, p.login)
-        for (l in store.expired(now)) store.remove(l.id)
+        for (l in store.expired(now)) store.remove(l.id, "expired")
+        store.pruneKept(now - KEPT_MS)
         store.pruneDecisions(now - STRIKE_MS, now - BAN_RECORD_MS)
         store.pruneReports(now - REPORT_MS)
         store.pruneIncidents(now - STRIKE_MS)
@@ -339,6 +340,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             m == "GET" && p == "/api/v1/admin/overview" -> adminOverview(c)
             m == "GET" && p == "/api/v1/admin/search" -> adminSearch(c)
             m == "GET" && p == "/api/v1/admin/audit" -> adminAudit(c)
+            m == "GET" && p == "/api/v1/admin/kept" -> adminKept(c)
+            m == "GET" && p.startsWith("/api/v1/admin/kept/") -> adminKeptFile(c, p.removePrefix("/api/v1/admin/kept/"))
             m == "GET" && p.startsWith("/api/v1/admin/users/") -> adminPerson(c, p.removePrefix("/api/v1/admin/users/"))
             m == "GET" && p.startsWith("/api/v1/admin/libraries/") -> adminLibrary(c, p.removePrefix("/api/v1/admin/libraries/"))
             m == "POST" && p.startsWith("/api/v1/admin/users/") -> adminUser(c, p.removePrefix("/api/v1/admin/users/"))
@@ -1984,6 +1987,25 @@ class Server(private val config: ServerConfig, private val store: Store) {
         ))
     }
 
+    /** The zips kept of deleted libraries ([KeptCopy]), newest first, with when each goes. */
+    private fun adminKept(c: Call) {
+        admin(user(c))
+        c.json(200, mapOf("kept" to store.keptCopies().map {
+            linkedMapOf("sha256" to it.sha, "library" to it.library, "name" to it.name, "ownerId" to it.ownerId, "why" to it.why,
+                "at" to it.at, "until" to it.at + KEPT_MS, "size" to it.size, "url" to config.publicUrl + "api/v1/admin/kept/${it.sha}.zip")
+        }))
+    }
+
+    /** One kept zip (`<sha256>.zip`), for admins only, never cached. */
+    private fun adminKeptFile(c: Call, name: String) {
+        val s = admin(user(c))
+        val f = name.removeSuffix(".zip").takeIf { name.endsWith(".zip") && SHA.matches(it) }?.let(store::keptFile) ?: return c.error(404, "not_found")
+        audited(s, "kept:download", name.removeSuffix(".zip"))
+        c.ex.responseHeaders.add("Cache-Control", "no-store")
+        c.ex.responseHeaders.add("Content-Disposition", "attachment")
+        c.send(200, "application/zip", f.readBytes())
+    }
+
     /** A library in admins' lists: enough to tell it apart and open its file. */
     private fun adminLibraryJson(l: Library): Map<String, Any?> = linkedMapOf(
         "id" to l.id, "name" to l.name, "owner" to l.owner, "ownerId" to l.ownerId, "author" to l.author, "version" to l.version,
@@ -2700,7 +2722,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         active(s)
         limiter.check("upload:" + c.client, 60, 3_600_000)
         val replace = c.query["replace"]?.let { id -> store.get(id) ?: throw Rejected("not_found", 404) }
-        // ("private=1": only the uploader sees it, for [ServerConfig.privateDays] from this upload; then it is deleted.)
+        // ("private=1": only the uploader sees it, for [ServerConfig.privateDays] in all ([withVisibility]); then it is deleted.)
         val private = if (keepVisibility && replace != null) replace.private else c.query["private"] == "1"
         if (replace != null && !owns(s, replace)) throw Rejected("not_owner", 403)
         // (A library taken down gets no new version while the decision stands: told before its body is read. Taken down
@@ -2829,8 +2851,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     /**
-     * `{"private": true}` makes the uploader's library [id] theirs alone (for [ServerConfig.privateDays] from now, then it
-     * is deleted); false shows it in the catalog again (subject to the same checks as before: reports still hide it).
+     * `{"private": true}` makes the uploader's library [id] theirs alone (for what is left of its [ServerConfig.privateDays],
+     * then it is deleted); false shows it in the catalog again (subject to the same checks as before: reports still hide it).
      */
     private fun visibility(c: Call, id: String) {
         val s = user(c)
@@ -2848,7 +2870,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     }
 
     /**
-     * Makes library [id] private ([private]: for [ServerConfig.privateDays] from now) or public, in one step on the library
+     * Makes library [id] private ([private]: for what is left of its [ServerConfig.privateDays]) or public, in one step on the library
      * as it is at this moment ([still]: still the one meant; else it is left as it is): one deleted meanwhile doesn't come
      * back. Not public while someone else's copy of the same content is ("duplicate"), nor when the content was taken down
      * (a private copy of what an admin took down elsewhere stays private). The library as it is now, or null.
@@ -2859,7 +2881,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             if (!still(cur) || cur.private == private) return@update cur
             if (!private && store.takenDown(cur.sha256, cur.print)) throw Rejected("taken_down", 403)
             if (!private && store.withSha(cur.sha256).any { it.id != id && !it.private }) throw Rejected("duplicate", 409)
-            cur.copy(private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0)
+            withVisibility(cur, cur, private, config.privateDays, now)
         }
     }
 
@@ -3362,7 +3384,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
          * The privacy policy's and the Usage Policy's version (their "last updated" date): raised with every change
          * that people must agree to again (docs/PRIVACY*.md, docs/RULES*.md).
          */
-        const val POLICIES_VERSION = "2026-12-04"
+        const val POLICIES_VERSION = "2026-12-04.2"
         /** What a library is reported for, and taken down for. */
         internal val REASONS = setOf("copyright", "inappropriate", "broken", "other")
         /** Rules an account is banned for: those a library breaks, or breaking them again and again. */
@@ -3371,6 +3393,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val APPEAL_MS = 30L * 86_400_000
         /** How long a library taken down counts against its uploader. */
         private const val STRIKE_MS = 365L * 86_400_000
+        /** How long the zips of deleted (replaced, expired) libraries are kept for admins ([KeptCopy]). */
+        internal const val KEPT_MS = 30L * 86_400_000
         /** What a display name is removed for. */
         private val NAME_REASONS = setOf("inappropriate", "other")
         /** What a user is reported for: their profile's text (as a name is removed for), or their picture. */
@@ -3580,12 +3604,30 @@ private fun publishChecked(store: Store, config: ServerConfig, checked: Checked,
         license = info.license, homepage = info.homepage, version = info.version, mono = checked.mono,
         color = checked.color, size = size, sha256 = sha, previews = previews, previewKinds = checked.kinds,
         created = replace?.created ?: now, updated = now,
-        private = private, expires = if (private) now + config.privateDays * 86_400_000L else 0,
         // (Hidden by reports or an admin stays hidden: only an admin shows it again.)
         hidden = hidden || replace?.hidden == true,
         print = checked.print,
     )
-    return store.publish(files, lib, replace) ?: throw Rejected("not_found", 404)
+    return store.publish(files, withVisibility(lib, replace, private, config.privateDays, now), replace) ?: throw Rejected("not_found", 404)
+}
+
+/**
+ * [lib] as only its uploader sees it ([private]) or everyone, from [now], [was] being the library as it was (null: a new
+ * one). Private time adds up over a library's life, [privateDays] in all, then it is deleted: made public and private
+ * again, it is not given its days anew ([Rejected] "private_used_up" once none are left); a new version of a private
+ * library keeps its time.
+ */
+internal fun withVisibility(lib: Library, was: Library?, private: Boolean, privateDays: Int, now: Long): Library {
+    val used = when {
+        was == null -> 0L
+        was.private && was.privateSince > 0 -> was.privateUsed + (now - was.privateSince).coerceAtLeast(0)
+        else -> was.privateUsed
+    }
+    if (!private) return lib.copy(private = false, expires = 0, privateSince = 0, privateUsed = used)
+    if (was != null && was.private) return lib.copy(private = true, expires = was.expires, privateSince = was.privateSince, privateUsed = was.privateUsed)
+    val left = privateDays * 86_400_000L - used
+    if (left <= 0) throw Rejected("private_used_up", 409)
+    return lib.copy(private = true, expires = now + left, privateSince = now, privateUsed = used)
 }
 
 /**
