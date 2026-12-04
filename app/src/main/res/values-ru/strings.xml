@@ -423,6 +423,9 @@
     <string name="pack_licence_title">Проверьте лицензии значков</string>
     <string name="pack_licence_body">Эти библиотеки значков не указывают лицензию или запрещают коммерческое использование либо изменения: %1$s. Прежде чем делиться или продавать, убедитесь, что вы вправе использовать их значки.</string>
     <string name="pack_share_anyway">Всё равно поделиться</string>
+    <string name="pack_save_apk">Сохранить установщик</string>
+    <string name="pack_apk_saved">Установщик сохранён</string>
+    <string name="pack_save_anyway">Всё равно сохранить</string>
     <string name="pack_key">Ключ подписи</string>
     <string name="pack_key_device">Ключ этого телефона: наборы можно обновлять только отсюда</string>
     <string name="pack_key_author">Мой ключ · %1$s</string>

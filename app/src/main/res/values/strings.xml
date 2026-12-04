@@ -427,6 +427,9 @@
     <string name="pack_licence_title">Check the icons\' licenses</string>
     <string name="pack_licence_body">These icon libraries give no license, or one that forbids commercial use or changes: %1$s. Make sure you may share or sell their icons first.</string>
     <string name="pack_share_anyway">Share anyway</string>
+    <string name="pack_save_apk">Save installer</string>
+    <string name="pack_apk_saved">Installer saved</string>
+    <string name="pack_save_anyway">Save anyway</string>
     <string name="pack_key">Signing key</string>
     <string name="pack_key_device">This device\'s key: packs can only be updated from this device</string>
     <string name="pack_key_author">My key · %1$s</string>

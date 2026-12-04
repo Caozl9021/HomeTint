@@ -423,6 +423,9 @@
     <string name="pack_licence_title">Kiểm tra giấy phép biểu tượng</string>
     <string name="pack_licence_body">Các thư viện biểu tượng này không ghi giấy phép, hoặc cấm dùng thương mại hay chỉnh sửa: %1$s. Hãy chắc chắn bạn được phép dùng biểu tượng của chúng trước khi chia sẻ hoặc bán.</string>
     <string name="pack_share_anyway">Vẫn chia sẻ</string>
+    <string name="pack_save_apk">Lưu tệp cài đặt</string>
+    <string name="pack_apk_saved">Đã lưu tệp cài đặt</string>
+    <string name="pack_save_anyway">Vẫn lưu</string>
     <string name="pack_key">Khóa ký</string>
     <string name="pack_key_device">Khóa của điện thoại này: chỉ cập nhật được gói từ máy này</string>
     <string name="pack_key_author">Khóa của tôi · %1$s</string>

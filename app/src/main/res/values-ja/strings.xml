@@ -423,6 +423,9 @@
     <string name="pack_licence_title">アイコンのライセンスを確認</string>
     <string name="pack_licence_body">次のアイコンライブラリはライセンスの記載がないか、商用利用や改変を認めていません：%1$s。共有や販売の前に、使用してよいか確認してください。</string>
     <string name="pack_share_anyway">共有する</string>
+    <string name="pack_save_apk">インストーラーを保存</string>
+    <string name="pack_apk_saved">インストーラーを保存しました</string>
+    <string name="pack_save_anyway">保存する</string>
     <string name="pack_key">署名鍵</string>
     <string name="pack_key_device">この端末の鍵：アイコンパックはこの端末からしか更新できません</string>
     <string name="pack_key_author">自分の鍵 · %1$s</string>

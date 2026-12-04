@@ -129,8 +129,9 @@ fun IconPacksScreen(nav: Nav) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
-    // Sharing a pack's APK: first a word about applied libraries whose licence may not allow it (the author decides).
-    var licenceWarning by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
+    // Sharing or saving a pack's APK: first a word about applied libraries whose licence may not allow passing it on (the
+    // author decides). Third: true when it is to be saved.
+    var licenceWarning by remember { mutableStateOf<Triple<String, List<String>, Boolean>?>(null) }
     fun shareNow(pkg: String) = scope.launch {
         val uri = withContext(Dispatchers.IO) { runCatching { IconPackExport.shareFile(ctx, pkg) }.getOrNull() }
         if (uri == null) {
@@ -158,7 +159,29 @@ fun IconPacksScreen(nav: Nav) {
     fun share(pkg: String) = scope.launch {
         val record = rows?.firstOrNull { it.pkg == pkg }?.record
         val risky = withContext(Dispatchers.IO) { IconPackExport.licenceWarnings(record) }
-        if (risky.isEmpty()) shareNow(pkg) else licenceWarning = pkg to risky
+        if (risky.isEmpty()) shareNow(pkg) else licenceWarning = Triple(pkg, risky, false)
+    }
+    // A pack's APK saved where the user picks, without installing it: made from the icons as they are now, as its next
+    // version (IconPackExport.Task.save), so the pack HomeTint makes after it can update it.
+    var apkOf by rememberSaveable { mutableStateOf<String?>(null) }
+    val saveApk = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { uri ->
+        val pkg = apkOf
+        apkOf = null
+        if (uri == null) return@rememberLauncherForActivityResult
+        val r = rows?.firstOrNull { it.pkg == pkg }?.record
+        if (r == null) IconPackProject.discard(ctx, uri) else IconPackExport.Task.save(ctx, r, uri)
+    }
+    fun saveNow(pkg: String) {
+        val row = rows?.firstOrNull { it.pkg == pkg } ?: return
+        val r = row.record ?: return
+        apkOf = pkg
+        val next = maxOf(r.versionCode, r.savedVersion, row.installed?.versionCode ?: 0) + 1
+        saveApk.launch(IconPackExport.apkName(r.name, r.versionName ?: next.toString()))
+    }
+    fun save(pkg: String) = scope.launch {
+        val record = rows?.firstOrNull { it.pkg == pkg }?.record
+        val risky = withContext(Dispatchers.IO) { IconPackExport.licenceWarnings(record) }
+        if (risky.isEmpty()) saveNow(pkg) else licenceWarning = Triple(pkg, risky, true)
     }
     // A pack as an Android project (for app bundles): made from the icons as they are now, saved where the user picks;
     // the export runs on its own (IconPackProject), so turning the phone or leaving the page doesn't stop or repeat it.
@@ -173,13 +196,6 @@ fun IconPacksScreen(nav: Nav) {
         val r = row?.record
         if (r == null) IconPackProject.discard(ctx, uri)
         else IconPackProject.start(ctx, r.copy(versionCode = maxOf(r.versionCode, row.installed?.versionCode ?: 0)), uri)
-    }
-    val finished = IconPackProject.finished.value
-    LaunchedEffect(finished) {
-        if (finished == null) return@LaunchedEffect
-        IconPackProject.finished.value = null
-        snackbar.currentSnackbarData?.dismiss()
-        snackbar.showSnackbar(resources.getString(if (finished) R.string.pack_project_exported else R.string.export_failed), withDismissAction = true, duration = SnackbarDuration.Long)
     }
     fun exportProject(r: Record) {
         projectOf = r.pkg
@@ -201,6 +217,20 @@ fun IconPacksScreen(nav: Nav) {
         action = if (undo) R.string.undo else null,
         act = if (undo) ({ withContext(Dispatchers.IO) { PackKeys.restore(app, before) } }) else null,
     ))
+    // How a saved APK or an exported project turned out: handed to the held messages, which outlive this effect (cleared
+    // here, the outcome changes this effect's key and cancels it; a snackbar shown from it went with it).
+    val savedApk = IconPackExport.Task.saved
+    LaunchedEffect(savedApk) {
+        val ok = savedApk ?: return@LaunchedEffect
+        IconPackExport.Task.saved = null
+        say(if (ok) R.string.pack_apk_saved else R.string.export_failed, null, false)
+    }
+    val finished = IconPackProject.finished.value
+    LaunchedEffect(finished) {
+        val ok = finished ?: return@LaunchedEffect
+        IconPackProject.finished.value = null
+        say(if (ok) R.string.pack_project_exported else R.string.export_failed, null, false)
+    }
     val pickKey = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             importUri = uri
@@ -272,7 +302,7 @@ fun IconPacksScreen(nav: Nav) {
         }
     }
 
-    licenceWarning?.let { (pkg, libs) ->
+    licenceWarning?.let { (pkg, libs, saving) ->
         AlertDialog(
             onDismissRequest = { licenceWarning = null },
             title = { Text(stringResource(R.string.pack_licence_title)) },
@@ -281,8 +311,8 @@ fun IconPacksScreen(nav: Nav) {
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     licenceWarning = null
-                    shareNow(pkg)
-                }) { Text(stringResource(R.string.pack_share_anyway)) }
+                    if (saving) saveNow(pkg) else shareNow(pkg)
+                }) { Text(stringResource(if (saving) R.string.pack_save_anyway else R.string.pack_share_anyway)) }
             },
             dismissButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = { licenceWarning = null }) { Text(stringResource(android.R.string.cancel)) }
@@ -409,6 +439,7 @@ fun IconPacksScreen(nav: Nav) {
                         // Its APK, for others to install (checked again before it goes).
                         add(Triple(R.string.pack_share_apk, R.drawable.ic_share) { share(row.pkg) })
                     }
+                    if (r != null && !busy && !row.libraryGone) add(Triple(R.string.pack_save_apk, R.drawable.ic_download) { save(row.pkg) })
                     // Its Android project, for stores that take app bundles only (Google Play).
                     if (r != null && !busy && !row.libraryGone && exporting == null) add(Triple(R.string.pack_export_project, R.drawable.ic_code) { exportProject(r) })
                     if (inst != null) {

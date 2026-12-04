@@ -1,17 +1,17 @@
-name: Problem / 问题反馈
-description: Something in HomeTint doesn't work as described / HomeTint 的某项功能没有按说明工作
+name: Bug report / 问题反馈
+description: Report a feature that does not work as documented / 报告未按说明工作的功能
 labels: ["bug"]
 body:
   - type: checkboxes
     id: checks
     attributes:
-      label: Before you post / 提交前
+      label: Confirmation / 确认事项
       options:
-        - label: I searched the issues, closed ones too, and none is about the same problem. / 我搜索过已有的 issue（包括已关闭的），没有同一个问题。
+        - label: I have searched existing issues, including closed ones, and found no report of this problem. / 我已搜索现有 issue（含已关闭的），没有相同的问题。
           required: true
-        - label: It still happens in the latest release. / 最新版本里仍然出现。
+        - label: The problem occurs in the latest release. / 问题在最新版本中仍然存在。
           required: true
-        - label: I'd like to fix it myself and send a pull request. / 我打算自己修复并提交 PR。
+        - label: I intend to submit a pull request that fixes it. / 我打算提交修复此问题的 PR。
   - type: dropdown
     id: edition
     attributes:
@@ -25,22 +25,22 @@ body:
     id: version
     attributes:
       label: App version / 应用版本
-      description: About, on the app's first page / 应用首页的「关于」
+      description: Shown under About on the app's main page. / 见应用主页的「关于」。
       placeholder: 0.6.0 (417)
     validations:
       required: true
   - type: input
     id: device
     attributes:
-      label: Device, system version, launcher / 设备、系统版本、桌面
+      label: Device, system version and launcher / 设备、系统版本和桌面
       placeholder: OnePlus 15, ColorOS 17.0, system launcher / 一加 15、ColorOS 17.0、系统桌面
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: What happened / 发生了什么
-      description: What you did, what you expected and what you saw. Screenshots or a recording help. / 你做了什么、预期是什么、实际看到什么。附截图或录屏更好。
+      label: Description / 问题描述
+      description: Steps to reproduce, expected result and actual result. Attach screenshots or a screen recording where relevant. / 复现步骤、预期结果和实际结果；如有需要，请附截图或录屏。
     validations:
       required: true
   - type: textarea
@@ -48,8 +48,8 @@ body:
     attributes:
       label: Log / 日志
       description: |
-        Settings › Advanced › Export logs, then drag the file here. In the LSPosed edition it's needed when icons don't change or the launcher misbehaves: only the log shows whether the module runs in the launcher. If an icon comes from the wrong place, turn on Settings › Advanced › Debug logging first and make it happen again. The file contains your HomeTint settings.
-        设置 › 高级 › 导出日志，把文件拖到这里。LSPosed 版遇到图标没变或桌面异常时需要附上：只有日志能看出模块有没有在桌面里运行。图标来源不对时，先打开 设置 › 高级 › 调试日志，再重现一次。文件里包含你的 HomeTint 设置。
+        Export it from Settings › Advanced › Export logs and attach the file. Required for the LSPosed edition when icons are not applied or the launcher misbehaves. If an icon comes from the wrong source, enable Settings › Advanced › Debug logging and reproduce the problem before exporting. The file includes your HomeTint settings.
+        在 设置 › 高级 › 导出日志 中导出并附上文件。LSPosed 版出现图标未生效或桌面异常时必须提供。图标来源有误时，请先开启 设置 › 高级 › 调试日志，复现问题后再导出。文件中包含你的 HomeTint 设置。
     validations:
       required: false
   - type: markdown
@@ -57,23 +57,23 @@ body:
       value: |
         **Launcher APK / 桌面安装包**
 
-        If the problem is in a launcher or system version the author doesn't have, its APK lets the author look into it. The launcher's package name is in the exported log, under `Launcher`.
+        Attach the launcher's APK if the problem concerns a launcher or system version the developer may not have. The package name is listed under `Launcher` in the exported log.
 
-        - With a computer: `adb shell pm path <package>`, then `adb pull` each path it prints.
-        - On the phone: a file manager that can extract installed apps.
+        - With adb: run `adb shell pm path <package>`, then `adb pull` each path it returns.
+        - Without a computer: use a file manager that can extract installed apps.
 
-        GitHub doesn't take `.apk` files: put all of the launcher's APK files in one `.zip` and drag it into the field below (25 MB at most), or paste a download link. The launcher is its maker's software and this page is public; if you'd rather not post it here, send the link to mio@shiomi.moe.
+        GitHub does not accept `.apk` files. Compress all of the APK files into one `.zip` (25 MB at most) and attach it below, or provide a download link. This page is public; to share the APK privately, send the link to mio@shiomi.moe.
 
-        如果问题出在作者手上没有的桌面或系统版本上，附上桌面的安装包，作者才能查。桌面的包名在导出的日志里，`Launcher` 一节。
+        如问题涉及开发者可能没有的桌面或系统版本，请附上桌面安装包。包名见导出日志中的 `Launcher` 一节。
 
-        - 用电脑：`adb shell pm path <包名>`，再用 `adb pull` 拉取它列出的每个路径。
-        - 只用手机：用能提取已安装应用的文件管理器。
+        - 使用 adb：运行 `adb shell pm path <包名>`，再用 `adb pull` 拉取返回的每个路径。
+        - 不使用电脑：使用可提取已安装应用的文件管理器。
 
-        GitHub 不接受 `.apk` 文件：把桌面的全部 APK 文件打包成一个 `.zip`，拖到下面的输入框里（最大 25 MB），或者贴下载链接。桌面属于其开发商，这个页面是公开的；不想公开的话，把链接发到 mio@shiomi.moe。
+        GitHub 不接受 `.apk` 文件。请将全部 APK 文件压缩为一个 `.zip`（不超过 25 MB）附在下方，或提供下载链接。此页面公开可见；如不便公开，请将链接发送至 mio@shiomi.moe。
   - type: textarea
     id: launcher_apk
     attributes:
       label: Launcher APK / 桌面安装包
-      placeholder: .zip or link / .zip 或链接
+      placeholder: .zip or download link / .zip 或下载链接
     validations:
       required: false

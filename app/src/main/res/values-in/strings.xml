@@ -423,6 +423,9 @@
     <string name="pack_licence_title">Periksa lisensi ikon</string>
     <string name="pack_licence_body">Pustaka ikon ini tidak mencantumkan lisensi, atau melarang penggunaan komersial atau perubahan: %1$s. Pastikan Anda boleh memakai ikonnya sebelum membagikan atau menjual.</string>
     <string name="pack_share_anyway">Tetap bagikan</string>
+    <string name="pack_save_apk">Simpan penginstal</string>
+    <string name="pack_apk_saved">Penginstal disimpan</string>
+    <string name="pack_save_anyway">Tetap simpan</string>
     <string name="pack_key">Kunci penandatanganan</string>
     <string name="pack_key_device">Kunci ponsel ini: paket hanya bisa diperbarui dari sini</string>
     <string name="pack_key_author">Kunci saya · %1$s</string>

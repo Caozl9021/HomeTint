@@ -423,6 +423,9 @@
     <string name="pack_licence_title">Vérifiez les licences des icônes</string>
     <string name="pack_licence_body">Ces bibliothèques d\'icônes n\'indiquent pas de licence, ou interdisent l\'usage commercial ou les modifications : %1$s. Avant de partager ou de vendre, vérifiez que vous pouvez utiliser leurs icônes.</string>
     <string name="pack_share_anyway">Partager quand même</string>
+    <string name="pack_save_apk">Enregistrer le fichier d\'installation</string>
+    <string name="pack_apk_saved">Fichier d\'installation enregistré</string>
+    <string name="pack_save_anyway">Enregistrer quand même</string>
     <string name="pack_key">Clé de signature</string>
     <string name="pack_key_device">Clé de ce téléphone : les packs ne se mettent à jour que depuis ici</string>
     <string name="pack_key_author">Ma clé · %1$s</string>

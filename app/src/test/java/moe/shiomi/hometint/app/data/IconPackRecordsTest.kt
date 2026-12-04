@@ -57,6 +57,18 @@ class IconPackRecordsTest {
     }
 
     @Test
+    fun aSavedVersionIsKeptAndOnlyRises() {
+        file.writeText(JSONObject().put("packs", JSONArray().put(record(a)).put(record(b)))
+            .put("pending", JSONArray().put(record(a).put("vc", 2))).toString())
+        assertTrue(IconPackExport.noteSaved(ctx, a, 3))
+        assertTrue(IconPackExport.noteSaved(ctx, a, 2))
+        assertEquals(listOf(3L, 0L), IconPackExport.records(ctx).map { it.savedVersion })
+        // (The pending record too: installed, it replaces the record.)
+        assertEquals(listOf(3L), IconPackExport.pending(ctx).map { it.savedVersion })
+        assertEquals(listOf(1L, 1L), IconPackExport.records(ctx).map { it.versionCode })
+    }
+
+    @Test
     fun changedPackagesCountOnlyWithinTheBootTheyWereKeptIn() {
         // (The system counts from 0 again after each start: a number kept before it means nothing.)
         assertEquals(42, IconPackExport.changedSince(42, 7, 7))

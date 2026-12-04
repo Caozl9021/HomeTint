@@ -25,6 +25,9 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   not an app on the phone) and any pack a version name; packs are recognised by the template's page, not by name.
   Icon packs › a pack › "Share installer" shares its APK (checked by PackGuard again), after naming applied libraries
   whose licence is missing or forbids commercial use or changes (a reminder; the author decides).
+- Icon packs › a pack › "Save installer" makes the pack from the icons as they are now and saves its APK where the user
+  picks, without installing it (same licence reminder). It takes the next version number, so the next version made
+  here updates it. The message after exporting an Android project no longer disappears at once.
 - Icon packs › a pack › Verify: PackGuard on the installed APK says whether it is unchanged (HomeTint's template and
   data only, no permissions), has another HomeTint version's template (or was changed), or holds what no HomeTint pack
   has (named).

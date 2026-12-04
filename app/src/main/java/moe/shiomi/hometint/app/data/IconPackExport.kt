@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Log
@@ -130,6 +131,8 @@ object IconPackExport {
          * applied or not (LibraryPacks). Null: HomeTint's icons as they are.
          */
         val library: String? = null,
+        /** The highest version saved to a file here without installing it (Task.save); what is made later is numbered above it. */
+        val savedVersion: Long = 0,
     )
 
     // ---- records -----------------------------------------------------------------------------------------------
@@ -179,7 +182,7 @@ object IconPackExport {
                 o.optBoolean("guide", true), translations(o.optJSONObject("tr")),
                 PackSupport.email(o.optString("req").ifEmpty { null }), support(ctx, o.optJSONArray("sup")),
                 PackNames.version(o.optString("vn").ifEmpty { null }), o.optString("sg").takeIf(PackKeys::isFingerprint),
-                o.optInt("miss").coerceAtLeast(0), o.optString("lib").takeIf(Config::isLibraryId))
+                o.optInt("miss").coerceAtLeast(0), o.optString("lib").takeIf(Config::isLibraryId), o.optLong("svc").coerceAtLeast(0))
         }
     }.getOrElse { emptyList() }
 
@@ -226,6 +229,7 @@ object IconPackExport {
                         it.versionName?.let { v -> put("vn", v) }
                         it.signer?.let { f -> put("sg", f) }
                         it.library?.let { l -> put("lib", l) }
+                        if (it.savedVersion > 0) put("svc", it.savedVersion)
                         if (it.support.isNotEmpty()) put("sup", JSONArray().apply {
                             it.support.forEach { s -> put(JSONObject().put("k", s.kind.id).put("l", s.label).put("v", s.value)) }
                         })
@@ -255,6 +259,18 @@ object IconPackExport {
     /** False when that couldn't be saved. */
     @Synchronized
     fun dropPending(ctx: Context, pkg: String): Boolean = saving { save(ctx, records(ctx), pending(ctx).filter { it.pkg != pkg }) }
+
+    /** Version [vc] of pack [pkg] was saved to a file: later versions are numbered above it. False when that couldn't be saved. */
+    @Synchronized
+    fun noteSaved(ctx: Context, pkg: String, vc: Long): Boolean = saving {
+        fun raise(list: List<Record>) = list.map { if (it.pkg == pkg && it.savedVersion < vc) it.copy(savedVersion = vc) else it }
+        save(ctx, raise(records(ctx)), raise(pending(ctx)))
+    }
+
+    /** The highest version of pack [pkg] saved to a file here; 0: none. */
+    @Synchronized
+    private fun savedVersion(ctx: Context, pkg: String): Long =
+        (records(ctx) + pending(ctx)).filter { it.pkg == pkg }.maxOfOrNull { it.savedVersion } ?: 0
 
     /** False when that couldn't be saved. */
     @Synchronized
@@ -296,9 +312,13 @@ object IconPackExport {
             Thread({
                 // (Whatever fails, the task ends and the row says so: nothing may leave it running.)
                 val apk = try {
-                    // (Above the installed version, whichever way that was installed: a lower one wouldn't install.)
+                    // (Above the installed version, whichever way that was installed: a lower one wouldn't install. Above
+                    // a version saved to a file, too: the pack made now must update it.)
                     val inst = installed(app, r.pkg)
-                    val next = if (inst != null && r.versionCode <= inst.versionCode) r.copy(versionCode = inst.versionCode + 1) else r
+                    val saved = savedVersion(app, r.pkg)
+                    val floor = maxOf(inst?.versionCode ?: 0, saved)
+                    val next = (if (r.versionCode <= floor) r.copy(versionCode = floor + 1) else r)
+                        .let { if (it.savedVersion < saved) it.copy(savedVersion = saved) else it }
                     val (file, made) = build(app, next) { n -> main.post { progress = n } }
                     try {
                         savePending(app, made)
@@ -327,6 +347,57 @@ object IconPackExport {
                     main.post { states[r.pkg] = State.Failed(e.message ?: e.toString(), false) }
                 }
             }, "HomeTintPack").start()
+        }
+
+        /** The last [save]'s outcome: the file written (true) or not (false), until a page has said it. */
+        var saved by mutableStateOf<Boolean?>(null)
+
+        /**
+         * Makes pack [r] into document [uri] (just made by the system's file picker) without installing it, as its next
+         * version: above every version made here, installed, being installed or saved. Waits while another pack is being
+         * made. When it can't be made the row says so (as for [export]); the document goes again when the pack isn't in it.
+         */
+        fun save(ctx: Context, r: Record, uri: Uri) {
+            val app = ctx.applicationContext
+            if (running != null) {
+                main.postDelayed({ save(app, r, uri) }, 500)
+                return
+            }
+            running = r.pkg
+            progress = 0
+            states[r.pkg] = State.Building
+            Thread({
+                val made = try {
+                    val known = (records(app) + pending(app)).filter { it.pkg == r.pkg }.map { maxOf(it.versionCode, it.savedVersion) }
+                    val floor = (known + r.versionCode + (installed(app, r.pkg)?.versionCode ?: 0)).max()
+                    build(app, r.copy(versionCode = floor + 1)) { n -> main.post { progress = n } }
+                } catch (e: Throwable) {
+                    Log.w(TAG, "icon pack: build failed", e)
+                    runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
+                    main.post {
+                        running = null
+                        states[r.pkg] = State.Failed(e.message ?: e.toString(), false)
+                    }
+                    return@Thread
+                }
+                val (file, record) = made
+                val ok = try {
+                    app.contentResolver.openOutputStream(uri, "wt")?.use { out -> file.inputStream().use { it.copyTo(out) } } ?: error("no stream")
+                    noteSaved(app, r.pkg, record.versionCode)
+                    true
+                } catch (e: Throwable) {
+                    Log.w(TAG, "icon pack: save failed", e)
+                    runCatching { DocumentsContract.deleteDocument(app.contentResolver, uri) }
+                    false
+                } finally {
+                    file.parentFile?.deleteRecursively()
+                }
+                main.post {
+                    running = null
+                    states.remove(r.pkg)
+                    saved = ok
+                }
+            }, "HomeTintPackSave").start()
         }
     }
 
@@ -508,9 +579,8 @@ object IconPackExport {
         val info = pm.getPackageInfo(pkg, 0)
         val app = info.applicationInfo ?: error("no application info")
         val dir = File(ctx.cacheDir, "shared/packs").apply { deleteRecursively(); mkdirs() }
-        fun safe(s: String) = s.replace(Regex("[^\\p{L}\\p{N}._-]+"), "_").trim('_').take(60).ifEmpty { "pack" }
         val label = records(ctx).firstOrNull { it.pkg == pkg }?.name ?: app.loadLabel(pm).toString()
-        val file = File(dir, safe(label) + "-" + safe(info.versionName ?: info.longVersionCode.toString()) + ".apk")
+        val file = File(dir, apkName(label, info.versionName ?: info.longVersionCode.toString()))
         File(app.sourceDir).copyTo(file, overwrite = true)
         try {
             PackGuard.check(ctx, file, pkg)
@@ -519,6 +589,12 @@ object IconPackExport {
             throw e
         }
         return FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+    }
+
+    /** A pack's file name: its name and version, in characters every file system takes. */
+    fun apkName(name: String, version: String): String {
+        fun safe(s: String) = s.replace(Regex("[^\\p{L}\\p{N}._-]+"), "_").trim('_').take(60).ifEmpty { "pack" }
+        return safe(name) + "-" + safe(version) + ".apk"
     }
 
     /**

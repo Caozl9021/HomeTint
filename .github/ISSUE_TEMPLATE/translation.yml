@@ -1,5 +1,5 @@
 name: Translation problem / 翻译问题
-description: Wrong, unnatural or cut-off text in HomeTint's interface / 界面文字有误、不自然或显示不全
+description: Incorrect, unnatural or truncated text in the interface / 界面文字有误、不自然或显示不全
 title: "[Translation] "
 labels: ["translation"]
 body:
@@ -7,7 +7,7 @@ body:
     id: language
     attributes:
       label: Language / 语言
-      description: The app fills this in when you open this page from About › Report a translation problem. / 从“关于 › 报告翻译问题”打开时会自动填写。
+      description: Filled in automatically when opened from About › Report a translation problem. / 从「关于 › 报告翻译问题」打开时自动填写。
       placeholder: zh-CN
     validations:
       required: true
@@ -21,19 +21,19 @@ body:
   - type: textarea
     id: where
     attributes:
-      label: Where / 位置
-      description: The page and the text's place on it; a screenshot helps. / 哪个页面、哪段文字；附截图更好。
+      label: Location / 位置
+      description: The page and the position of the text. Attach a screenshot where possible. / 所在页面及文字位置；请尽量附截图。
     validations:
       required: true
   - type: textarea
     id: current
     attributes:
-      label: Text now / 现在的文字
+      label: Current text / 当前文字
     validations:
       required: true
   - type: textarea
     id: suggestion
     attributes:
-      label: Suggested text / 建议改为
+      label: Suggested text / 建议文字
     validations:
       required: false

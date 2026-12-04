@@ -423,6 +423,9 @@
     <string name="pack_licence_title">Simge lisanslarını kontrol edin</string>
     <string name="pack_licence_body">Bu simge kitaplıkları lisans belirtmiyor veya ticari kullanımı ya da değişikliği yasaklıyor: %1$s. Paylaşmadan veya satmadan önce simgelerini kullanma hakkınız olduğundan emin olun.</string>
     <string name="pack_share_anyway">Yine de paylaş</string>
+    <string name="pack_save_apk">Yükleyiciyi kaydet</string>
+    <string name="pack_apk_saved">Yükleyici kaydedildi</string>
+    <string name="pack_save_anyway">Yine de kaydet</string>
     <string name="pack_key">İmza anahtarı</string>
     <string name="pack_key_device">Bu telefonun anahtarı: paketler yalnızca buradan güncellenebilir</string>
     <string name="pack_key_author">Anahtarım · %1$s</string>

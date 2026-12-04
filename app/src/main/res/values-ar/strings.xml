@@ -423,6 +423,9 @@
     <string name="pack_licence_title">تحقق من تراخيص الأيقونات</string>
     <string name="pack_licence_body">لا تذكر مكتبات الأيقونات هذه ترخيصًا، أو تمنع الاستخدام التجاري أو التعديل: %1$s. تأكد قبل المشاركة أو البيع من أنه يحق لك استخدام أيقوناتها.</string>
     <string name="pack_share_anyway">المشاركة على أي حال</string>
+    <string name="pack_save_apk">حفظ ملف التثبيت</string>
+    <string name="pack_apk_saved">تم حفظ ملف التثبيت</string>
+    <string name="pack_save_anyway">الحفظ على أي حال</string>
     <string name="pack_key">مفتاح التوقيع</string>
     <string name="pack_key_device">مفتاح هذا الهاتف: لا يمكن تحديث الحزم إلا منه</string>
     <string name="pack_key_author">مفتاحي · %1$s</string>

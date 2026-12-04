@@ -423,6 +423,9 @@
     <string name="pack_licence_title">Lizenzen der Symbole prüfen</string>
     <string name="pack_licence_body">Diese Symbolbibliotheken nennen keine Lizenz oder verbieten kommerzielle Nutzung oder Änderungen: %1$s. Prüfe vor dem Teilen oder Verkaufen, ob du ihre Symbole verwenden darfst.</string>
     <string name="pack_share_anyway">Trotzdem teilen</string>
+    <string name="pack_save_apk">Installationsdatei speichern</string>
+    <string name="pack_apk_saved">Installationsdatei gespeichert</string>
+    <string name="pack_save_anyway">Trotzdem speichern</string>
     <string name="pack_key">Signaturschlüssel</string>
     <string name="pack_key_device">Schlüssel dieses Telefons: Symbolpakete lassen sich nur von hier aktualisieren</string>
     <string name="pack_key_author">Mein Schlüssel · %1$s</string>

@@ -423,6 +423,9 @@
     <string name="pack_licence_title">Comprueba las licencias de los iconos</string>
     <string name="pack_licence_body">Estas bibliotecas de iconos no indican licencia, o prohíben el uso comercial o los cambios: %1$s. Antes de compartir o vender, asegúrate de que puedes usar sus iconos.</string>
     <string name="pack_share_anyway">Compartir igualmente</string>
+    <string name="pack_save_apk">Guardar instalador</string>
+    <string name="pack_apk_saved">Instalador guardado</string>
+    <string name="pack_save_anyway">Guardar igualmente</string>
     <string name="pack_key">Clave de firma</string>
     <string name="pack_key_device">Clave de este teléfono: los paquetes solo se actualizan desde aquí</string>
     <string name="pack_key_author">Mi clave · %1$s</string>

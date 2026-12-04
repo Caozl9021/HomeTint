@@ -423,6 +423,9 @@
     <string name="pack_licence_title">请确认图标授权</string>
     <string name="pack_licence_body">这些图标库没有注明授权，或授权不允许商用、改编：%1$s。分享或出售前，请确认你有权使用这些图标。</string>
     <string name="pack_share_anyway">仍然分享</string>
+    <string name="pack_save_apk">保存安装包</string>
+    <string name="pack_apk_saved">已保存安装包</string>
+    <string name="pack_save_anyway">仍然保存</string>
     <string name="pack_key">签名密钥</string>
     <string name="pack_key_device">使用本机密钥签名，图标包只能在本机更新</string>
     <string name="pack_key_author">个人密钥 · %1$s</string>
