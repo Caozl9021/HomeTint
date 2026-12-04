@@ -26,7 +26,7 @@ class Checked(val info: LibraryInfo, val mono: Int, val color: Int, val previews
  * one icon. Nothing is decoded or run; the zip is kept byte for byte, and every app checks it again when importing.
  */
 object Validator {
-    private const val MAX_PREVIEW_BYTES = 512 shl 10
+    internal const val MAX_PREVIEW_BYTES = 512 shl 10
     private const val MAX_PREVIEWS = 4
     /** Sum of the sizes the entries declare (a zip bomb declares, or turns out, much larger than its file). */
     private const val MAX_UNPACKED = 512L shl 20
@@ -145,7 +145,7 @@ object Validator {
     }
 
     /** Whether an image entry of [z] may be used: its header says a PNG or WebP of a size readers take. */
-    private fun usable(z: java.util.zip.ZipFile): (java.util.zip.ZipEntry) -> Boolean =
+    internal fun usable(z: java.util.zip.ZipFile): (java.util.zip.ZipEntry) -> Boolean =
         { e -> runCatching { z.getInputStream(e).use(ImageHeader::usable) }.getOrDefault(false) }
 
     /** [print] of the library zip [file] already kept (one from before fingerprints were kept); "" when it can't be read. */

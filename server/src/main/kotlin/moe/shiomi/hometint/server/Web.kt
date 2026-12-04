@@ -31,6 +31,8 @@ internal class Web(
     private val messages: Messages, private val base: String, private val cssVersion: String = "", private val jsVersion: String = "",
     /** The server's address (links previews give for a page and its picture). */
     private val publicUrl: String = "",
+    /** A library zip's icons, by its SHA-256 ([LibraryIcons]); null where it can't be read. */
+    private val iconIndex: (String) -> LibraryIcons.Index? = { null },
 ) {
     /** A page's language: its text (escaped), plurals, numbers, dates and the order names sort in. */
     inner class Lang(val tag: String) {
@@ -389,8 +391,14 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
             l.homepage?.let { add(lang.t("library_homepage") to """<a href="${esc(it)}" rel="noopener noreferrer nofollow ugc">${esc(it.removePrefix("https://").removeSuffix("/"))}</a>""") }
         }
         val details = facts.joinToString("", "<dl class=\"facts-grid\">", "</dl>") { (k, v) -> "<div><dt>$k</dt><dd>$v</dd></div>" }
-        val figures = stats(listOf(lang.n(i.likes) to lang.t("srv_stat_likes"), lang.n(i.downloads) to lang.t("srv_downloads"),
-            lang.n(l.mono + l.color) to lang.t("srv_icons"), size(l.size) to lang.t("srv_size")))
+        // (The icons by kind, as the app's import preview counts them; the size where one kind leaves room.)
+        val figures = stats(buildList {
+            add(lang.n(i.likes) to lang.t("srv_stat_likes"))
+            add(lang.n(i.downloads) to lang.t("srv_downloads"))
+            if (l.mono > 0 || l.color == 0) add(lang.n(l.mono) to lang.t("section_mono"))
+            if (l.color > 0) add(lang.n(l.color) to lang.t("section_color"))
+            if (this.size < 4) add(size(l.size) to lang.t("srv_size"))
+        })
         val report = if (viewer != null && !viewer.banned && viewer.userId != l.ownerId)
             reportForm(lang, viewer, "report/${l.id}", "/library/${l.id}", lang.t("community_report"), listOf("copyright", "inappropriate", "broken", "other")) else ""
         val more = if (more.isEmpty()) "" else """<section class="block">${sectionTitle(lang.tn("srv_more_from", who(i)), base + "user/" + l.owner)}${cards(lang, more, showOwner = false)}</section>"""
@@ -412,14 +420,29 @@ $report
 </main>${script()}"""
     }
 
-    /** The library's icons as the server keeps them (up to four, besides its cover), larger: Monet ones on their plate. */
+    /**
+     * Every icon of the library, as the app's import preview shows them: a section of Monet icons on their plates, then
+     * one of colour icons, each named by the app it is for (the server knows no app's label). Read from the zip
+     * ([LibraryIcons]); where it can't be, the previews kept at upload (up to four besides a cover).
+     */
     private fun previews(lang: Lang, l: Library): String {
-        val icons = l.previews.indices.filter { l.kind(it) != "cover" }
-        if (icons.isEmpty()) return ""
-        return """<section class="block">${sectionTitle(lang.t("srv_icons"))}<ul class="previews">""" + icons.joinToString("") { i ->
-            val img = """<img src="${esc(base)}files/${esc(l.previews[i])}" alt="" loading="lazy" decoding="async">"""
-            "<li>" + (if (l.kind(i) == "mono") "<span class=\"mono\">$img</span>" else img) + "</li>"
-        } + "</ul></section>"
+        fun cell(src: String, kind: String, app: String?): String {
+            val name = app?.let(::esc).orEmpty()
+            val img = """<img src="$src" alt="$name"${if (name.isEmpty()) "" else " title=\"$name\""} loading="lazy" decoding="async">"""
+            return "<li>" + (if (kind == "mono") "<span class=\"mono\">$img</span>" else img) + "</li>"
+        }
+        fun section(kind: String, cells: List<String>) =
+            if (cells.isEmpty()) "" else """<section class="block">${sectionTitle(lang.t(if (kind == "mono") "section_mono" else "section_color"))}<ul class="previews">""" +
+                cells.joinToString("") + "</ul></section>"
+        val index = iconIndex(l.sha256)
+        if (index != null && index.cells.isNotEmpty()) {
+            val src = { n: Int -> "${esc(base)}files/${l.sha256}/icon/$n" }
+            return listOf("mono", "color").joinToString("") { k -> section(k, index.cells.filter { it.kind == k }.map { cell(src(it.image), k, it.app) }) }
+        }
+        val kept = l.previews.indices.filter { l.kind(it) != "cover" }
+        return listOf("mono", "color").joinToString("") { k ->
+            section(k, kept.filter { l.kind(it) == k }.map { cell("${esc(base)}files/${esc(l.previews[it])}", k, null) })
+        }
     }
 
     /**

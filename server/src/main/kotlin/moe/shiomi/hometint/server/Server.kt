@@ -38,6 +38,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val logins = ConcurrentHashMap<String, LoginRequest>()
     private val uploads = ConcurrentHashMap<String, MutableList<Long>>()
     private val limiter = RateLimiter()
+    /** Every icon of a library, read from its zip for its page ([icon]). */
+    private val icons = LibraryIcons(store.files)
     /** Library bytes sent today: everyone's totals kept in dataDir/traffic.json (a restart doesn't reset them). */
     private val traffic = DailyBytes(File(config.dataDir, "traffic.json"), setOf(ALL, ANONYMOUS))
     /** Totals by day for the admins' overview (see [Stats]: counts only, nothing about who). */
@@ -77,7 +79,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
     private val webCss: ByteArray = Server::class.java.classLoader.getResourceAsStream("web/web.css")?.use { it.readBytes() } ?: ByteArray(0)
     private val webJs: ByteArray = Server::class.java.classLoader.getResourceAsStream("web/web.js")?.use { it.readBytes() } ?: ByteArray(0)
     // (The stylesheet's address names its content: a new one is fetched as soon as it changes, though cached an hour.)
-    private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" }, sha256(webCss).take(12), sha256(webJs).take(12), config.publicUrl)
+    private val web = Web(messages, URI(config.publicUrl).path.ifEmpty { "/" }, sha256(webCss).take(12), sha256(webJs).take(12), config.publicUrl, icons::index)
     private lateinit var server: HttpServer
 
     /**
@@ -901,6 +903,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * shown is the profile's to say).
      */
     private fun file(c: Call, name: String) {
+        iconName.matchEntire(name)?.let { return icon(c, it.groupValues[1], it.groupValues[2].toInt()) }
         if (!fileName.matches(name)) return c.error(404, "not_found")
         val zip = name.endsWith(".zip")
         // (The app's session, or a browser's from its cookie: a download changes nothing, so a cookie is enough.)
@@ -974,6 +977,25 @@ class Server(private val config: ServerConfig, private val store: Store) {
         if (zip && shown != null && sent == size && (viewer == null || !owns(viewer, shown))) {
             countDownload(shown.id, viewer?.let { "u" + it.userId } ?: ("a" + sha256((daySalt + c.client).toByteArray()).take(20)))
         }
+    }
+
+    private val iconName = Regex("([0-9a-f]{64})/icon/([0-9]{1,5})")
+
+    /**
+     * Icon [n] of the library zip named [sha] ([LibraryIcons]), for the library's page: shown to whom the zip is ([file]),
+     * cached as its previews are. Many to a page, so counted apart from pages.
+     */
+    private fun icon(c: Call, sha: String, n: Int) {
+        limiter.check("icon:" + c.client, 6000, 60_000)
+        val viewer = c.bearer()?.let(store::session) ?: webSession(c)
+        val holders = store.withSha(sha)
+        if (holders.isEmpty()) return c.error(404, "not_found")
+        val shown = holders.firstOrNull(::listed)
+        val restricted = shown == null
+        if (restricted && (viewer == null || (holders.none { owns(viewer, it) } && !isAdmin(viewer)))) return c.error(404, "not_found")
+        val (type, bytes) = icons.image(sha, n) ?: return c.error(404, "not_found")
+        c.ex.responseHeaders.add("Cache-Control", cacheControl(false, restricted, !restricted))
+        c.send(200, type, bytes)
     }
 
     /**
