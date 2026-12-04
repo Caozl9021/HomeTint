@@ -722,7 +722,8 @@ ${adminNav(lang, "")}
      * A column chart of [series] over [days] (UTC day numbers), stacked when there are several (named in a legend), a
      * column a day (a week over a year); the total over it, the highest column's value at the top line, the first and
      * last dates under it. Each column says its date and values in a title, which web.js shows as a tooltip (and with
-     * the arrow keys); the daily table below the charts holds every value too.
+     * the arrow keys); the daily table below the charts holds every value too. The legend shares the line over the
+     * columns with the highest value, a line every chart has, so the columns of charts side by side line up.
      */
     private fun chart(lang: Lang, title: String, days: List<Long>, series: List<Series>, fmt: (Long) -> String): String {
         val step = if (days.size > 120) 7 else 1
@@ -740,9 +741,9 @@ ${adminNav(lang, "")}
         }
         val legend = if (series.size < 2) "" else
             "<ul class=\"legend\">" + series.mapIndexed { i, s -> """<li><span class="key s${i + 1}"></span>${s.name}</li>""" }.joinToString("") + "</ul>"
-        return """<figure class="chart"><figcaption><span class="chart-title">$title</span><span class="chart-total">$total</span></figcaption>$legend""" +
+        return """<figure class="chart"><figcaption><span class="chart-title">$title</span><span class="chart-total">$total</span></figcaption>""" +
+            """<div class="plot-head">$legend""" + (if (max > 0) """<span class="plot-max" aria-hidden="true">${fmt(max)}</span>""" else "") + "</div>" +
             """<div class="plot${if (max > 0) " has-max" else ""}" role="img" aria-label="$title, $total">""" +
-            (if (max > 0) """<span class="plot-max" aria-hidden="true">${fmt(max)}</span>""" else "") +
             """<div class="cols">$cols</div></div><div class="chart-axis" aria-hidden="true"><span>${day(lang, days.first())}</span><span>${day(lang, days.last())}</span></div></figure>"""
     }
 

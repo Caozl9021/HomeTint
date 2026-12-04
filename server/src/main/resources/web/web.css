@@ -768,16 +768,18 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
 .chart figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
 .chart-title { color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 600; }
 .chart-total { color: var(--ink); font-size: 22px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 4px; padding: 0; color: var(--text-2); font-size: 12px; line-height: 16px; }
-.legend li { display: inline-flex; align-items: center; gap: 6px; }
+/* (The line over the columns, in every chart: the legend at the start, the highest value at the end.) */
+.plot-head { display: flex; align-items: flex-end; gap: 4px 16px; box-sizing: border-box; min-height: 20px; padding-bottom: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 0; color: var(--text-2); font-size: 12px; line-height: 16px; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .key { width: 10px; height: 10px; flex: none; border-radius: 2px; }
 :is(.key, .bar).s1 { background: var(--chart-1); }
 :is(.key, .bar).s2 { background: var(--chart-2); }
 :is(.key, .bar).s3 { background: var(--chart-3); }
-.plot { position: relative; padding-top: 20px; }
+.plot { position: relative; }
 .cols { position: relative; display: flex; justify-content: space-between; gap: 2px; height: 140px; border-bottom: 1px solid var(--border-strong); }
 .plot.has-max .cols::before { content: ""; position: absolute; inset: 0 0 auto; border-top: 1px solid var(--border); }
-.plot-max { position: absolute; top: 0; inset-inline-end: 0; color: var(--text-2); font: 11px/16px var(--mono); font-variant-numeric: tabular-nums; }
+.plot-max { margin-inline-start: auto; color: var(--text-2); font: 11px/16px var(--mono); font-variant-numeric: tabular-nums; }
 .col { display: flex; flex-direction: column-reverse; flex: 1 1 0; min-width: 0; max-width: 24px; height: 100%; }
 .bar { box-sizing: border-box; flex: none; height: var(--p); transition: opacity .3s ease-out; }
 /* (A segment above another: a 2 px gap of the page between them; the top one is rounded.) */
@@ -787,15 +789,25 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
 @media (hover: hover) { .cols:has(.col:hover) .col:not(:hover) .bar { opacity: .4; } }
 .cols:has(.col.on) .col:not(.on) .bar { opacity: .4; }
 .plot:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
-.tip[hidden] { display: none; }
 .chart-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--text-2); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+/* (The tooltip: the date, then the values, the strong part; with several series a grid of stroke, value and name, the
+   values lined up at their end.) */
 .tip {
-  position: absolute; z-index: 3; min-width: 120px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+  position: absolute; z-index: 3; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
   background: var(--bg); box-shadow: var(--shadow); color: var(--ink); font-size: 12px; line-height: 18px; white-space: nowrap; pointer-events: none;
 }
-.tip-row { display: flex; align-items: center; gap: 6px; }
-.tip-row b { margin-inline-start: auto; padding-inline-start: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tip-date { margin-top: 2px; color: var(--text-2); }
+.tip-date { color: var(--text-2); }
+.tip-row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tip.many { display: grid; grid-template-columns: auto auto auto; align-items: center; column-gap: 8px; }
+.tip.many .tip-date { grid-column: 1 / -1; }
+.tip.many .tip-row { display: contents; }
+.tip.many .tip-row b { text-align: end; }
+.tip-name { color: var(--text-2); }
+.tip-key { width: 12px; height: 2px; border-radius: 1px; }
+.tip-key.s1 { background: var(--chart-1); }
+.tip-key.s2 { background: var(--chart-2); }
+.tip-key.s3 { background: var(--chart-3); }
+.chart .tip[hidden] { display: none; }
 
 /* Ranked lists: a name and its count on a hairline, a bar as long as its share of the largest. */
 .ranked { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--border); }

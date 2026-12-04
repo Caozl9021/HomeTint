@@ -145,34 +145,39 @@
         tip.setAttribute('aria-hidden', 'true');
         plot.appendChild(tip);
       }
+      // (The date, then the values; with several series each value leads its series' name, keyed by a short stroke.)
       tip.textContent = '';
-      (c.dataset.v || '').split('|').forEach((v, k) => {
-        const row = document.createElement('div');
-        row.className = 'tip-row';
-        if (names.length > 1) {
-          const key = document.createElement('span');
-          key.className = 'key s' + (k + 1);
-          const name = document.createElement('span');
-          name.textContent = names[k] || '';
-          row.append(key, name);
-        }
-        const b = document.createElement('b');
-        b.textContent = v;
-        row.appendChild(b);
-        tip.appendChild(row);
-      });
+      const many = names.length > 1;
+      tip.classList.toggle('many', many);
       const date = document.createElement('div');
       date.className = 'tip-date';
       date.textContent = c.dataset.d || '';
       tip.appendChild(date);
-      // (Centred over the column and kept inside the chart; above its bars.)
+      (c.dataset.v || '').split('|').forEach((v, k) => {
+        const row = document.createElement('div');
+        row.className = 'tip-row';
+        const b = document.createElement('b');
+        b.textContent = v;
+        if (many) {
+          const key = document.createElement('span');
+          key.className = 'tip-key s' + (k + 1);
+          const name = document.createElement('span');
+          name.className = 'tip-name';
+          name.textContent = names[k] || '';
+          row.append(key, b, name);
+        } else {
+          row.appendChild(b);
+        }
+        tip.appendChild(row);
+      });
+      // (Centred over the column and kept inside the chart; above its bars. Shown first: a hidden tooltip measures 0.)
+      tip.hidden = false;
       const p = plot.getBoundingClientRect();
       const r = c.getBoundingClientRect();
       const top = Array.from(c.children).reduce((m, b) => Math.min(m, b.getBoundingClientRect().top), r.bottom);
       const x = Math.max(0, Math.min(p.width - tip.offsetWidth, r.left - p.left + r.width / 2 - tip.offsetWidth / 2));
       tip.style.left = x + 'px';
       tip.style.top = (top - p.top - tip.offsetHeight - 8) + 'px';
-      tip.hidden = false;
     }
     function hide() {
       if (at >= 0) cols[at].classList.remove('on');
