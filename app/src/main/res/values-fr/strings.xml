@@ -552,6 +552,7 @@
     <string name="community_policies_decline">Refuser et se déconnecter</string>
     <string name="err_admin_reauth">Les actions d’administration exigent une connexion de moins de 24 heures. Déconnectez-vous puis reconnectez-vous.</string>
     <string name="community_authors">Auteurs</string>
+    <string name="community_tab_me">Vous</string>
     <string name="community_authors_search">Rechercher des auteurs</string>
     <string name="no_matching_authors">Aucun auteur correspondant</string>
     <string name="community_sort_popular">Populaires cette semaine</string>

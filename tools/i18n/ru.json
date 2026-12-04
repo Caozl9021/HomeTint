@@ -655,6 +655,7 @@
   "err_admin_reauth": "Для действий администратора нужен вход не позднее 24 часов назад. Выйдите и войдите снова.",
   "srv_admin_audit": "Действия администраторов",
   "community_authors": "Авторы",
+  "community_tab_me": "Вы",
   "community_authors_search": "Поиск авторов",
   "no_matching_authors": "Авторы не найдены",
   "community_sort_popular": "Популярные за неделю",

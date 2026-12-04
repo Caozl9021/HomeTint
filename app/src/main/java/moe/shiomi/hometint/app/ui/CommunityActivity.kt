@@ -6,6 +6,7 @@ package moe.shiomi.hometint.app.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.ListItemShapes
 import moe.shiomi.hometint.format.Search
 import android.text.format.Formatter
@@ -32,9 +33,11 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,6 +64,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import moe.shiomi.hometint.BuildConfig
 import moe.shiomi.hometint.R
@@ -92,6 +96,11 @@ class CommunityActivity : ComposeActivity() {
         const val EXTRA_SIGN_IN = "sign_in"
     }
 }
+
+/** The community page's tabs. */
+private const val TAB_LIBRARIES = 0
+private const val TAB_AUTHORS = 1
+private const val TAB_ME = 2
 
 /** A GitHub user name as the community uses them (also in the address of their GitHub page). */
 private val LOGIN_NAME = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?")
@@ -200,6 +209,19 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     var keptOnly by rememberSaveable { mutableStateOf(false) }
     // Only the libraries of authors the user follows.
     var followingOnly by rememberSaveable { mutableStateOf(false) }
+    // The tab shown: the catalog, the authors or the user's account (opened to sign in: the account).
+    var tab by rememberSaveable { mutableIntStateOf(if (signInFirst) TAB_ME else TAB_LIBRARIES) }
+    var authorSort by rememberSaveable { mutableStateOf("popular") }
+    var authorsSeen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(tab) { if (tab == TAB_AUTHORS) authorsSeen = true }
+    val authors by produceState<Result<List<Community.Author>>?>(null, reload, source, authorSort, authorsSeen) {
+        value = null
+        val s = source
+        if (authorsSeen && s != null) value = withContext(Dispatchers.IO) { runCatching { Community.authors(ctx, s, authorSort) } }
+    }
+    val authorHaystacks = remember(authors) {
+        authors?.getOrNull().orEmpty().associate { it.login to Search.haystack(listOf(it.login, "@" + it.login, it.name)) }
+    }
     // An author's page: their libraries (for the dialogs and sheets about one of them), whether they show a picture.
     var authorEntries by remember { mutableStateOf(emptyList<Community.Entry>()) }
     var authorHasPicture by remember { mutableStateOf(false) }
@@ -332,7 +354,6 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
     }
 
     val mineHeader = stringResource(R.string.community_mine)
-    val accountHeader = stringResource(R.string.community_account)
     val catalogHeader = stringResource(R.string.libraries)
     fun date(ms: Long) = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(ms))
     @Composable
@@ -468,8 +489,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             colors = segmentedColors(),
             leadingContent = {
                 // Its cover, else four of its icons (as installed libraries' pictures).
-                if (e.previews.isNotEmpty()) PreviewImage("community:${e.sha256}:$px:${e.previewKinds.joinToString()}", Spacing.Space700) {
-                    Community.picture(ctx, src, e, px)
+                if (e.previews.isNotEmpty()) PreviewImage("community:${e.sha256}:$px:${e.previewKinds.joinToString()}:$own", Spacing.Space700) {
+                    Community.picture(ctx, src, e, px, mine = own)
                 } else Box(Modifier.size(Spacing.Space700), contentAlignment = Alignment.Center) { IconRes(R.drawable.ic_collections) }
             },
             supportingContent = {
@@ -554,6 +575,250 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 e.translations.values.flatMap { listOf(it.name, it.description) })
         }
     }
+    // The catalog's tab: what the source says first, then the ranking and the libraries, and whose they are.
+    fun LazyListScope.librariesTab(source: String) {
+        val notice = catalog?.getOrNull()?.notice
+        if (notice != null) item(contentType = "notice", key = "notice") {
+            androidx.compose.material3.Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space100),
+            ) {
+                androidx.compose.foundation.layout.Row(Modifier.padding(Spacing.Space200), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space150)) {
+                    IconRes(R.drawable.ic_info)
+                    Text(notice, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        val r = catalog
+        if (r == null) {
+            item(contentType = "loading") {
+                val loading = stringResource(R.string.loading)
+                Box(Modifier.fillMaxWidth().padding(top = Spacing.Space700), contentAlignment = Alignment.Center) {
+                    LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                }
+            }
+            return
+        }
+        val c = r.getOrNull()
+        if (c == null) {
+            item(contentType = "empty") {
+                EmptyState(stringResource(R.string.community_unavailable), R.drawable.ic_error, error = true) {
+                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { reload++ }) { Text(stringResource(R.string.retry)) }
+                }
+            }
+            return
+        }
+        // Said first, so it is read before the list it qualifies.
+        listOfNotNull(R.string.community_offline.takeIf { c.stale }, R.string.community_newer.takeIf { c.newer }).forEach { n ->
+            item(contentType = "notice", key = "notice:$n") {
+                Text(stringResource(n), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Spacing.Space200).padding(horizontal = Spacing.Space200))
+            }
+        }
+        if (c.entries.isEmpty()) {
+            item(contentType = "empty") { EmptyState(stringResource(R.string.community_empty), R.drawable.ic_collections) }
+            return
+        }
+        // Newest, most liked, most downloaded or by name; the kept ones alone (once there are some), those of the authors
+        // followed (once there are some). The chips wrap rather than scroll, so none is cut off at the margin.
+        item(contentType = "chips", key = "sort") {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space100),
+                modifier = Modifier.padding(top = Spacing.Space100),
+            ) {
+                val options = listOf("new" to R.string.community_sort_new, "likes" to R.string.community_sort_likes,
+                    "downloads" to R.string.community_sort_downloads, "name" to R.string.community_sort_name)
+                options.forEach { (key, label) ->
+                    FilterChip(shapes = FilterChipDefaults.shapes(), selected = sort == key, onClick = { sort = key },
+                        label = { ChipLabel(stringResource(label)) }, leadingIcon = filterCheck(sort == key))
+                }
+                if (kept.isNotEmpty() || keptOnly) {
+                    FilterChip(shapes = FilterChipDefaults.shapes(), selected = keptOnly, onClick = { keptOnly = !keptOnly },
+                        label = { ChipLabel(stringResource(R.string.community_kept)) }, leadingIcon = filterCheck(keptOnly))
+                }
+                if (me?.following.orEmpty().isNotEmpty() || followingOnly) {
+                    FilterChip(shapes = FilterChipDefaults.shapes(), selected = followingOnly, onClick = { followingOnly = !followingOnly },
+                        label = { ChipLabel(stringResource(R.string.community_following)) }, leadingIcon = filterCheck(followingOnly))
+                }
+            }
+        }
+        val followed = me?.following.orEmpty()
+        val entries = sorted(c.entries.filter { (!keptOnly || it.id in kept) && (!followingOnly || it.owner?.lowercase() in followed) })
+        group(null, entries.size, key = { entries[it].id }, id = "catalog") { i, shapes -> LibraryRow(source, entries[i], shapes) }
+        item(contentType = "footer") {
+            Text(stringResource(R.string.community_notice), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.Space300, bottom = Spacing.Space100).padding(horizontal = Spacing.Space200))
+        }
+    }
+
+    // The authors' tab: ranked by the server, each opens their page.
+    fun LazyListScope.authorsTab(source: String) {
+        authorSorts(authorSort) { authorSort = it }
+        val r = authors
+        when {
+            r == null -> item(contentType = "loading") {
+                val loading = stringResource(R.string.loading)
+                Box(Modifier.fillMaxWidth().padding(top = Spacing.Space700), contentAlignment = Alignment.Center) {
+                    LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                }
+            }
+            r.isFailure -> item(contentType = "empty") {
+                EmptyState(communityError(LocalResources.current, r.exceptionOrNull()!!), R.drawable.ic_error, error = true) {
+                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { reload++ }) { Text(stringResource(R.string.retry)) }
+                }
+            }
+            r.getOrThrow().isEmpty() -> item(contentType = "empty") { EmptyState(stringResource(R.string.no_matching_authors), R.drawable.ic_group) }
+            else -> {
+                val all = r.getOrThrow()
+                group(null, all.size, key = { all[it].login }, id = "authors") { i, shapes -> AuthorRow(all[i], authorSort, source, shapes) }
+            }
+        }
+    }
+
+    // The account's tab. Signed out: signing in, then where the libraries come from and its policies. Signed in: who
+    // they are shown as, what they can do with their account (docs/PRIVACY.md §10), their uploads and decisions about
+    // them, the source and its policies; signing out and deleting the account apart, last.
+    fun LazyListScope.meTab(source: String) {
+        val account = me
+        if (login == null) {
+            group(null, 1, id = "sign_in") { _, shapes ->
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = { signInAsked() },
+                    enabled = !signIn.waiting,
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = { IconRes(R.drawable.ic_account_circle) },
+                    supportingContent = {
+                        Text(stringResource(if (signIn.waiting) R.string.community_signing_in else R.string.community_sign_in))
+                    },
+                    trailingContent = { if (signIn.waiting) LoadingIndicator(Modifier.size(Spacing.Space300)) },
+                ) { Text(stringResource(R.string.community_account)) }
+            }
+        } else {
+            // Their picture and name in a group of their own (a picture is wider than an icon: the other rows' text would
+            // not line up with it).
+            if (account != null && !account.banned) group(null, 1, id = "me_name") { _, shapes ->
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = { dialog = "name" },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = { CommunityAvatar(account.name.ifEmpty { "@$login" }, account.avatar.chosen, LIST_AVATAR, source = source) },
+                    supportingContent = {
+                        Text((account.name.ifEmpty { null } ?: "@$login") + if (account.nameHidden) " · " + stringResource(R.string.community_hidden) else "")
+                    },
+                ) { Text(stringResource(R.string.community_name)) }
+            }
+            val rows = buildList {
+                if (account != null && account.deleteAt > 0) add("deleting")
+                if (account != null) {
+                    if (!account.banned) {
+                        // (Their page is there while one of their libraries is in the catalog.)
+                        if (account.libraries.any { !it.private && !it.hidden }) add("page")
+                        add("profile"); add("support"); add("repo")
+                    }
+                    add("export")
+                }
+            }
+            group(null, rows.size, key = { rows[it] }, id = "me") { i, shapes ->
+                when (rows[i]) {
+                    "deleting" -> SegmentedListItem(
+                        verticalAlignment = listItemAlignment(),
+                        shapes = shapes,
+                        colors = segmentedColors(),
+                        leadingContent = { IconRes(R.drawable.ic_error) },
+                        trailingContent = {
+                            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = ::restoreAccount) { Text(stringResource(R.string.undo)) }
+                        },
+                    ) {
+                        Text(stringResource(R.string.community_deleting, date(account!!.deleteAt)), color = MaterialTheme.colorScheme.error)
+                    }
+                    "profile" -> NavItem(R.drawable.ic_edit, stringResource(R.string.community_profile),
+                        listOfNotNull(account?.bio?.lineSequence()?.firstOrNull()?.ifEmpty { null },
+                            account?.contacts?.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.shown })
+                            .joinToString(" · ").ifEmpty { stringResource(R.string.not_set) }, shapes) {
+                        ctx.startActivity(android.content.Intent(ctx, CommunityProfileActivity::class.java))
+                    }
+                    "page" -> NavItem(R.drawable.ic_account_circle, stringResource(R.string.community_author_page), "@$login", shapes) {
+                        CommunityFeature.author(ctx, login)
+                    }
+                    "repo" -> NavItem(R.drawable.ic_code, stringResource(R.string.repo_publish), null, shapes) { dialog = "repo_publish" }
+                    "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_support),
+                        account?.support?.joinToString(" · ") { it.label }?.ifEmpty { null } ?: stringResource(R.string.not_set), shapes) {
+                        ctx.startActivity(android.content.Intent(ctx, CommunitySupportActivity::class.java))
+                    }
+                    else -> NavItem(R.drawable.ic_download, stringResource(R.string.community_export), null, shapes) {
+                        exportJson.launch("hometint-community-$login.json")
+                    }
+                }
+            }
+            // Their uploads (hidden ones too: the owner sees why), under the decisions about them.
+            val decisions = account?.decisions.orEmpty().sortedByDescending { it.at }
+            val mine = account?.libraries.orEmpty()
+            group(mineHeader, decisions.size, key = { "decision:" + decisions[it].id }, id = "decisions") { i, shapes ->
+                val d = decisions[i]
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = {
+                        decisionId = d.id
+                        dialog = "decision"
+                    },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = {
+                        Icon(painterResource(R.drawable.ic_error), contentDescription = null,
+                            tint = if (d.standing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    supportingContent = { Text(decisionStatus(d)) },
+                ) { Text(decisionTitle(d)) }
+            }
+            group(if (decisions.isNotEmpty()) null else mineHeader, mine.size, key = { mine[it].id }, id = "mine") { i, shapes ->
+                LibraryRow(source, mine[i], shapes, own = true)
+            }
+        }
+        val about = listOf("source", "privacy", "rules")
+        group(null, about.size, key = { about[it] }, id = "about") { i, shapes ->
+            when (about[i]) {
+                "source" -> {
+                    val name = catalog?.getOrNull()?.name
+                    SegmentedListItem(
+                        verticalAlignment = listItemAlignment(),
+                        onClick = { dialog = if (sources.isEmpty()) "add" else "sources" },
+                        shapes = shapes,
+                        colors = segmentedColors(),
+                        leadingContent = { IconRes(R.drawable.ic_language) },
+                        supportingContent = { Text(listOfNotNull(name, source.removePrefix("https://").removeSuffix("/")).distinct().joinToString(" · ")) },
+                    ) { Text(stringResource(R.string.community_source)) }
+                }
+                "privacy" -> NavItem(R.drawable.ic_gavel, stringResource(R.string.community_privacy), null, shapes) { open(privacy) }
+                else -> NavItem(R.drawable.ic_rule, stringResource(R.string.community_rules), null, shapes) { open("${source}rules") }
+            }
+        }
+        if (login != null) {
+            val leave = buildList {
+                add("sign_out")
+                if (account != null && account.deleteAt == 0L) add("delete")
+            }
+            group(null, leave.size, key = { leave[it] }, id = "leave") { i, shapes ->
+                if (leave[i] == "sign_out") {
+                    NavItem(R.drawable.ic_logout, stringResource(R.string.community_sign_out), stringResource(R.string.community_signed_in_as, login), shapes) {
+                        signOut.start()
+                    }
+                } else {
+                    // (In the error colour: it can't be taken back once its days are over.)
+                    SegmentedListItem(
+                        verticalAlignment = listItemAlignment(),
+                        onClick = { dialog = "delete_account" },
+                        shapes = shapes,
+                        colors = segmentedColors(),
+                        leadingContent = { Icon(painterResource(R.drawable.ic_person_remove), contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    ) { Text(stringResource(R.string.community_delete_account), color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }
+    }
+
     if (owner != null) {
         // One author: their counts and what they say about themselves, following them, how to reach and support them,
         // their libraries.
@@ -665,89 +930,45 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
         }
     } else SearchPage(
         title = stringResource(R.string.community),
-        hint = stringResource(R.string.community_search),
+        hint = stringResource(if (tab == TAB_AUTHORS) R.string.community_authors_search else R.string.community_search),
         onBack = nav.back,
         snackbar = snackbar,
         results = { terms ->
-            val c = catalog?.getOrNull()
             val s = source
-            if (c != null && s != null) {
-                // Libraries whose name holds the words first, then the others, each in the catalog's order.
-                val found = sorted(c.entries.filter { Search.matches(terms, haystacks[it.id].orEmpty()) })
-                    .sortedBy { if (Search.matches(terms, Search.haystack(listOf(it.title(locale), it.name)))) 0 else 1 }
-                if (found.isEmpty()) NoResults(stringResource(R.string.no_matching_libraries))
+            if (s != null && tab == TAB_AUTHORS) {
+                val found = authors?.getOrNull().orEmpty().filter { Search.matches(terms, authorHaystacks[it.login].orEmpty()) }
+                if (found.isEmpty()) NoResults(stringResource(R.string.no_matching_authors))
                 else LazyColumn(contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100)) {
-                    group(null, found.size, key = { found[it].id }, id = "found") { i, shapes -> LibraryRow(s, found[i], shapes) }
+                    group(null, found.size, key = { found[it].login }, id = "found") { i, shapes -> AuthorRow(found[i], authorSort, s, shapes) }
+                }
+            } else {
+                val c = catalog?.getOrNull()
+                if (c != null && s != null) {
+                    // Libraries whose name holds the words first, then the others, each in the catalog's order.
+                    val found = sorted(c.entries.filter { Search.matches(terms, haystacks[it.id].orEmpty()) })
+                        .sortedBy { if (Search.matches(terms, Search.haystack(listOf(it.title(locale), it.name)))) 0 else 1 }
+                    if (found.isEmpty()) NoResults(stringResource(R.string.no_matching_libraries))
+                    else LazyColumn(contentPadding = PaddingValues(horizontal = windowMargin(), vertical = Spacing.Space100)) {
+                        group(null, found.size, key = { found[it].id }, id = "found") { i, shapes -> LibraryRow(s, found[i], shapes) }
+                    }
                 }
             }
         },
-    ) {
-        // Where the libraries come from, signing in there (once signed in, the account has its own group), its privacy policy.
-        val notice = catalog?.getOrNull()?.notice
-        if (notice != null) item(contentType = "notice", key = "notice") {
-            androidx.compose.material3.Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.Space100),
-            ) {
-                androidx.compose.foundation.layout.Row(Modifier.padding(Spacing.Space200), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space150)) {
-                    IconRes(R.drawable.ic_info)
-                    Text(notice, style = MaterialTheme.typography.bodyMedium)
+        // Primary tabs (m3 Tabs): on the page colour like the search bar above them; an inactive tab's label in
+        // on-surface-variant, as the spec's colour roles say (Tab's default would keep the active tab's primary).
+        // (No tabs until there is a source: there is nothing to show in them.)
+        tabs = if (source == null) null else {
+            {
+                PrimaryTabRow(selectedTabIndex = tab, containerColor = pageColor()) {
+                    listOf(R.string.libraries, R.string.community_authors, R.string.community_tab_me).forEachIndexed { i, label ->
+                        Tab(selected = tab == i, onClick = { tab = i }, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                    }
                 }
             }
-        }
-        val top = buildList {
-            add("source")
-            if (source != null) {
-                if (login == null) add("sign_in")
-                add("privacy")
-                add("rules")
-            }
-        }
-        group(null, top.size, key = { top[it] }, id = "account") { i, shapes ->
-            if (top[i] == "privacy") {
-                NavItem(R.drawable.ic_gavel, stringResource(R.string.community_privacy), null, shapes) { open(privacy) }
-                return@group
-            }
-            if (top[i] == "rules") {
-                NavItem(R.drawable.ic_rule, stringResource(R.string.community_rules), null, shapes) { open(source?.let { "${it}rules" }) }
-                return@group
-            }
-            if (top[i] == "source") {
-                val name = catalog?.getOrNull()?.name
-                SegmentedListItem(
-                    verticalAlignment = listItemAlignment(),
-                    onClick = { dialog = if (sources.isEmpty()) "add" else "sources" },
-                    shapes = shapes,
-                    colors = segmentedColors(),
-                    leadingContent = { IconRes(R.drawable.ic_language) },
-                    supportingContent = {
-                        Text(source?.let { s -> listOfNotNull(name, s.removePrefix("https://").removeSuffix("/")).distinct().joinToString(" · ") }
-                            ?: stringResource(R.string.community_no_source))
-                    },
-                ) { Text(stringResource(R.string.community_source)) }
-            } else {
-                SegmentedListItem(
-                    verticalAlignment = listItemAlignment(),
-                    onClick = { signInAsked() },
-                    enabled = !signIn.waiting,
-                    shapes = shapes,
-                    colors = segmentedColors(),
-                    leadingContent = { IconRes(R.drawable.ic_account_circle) },
-                    supportingContent = {
-                        Text(when {
-                            signIn.waiting -> stringResource(R.string.community_signing_in)
-                            else -> stringResource(R.string.community_sign_in)
-                        })
-                    },
-                    trailingContent = { if (signIn.waiting) LoadingIndicator(Modifier.size(Spacing.Space300)) },
-                ) { Text(stringResource(R.string.community_account)) }
-            }
-        }
-        if (source != null) group(null, 1, id = "authors") { _, shapes ->
-            NavItem(R.drawable.ic_group, stringResource(R.string.community_authors), null, shapes) {
-                ctx.startActivity(android.content.Intent(ctx, AuthorsActivity::class.java))
-            }
-        }
+        },
+        listKey = tab.takeIf { source != null },
+    ) {
         if (source == null) {
             item(contentType = "empty") {
                 EmptyState(stringResource(R.string.community_no_source), R.drawable.ic_language) {
@@ -758,172 +979,10 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             }
             return@SearchPage
         }
-        // Signed in: what the user can do with their account (docs/PRIVACY.md §10); signing out and deleting it apart, last.
-        val account = me
-        val decisions = account?.decisions.orEmpty().sortedByDescending { it.at }
-        val decisionRows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
-            group(mineHeader, decisions.size, key = { "decision:" + decisions[it].id }, id = "decisions") { i, shapes ->
-                val d = decisions[i]
-                SegmentedListItem(
-                    verticalAlignment = listItemAlignment(),
-                    onClick = {
-                        decisionId = d.id
-                        dialog = "decision"
-                    },
-                    shapes = shapes,
-                    colors = segmentedColors(),
-                    leadingContent = {
-                        Icon(painterResource(R.drawable.ic_error), contentDescription = null,
-                            tint = if (d.standing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                    },
-                    supportingContent = { Text(decisionStatus(d)) },
-                ) { Text(decisionTitle(d)) }
-            }
-        }
-        if (login != null) {
-            // Who they are shown as, their picture and name, in a group of its own (a picture is wider than an icon: the
-            // other rows' text would not line up with it).
-            val identity = account != null && !account.banned
-            if (account != null && identity) group(accountHeader, 1, id = "me_name") { _, shapes ->
-                SegmentedListItem(
-                    verticalAlignment = listItemAlignment(),
-                    onClick = { dialog = "name" },
-                    shapes = shapes,
-                    colors = segmentedColors(),
-                    leadingContent = { CommunityAvatar(account.name.ifEmpty { "@$login" }, account.avatar.chosen, LIST_AVATAR, source = source) },
-                    supportingContent = {
-                        Text((account.name.ifEmpty { null } ?: "@$login") + if (account.nameHidden) " · " + stringResource(R.string.community_hidden) else "")
-                    },
-                ) { Text(stringResource(R.string.community_name)) }
-            }
-            val rows = buildList {
-                if (account != null && account.deleteAt > 0) add("deleting")
-                if (account != null) {
-                    if (!account.banned) {
-                        // (Their page is there while one of their libraries is in the catalog.)
-                        if (account.libraries.any { !it.private && !it.hidden }) add("page")
-                        add("profile"); add("support"); add("repo")
-                    }
-                    add("export")
-                }
-            }
-            group(if (identity) null else accountHeader, rows.size, key = { rows[it] }, id = "me") { i, shapes ->
-                when (rows[i]) {
-                    "deleting" -> SegmentedListItem(
-                        verticalAlignment = listItemAlignment(),
-                        shapes = shapes,
-                        colors = segmentedColors(),
-                        leadingContent = { IconRes(R.drawable.ic_error) },
-                        trailingContent = {
-                            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = ::restoreAccount) { Text(stringResource(R.string.undo)) }
-                        },
-                    ) {
-                        Text(stringResource(R.string.community_deleting, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(account!!.deleteAt))),
-                            color = MaterialTheme.colorScheme.error)
-                    }
-                    "profile" -> NavItem(R.drawable.ic_edit, stringResource(R.string.community_profile),
-                        listOfNotNull(account?.bio?.lineSequence()?.firstOrNull()?.ifEmpty { null },
-                            account?.contacts?.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.shown })
-                            .joinToString(" · ").ifEmpty { stringResource(R.string.not_set) }, shapes) {
-                        ctx.startActivity(android.content.Intent(ctx, CommunityProfileActivity::class.java))
-                    }
-                    "page" -> NavItem(R.drawable.ic_account_circle, stringResource(R.string.community_author_page), "@$login", shapes) {
-                        CommunityFeature.author(ctx, login)
-                    }
-                    "repo" -> NavItem(R.drawable.ic_code, stringResource(R.string.repo_publish), null, shapes) { dialog = "repo_publish" }
-                    "support" -> NavItem(R.drawable.ic_volunteer_activism, stringResource(R.string.community_support),
-                        account?.support?.joinToString(" · ") { it.label }?.ifEmpty { null } ?: stringResource(R.string.not_set), shapes) {
-                        ctx.startActivity(android.content.Intent(ctx, CommunitySupportActivity::class.java))
-                    }
-                    else -> NavItem(R.drawable.ic_download, stringResource(R.string.community_export), null, shapes) {
-                        exportJson.launch("hometint-community-$login.json")
-                    }
-                }
-            }
-            val leave = buildList {
-                add("sign_out")
-                if (account != null && account.deleteAt == 0L) add("delete")
-            }
-            group(null, leave.size, key = { leave[it] }, id = "leave") { i, shapes ->
-                if (leave[i] == "sign_out") {
-                    NavItem(R.drawable.ic_logout, stringResource(R.string.community_sign_out), stringResource(R.string.community_signed_in_as, login), shapes) {
-                        signOut.start()
-                    }
-                } else {
-                    // (In the error colour: it can't be taken back once its days are over.)
-                    SegmentedListItem(
-                        verticalAlignment = listItemAlignment(),
-                        onClick = { dialog = "delete_account" },
-                        shapes = shapes,
-                        colors = segmentedColors(),
-                        leadingContent = { Icon(painterResource(R.drawable.ic_person_remove), contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                    ) { Text(stringResource(R.string.community_delete_account), color = MaterialTheme.colorScheme.error) }
-                }
-            }
-        }
-        // The user's own uploads (hidden ones too: the owner sees why).
-        val mine = me?.libraries.orEmpty()
-        if (login != null && decisions.isNotEmpty()) decisionRows()
-        group(if (login != null && decisions.isNotEmpty()) null else mineHeader, mine.size, key = { mine[it].id }, id = "mine") { i, shapes -> LibraryRow(source, mine[i], shapes, own = true) }
-        val r = catalog
-        if (r == null) {
-            item(contentType = "loading") {
-                val loading = stringResource(R.string.loading)
-                Box(Modifier.fillMaxWidth().padding(top = Spacing.Space700), contentAlignment = Alignment.Center) {
-                    LoadingIndicator(Modifier.semantics { contentDescription = loading })
-                }
-            }
-            return@SearchPage
-        }
-        val c = r.getOrNull()
-        if (c == null) {
-            item(contentType = "empty") {
-                EmptyState(stringResource(R.string.community_unavailable), R.drawable.ic_error, error = true) {
-                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { reload++ }) { Text(stringResource(R.string.retry)) }
-                }
-            }
-            return@SearchPage
-        }
-        // Said first, so it is read before the list it qualifies.
-        listOfNotNull(R.string.community_offline.takeIf { c.stale }, R.string.community_newer.takeIf { c.newer }).forEach { n ->
-            item(contentType = "notice", key = "notice:$n") {
-                Text(stringResource(n), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = Spacing.Space200))
-            }
-        }
-        if (c.entries.isEmpty()) {
-            item(contentType = "empty") { EmptyState(stringResource(R.string.community_empty), R.drawable.ic_collections) }
-            return@SearchPage
-        }
-        // Under the catalog's header: newest, most liked or by name; the kept ones alone (once there are some). The chips
-        // wrap rather than scroll, so none is cut off at the margin.
-        item(contentType = "header", key = "catalog:header") { GroupHeader(catalogHeader) }
-        item(contentType = "chips", key = "sort") {
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space100)) {
-                val options = listOf("new" to R.string.community_sort_new, "likes" to R.string.community_sort_likes,
-                    "downloads" to R.string.community_sort_downloads, "name" to R.string.community_sort_name)
-                options.forEach { (key, label) ->
-                    FilterChip(shapes = FilterChipDefaults.shapes(), selected = sort == key, onClick = { sort = key },
-                        label = { ChipLabel(stringResource(label)) }, leadingIcon = filterCheck(sort == key))
-                }
-                if (kept.isNotEmpty() || keptOnly) {
-                    FilterChip(shapes = FilterChipDefaults.shapes(), selected = keptOnly, onClick = { keptOnly = !keptOnly },
-                        label = { ChipLabel(stringResource(R.string.community_kept)) }, leadingIcon = filterCheck(keptOnly))
-                }
-                // (Once the user follows someone.)
-                if (me?.following.orEmpty().isNotEmpty() || followingOnly) {
-                    FilterChip(shapes = FilterChipDefaults.shapes(), selected = followingOnly, onClick = { followingOnly = !followingOnly },
-                        label = { ChipLabel(stringResource(R.string.community_following)) }, leadingIcon = filterCheck(followingOnly))
-                }
-            }
-        }
-        val followed = me?.following.orEmpty()
-        val all = c.entries.filter { (!keptOnly || it.id in kept) && (!followingOnly || it.owner?.lowercase() in followed) }
-        val entries = sorted(all)
-        group(null, entries.size, key = { entries[it].id }, id = "catalog") { i, shapes -> LibraryRow(source, entries[i], shapes) }
-        item(contentType = "footer") {
-            Text(stringResource(R.string.community_notice), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.Space300, bottom = Spacing.Space100).padding(horizontal = Spacing.Space200))
+        when (tab) {
+            TAB_AUTHORS -> authorsTab(source)
+            TAB_ME -> meTab(source)
+            else -> librariesTab(source)
         }
     }
 

@@ -655,6 +655,7 @@
   "err_admin_reauth": "Las acciones de administración requieren haber iniciado sesión en las últimas 24 horas. Cierra sesión y vuelve a entrar.",
   "srv_admin_audit": "Acciones de administración",
   "community_authors": "Autores",
+  "community_tab_me": "Tú",
   "community_authors_search": "Buscar autores",
   "no_matching_authors": "No hay autores que coincidan",
   "community_sort_popular": "Populares esta semana",

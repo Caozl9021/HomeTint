@@ -655,6 +655,7 @@
   "err_admin_reauth": "Thao tác quản trị cần đăng nhập trong vòng 24 giờ. Hãy đăng xuất rồi đăng nhập lại.",
   "srv_admin_audit": "Nhật ký quản trị",
   "community_authors": "Tác giả",
+  "community_tab_me": "Bạn",
   "community_authors_search": "Tìm tác giả",
   "no_matching_authors": "Không có tác giả phù hợp",
   "community_sort_popular": "Phổ biến tuần này",

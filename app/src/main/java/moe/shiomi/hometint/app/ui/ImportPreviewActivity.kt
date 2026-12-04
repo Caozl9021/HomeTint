@@ -288,24 +288,31 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
         }
         // What the update changes: its info, then the icons added, changed and removed.
         if (replaces != null) diffSections(diff, columns, cell, "diff", resources)
-        // Installed as an icon pack of its own (the library itself switched off), the other way to install it.
-        if (replaces == null) group(null, 1, id = "as_pack") { _, shapes ->
+        // What it is: its picture, what it holds and what it covers here, in a group of its own (a picture is wider than
+        // an icon: the other rows' text would not line up with it); then what its author says about it, as text to read.
+        group(null, 1, id = "summary") { _, shapes ->
+            val parts = buildList {
+                if (s.mono.isNotEmpty()) add(pluralStringResource(R.plurals.mono_count, s.mono.size, s.mono.size))
+                if (s.color.isNotEmpty()) add(pluralStringResource(R.plurals.color_count, s.color.size, s.color.size))
+            }
             SegmentedListItem(
-                onClick = { if (!busy) start(null, asPack = true) },
-                enabled = !busy,
                 shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
-                leadingContent = { IconRes(R.drawable.ic_grid_view) },
-            ) { Text(stringResource(R.string.install_as_pack)) }
+                leadingContent = {
+                    // The author's cover, else one made of its first icons.
+                    val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
+                    val cover = s.cover
+                    if (cover != null) PreviewImage("zipc:${s.file.name}:$cover", Spacing.Space700) { Libraries.thumbnail(s.file, cover, 256) }
+                    else PreviewImage("zipauto:${s.file.name}:$px", Spacing.Space700) { Covers.forInspection(ctx, s, px) }
+                },
+                supportingContent = { Text(pluralStringResource(R.plurals.covers_apps, s.matched, s.matched)) },
+            ) { Text(parts.joinToString(" · ")) }
         }
-        // Info: what it is and who made it, what it holds, what it covers here.
         val about = s.about(locale)
-        val rows = buildList<Pair<Int, String>> {
-            if (s.meta.author.isNotEmpty()) add(R.string.library_author to s.meta.author)
-            if (s.meta.version.isNotEmpty()) add(R.string.library_version to s.meta.version)
-            if (about.isNotEmpty()) add(R.string.library_description to about)
-            if (s.meta.license.isNotEmpty()) add(R.string.library_license to s.meta.license)
+        if (about.isNotEmpty()) item(contentType = "about", key = "about") {
+            // (Lined up with the text inside the rows.)
+            Text(about, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space300).padding(horizontal = Spacing.Space200))
         }
-        val homepage = s.meta.homepage
         // From the community: who uploaded it, a way to their page (their other libraries, how to support them).
         val uploader = owner?.takeIf { community != null }
         if (uploader != null) group(null, 1, id = "uploader") { _, shapes ->
@@ -319,35 +326,38 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                 supportingContent = { Text(who) },
             ) { Text(stringResource(R.string.community_uploader)) }
         }
-        val count = rows.size + (if (homepage != null) 1 else 0) + 1
-        group(null, count, id = "info") { i, shapes ->
-            if (i < rows.size) {
-                SegmentedListItem(shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
-                    supportingContent = { Text(rows[i].second) }) { Text(stringResource(rows[i].first)) }
-            } else if (homepage != null && i == rows.size) {
+        // Who made it, which version, under which licence, where to read more: each with its icon, so their text lines up
+        // (and with the row under them).
+        val homepage = s.meta.homepage
+        val facts = buildList {
+            if (s.meta.author.isNotEmpty()) add(Triple(R.drawable.ic_person, R.string.library_author, s.meta.author))
+            if (s.meta.version.isNotEmpty()) add(Triple(R.drawable.ic_tag, R.string.library_version, s.meta.version))
+            if (s.meta.license.isNotEmpty()) add(Triple(R.drawable.ic_license, R.string.library_license, s.meta.license))
+            if (homepage != null) add(Triple(R.drawable.ic_link, R.string.library_homepage, homepage))
+        }
+        group(null, facts.size, key = { facts[it].second }, id = "facts") { i, shapes ->
+            val (icon, label, value) = facts[i]
+            if (label == R.string.library_homepage) {
                 // The whole address is shown before it is opened (https only, see Safe.https).
                 SegmentedListItem(
-                    onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, homepage.toUri())) } },
+                    onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, value.toUri())) } },
                     shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
-                    supportingContent = { Text(homepage) },
-                ) { Text(stringResource(R.string.library_homepage)) }
+                    leadingContent = { IconRes(icon) },
+                    supportingContent = { Text(value) },
+                ) { Text(stringResource(label)) }
             } else {
-                val parts = buildList {
-                    if (s.mono.isNotEmpty()) add(pluralStringResource(R.plurals.mono_count, s.mono.size, s.mono.size))
-                    if (s.color.isNotEmpty()) add(pluralStringResource(R.plurals.color_count, s.color.size, s.color.size))
-                }
-                SegmentedListItem(
-                    shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
-                    leadingContent = {
-                        // The author's cover, else one made of its first icons.
-                        val px = with(LocalDensity.current) { Spacing.Space700.roundToPx() }
-                        val cover = s.cover
-                        if (cover != null) PreviewImage("zipc:${s.file.name}:$cover", Spacing.Space700) { Libraries.thumbnail(s.file, cover, 256) }
-                        else PreviewImage("zipauto:${s.file.name}:$px", Spacing.Space700) { Covers.forInspection(ctx, s, px) }
-                    },
-                    supportingContent = { Text(pluralStringResource(R.plurals.covers_apps, s.matched, s.matched)) },
-                ) { Text(parts.joinToString(" · ")) }
+                SegmentedListItem(shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                    leadingContent = { IconRes(icon) }, supportingContent = { Text(value) }) { Text(stringResource(label)) }
             }
+        }
+        // Installed as an icon pack of its own (the library itself switched off), the other way to install it.
+        if (replaces == null) group(null, 1, id = "as_pack") { _, shapes ->
+            SegmentedListItem(
+                onClick = { if (!busy) start(null, asPack = true) },
+                enabled = !busy,
+                shapes = shapes, colors = segmentedColors(), verticalAlignment = listItemAlignment(),
+                leadingContent = { IconRes(R.drawable.ic_grid_view) },
+            ) { Text(stringResource(R.string.install_as_pack)) }
         }
         fun grid(header: Int, list: List<Libraries.Entry>, color: Boolean) {
             if (list.isEmpty()) return

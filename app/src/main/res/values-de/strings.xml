@@ -552,6 +552,7 @@
     <string name="community_policies_decline">Ablehnen und abmelden</string>
     <string name="err_admin_reauth">Admin-Aktionen erfordern eine Anmeldung in den letzten 24 Stunden. Melde dich ab und wieder an.</string>
     <string name="community_authors">Autoren</string>
+    <string name="community_tab_me">Du</string>
     <string name="community_authors_search">Autoren suchen</string>
     <string name="no_matching_authors">Keine passenden Autoren</string>
     <string name="community_sort_popular">Diese Woche beliebt</string>

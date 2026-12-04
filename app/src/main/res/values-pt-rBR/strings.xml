@@ -552,6 +552,7 @@
     <string name="community_policies_decline">Recusar e sair</string>
     <string name="err_admin_reauth">Ações de administração exigem um login nas últimas 24 horas. Saia e entre de novo.</string>
     <string name="community_authors">Autores</string>
+    <string name="community_tab_me">Você</string>
     <string name="community_authors_search">Pesquisar autores</string>
     <string name="no_matching_authors">Nenhum autor encontrado</string>
     <string name="community_sort_popular">Populares da semana</string>

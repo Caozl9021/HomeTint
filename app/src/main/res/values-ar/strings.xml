@@ -552,6 +552,7 @@
     <string name="community_policies_decline">الرفض وتسجيل الخروج</string>
     <string name="err_admin_reauth">تتطلب إجراءات الإدارة تسجيل دخول خلال آخر 24 ساعة. سجّل الخروج ثم سجّل الدخول مجددًا.</string>
     <string name="community_authors">المؤلفون</string>
+    <string name="community_tab_me">أنت</string>
     <string name="community_authors_search">البحث عن مؤلفين</string>
     <string name="no_matching_authors">لا يوجد مؤلفون مطابقون</string>
     <string name="community_sort_popular">الأكثر رواجًا هذا الأسبوع</string>

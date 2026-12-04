@@ -655,6 +655,7 @@
   "err_admin_reauth": "Admin actions need a sign-in from the last 24 hours. Sign out and sign in again.",
   "srv_admin_audit": "Admin actions",
   "community_authors": "Authors",
+  "community_tab_me": "You",
   "community_authors_search": "Search authors",
   "no_matching_authors": "No matching authors",
   "community_sort_popular": "Popular this week",

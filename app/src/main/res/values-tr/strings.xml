@@ -552,6 +552,7 @@
     <string name="community_policies_decline">Reddet ve çıkış yap</string>
     <string name="err_admin_reauth">Yönetici işlemleri son 24 saat içinde giriş yapmış olmayı gerektirir. Çıkış yapıp yeniden giriş yapın.</string>
     <string name="community_authors">Yazarlar</string>
+    <string name="community_tab_me">Siz</string>
     <string name="community_authors_search">Yazar ara</string>
     <string name="no_matching_authors">Eşleşen yazar yok</string>
     <string name="community_sort_popular">Bu haftanın popülerleri</string>

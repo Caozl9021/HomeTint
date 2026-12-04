@@ -655,6 +655,7 @@
   "err_admin_reauth": "Les actions d’administration exigent une connexion de moins de 24 heures. Déconnectez-vous puis reconnectez-vous.",
   "srv_admin_audit": "Actions d’administration",
   "community_authors": "Auteurs",
+  "community_tab_me": "Vous",
   "community_authors_search": "Rechercher des auteurs",
   "no_matching_authors": "Aucun auteur correspondant",
   "community_sort_popular": "Populaires cette semaine",

@@ -552,6 +552,7 @@
     <string name="community_policies_decline">Không đồng ý và đăng xuất</string>
     <string name="err_admin_reauth">Thao tác quản trị cần đăng nhập trong vòng 24 giờ. Hãy đăng xuất rồi đăng nhập lại.</string>
     <string name="community_authors">Tác giả</string>
+    <string name="community_tab_me">Bạn</string>
     <string name="community_authors_search">Tìm tác giả</string>
     <string name="no_matching_authors">Không có tác giả phù hợp</string>
     <string name="community_sort_popular">Phổ biến tuần này</string>

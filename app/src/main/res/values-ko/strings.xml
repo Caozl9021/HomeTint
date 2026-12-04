@@ -552,6 +552,7 @@
     <string name="community_policies_decline">동의하지 않고 로그아웃</string>
     <string name="err_admin_reauth">관리 작업은 24시간 이내에 로그인해야 합니다. 로그아웃한 뒤 다시 로그인하세요.</string>
     <string name="community_authors">제작자</string>
+    <string name="community_tab_me">나</string>
     <string name="community_authors_search">제작자 검색</string>
     <string name="no_matching_authors">일치하는 제작자가 없습니다</string>
     <string name="community_sort_popular">이번 주 인기</string>

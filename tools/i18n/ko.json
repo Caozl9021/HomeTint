@@ -655,6 +655,7 @@
   "err_admin_reauth": "관리 작업은 24시간 이내에 로그인해야 합니다. 로그아웃한 뒤 다시 로그인하세요.",
   "srv_admin_audit": "관리 작업 기록",
   "community_authors": "제작자",
+  "community_tab_me": "나",
   "community_authors_search": "제작자 검색",
   "no_matching_authors": "일치하는 제작자가 없습니다",
   "community_sort_popular": "이번 주 인기",

@@ -552,6 +552,7 @@
     <string name="community_policies_decline">不同意並登出</string>
     <string name="err_admin_reauth">管理操作需要 24 小時內登入過。請登出後重新登入。</string>
     <string name="community_authors">作者</string>
+    <string name="community_tab_me">我的</string>
     <string name="community_authors_search">搜尋作者</string>
     <string name="no_matching_authors">沒有符合的作者</string>
     <string name="community_sort_popular">本週熱門</string>

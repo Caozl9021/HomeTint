@@ -8,7 +8,7 @@ package moe.shiomi.hometint.app.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -151,7 +151,8 @@ fun filterCheck(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
 /**
  * A page whose top bar is a search bar (m3 Search: app bar with search; the search view opens over the page), the
  * page's list under it, as App icons. [results] fills the search view for the words typed, only while there are some:
- * Search.terms (plain text, at most Search.MAX_QUERY characters looked at; the field takes no more).
+ * Search.terms (plain text, at most Search.MAX_QUERY characters looked at; the field takes no more). [tabs] go under
+ * the search bar and stay when it scrolls away; each [listKey] (the tab shown) keeps its own scroll position.
  */
 @Composable
 fun SearchPage(
@@ -160,6 +161,8 @@ fun SearchPage(
     onBack: (() -> Unit)?,
     snackbar: SnackbarHostState? = null,
     results: @Composable (terms: List<String>) -> Unit,
+    tabs: (@Composable () -> Unit)? = null,
+    listKey: Any? = null,
     content: LazyListScope.() -> Unit,
 ) {
     ActivityTitle(title)
@@ -189,14 +192,17 @@ fun SearchPage(
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             snackbarHost = { snackbar?.let { SnackbarHost(it) } },
             topBar = {
-                AppBarWithSearch(
-                    state = searchState,
-                    inputField = inputField,
-                    colors = colors,
-                    windowInsets = SearchBarDefaults.windowInsets,
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = onBack?.takeIf { showsBack() }?.let { back -> { BackButton(back) } },
-                )
+                Column {
+                    AppBarWithSearch(
+                        state = searchState,
+                        inputField = inputField,
+                        colors = colors,
+                        windowInsets = SearchBarDefaults.windowInsets,
+                        scrollBehavior = scrollBehavior,
+                        navigationIcon = onBack?.takeIf { showsBack() }?.let { back -> { BackButton(back) } },
+                    )
+                    tabs?.invoke()
+                }
                 ExpandedSearch(state = searchState, inputField = inputField, colors = expandedColors) {
                     val typed = text.text.toString()
                     val terms = remember(typed) { Search.terms(typed) }
@@ -204,7 +210,8 @@ fun SearchPage(
                 }
             },
         ) { padding ->
-            val listState = rememberLazyListState()
+            val states = remember { HashMap<Any?, LazyListState>() }
+            val listState = states.getOrPut(listKey) { LazyListState() }
             LazyColumn(state = listState, contentPadding = listPadding(padding), modifier = Modifier.scrollbar(listState), content = content)
         }
         StatusBarProtection()

@@ -655,6 +655,7 @@
   "err_admin_reauth": "Yönetici işlemleri son 24 saat içinde giriş yapmış olmayı gerektirir. Çıkış yapıp yeniden giriş yapın.",
   "srv_admin_audit": "Yönetici işlemleri",
   "community_authors": "Yazarlar",
+  "community_tab_me": "Siz",
   "community_authors_search": "Yazar ara",
   "no_matching_authors": "Eşleşen yazar yok",
   "community_sort_popular": "Bu haftanın popülerleri",

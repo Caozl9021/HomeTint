@@ -655,6 +655,7 @@
   "err_admin_reauth": "Admin-Aktionen erfordern eine Anmeldung in den letzten 24 Stunden. Melde dich ab und wieder an.",
   "srv_admin_audit": "Admin-Aktionen",
   "community_authors": "Autoren",
+  "community_tab_me": "Du",
   "community_authors_search": "Autoren suchen",
   "no_matching_authors": "Keine passenden Autoren",
   "community_sort_popular": "Diese Woche beliebt",

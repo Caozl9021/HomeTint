@@ -655,6 +655,7 @@
   "err_admin_reauth": "管理操作需要 24 小时内登录过。请退出后重新登录。",
   "srv_admin_audit": "管理操作记录",
   "community_authors": "作者",
+  "community_tab_me": "我的",
   "community_authors_search": "搜索作者",
   "no_matching_authors": "没有符合的作者",
   "community_sort_popular": "本周热门",

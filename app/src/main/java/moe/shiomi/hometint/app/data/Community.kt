@@ -577,26 +577,29 @@ object Community {
 
     /**
      * The picture [e] is shown with, [px] square: its cover; else up to four of its previews in a 2 × 2 grid, Monet ones
-     * drawn in the app's colours (as installed libraries' pictures are made). Null when none can be had.
+     * drawn in the app's colours (as installed libraries' pictures are made). Null when none can be had. [mine]: one of
+     * the user's own uploads, whose previews are asked for with their session (a private or hidden library's are theirs
+     * alone); others' are asked for without one, as anyone may.
      */
     @WorkerThread
-    fun picture(ctx: Context, source: String, e: Entry, px: Int): Bitmap? {
+    fun picture(ctx: Context, source: String, e: Entry, px: Int, mine: Boolean = false): Bitmap? {
         if (e.previews.isEmpty()) return null
-        if (e.previewKinds.firstOrNull() == "cover") return preview(ctx, source, e.previews[0], px)
+        val session = if (mine) session(ctx, source) else null
+        if (e.previewKinds.firstOrNull() == "cover") return preview(ctx, source, e.previews[0], px, session)
         val pictures = e.previews.take(4).mapIndexedNotNull { i, url ->
             val mono = e.previewKinds.getOrNull(i) == "mono"
-            previewPicture(ctx, source, url, mono)?.let { it to mono }
+            previewPicture(ctx, source, url, mono, session)?.let { it to mono }
         }
         return Covers.forPictures(ctx, pictures, px)
     }
 
     /** One preview as a PNG of our own (kept a week): a colour picture, or a Monet icon's mask. */
     @WorkerThread
-    private fun previewPicture(ctx: Context, source: String, url: String, mono: Boolean): Bitmap? {
+    private fun previewPicture(ctx: Context, source: String, url: String, mono: Boolean, session: String? = null): Bitmap? {
         val f = File(dir(ctx), "preview-" + (if (mono) "m-" else "") + hex(MessageDigest.getInstance("SHA-256").digest(url.toByteArray())).take(32) + ".png")
         if (!f.isFile) {
             val bytes = runCatching {
-                val c = open(source, url)
+                val c = open(source, url, session = session)
                 try {
                     if (c.responseCode == HttpURLConnection.HTTP_OK) c.inputStream.use { LibraryZip.readLimited(it, MAX_PREVIEW_BYTES) } else null
                 } finally {
@@ -801,11 +804,11 @@ object Community {
 
     /** A preview image at [px], drawn again as a PNG of our own (kept a week); null when it fails. [mono]: a mask. */
     @WorkerThread
-    fun preview(ctx: Context, source: String, url: String, px: Int): Bitmap? {
+    fun preview(ctx: Context, source: String, url: String, px: Int, session: String? = null): Bitmap? {
         val f = File(dir(ctx), "preview-" + hex(MessageDigest.getInstance("SHA-256").digest(url.toByteArray())).take(32) + ".png")
         if (!f.isFile) {
             val bytes = runCatching {
-                val c = open(source, url)
+                val c = open(source, url, session = session)
                 try {
                     if (c.responseCode == HttpURLConnection.HTTP_OK) c.inputStream.use { LibraryZip.readLimited(it, MAX_PREVIEW_BYTES) } else null
                 } finally {

@@ -552,6 +552,7 @@
     <string name="community_policies_decline">Tolak dan keluar</string>
     <string name="err_admin_reauth">Tindakan admin memerlukan login dalam 24 jam terakhir. Keluar lalu masuk lagi.</string>
     <string name="community_authors">Pembuat</string>
+    <string name="community_tab_me">Anda</string>
     <string name="community_authors_search">Cari pembuat</string>
     <string name="no_matching_authors">Tidak ada pembuat yang cocok</string>
     <string name="community_sort_popular">Populer minggu ini</string>

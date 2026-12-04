@@ -655,6 +655,7 @@
   "err_admin_reauth": "Tindakan admin memerlukan login dalam 24 jam terakhir. Keluar lalu masuk lagi.",
   "srv_admin_audit": "Tindakan admin",
   "community_authors": "Pembuat",
+  "community_tab_me": "Anda",
   "community_authors_search": "Cari pembuat",
   "no_matching_authors": "Tidak ada pembuat yang cocok",
   "community_sort_popular": "Populer minggu ini",

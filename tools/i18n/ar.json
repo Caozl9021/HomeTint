@@ -655,6 +655,7 @@
   "err_admin_reauth": "تتطلب إجراءات الإدارة تسجيل دخول خلال آخر 24 ساعة. سجّل الخروج ثم سجّل الدخول مجددًا.",
   "srv_admin_audit": "إجراءات الإدارة",
   "community_authors": "المؤلفون",
+  "community_tab_me": "أنت",
   "community_authors_search": "البحث عن مؤلفين",
   "no_matching_authors": "لا يوجد مؤلفون مطابقون",
   "community_sort_popular": "الأكثر رواجًا هذا الأسبوع",
