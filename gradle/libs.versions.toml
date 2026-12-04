@@ -1,0 +1,28 @@
+# HomeTint's build plugins and libraries with their versions, in one place (Dependabot updates this file).
+[versions]
+agp = "9.5.3"
+# The Kotlin AGP compiles with (buildscript classpath) and the Compose compiler plugin: always the same version.
+kotlin = "2.4.21"
+libxposed = "102.0.0"
+junit = "4.13.2"
+zxing = "3.5.3"
+
+[libraries]
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+libxposed-api = { module = "io.github.libxposed:api", version.ref = "libxposed" }
+libxposed-service = { module = "io.github.libxposed:service", version.ref = "libxposed" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version = "1.19.1" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.13.0" }
+androidx-window = { module = "androidx.window:window", version = "1.5.1" }
+compose-bom = { module = "androidx.compose:compose-bom", version = "2026.11.01" }
+# Newer than the BOM's: it carries the Expressive components.
+compose-material3 = { module = "androidx.compose.material3:material3", version = "1.5.0" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+junit = { module = "junit:junit", version.ref = "junit" }
+org-json = { module = "org.json:json", version = "20250517" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

@@ -26,7 +26,7 @@ application {
 
 dependencies {
     implementation(project(":format"))
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
 }
 
 // The privacy policy (docs/PRIVACY*.md), served at /privacy: bundled as resources, so the page always matches the docs.

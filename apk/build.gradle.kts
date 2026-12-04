@@ -22,7 +22,7 @@ kotlin {
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
 }
 
 // The tests write their sample APKs here and check them with the SDK's aapt2/apksigner when those exist.
@@ -35,4 +35,6 @@ tasks.test {
     // The real pack template (the iconpack module's release build), only read; its test is skipped without it.
     systemProperty("iconpack.template", rootProject.file("iconpack/build/outputs/apk/release/iconpack-release-unsigned.apk").path)
     if (sdkDir != null) systemProperty("android.sdk", sdkDir)
+    // (When both run, the template first: CI builds it with distApk.)
+    mustRunAfter(":iconpack:assembleRelease")
 }

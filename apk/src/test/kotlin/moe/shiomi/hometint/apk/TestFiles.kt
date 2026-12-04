@@ -128,8 +128,8 @@ object TestCert {
 /** The Android SDK tools the tests check against, when they are installed. */
 object Sdk {
     val dir: File? = listOfNotNull(
+        // (android.sdk: the build passes local.properties' sdk.dir.)
         System.getProperty("android.sdk"), System.getenv("ANDROID_HOME"), System.getenv("ANDROID_SDK_ROOT"),
-        System.getProperty("user.home") + "\\AppData\\Local\\Android\\Sdk",
     ).map(::File).firstOrNull { it.isDirectory }
 
     private val windows = System.getProperty("os.name").startsWith("Windows")

@@ -60,6 +60,7 @@ configurations.configureEach {
 }
 
 dependencies {
-    // Material Components (Material 3 Expressive themes and components for Views).
+    // Material Components (Material 3 Expressive themes and components for Views). Written out here, not in the version
+    // catalog: the exported Android project (project/app/build.gradle.kts.in) says the same (IconPackProjectTest).
     implementation("com.google.android.material:material:1.14.0")
 }

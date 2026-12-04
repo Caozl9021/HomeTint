@@ -1,5 +1,12 @@
 version: 2
 updates:
+  # Plugins and libraries: gradle/libs.versions.toml.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: Build
   - package-ecosystem: github-actions
     directory: /
     schedule:

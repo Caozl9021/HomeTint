@@ -16,6 +16,8 @@ val versionCodeProp = providers.gradleProperty("hometint.versionCode").get().toI
 val repoUrl = providers.gradleProperty("hometint.repoUrl").orElse("").get()
 // The community server new installs start with (docs/COMMUNITY.md); empty: none until the user adds one.
 val communityServer = providers.gradleProperty("hometint.communityServer").orElse("").get()
+// Checking GitHub for newer versions and installing them (AppUpdates); false for a build a store updates.
+val selfUpdate = providers.gradleProperty("hometint.selfUpdate").orElse("true").get().toBooleanStrict()
 
 // Release signing: keystore.properties (local, untracked) or environment variables (CI).
 val signingProps = Properties().apply {
@@ -42,6 +44,7 @@ android {
         buildConfigField("String", "REPO_URL", "\"$repoUrl\"")
         // The community server new installs list first (empty: the user adds one); the community can be switched off.
         buildConfigField("String", "COMMUNITY_SERVER", "\"$communityServer\"")
+        buildConfigField("boolean", "SELF_UPDATE", "$selfUpdate")
     }
 
     // Two editions from the same code, both named HomeTint (About says which): "lsposed" is the LSPosed module with
@@ -125,21 +128,21 @@ android {
 }
 
 dependencies {
-    compileOnly("io.github.libxposed:api:102.0.0")
+    compileOnly(libs.libxposed.api)
     // LSPosed's service client (and the provider LSPosed reaches the app through): packaged in the LSPosed edition only.
     // The no-root edition compiles against it, but its code never reaches it (Edition.MODULE), so R8 has nothing to keep.
-    compileOnly("io.github.libxposed:service:102.0.0")
-    "lsposedImplementation"("io.github.libxposed:service:102.0.0")
-    implementation("androidx.core:core-ktx:1.19.1")
+    compileOnly(libs.libxposed.service)
+    "lsposedImplementation"(libs.libxposed.service)
+    implementation(libs.androidx.core.ktx)
     // Settings UI: Compose Material 3 Expressive. The BOM pins Compose core; material3 1.5 carries the
     // Expressive components (SegmentedListItem, AppBarWithSearch, flexible app bars, ButtonGroup).
-    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
-    implementation("androidx.compose.material3:material3:1.5.0")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
+    implementation(libs.androidx.activity.compose)
     // Fold / hinge position, so two panes split at a separating hinge.
-    implementation("androidx.window:window:1.5.1")
+    implementation(libs.androidx.window)
     // Colour specs 2021/2025/2026 (vendored material-color-utilities, Apache-2.0).
     implementation(project(":mcu"))
     // Library format and input checks (shared with the community server).
@@ -148,10 +151,10 @@ dependencies {
     implementation(project(":apk"))
     // Reading the QR Code in a payment code picture, so the code is kept as its text (Apache-2.0). Reading only: codes
     // are drawn by :format's own QrCode.
-    implementation("com.google.zxing:core:3.5.3")
-    testImplementation("junit:junit:4.13.2")
+    implementation(libs.zxing.core)
+    testImplementation(libs.junit)
     // The real org.json for unit tests (android.jar only has empty stand-ins there); never part of the app.
-    testImplementation("org.json:json:20250517")
+    testImplementation(libs.org.json)
 }
 
 // The hook and its shared core are Java: all of javac's checks, except "classfile" (libxposed's API jar refers to an

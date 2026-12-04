@@ -28,7 +28,7 @@ application {
 
 dependencies {
     implementation(project(":format"))
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
 }
 
 val toolVersion = providers.gradleProperty("hometint.versionName").get()
