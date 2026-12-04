@@ -1,99 +1,111 @@
-# HomeTint 图标库格式规范（第 2 版）
+# HomeTint icon library format specification (version 2)
 
-本文是图标库格式的完整规范，供需要了解每条规则的作者和开发者查阅。
-第一次制作图标库，请先阅读 [图标库制作指南](CREATING_LIBRARIES.md)。按本规范检查图标库，可以使用 [图标库工具](LIBRARY_TOOLS.md) 的 `check` 命令。
+**English** · [简体中文](LIBRARY_FORMAT.zh-Hans.md) · [繁體中文](LIBRARY_FORMAT.zh-Hant.md) · [日本語](LIBRARY_FORMAT.ja.md)
 
-## 1. 概述
+This is the complete specification of the icon library format, for authors and developers who need to know every rule.
+If you are making an icon library for the first time, read [Creating icon libraries](CREATING_LIBRARIES.md) first.
+To check a library against this specification, use the `check` command of the [library tools](LIBRARY_TOOLS.md).
 
-图标库是一个 zip 压缩包，可以包含两类图标：
+## 1. Overview
 
-| 类型 | 说明 | 用在哪里 |
+An icon library is a zip archive that can contain two kinds of icons:
+
+| Kind | Description | Where it is used |
 |---|---|---|
-| 莫奈图标 | 白色图形加透明背景的单色图层，由 HomeTint 按系统主题色着色 | 主屏幕、主屏幕文件夹和底栏 |
-| 彩色图标 | 普通的彩色应用图标，与图标包中的图标相同 | 应用抽屉、搜索、最近任务；没有莫奈图标的应用在主屏幕上也使用它 |
+| Monet icons | A monochrome layer, a white shape on a transparent background, tinted by HomeTint with the system theme colours | Home screen, home-screen folders and the dock |
+| Colour icons | Ordinary full-colour app icons, the same as the icons in an icon pack | App drawer, search, recents; also on the home screen for apps without a Monet icon |
 
-一个图标库可以只包含其中一类，也可以两类都包含。图标按应用的**包名**自动匹配。
+A library can contain only one of the two kinds, or both. Icons are matched to apps automatically by **package name**.
 
-## 2. 压缩包结构
+## 2. Zip structure
 
 ```
-我的图标库.zip
-├── hometint-library.json        图标库信息（有此文件即为第 2 版）
-├── cover.png                    封面（可选）
-├── com.tencent.mm/              以包名命名的文件夹
-│   ├── monochrome.png           莫奈图标
-│   └── icon.png                 彩色图标
+MyLibrary.zip
+├── hometint-library.json        Library information (with this file, the zip is format 2)
+├── cover.png                    Cover (optional)
+├── com.tencent.mm/              Folder named after the package
+│   ├── monochrome.png           Monet icon
+│   └── icon.png                 Colour icon
 ├── com.android.contacts/
 │   └── com.android.contacts.activities.DialtactsActivity_icon.png
 └── icons/
-    └── 星星.png                  不对应任何应用的莫奈图标
+    └── star.png                 Monet icon not tied to any app
 ```
 
-### 2.1 文件位置
+### 2.1 File locations
 
-| 路径 | 含义 |
+| Path | Meaning |
 |---|---|
-| `<包名>/monochrome.png` | 该应用的莫奈图标 |
-| `<包名>/icon.png` | 该应用的彩色图标 |
-| `<包名>/<完整 Activity 类名>_monochrome.png` | 该应用某一个入口的莫奈图标 |
-| `<包名>/<完整 Activity 类名>_icon.png` | 该应用某一个入口的彩色图标 |
-| `cover.png` 或 `cover.webp`（根目录） | 图标库封面 |
-| 其他任何 `.png` / `.webp` 文件 | 不对应任何应用的莫奈图标，用户可在应用页手动选用 |
+| `<package>/monochrome.png` | The app's Monet icon |
+| `<package>/icon.png` | The app's colour icon |
+| `<package>/<full activity class name>_monochrome.png` | The Monet icon of one entry point of the app |
+| `<package>/<full activity class name>_icon.png` | The colour icon of one entry point of the app |
+| `cover.png` or `cover.webp` (top level) | The library's cover |
+| Any other `.png` / `.webp` file | A Monet icon not tied to any app; users can pick it by hand on an app's page |
 
-- 同一个应用有多个入口（例如“电话”和“通讯录”属于同一个包）时，用带 Activity 类名的文件分别指定。
-  入口没有单独的文件时，使用包名下的 `monochrome.png` / `icon.png`。
-- 彩色图标只能放在包名文件夹中；放在其他位置的图片一律视为莫奈图标。
-- 文件名中的 `_<数字>x<数字>`（例如 `icon_2x2.png`）表示小部件尺寸的变体，会被忽略。
-- 以 `.` 开头的文件和 `__MACOSX` 文件夹会被忽略。
+- When an app has several entry points (for example, Phone and Contacts belong to the same package), files named with
+  the activity class name set each one separately. An entry point without a file of its own uses the `monochrome.png` /
+  `icon.png` in the package folder.
+- Colour icons can only be in package folders; images anywhere else are always treated as Monet icons.
+- `_<number>x<number>` in a file name (for example `icon_2x2.png`) marks a widget size variant; such files are ignored.
+- Files starting with `.` and the `__MACOSX` folder are ignored.
 
-### 2.2 根目录
+### 2.2 Top level
 
-所有文件应直接位于压缩包的根目录。
-如果压缩时连同外层文件夹一起压缩（所有文件都在同一个文件夹内，且信息文件也在其中），HomeTint 会把这个文件夹当作根目录，结果相同。
+All files should be directly at the top level of the zip.
+If the enclosing folder was compressed along with them (all files are inside one folder, and the information file is
+in it too), HomeTint treats that folder as the top level, with the same result.
 
-### 2.3 路径规则
+### 2.3 Path rules
 
-- 用 `/` 分隔文件夹；`\` 会被当作 `/`。
-- 只要有一个文件的路径以 `/` 开头或包含 `..` 路径段（指向压缩包以外的位置），整个压缩包都会被拒绝。
-  Android 14 起系统本身就会拒绝这类压缩包，HomeTint 在所有系统版本上采用相同的规则。
-- 同一个路径出现两次（把 `\` 当作 `/` 之后相同的也算）时，整个压缩包同样会被拒绝：不同的读取方可能各取其中一个。
-- 路径不能包含空的路径段或控制字符，长度不超过 240 个字符。不符合这些规则的文件会被忽略。
-- 包名必须是合法的 Android 包名（至少两段，每段以字母开头，只含字母、数字和下划线）。
-- Activity 类名必须是完整的 Java 类名（例如 `com.example.app.MainActivity`）。
+- Folders are separated by `/`; `\` is treated as `/`.
+- If even one file's path starts with `/` or contains a `..` segment (pointing outside the zip), the whole zip is
+  refused. Since Android 14 the system itself refuses such zips; HomeTint applies the same rule on every Android
+  version.
+- If the same path appears twice (paths that are the same once `\` is treated as `/` count too), the whole zip is
+  likewise refused: different readers might each take a different one of them.
+- Paths may not contain empty segments or control characters, and are at most 240 characters long. Files that break
+  these rules are ignored.
+- Package names must be valid Android package names (at least two segments, each starting with a letter and containing
+  only letters, digits and underscores).
+- Activity class names must be full Java class names (for example `com.example.app.MainActivity`).
 
-## 3. 图片要求
+## 3. Image requirements
 
-| | 莫奈图标 | 彩色图标 |
+| | Monet icons | Colour icons |
 |---|---|---|
-| 格式 | PNG 或 WebP | PNG 或 WebP |
-| 尺寸 | 正方形，建议 432 px | 正方形，建议 192–512 px |
-| 内容 | 白色图形、透明背景；画布对应 108 dp 的自适应图标，图形位于中央约 40% 的范围 | 普通彩色图标，可以带透明区域 |
+| Format | PNG or WebP | PNG or WebP |
+| Size | Square, 432 px recommended | Square, 192–512 px recommended |
+| Content | White shape, transparent background; the canvas corresponds to a 108 dp adaptive icon, with the shape within about the central 40% | Ordinary colour icon; may have transparent areas |
 
-- 图片声明的宽或高超过 4096 px 时会被拒绝；小于 16 px 的图片会被忽略。
-- 单个图片解压后不得超过 2 MB。
-- 所有图片都会被 HomeTint 重新绘制并保存为自己的 PNG：莫奈图标最大 432 px，彩色图标最大 512 px；
-  非正方形的彩色图标会居中放到透明的正方形画布上。原文件中的其他数据（元数据、附加数据块等）不会保留。
-- 没有透明区域的莫奈图标会被视为彩色图片，自动生成单色图形。
-- PNG 可以是任意标准颜色类型：调色板（可带透明度）、灰度、灰度加透明、RGB、RGBA，位深 1–8。
-  HomeTint 导出图标库时会为每张图片无损地选用最小的一种（莫奈图标通常是灰度加透明或调色板），读取方需要支持全部类型。
+- Images whose declared width or height exceeds 4096 px are refused; images smaller than 16 px are ignored.
+- A single image must not exceed 2 MB uncompressed.
+- HomeTint redraws every image and saves it as its own PNG: Monet icons at most 432 px, colour icons at most 512 px;
+  non-square colour icons are centred on a transparent square canvas. Other data in the original file (metadata,
+  extra chunks and so on) is not kept.
+- A Monet icon without transparent areas is treated as a colour picture, and a monochrome shape is generated from it
+  automatically.
+- PNGs may use any standard colour type: palette (with or without transparency), greyscale, greyscale with alpha, RGB,
+  RGBA, at bit depths 1–8. When HomeTint exports a library, it losslessly picks the smallest type for each image (Monet
+  icons are usually greyscale with alpha or palette); readers need to support all types.
 
-## 4. 信息文件 `hometint-library.json`
+## 4. Information file `hometint-library.json`
 
-UTF-8 编码的 JSON 对象，不超过 1 MB。
+A JSON object encoded in UTF-8, at most 1 MB.
 
 ```json
 {
   "format": 2,
-  "name": "海盐图标",
-  "id": "io.github.mouren.haiyan",
-  "author": "某某",
-  "description": "一套蓝色调的图标。",
+  "name": "Sea Salt Icons",
+  "id": "io.github.yourname.seasalt",
+  "author": "Your name",
+  "description": "A set of blue icons.",
   "version": "1.2",
   "license": "CC BY-NC 4.0",
   "homepage": "https://example.com/icons",
   "shape": "system",
   "translations": {
-    "en": { "name": "Sea Salt Icons", "description": "A set of blue icons." },
+    "zh-CN": { "name": "海盐图标", "description": "一套蓝色调的图标。" },
     "ja": { "name": "シーソルトアイコン" }
   },
   "aliases": {
@@ -102,40 +114,45 @@ UTF-8 编码的 JSON 对象，不超过 1 MB。
 }
 ```
 
-### 4.1 字段
+### 4.1 Fields
 
-| 字段 | 类型 | 必填 | 说明 |
+| Field | Type | Required | Description |
 |---|---|---|---|
-| `format` | 整数 | 是 | 固定为 `2` |
-| `name` | 文本 | 是 | 名称，最多 80 个字符 |
-| `id` | 文本 | 否 | 图标库的标识，各版本相同，见 4.4 |
-| `author` | 文本 | 否 | 作者，最多 80 个字符 |
-| `description` | 文本 | 否 | 简介，最多 500 个字符，可以换行 |
-| `version` | 文本 | 否 | 版本号，最多 20 个字符；比较新旧的规则见 4.4 |
-| `license` | 文本 | 否 | 许可协议，例如 `CC BY 4.0`、`保留所有权利`，最多 80 个字符 |
-| `homepage` | 文本 | 否 | 作者或项目主页，必须是 `https://` 开头的完整网址，最多 300 个字符 |
-| `shape` | 文本 | 否 | 建议的彩色图标外形：`keep`（保持原始外形，默认）或 `system`（裁剪为系统图标形状）。用户应用图标库时仍可更改 |
-| `translations` | 对象 | 否 | 名称和简介的其他语言版本，见 4.2 |
-| `aliases` | 对象 | 否 | 让其他应用使用同一套图标，见 4.3 |
+| `format` | Integer | Yes | Always `2` |
+| `name` | Text | Yes | Name, up to 80 characters |
+| `id` | Text | No | The library's identity, the same in every version; see 4.4 |
+| `author` | Text | No | Author, up to 80 characters |
+| `description` | Text | No | Description, up to 500 characters; line breaks allowed |
+| `version` | Text | No | Version, up to 20 characters; for how versions are compared, see 4.4 |
+| `license` | Text | No | Licence, for example `CC BY 4.0` or `All rights reserved`, up to 80 characters |
+| `homepage` | Text | No | Homepage of the author or project; must be a full address starting with `https://`, up to 300 characters |
+| `shape` | Text | No | Suggested shape for colour icons: `keep` (keep the original shape, default) or `system` (crop to the system icon shape). Users can still change it when they apply the library |
+| `translations` | Object | No | Name and description in other languages; see 4.2 |
+| `aliases` | Object | No | Lets other apps use the same icons; see 4.3 |
 
-- 文本中的控制字符和改变文字方向、隐藏文字的不可见字符会被移除，连续空白会合并，超出长度的部分会被截断。
-- 某个字段的值不合法时（例如主页不是 https 网址），只忽略这一个字段，图标库的其余内容照常导入。
-- 不认识的字段一律忽略。HomeTint 导出图标库时还会写入 `app`、`app_version`，仅供参考，读取时不使用。
+- Control characters, and invisible characters that change text direction or hide text, are removed from text; runs of
+  whitespace are merged; whatever exceeds the length limit is cut off.
+- When a field's value is invalid (for example, the homepage is not an https address), only that field is ignored; the
+  rest of the library imports as usual.
+- Unknown fields are always ignored. When HomeTint exports a library it also writes `app` and `app_version`, for
+  reference only; they are not used when reading.
 
 ### 4.2 `translations`
 
 ```json
 "translations": {
   "zh-TW": { "name": "海鹽圖示", "description": "一套藍色調的圖示。" },
-  "en":    { "name": "Sea Salt Icons" }
+  "zh-CN": { "name": "海盐图标" }
 }
 ```
 
-- 键是语言代码：`en`、`en-GB`、`ja`、`zh-CN`、`zh-TW`、`zh-HK`、`zh-Hant` 等。大小写不限，`_` 等同于 `-`。
-- 值可以包含 `name` 和 `description`，两者都可省略；长度限制与主字段相同。最多 40 种语言。
-- HomeTint 按应用当前的语言选择：完全相同的语言和地区 → 相同的语言和书写系统
-  （简体：zh-CN、zh-SG、zh-Hans；繁体：zh-TW、zh-HK、zh-MO、zh-Hant）→ 相同的语言 → 主字段。
-- 用户重命名图标库后，显示用户起的名称，不再使用翻译的名称。
+- Keys are language codes: `en`, `en-GB`, `ja`, `zh-CN`, `zh-TW`, `zh-HK`, `zh-Hant` and so on. Case does not matter,
+  and `_` is the same as `-`.
+- Values may contain `name` and `description`, either of which may be left out; the length limits are the same as for
+  the main fields. At most 40 languages.
+- HomeTint chooses by the app's current language: the exact same language and region → the same language and script
+  (Simplified: zh-CN, zh-SG, zh-Hans; Traditional: zh-TW, zh-HK, zh-MO, zh-Hant) → the same language → the main fields.
+- Once the user renames a library, the name the user gave is shown and the translated names are no longer used.
 
 ### 4.3 `aliases`
 
@@ -146,84 +163,117 @@ UTF-8 编码的 JSON 对象，不超过 1 MB。
 }
 ```
 
-- 键是要使用图标的应用（包名，或 `包名/完整 Activity 类名`），值是提供图标的应用。
-- 键对应的应用会使用值对应的应用的全部图标（莫奈和彩色）。只匹配完全相同的写法：
-  值为 `com.example` 时，使用 `com.example/monochrome.png` 和 `com.example/icon.png`。
-- 键与值相同、或不是合法写法的条目会被忽略。最多 20000 条。所有别名添加的图标合计最多 40000 个（读取方不会展开更多，社区服务器拒收超出的图标库）。
-- 别名不会连锁：值必须是压缩包中有图片的应用。值本身也是别名、或在压缩包中没有图片时，这一条不起作用。
-- HomeTint 导出图标库时，一个应用的全部图标（莫奈和彩色）与之前某个应用完全相同时，只保存那个应用的图片，
-  这个应用写成它的别名，以减小压缩包（由图标包转换的图标库常有大量应用共用同一张图片）。
-  手工制作时也可以这样做，但不是必须的：直接复制图片同样有效。[图标库工具](LIBRARY_TOOLS.md) 的 `pack` 命令按同一规则
-  自动写入别名，`unpack --expand-aliases` 把别名还原成图片副本。
+- The key is the app that uses the icons (a package name, or `package/full activity class name`); the value is the app
+  that provides them.
+- The app in the key uses all icons (Monet and colour) of the app in the value. Only exactly the same form is matched:
+  with the value `com.example`, `com.example/monochrome.png` and `com.example/icon.png` are used.
+- Entries whose key is the same as their value, or that are not in a valid form, are ignored. At most 20,000 entries.
+  All aliases together add at most 40,000 icons (readers expand no more, and the community server refuses libraries
+  that exceed this).
+- Aliases do not chain: the value must be an app with images in the zip. If the value is itself an alias, or has no
+  images in the zip, the entry has no effect.
+- When HomeTint exports a library and all icons (Monet and colour) of an app are exactly the same as those of an
+  earlier app, only that earlier app's images are saved and this app is written as its alias, to make the zip smaller
+  (libraries converted from icon packs often have many apps sharing one image).
+  You can do the same when making a library by hand, but you don't have to: copying the images works just as well. The
+  `pack` command of the [library tools](LIBRARY_TOOLS.md) writes aliases automatically by the same rule, and
+  `unpack --expand-aliases` turns aliases back into copies of the images.
 
-### 4.4 `id` 与版本
+### 4.4 `id` and versions
 
-- `id` 标识一个图标库，它的所有版本使用同一个 `id`。只能包含字母、数字、`.`、`_` 和 `-`，长度 3–100，首尾为字母或数字；
-  不合法时忽略这一字段。建议使用倒写的域名加名称（如 `io.github.用户名.名称`）。HomeTint 中新建的图标库自动使用
-  `hometint-` 加 16 位十六进制数。
-- `version` 用于比较新旧：开头的数字按 `.` 分段逐段比较（缺少的段视为 0，`2` 与 `2.0` 相同，`1.10` 比 `1.9` 新）；
-  数字相同时，没有后缀的版本比有后缀的新（`1.2` 比 `1.2-beta` 新），两个后缀按文本比较；开头的 `v` 或 `V` 忽略。
-  不以数字开头的版本号不比较新旧。
-- 在 HomeTint 中新建图标库时，`name`、`author`、`version`、`description` 直接填写，`license`、`homepage`、`shape` 在
-  “高级选项”中，`id` 自动生成；`translations`、`aliases` 和自定义的 `id` 只能通过编辑信息文件使用。
+- `id` identifies a library; all its versions use the same `id`. It may contain only letters, digits, `.`, `_` and
+  `-`, is 3–100 characters long, and starts and ends with a letter or digit; when it is invalid, the field is ignored.
+  A reversed domain plus a name is recommended (such as `io.github.username.name`). Libraries created in HomeTint
+  automatically use `hometint-` followed by 16 hexadecimal digits.
+- `version` is used to tell newer from older: the leading numbers are split at `.` and compared segment by segment (a
+  missing segment counts as 0, `2` is the same as `2.0`, `1.10` is newer than `1.9`); when the numbers are the same, a
+  version without a suffix is newer than one with a suffix (`1.2` is newer than `1.2-beta`), and two suffixes are
+  compared as text; a leading `v` or `V` is ignored. Versions that don't start with a number are not compared.
+- When you create a library in HomeTint, `name`, `author`, `version` and `description` are filled in directly,
+  `license`, `homepage` and `shape` are under "Advanced options", and `id` is generated automatically; `translations`,
+  `aliases` and a custom `id` are available only by editing the information file.
 
-## 5. 兼容性
+## 5. Compatibility
 
-格式的演进遵守以下规则，保证新旧版本可以互相读取：
+The format evolves by the following rules, so that newer and older versions can read each other's libraries:
 
-1. **只增加字段，不改变已有字段的含义。** 新增字段不会改变 `format`。
-2. **不认识的字段一律忽略。** 旧版 HomeTint 读取包含新字段的图标库时，会忽略这些字段，其余内容照常使用
-   （例如旧版不认识 `translations`，就显示主字段中的名称；不认识 `aliases`，别名应用就没有图标，但不会出错）。
-3. **`format` 只在已有字段的含义必须改变时才会增加。** 读取方遇到更高的 `format` 时，按自己认识的规则尽量读取，不会拒绝导入。
-4. **图片位置只有第 2 节这一种写法。** 不会出现只有新版才能找到的图片位置，旧版不会把彩色图标误当成莫奈图标。
-5. **旧格式长期支持。** 没有信息文件的压缩包和第 1 版文件都可以导入，见第 7 节。
+1. **Fields are only added; the meaning of existing fields does not change.** Adding fields does not change `format`.
+2. **Unknown fields are always ignored.** When an older HomeTint reads a library with new fields, it ignores them and
+   uses the rest as usual (for example, an older version that doesn't know `translations` shows the name in the main
+   fields; one that doesn't know `aliases` gives the alias apps no icons, but no error occurs).
+3. **`format` is raised only when the meaning of an existing field must change.** A reader that meets a higher
+   `format` reads as much as it can by the rules it knows, and does not refuse the import.
+4. **Image locations are written only the way section 2 describes.** There will be no image location that only newer
+   versions can find, and older versions will not mistake colour icons for Monet icons.
+5. **Older formats stay supported for the long term.** Zips without an information file and format 1 files can both be
+   imported; see section 7.
 
-作者如需自用的附加信息，可以写在任意不与本规范冲突的字段中；建议以 `x-` 开头命名，例如 `x-source`，以免与将来的字段重名。
+Authors who need extra information for their own use can write it in any field that does not conflict with this
+specification; names starting with `x-`, such as `x-source`, are recommended, so they never clash with future fields.
 
-## 6. 安全
+## 6. Security
 
-图标库可能来自任何人。HomeTint 导入时：
+Icon libraries may come from anyone. When HomeTint imports one:
 
-- **只读取，不执行。** 压缩包中的任何内容都不会被当作代码或脚本运行，也不会写到压缩包指定的位置。
-  图标按内容保存在 HomeTint 自己的目录中。
-- **限制大小。** 压缩包不超过 256 MB；最多读取 20000 个图片，别名最多再添加 40000 个；单个图片解压后不超过 2 MB；信息文件不超过 1 MB；
-  图片声明的尺寸超过 4096 px 时不解码。
-- **拒绝越界路径。** 含有指向压缩包以外位置的路径（以 `/` 开头或包含 `..`）的压缩包会被整个拒绝，图标库和备份都是如此。
-- **检查名称。** 路径、包名和 Activity 类名必须符合第 2.3 节的规则，其余不合法的条目会被忽略。
-  这些名称会出现在 HomeTint 传给桌面的配置中，规则可以防止借名称夹带额外内容。
-- **重新绘制图片。** 所有图片都会被解码后重新编码，原文件中的其他数据不会被保留，也不会传给桌面或系统。
-- **清理文字。** 名称、作者、简介等文字中的控制字符和不可见字符会被移除，并限制长度。
-- **网址只显示、不自动打开。** 主页必须是 https 网址，会完整显示在导入预览中，只有用户点按后才会用浏览器打开。
-- **先预览，后安装。** 导入前会显示图标库的信息和全部图标，用户确认后才会安装。
-- **不改变需要 root 的设置。** 导入图标库和恢复备份都不会开启“在系统界面使用彩色图标”这类需要 root 权限的功能。
+- **It reads, never runs.** Nothing in the zip is run as code or a script, and nothing is written to a location the zip
+  specifies. Icons are saved by their content in HomeTint's own folder.
+- **Sizes are limited.** The zip is at most 256 MB; at most 20,000 images are read, and aliases add at most 40,000
+  more; a single image is at most 2 MB uncompressed; the information file is at most 1 MB; images whose declared size
+  exceeds 4096 px are not decoded.
+- **Paths that leave the zip are refused.** A zip containing a path that points outside it (starting with `/` or
+  containing `..`) is refused as a whole, for icon libraries and backups alike.
+- **Names are checked.** Paths, package names and activity class names must follow the rules in section 2.3; other
+  invalid entries are ignored. These names appear in the configuration HomeTint passes to the launcher, and the rules
+  keep names from being used to slip in extra content.
+- **Images are redrawn.** Every image is decoded and encoded again; other data in the original file is neither kept
+  nor passed to the launcher or the system.
+- **Text is cleaned.** Control characters and invisible characters are removed from texts such as the name, author and
+  description, and their length is limited.
+- **Addresses are shown, never opened automatically.** The homepage must be an https address; it is shown in full in
+  the import preview and opens in a browser only when the user taps it.
+- **Preview first, install after.** Before import, the library's information and all its icons are shown; it is
+  installed only after the user confirms.
+- **Settings that need root are left alone.** Neither importing a library nor restoring a backup turns on features that
+  need root access, such as "Use colour icons in system screens".
 
-## 7. 旧格式
+## 7. Older formats
 
-没有 `hometint-library.json` 的压缩包按以前的规则导入（只导入莫奈图标）：
+Zips without `hometint-library.json` are imported by the earlier rules (Monet icons only):
 
-- `<包名>/monochrome.png`、`<包名>/<Activity>_monochrome.png`（系统重绘的目录结构）；
-  `com.android.contacts/dialer_monochrome.png` 对应拨号入口；
-- 以包名命名的图片，例如 `com.tencent.mm.png`；
-- 其余图片作为不对应任何应用的图标。
+- `<package>/monochrome.png`, `<package>/<Activity>_monochrome.png` (the folder layout of System redraw);
+  `com.android.contacts/dialer_monochrome.png` stands for the dialer entry point;
+- images named after a package, for example `com.tencent.mm.png`;
+- all other images as icons not tied to any app.
 
-`format` 为 1 的文件（HomeTint 0.5.0 早期导出）：读取信息文件中的名称等字段，图标按本节的旧规则读取。
+Files with `format` 1 (early exports from HomeTint 0.5.0): the name and other fields are read from the information
+file, and icons are read by the older rules in this section.
 
-如果压缩包中有 `hometint-library.json` 但内容不是有效的 JSON，HomeTint 仍按第 2 版的文件位置读取，
-名称使用压缩包的文件名，并在导入预览中提示信息文件无法读取。
+If a zip has `hometint-library.json` but its content is not valid JSON, HomeTint still reads it with the file locations
+of format 2, uses the zip's file name as the name, and says in the import preview that the information file could not
+be read.
 
-## 8. 导入流程
+## 8. Import process
 
-1. 用户在 HomeTint 中选择压缩包，或从其他应用分享给 HomeTint。
-2. HomeTint 显示预览：名称、作者、版本、简介、许可协议、主页、两类图标的数量、可用于本机的应用数量，以及全部图标。
-3. 用户点按“安装”后，图标库被安装，默认处于关闭状态。
-4. 用户打开图标库时，选择彩色图标的外形，以及是否替换已单独设置过的应用。
+1. The user chooses a zip in HomeTint, or shares it to HomeTint from another app.
+2. HomeTint shows a preview: name, author, version, description, licence, homepage, the number of icons of each kind,
+   the number of apps on this device it can be used for, and all icons.
+3. After the user taps "Install", the library is installed, switched off by default.
+4. When the user switches the library on, they choose the shape of colour icons, and whether to replace apps that have
+   been set individually.
 
-## 9. 更新
+## 9. Updates
 
-- 导入的图标库与已安装的图标库 `id` 相同（或来自同一个社区条目）时，预览显示新旧版本，确认后在原处更新：
-  图标全部换成新版本的；开关状态、应用时选择的彩色图标外形、列表中的位置和用户起的名称保留；单独设置过、
-  使用该图标库中图标的应用，改用新版本中同一应用（其次是同名）的图标，新版本中没有时保持原样。
-- 新版本比已安装的旧时，预览会提醒，仍可更新。用户也可以选择“另存为新图标库”。
-- 没有 `id` 的图标库，名称和作者都与某个已安装的（同样没有 `id` 的）图标库相同时，预览提供“改为更新”，默认仍作为新图标库安装。
-- 每次更新后都可以撤销，恢复更新前的图标库和设置。
-- 在 HomeTint 中制作或由图标包转换的图标库，可以按原来的来源重新生成新版本；由图标包转换的，在图标包应用版本变化后提示有新版本。
+- When an imported library has the same `id` as an installed one (or comes from the same community entry), the preview
+  shows the old and new versions, and after confirmation the library is updated in place:
+  all icons are replaced with the new version's; the switch state, the colour icon shape chosen when it was applied, its
+  position in the list and the name the user gave it are kept; apps set individually to an icon from this library
+  switch to the icon of the same app (failing that, of the same name) in the new version, and stay as they are when the
+  new version has none.
+- When the new version is older than the installed one, the preview points this out, and the update is still possible.
+  The user can also choose "Install as a new library".
+- For a library without an `id` whose name and author both match those of an installed library (also without an `id`),
+  the preview offers "Update … instead"; by default it is still installed as a new library.
+- Every update can be undone, restoring the library and settings as they were before the update.
+- Libraries made in HomeTint or converted from an icon pack can be generated again from their original source as a new
+  version; for those converted from an icon pack, HomeTint says a new version is available once the icon pack app's
+  version changes.

@@ -1,57 +1,61 @@
-# 图标库制作指南
+# Creating icon libraries
 
-本指南介绍如何为 HomeTint 制作图标库。只需要准备图片、写一个简短的信息文件、压缩成 zip，不需要编程。
-需要查阅每条规则的细节时，请参阅 [图标库格式规范](LIBRARY_FORMAT.md)。
-在电脑上制作时，可以用 [图标库工具](LIBRARY_TOOLS.md) 一步完成检查、压缩和打包。
+**English** · [简体中文](CREATING_LIBRARIES.zh-Hans.md) · [繁體中文](CREATING_LIBRARIES.zh-Hant.md) · [日本語](CREATING_LIBRARIES.ja.md)
 
-## 准备工作
+This guide explains how to make an icon library for HomeTint. You prepare images, write a short information file and
+pack everything into a zip; no programming is needed. The complete rules are in the
+[format specification](LIBRARY_FORMAT.md); everything needed to create a library is also on this page.
+On a computer, the [library tool](LIBRARY_TOOLS.md) checks, compresses and packs a library in one step.
 
-- 一款能导出透明 PNG 的绘图软件。
-- 一款能制作 zip 压缩包的工具（系统自带的即可）。
-- 一台装有 HomeTint 的手机，用于查看包名和检查效果。
+## What you need
 
-> 提示：在 HomeTint 中点按“图标库” → “+” → “新建图标库”，再从图标库的菜单中选择“导出”，
-> 就能得到一个结构完全正确的图标库，可以作为模板修改。
+- A drawing app that can export transparent PNG files.
+- A tool that creates zip archives (the one built into your system is enough).
+- A device with HomeTint installed, to look up package names and check the result.
 
-## 第一步：了解两类图标
+> Tip: in HomeTint, tap Icon libraries → + → New icon library, then choose Export from the library's menu. The zip
+> you get has exactly the right structure and can serve as a template.
 
-| | 莫奈图标 | 彩色图标 |
+## Step 1: The two kinds of icons
+
+| | Monet icons | Colour icons |
 |---|---|---|
-| 是什么 | 白色图形、透明背景，由 HomeTint 按系统主题色着色 | 普通的彩色应用图标 |
-| 显示在 | 主屏幕、主屏幕文件夹和底栏 | 应用抽屉、搜索、最近任务 |
-| 文件名 | `monochrome.png` | `icon.png` |
+| What they are | A white glyph on a transparent background, tinted by HomeTint with the system theme colours | Ordinary full-colour app icons |
+| Where they appear | Home screen, home-screen folders and the dock | App drawer, search, recents |
+| File name | `monochrome.png` | `icon.png` |
 
-一个图标库可以只做其中一类，也可以两类都做。
+A library can contain either kind or both.
 
-## 第二步：查找应用的包名
+## Step 2: Find the package names
 
-图标按应用的**包名**匹配，例如微信是 `com.tencent.mm`。
+Icons are matched to apps by **package name**; WeChat, for example, is `com.tencent.mm`.
 
-在 HomeTint 中打开“应用图标”，点按一个应用，页面底部的“应用信息”中会显示**包名**，点按即可复制。
-如果同一个应用有多个入口（例如“电话”和“通讯录”），这里还会显示**启动 Activity**。
+In HomeTint, open App icons and tap an app. App details at the bottom of the page shows the **Package name**; tap it to
+copy. When an app has more than one entry point (such as Phone and Contacts), it also shows the **Launcher activity**.
 
-## 第三步：准备图片
+## Step 3: Prepare the images
 
-### 莫奈图标
+### Monet icons
 
-- 正方形 PNG，建议 432 × 432 px。
-- 图形为**纯白色**，背景**完全透明**。
-- 图形放在画布中央，大小约为画布的 40%（432 px 的画布中约 170–190 px），四周留出空白，与系统自带的单色图标一致。
+- Square PNG, 432 × 432 px recommended.
+- A **pure white** glyph on a **fully transparent** background.
+- Centre the glyph at about 40% of the canvas (roughly 170–190 px on a 432 px canvas), leaving space around it, as in
+  the system's own monochrome icons.
 
-### 彩色图标
+### Colour icons
 
-- 正方形 PNG，建议 192–512 px。
-- 可以带透明区域，外形由你决定。用户应用图标库时，可以选择“保持原始外形”或“裁剪为系统图标形状”；
-  你可以在信息文件中用 `shape` 给出建议（见下文）。
+- Square PNG, 192–512 px recommended.
+- Transparency is allowed and the shape is up to you. When users apply the library, they choose between keeping the
+  original shape and cropping to the system icon shape; you can suggest one with `shape` (see below).
 
-两类图片都可以用 WebP 格式。图片的宽或高不能超过 4096 px，单个文件解压后不能超过 2 MB。
+Both kinds may also be WebP. Width and height must not exceed 4096 px, and one image must not exceed 2 MB uncompressed.
 
-## 第四步：放到对应的文件夹
+## Step 4: Put the images in folders
 
-为每个应用建一个以**包名**命名的文件夹，把图片放进去：
+Create one folder per app, named after its **package name**, and put the images in it:
 
 ```
-海盐图标/
+SeaSalt/
 ├── hometint-library.json
 ├── cover.png
 ├── com.tencent.mm/
@@ -61,31 +65,31 @@
     └── icon.png
 ```
 
-- `cover.png` 是图标库的封面，可以省略；省略时 HomeTint 会用图标库中的前几个图标自动拼成一个。
-- 如果要为某个应用的某一个入口单独设计图标，文件名写成 `<完整 Activity 类名>_monochrome.png` 或
-  `<完整 Activity 类名>_icon.png`，放在该应用的包名文件夹中。
-- 不对应任何应用的莫奈图标可以放在 `icons/` 文件夹中，用户可以在应用页手动选用。
+- `cover.png` is the library's cover and is optional. Without it, HomeTint builds one from the first few icons.
+- For an icon used by only one entry point of an app, name the file `<full activity class name>_monochrome.png` or
+  `<full activity class name>_icon.png` and put it in that app's folder.
+- Monet icons that belong to no particular app can go in an `icons/` folder; users can pick them by hand.
 
-## 第五步：编写信息文件
+## Step 5: Write the information file
 
-在根目录新建 `hometint-library.json`，用 UTF-8 编码保存。最简单的写法只需要两项：
+Create `hometint-library.json` at the top level and save it as UTF-8. The shortest valid file has two entries:
 
 ```json
 {
   "format": 2,
-  "name": "海盐图标"
+  "name": "Sea Salt Icons"
 }
 ```
 
-常用的完整写法：
+A typical complete file:
 
 ```json
 {
   "format": 2,
-  "name": "海盐图标",
-  "id": "io.github.mouren.haiyan",
-  "author": "某某",
-  "description": "一套蓝色调的图标。",
+  "name": "Sea Salt Icons",
+  "id": "io.github.yourname.seasalt",
+  "author": "Your name",
+  "description": "A set of blue icons.",
   "version": "1.0",
   "license": "CC BY-NC 4.0",
   "homepage": "https://example.com/icons",
@@ -93,72 +97,83 @@
 }
 ```
 
-| 字段 | 说明 |
-|---|---|
-| `format` | 固定写 `2` |
-| `name` | 图标库名称，最多 80 个字符 |
-| `id` | 图标库的标识，发布新版本时保持不变，见下文“发布新版本” |
-| `author` | 作者，最多 80 个字符 |
-| `description` | 简介，最多 500 个字符 |
-| `version` | 版本号，最多 20 个字符，例如 `1.0`、`1.2.3` |
-| `license` | 许可协议，告诉使用者能否分享、修改，例如 `CC BY 4.0`、`保留所有权利` |
-| `homepage` | 你的主页，必须是 `https://` 开头的网址 |
-| `shape` | 彩色图标的建议外形：`keep`（保持原始外形）或 `system`（裁剪为系统图标形状） |
+| Field | Required | Meaning |
+|---|---|---|
+| `format` | Yes | Always `2` |
+| `name` | Yes | Library name, up to 80 characters |
+| `id` | No | The library's identity, the same in every version (see Releasing a new version) |
+| `author` | No | Author, up to 80 characters |
+| `description` | No | Description, up to 500 characters; line breaks allowed |
+| `version` | No | Version, up to 20 characters, such as `1.0` or `1.2.3` |
+| `license` | No | Licence terms, such as `CC BY 4.0` or `All rights reserved`, up to 80 characters |
+| `homepage` | No | Your website; must be a full address starting with `https://`, up to 300 characters |
+| `shape` | No | Suggested shape for colour icons: `keep` (keep the original shape, default) or `system` (crop to the system icon shape) |
+| `translations` | No | Name and description in other languages (see Advanced) |
+| `aliases` | No | Other apps that use the same icons (see Advanced) |
 
-除 `format` 和 `name` 外，所有字段都可以省略。
+Text is cleaned (control characters and invisible direction marks are removed) and cut to the limits above. An
+invalid value is ignored on its own; the rest of the library still imports. Unknown fields are ignored.
 
-在 HomeTint 中新建图标库时，名称、作者、版本和简介直接填写，许可协议、主页和彩色图标外形在“高级选项”中；
-`id` 由 HomeTint 自动生成。下文“进阶用法”中的字段只能通过编辑信息文件使用。
+When you create a library in HomeTint, name, author, version and description are on the page, and licence, homepage and
+colour icon shape are under Advanced options; HomeTint gives it an `id` itself. The fields under Advanced below are
+available only by editing the information file.
 
-## 第六步：打包
+## Step 6: Pack the zip
 
-选中文件夹**里面**的全部文件，压缩成 zip。
-（直接压缩整个文件夹也可以，HomeTint 会自动识别。）
+Select everything **inside** the folder and compress it into a zip. (Compressing the folder itself also works;
+HomeTint recognises it.)
 
-也可以用 [图标库工具](LIBRARY_TOOLS.md)：`hometint-libtools pack 海盐图标` 会检查、无损压缩、自动去重，生成尽可能小的压缩包。
+Or use the [library tool](LIBRARY_TOOLS.md): `hometint-libtools pack SeaSalt` checks the library, compresses it
+losslessly, removes duplicates and writes the smallest zip it can.
 
-## 第七步：在手机上检查
+## Step 7: Check it on the device
 
-把 zip 发到手机，在 HomeTint 中点按“图标库” → “+” → “导入”，选择这个文件。
-HomeTint 会先显示预览：名称、作者、简介、图标数量、可用于本机的应用数量，以及全部图标。
-确认无误后再点按“安装”。
-在电脑上可以先运行 `hometint-libtools check 海盐图标`，它会列出 HomeTint 会忽略或读取方式与预期不同的文件。
-如果手机上已经安装了同一个图标库（`id` 相同），预览会显示将从哪个版本更新到哪个版本，按钮变为“更新”。
+Send the zip to the device, then in HomeTint tap Icon libraries → + → Import and choose the file. HomeTint first shows
+a preview: name, author, description, the number of icons, how many apps on this device it works with, and every icon.
+Tap Install once everything looks right. If the same library (same `id`) is already installed, the preview says which
+version it updates to which, and the button reads Update.
+On a computer, `hometint-libtools check SeaSalt` lists first what HomeTint would leave out or read differently.
 
-## 发布新版本
+## Releasing a new version
 
-1. 给图标库一个 `id`，以后的每个版本都使用同一个 `id`。`id` 只能包含字母、数字、`.`、`_` 和 `-`，长度为 3–100 个字符，
-   首尾必须是字母或数字。建议用倒写的域名或主页地址加名称，例如 `io.github.你的用户名.haiyan`，避免与别人的图标库重复。
-   在 HomeTint 中新建的图标库会自动得到一个 `id`（以 `hometint-` 开头），导出和分享时会一并写入。
-2. 每次发布时提高 `version`。HomeTint 按数字逐段比较：`1.10` 比 `1.9` 新，`2` 与 `2.0` 相同，`1.2` 比 `1.2-beta` 新；
-   开头的 `v` 会被忽略。不以数字开头的版本号无法比较新旧，HomeTint 只会提示将要更新。
+1. Give the library an `id` and keep it in every version. It may contain letters, digits, `.`, `_` and `-`, is 3–100
+   characters long, and starts and ends with a letter or digit. A reversed domain or homepage plus a name, such as
+   `io.github.yourname.seasalt`, keeps it from clashing with others. Libraries created in HomeTint get one by themselves
+   (starting with `hometint-`), written into every export and share.
+2. Raise `version` with each release. HomeTint compares the numbers one by one: `1.10` is newer than `1.9`, `2` equals
+   `2.0`, `1.2` is newer than `1.2-beta`; a leading `v` is ignored. A version that doesn't start with a number can't be
+   compared; HomeTint then only says it will update.
 
-用户导入 `id` 相同的新版本时，HomeTint 会在原处更新已安装的图标库：开关状态、应用时选择的彩色图标外形、在列表中的位置、
-用户起的名称都会保留；单独设置过、使用这个图标库中图标的应用，会改用新版本中同一应用（或同名）的图标。
-更新后可以撤销。导入比已安装版本更旧的图标库时，预览会提醒。没有 `id` 的图标库，名称和作者都相同时，
-HomeTint 会提供“改为更新”的选项，但默认仍作为新图标库安装。
+When someone imports a new version with the same `id`, HomeTint updates the installed library in place: its switch, the
+colour icon shape chosen when it was applied, its place in the list and a name the user gave it stay; apps set one by one
+to an icon from it move to the same app's (or same name's) icon in the new version. The update can be undone. Importing
+an older version than the installed one is pointed out in the preview. For a library without an `id` that has the same
+name and author, HomeTint offers to update it instead, but installs it as a new library by default.
 
-在 HomeTint 中制作的图标库（包括由图标包转换的），可以在图标库菜单中点按“更新”：按原来的来源和应用重新生成，
-版本号自动加一，也可以修改其他信息。由图标包转换的图标库，在图标包应用更新后会显示“有新版本”。
+Libraries made in HomeTint (converted icon packs too) have Update in their menu: they are made again from the same source
+and apps, with the version raised by one, and the other details can be changed too. A library converted from an icon pack
+shows Update available once that icon pack app has been updated.
 
-## 进阶用法
+## Advanced
 
-以下功能都需要手动编辑信息文件。旧版 HomeTint 会忽略它不认识的字段，图标库仍可正常使用。
+These features require editing the information file by hand. Older versions of HomeTint ignore fields they do not
+know, and the library still works there.
 
-### 多语言名称和简介
+### Names and descriptions in several languages
 
 ```json
 "translations": {
-  "en":    { "name": "Sea Salt Icons", "description": "A set of blue icons." },
+  "zh-CN": { "name": "海盐图标", "description": "一套蓝色调的图标。" },
   "zh-TW": { "name": "海鹽圖示" },
   "ja":    { "name": "シーソルトアイコン" }
 }
 ```
 
-HomeTint 会按手机的语言显示最合适的版本；找不到对应语言时，显示 `name` 和 `description`。
-常用的语言代码：`en`（英语）、`en-GB`（英式英语）、`ja`（日语）、`zh-CN`（简体中文）、`zh-TW`（繁体中文，台湾）、`zh-HK`（繁体中文，香港）。
+HomeTint shows the version that best matches the device language, and `name` / `description` when none matches.
+Common codes: `en`, `en-GB`, `ja`, `zh-CN` (Simplified Chinese), `zh-TW` (Traditional Chinese, Taiwan), `zh-HK`
+(Traditional Chinese, Hong Kong). Up to 40 languages.
 
-### 让多个应用共用一套图标
+### Several apps sharing one set of icons
 
 ```json
 "aliases": {
@@ -166,46 +181,62 @@ HomeTint 会按手机的语言显示最合适的版本；找不到对应语言�
 }
 ```
 
-左边的应用会使用右边应用文件夹中的全部图标，不需要复制图片。右边必须是压缩包里有图片的应用。
-别名不是必须的：直接把图片复制到每个应用的文件夹也完全有效。HomeTint 导出图标库时，以及
-[图标库工具](LIBRARY_TOOLS.md#别名可以用也可以不用) 打包时，图标完全相同的应用都会自动写成别名。
+The app on the left uses all icons from the folder of the app on the right; no images need to be copied. The app on
+the right must have images in the zip. Aliases are optional: copying the images into each app's folder works just as
+well. When HomeTint exports a library, and when the [library tool](LIBRARY_TOOLS.md#aliases-optional) packs one,
+apps whose icons are all the same become aliases by themselves.
 
-### 自用的附加信息
+### Notes for yourself
 
-需要记录额外信息时，可以使用以 `x-` 开头的字段名，例如 `"x-source": "设计稿 v3"`。HomeTint 会忽略这些字段。
+To keep extra information in the file, use field names starting with `x-`, such as `"x-source": "draft v3"`.
+HomeTint ignores them, and they will never clash with future fields.
 
-## 常见问题
+## Compatibility
 
-**导入后图标没有匹配到应用？**
-检查文件夹名是否与包名完全一致（区分大小写），以及文件名是否为 `monochrome.png` / `icon.png`。
+- Fields are only ever added; the meaning of an existing field never changes, and adding fields does not change
+  `format`.
+- Readers ignore unknown fields and read files with a higher `format` as far as they understand them.
+- Images have one fixed location (Step 4), so an older reader never mistakes a colour icon for a Monet icon.
+- Zips without an information file are still imported, with Monet icons only (the older layout).
 
-**彩色图标全部变成了莫奈图标？**
-彩色图标必须命名为 `icon.png`（或 `<Activity>_icon.png`），并且压缩包中要有 `hometint-library.json`。
-没有信息文件的压缩包会按旧规则只导入莫奈图标。
+## Troubleshooting
 
-**预览提示“无法读取图标库信息文件”？**
-信息文件不是有效的 JSON。常见原因是缺少逗号或引号、使用了中文引号，或文件不是 UTF-8 编码。
-可以用任意 JSON 校验工具检查。
+**Icons are not matched to apps.**
+Check that each folder name is exactly the package name (case-sensitive) and that the files are named
+`monochrome.png` / `icon.png`.
 
-**提示“此压缩包包含不安全的文件路径”？**
-压缩包中有以 `/` 开头或包含 `..` 的路径，通常是压缩工具的设置导致的。请按第六步重新压缩。
+**All colour icons became Monet icons.**
+Colour icons must be named `icon.png` (or `<activity>_icon.png`), and the zip must contain `hometint-library.json`.
+A zip without the information file imports Monet icons only.
 
-**名称没有显示？**
-检查 `name` 是否为空，以及信息文件是否位于压缩包的根目录。
+**The preview says the information file could not be read.**
+The file is not valid JSON. Common causes are a missing comma or quotation mark, typographic quotes (“ ”) instead of
+straight ones, or an encoding other than UTF-8. Any JSON validator will point to the problem.
 
-**莫奈图标显示成色块？**
-图片没有透明背景时，HomeTint 会把它当作彩色图片自动生成图形。请导出带透明背景的 PNG。
+**"This zip contains unsafe file paths."**
+Some paths in the zip start with `/` or contain `..`, usually because of a setting in the compression tool. Compress
+the files again as described in Step 6.
 
-## 分享到社区
+**The name does not appear.**
+Check that `name` is not empty and that the information file is at the top level of the zip.
 
-可以在“图标库”页点按图标库 →“上传到社区”，用 GitHub 账号登录后一键上传，上传后立即公开。社区要求填写许可协议（`license`）。详见 [社区说明](COMMUNITY.md)。
+**A Monet icon appears as a solid block.**
+The image has no transparent background, so HomeTint treated it as a colour picture. Export a PNG with transparency.
 
-## 分享前请注意
+## Sharing in the community
 
-- 只分享你有权分享的图标。使用他人的作品（包括图标包中的图标）制作的图标库，分享前请先取得作者的许可。
-- 建议在 `license` 中写明使用条件，让使用者清楚能否转发和修改。
+Tap a library on the Icon libraries page → Upload to community, sign in with GitHub, and it
+is public at once. Community libraries must state a licence (`license`). See [the community notes](COMMUNITY.md).
 
-## 安全说明
+## Before you share
 
-HomeTint 只读取图标库中的图片和信息文件，不会执行其中的任何内容；所有图片都会被重新绘制，文字会被清理，
-网址只在用户点按后才会打开。详细的限制见 [格式规范第 6 节](LIBRARY_FORMAT.md#6-安全)。
+- Share only icons you have the right to share. A library made from someone else's work, including the icons of an
+  icon pack, needs its author's permission before it is shared.
+- State the terms of use in `license`, so users know whether they may pass the library on or change it.
+
+## Security
+
+HomeTint only reads the images and the information file of a library and never runs anything in it. Every image is
+decoded and drawn again, text is cleaned, links open only when the user taps them, and importing a library never
+turns on features that need root access. The limits are listed in
+[section 6 of the format specification](LIBRARY_FORMAT.md#6-security).

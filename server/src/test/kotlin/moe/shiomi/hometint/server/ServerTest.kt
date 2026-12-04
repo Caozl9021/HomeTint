@@ -677,6 +677,9 @@ class ServerTest {
         assertTrue(html.contains("<h1>"))
         assertTrue(html.contains(base))
         assertFalse(html.contains("{operator}") || html.contains("{contact}") || html.contains("{deleteDays}") || html.contains("{privateDays}"))
+        // (The repository's language line is left out: its links lead nowhere here.)
+        assertFalse(html.contains("PRIVACY.zh-Hans.md") || html.contains("PRIVACY.zh-Hant.md"))
+        assertFalse(String(send("GET", "rules?lang=ja").body()).contains("RULES.zh-Hans.md"))
         assertEquals(base + "privacy", json(send("GET", "api/v1/catalog")).str("privacy"))
     }
 

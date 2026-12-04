@@ -21,7 +21,7 @@ import java.time.Duration
 import java.util.Base64
 
 /**
- * A library kept in a GitHub repository, published from the repository's latest release (docs/COMMUNITY.md §5): the
+ * A library kept in a GitHub repository, published from the repository's latest release (docs/COMMUNITY.md §6.5.5): the
  * release carries the library zip as a file ("…​.hometint.zip", or its only ".zip"). The server talks to GitHub's API
  * only, as the community's OAuth app (its own rate limit, no user's token), follows downloads only to GitHub's own
  * hosts over HTTPS, takes no more than [ServerConfig.maxZipBytes], and gives up after its timeouts; what it fetches

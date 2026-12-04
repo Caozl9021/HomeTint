@@ -1,34 +1,48 @@
-# 发布用 HomeTint 做的图标包
+# Publishing icon packs made with HomeTint
 
-[English](PUBLISHING_PACKS.en.md)
+**English** · [简体中文](PUBLISHING_PACKS.zh-Hans.md) · [繁體中文](PUBLISHING_PACKS.zh-Hant.md) · [日本語](PUBLISHING_PACKS.ja.md)
 
-用 HomeTint 做的图标包可以分享、发布，也可以出售。本文说明要准备什么、要注意什么。
+Icon packs made with HomeTint may be shared, published and sold. This is what to prepare and what to look out for.
 
-## 许可
+## Licences
 
-- 图标包里的页面和代码来自 HomeTint 的图标包模板，使用 [Apache-2.0](../iconpack/LICENSE)。发布时保留图标包自带的许可声明即可（图标包页面 › 关于 › 开源许可），不需要另附源码。
-- 图标和文字属于你。收录了其他图标库的图标时，以那些图标库的许可为准：图标包页面的「图标来源」会自动列出用到的图标库、作者和许可证；分享前 HomeTint 会提醒没有注明授权、或授权不允许商用（NC）、改编（ND）的图标库。
+- A pack's page and code come from HomeTint's icon pack template, licensed under [Apache-2.0](../iconpack/LICENSE).
+  Keep the notice every pack carries (the pack's page › About › Open-source licenses); no source code needs to go
+  with it.
+- The icons and texts are yours. Icons taken from other icon libraries keep those libraries' licences: the pack's
+  "Icon sources" lists the libraries used, their authors and licences, and HomeTint names libraries with no licence
+  or one that forbids commercial use (NC) or changes (ND) before you share.
 
-## 签名密钥
+## Signing key
 
-- 应用商店和系统通过签名判断两个安装包是否属于同一个应用。签名不同的版本无法覆盖安装，已安装图标包的用户也就收不到更新。
-- 在 HomeTint 的「图标包 › 签名密钥」中生成或导入个人密钥后，新建的图标包都会使用此密钥签名。**更换手机前请先导出密钥（带密码的 .p12 文件），并另行妥善备份**；密钥丢失后，已发布的图标包将无法再更新。
-- 没有个人密钥时，图标包使用本机密钥签名，只能在本机更新，适合自用。
+- Stores and phones recognise "the same app" by its signature: with another signature, people who have the pack get
+  no more updates.
+- Generate or import your own key in HomeTint (Icon packs › Signing key); new packs are signed with it. **Export it
+  (a password-locked .p12) before changing phones and keep a backup elsewhere**: without it, a published pack can't
+  be updated again.
+- Without a key of your own, packs are signed with this device's key and can only be updated from it: fine for your
+  own use.
 
-## 包名和版本
+## Package and version
 
-- 在新建图标包的「高级选项」里填自己的包名（例如 `com.yourname.icons`），之后不能再改；发布到商店后，它就是这个图标包的永久标识。
-- 版本名（例如 `1.2.0`）显示给用户；版本号由 HomeTint 每次更新时自动加一。
+- Give a new pack your own package name in its advanced options (for example `com.yourname.icons`); it can't change
+  later and becomes the pack's lasting identity in a store.
+- The version name (for example `1.2.0`) is what people see; HomeTint raises the version code with every update.
 
-## 分享和上架
+## Sharing and stores
 
-- 「图标包 › 菜单 › 分享安装包」导出 APK，HomeTint 会先用 PackGuard 再检查一遍（只含 HomeTint 的模板和数据、不申请任何权限）。
-- 收到图标包的人可以在 HomeTint 里「校验」它：未经改动、由其他版本的 HomeTint 生成，还是含有图标包不该有的内容。
-- 接受 APK 的渠道（自己的网站、GitHub Releases、部分国内应用商店等）可以直接上传这个 APK。
-- Google Play 只接受 AAB 格式。在「图标包 › 菜单 › 导出 Android 工程」中导出工程后，可以用 Android Studio 或命令行构建 AAB，构建和签名方法见工程内的 README。
-- 使用 HomeTint 生成的包名（`moe.shiomi.hometint.iconpack.…`）的图标包适合直接分享；上架应用商店时，请新建一个使用自己包名的图标包。
+- Icon packs › menu › Share installer exports the APK after PackGuard checks it once more (HomeTint's template and
+  data only, no permissions).
+- Whoever receives a pack can Verify it in HomeTint: unchanged, made by another HomeTint version, or holding what no
+  HomeTint pack has.
+- Places that take APKs (your own site, GitHub Releases, some app stores) can take this APK as it is.
+- Google Play takes app bundles (AAB) only. Icon packs › menu › Export Android project saves the pack as a project to
+  build one with Android Studio or on the command line; its README says how to build and sign it.
+- Packs with a package name HomeTint made (`moe.shiomi.hometint.iconpack.…`) are for sharing; for a store, make a pack
+  with your own package name.
 
-## 打赏和图标申请
+## Support and icon requests
 
-- 「打赏作者」里可以放收款码、链上地址和赞助页面；「图标申请」填一个邮箱，用户就能把还没有图标的应用发给你。
-- 这些内容都会原样显示给安装图标包的人，请只填写你自己的收款信息。
+- "Support the author" can hold payment codes, addresses on a chain and sponsor pages; with an e-mail under "Icon
+  requests", people can send you the apps they lack icons for.
+- All of this is shown as it is to whoever installs the pack: put in your own payment details only.

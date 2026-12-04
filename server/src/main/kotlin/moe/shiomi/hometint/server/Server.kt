@@ -2663,8 +2663,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
     // ---- the privacy page ------------------------------------------------------------------------------------------
 
     /**
-     * docs/PRIVACY.md, PRIVACY.en.md and PRIVACY.ja.md, bundled with the server, as a page: one version (the reader's
-     * language, or "?lang="), links to the others above it; this server's operator and contact filled in.
+     * docs/PRIVACY.md and its Chinese and Japanese versions, bundled with the server, as a page: one version (the
+     * reader's language, or "?lang="), links to the others above it; this server's operator and contact filled in.
      */
     private fun privacy(c: Call) = docPage(c, POLICIES, "privacy", "community_privacy")
 
@@ -2680,7 +2680,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
         val text = Server::class.java.classLoader.getResourceAsStream(docs.getValue(pick).first)
             ?.use { String(it.readBytes(), Charsets.UTF_8) } ?: return c.error(404, "not_found")
-        val filled = text.replace("{operator}", config.operator.ifEmpty { "—" }).replace("{contact}", config.contact.ifEmpty { "—" })
+        // (The repository's line of links to the other languages goes: the chips above the text stand for it.)
+        val filled = text.lineSequence().filterNot { DOC_LANGS.matches(it) }.joinToString("\n")
+            .replace("{operator}", config.operator.ifEmpty { "—" }).replace("{contact}", config.contact.ifEmpty { "—" })
             .replace("{server}", config.publicUrl).replace("{deleteDays}", config.deleteAfterDays.toString())
             .replace("{privateDays}", config.privateDays.toString()).replace("{appealDays}", (APPEAL_MS / 86_400_000).toString())
         val others = docs.filterKeys { it != pick }.entries.joinToString("") { (tag, v) ->
@@ -3317,16 +3319,18 @@ class Server(private val config: ServerConfig, private val store: Store) {
         private const val LANG_COOKIE = "ht_lang"
         /** The privacy policy's versions: its resource and its name in its own language. */
         private val POLICIES = linkedMapOf(
-            "zh" to ("privacy/PRIVACY.md" to "简体中文"),
+            "zh" to ("privacy/PRIVACY.zh-Hans.md" to "简体中文"),
             "zh-Hant" to ("privacy/PRIVACY.zh-Hant.md" to "繁體中文"),
-            "en" to ("privacy/PRIVACY.en.md" to "English"),
+            "en" to ("privacy/PRIVACY.md" to "English"),
             "ja" to ("privacy/PRIVACY.ja.md" to "日本語"),
         )
+        /** The line of links to a document's other languages under its title in the repository (docs/PRIVACY.md). */
+        private val DOC_LANGS = Regex("""(\*\*|\[)(English|简体中文|繁體中文|日本語).* · .*\.md\).*""")
         /** The community rules' versions (docs/RULES*.md). */
         private val RULES_DOCS = linkedMapOf(
-            "zh" to ("privacy/RULES.md" to "简体中文"),
+            "zh" to ("privacy/RULES.zh-Hans.md" to "简体中文"),
             "zh-Hant" to ("privacy/RULES.zh-Hant.md" to "繁體中文"),
-            "en" to ("privacy/RULES.en.md" to "English"),
+            "en" to ("privacy/RULES.md" to "English"),
             "ja" to ("privacy/RULES.ja.md" to "日本語"),
         )
         /** A web sign-in's session (HttpOnly, SameSite=Lax, Secure on https). */

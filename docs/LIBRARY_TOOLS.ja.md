@@ -1,0 +1,390 @@
+# アイコンライブラリツール hometint-libtools
+
+[English](LIBRARY_TOOLS.md) · [简体中文](LIBRARY_TOOLS.zh-Hans.md) · [繁體中文](LIBRARY_TOOLS.zh-Hant.md) · **日本語**
+
+`hometint-libtools` は、パソコンでアイコンライブラリを作るためのコマンドラインツールで、アイコンライブラリの新規作成、検査、最適化してのパック、展開ができます。HomeTint アプリやコミュニティサーバーと同じ読み取りコードを使っているので、検査結果がそのまま HomeTint での実際の読み取り結果になります。
+
+このツールを使わなくてもアイコンライブラリは作れます。[アイコンライブラリの作り方](CREATING_LIBRARIES.ja.md)に沿って手作業で zip に圧縮すれば十分です。次のような場合は、このツールを使うとずっと楽になります。
+
+- アイコンが多く、zip をできるだけ小さくしたい。
+- 多くのアプリが同じアイコンを共有していて、エイリアスを手で書きたくない。
+- 公開前に、置き場所の間違い、パッケージ名の誤り、形式の正しくない画像がないことを確かめたい。
+- GitHub Actions などの CI で自動的に検査・パックしたい。
+
+## 目次
+
+- [インストール](#インストール)
+- [5 分で始める](#5-分で始める)
+- [init：アイコンライブラリを作成](#initアイコンライブラリを作成)
+- [check：検査](#check検査)
+- [pack：最適化してパック](#pack最適化してパック)
+- [エイリアス：使っても使わなくてもよい](#エイリアス使っても使わなくてもよい)
+- [unpack：展開](#unpack展開)
+- [CI での使用](#ci-での使用)
+- [検査結果一覧](#検査結果一覧)
+- [よくある質問](#よくある質問)
+
+## インストール
+
+1. Java 17 以降をインストールします。ターミナルで `java -version` を実行すると、インストール済みのバージョンを確認できます。ない場合は、JDK か JRE をどれか 1 つインストールすれば十分です。例：[Eclipse Temurin](https://adoptium.net/)。
+2. HomeTint の[リリースページ](https://github.com/ShiomiMio/HomeTint/releases/latest)から `hometint-libtools.jar` をダウンロードします。
+3. ターミナルで次を実行します。
+
+   ```
+   java -jar hometint-libtools.jar
+   ```
+
+   すべてのコマンドが一覧表示されます。
+
+以下では簡潔にするため、`java -jar hometint-libtools.jar` を `hometint-libtools` と書きます。次のようにして短いコマンドとして設定できます。
+
+Windows（PowerShell）：`notepad $PROFILE` で開いたファイルに次の 1 行を追加します。ターミナルを開き直すと有効になります。
+
+```powershell
+function hometint-libtools { java -jar "D:\tools\hometint-libtools.jar" @args }
+```
+
+macOS / Linux：`~/.zshrc` または `~/.bashrc` に次を追加します。
+
+```sh
+alias hometint-libtools='java -jar ~/tools/hometint-libtools.jar'
+```
+
+メッセージは英語または中国語で、デフォルトではシステムの言語に合わせます（中国語以外のシステムでは英語）。`--lang zh` または `--lang en` で指定できます。`hometint-libtools --version` はツールのバージョンを表示します。
+
+ソースからビルドする場合：HomeTint のソースフォルダで `./gradlew :libtools:libtoolsJar` を実行すると、`libtools/build/libs/hometint-libtools.jar` が生成されます。
+
+## 5 分で始める
+
+```
+hometint-libtools init SeaSalt --author あなたの名前
+```
+
+表示される案内に従って、`SeaSalt` フォルダにアイコンを入れます。アプリごとに、パッケージ名を名前にしたフォルダを 1 つ作ります（[作り方ガイドのステップ 4](CREATING_LIBRARIES.ja.md#ステップ-4対応するフォルダに入れる)を参照）。次に：
+
+```
+hometint-libtools check SeaSalt
+hometint-libtools pack SeaSalt
+```
+
+`SeaSalt.zip` ができるので、スマートフォンに送って HomeTint でインポートします。
+
+| コマンド | 機能 |
+|---|---|
+| `init <folder>` | アイコンライブラリを新規作成：情報ファイルと `icons/` フォルダを生成 |
+| `check <folder or zip>` | HomeTint の読み取り方で検査 |
+| `pack <folder or zip>` | 最適化して、できるだけ小さい zip にパック |
+| `unpack <zip>` | アイコンライブラリの zip を編集できるフォルダに展開 |
+| `help <command>` | 特定のコマンドのすべてのオプションを表示 |
+
+`check` と `pack` は、フォルダだけでなく作成済みの zip も処理できます。ほかの人が作ったアイコンライブラリや、HomeTint でエクスポートしたアイコンライブラリも対象です。
+
+## init：アイコンライブラリを作成
+
+```
+hometint-libtools init SeaSalt --author あなたの名前
+```
+
+生成されるもの：
+
+```
+SeaSalt/
+├── hometint-library.json
+└── icons/
+```
+
+```json
+{
+  "format": 2,
+  "name": "SeaSalt",
+  "id": "hometint-64cd95bf202a4025",
+  "author": "あなたの名前",
+  "description": "",
+  "version": "1.0",
+  "license": ""
+}
+```
+
+`id` はランダムに生成されるため、ほかの人のアイコンライブラリと重複しません。以後、新しいバージョンを公開するときも変えないでください。`description`（説明）と `license`（ライセンス）は自分で記入してください。各フィールドの意味は[作り方ガイドのステップ 5](CREATING_LIBRARIES.ja.md#ステップ-5情報ファイルを書く)を参照してください。
+
+| オプション | 説明 |
+|---|---|
+| `--name NAME` | アイコンライブラリの名前。デフォルトはフォルダ名 |
+| `--author AUTHOR` | 作者 |
+| `--id ID` | 自分の id を使います。例：`io.github.yourname.seasalt` |
+| `--force` | 既存の情報ファイルを上書きします |
+
+## check：検査
+
+```
+hometint-libtools check SeaSalt
+```
+
+```
+Library: SeaSalt
+  Sea Salt Icons · format 2 · version 1.0 · id io.github.someone.seasalt
+  4 apps: 3 with a Monet icon, 3 with a colour icon
+  2 more Monet icons to pick by hand
+  8 images, 60.0 KB
+
+Warnings (1)
+  com.example.notes/monochrome.png: no transparent pixels: read as a picture, and HomeTint generates a shape from it. A Monet icon is a white shape on transparency  [mono_opaque]
+
+Notes (4)
+  README.md: not an image (fine to keep)  [side_file]
+  com.android.chrome/icon.png: 900 px: HomeTint keeps 512 px (`pack` scales it ahead, for a smaller zip)  [color_size]
+  com.tencent.mm.lite/monochrome.png: 600 px: HomeTint keeps 432 px (`pack` scales it ahead, for a smaller zip)  [mono_size]
+  com.tencent.mm/monochrome.png: 600 px: HomeTint keeps 432 px (`pack` scales it ahead, for a smaller zip)  [mono_size]
+
+Result: 0 errors, 1 warning, 4 notes.
+HomeTint can import it. The warnings say what it would leave out or read differently.
+Tip: `hometint-libtools pack` would write 1 app with another app's icons as aliases, scale 3 oversized images to the size HomeTint keeps, compress every PNG losslessly.
+```
+
+結果は 3 つのレベルに分かれます。
+
+| レベル | 意味 |
+|---|---|
+| エラー | HomeTint が zip 全体またはその一部を拒否します。公開前に必ず修正してください |
+| 警告 | インポートはできますが、読み取られない内容があるか、読み取り結果が意図と異なります |
+| 注記 | 問題はありませんが、知っておく価値があります。多くの注記は `pack` が自動で処理します |
+
+各結果の末尾の角かっこ内はそのコードです。意味と対処方法は[検査結果一覧](#検査結果一覧)を参照してください。同じ種類の結果が 5 件を超える場合は最初の 3 件だけが表示されます。`--all` を付けるとすべて表示されます。
+
+| オプション | 説明 |
+|---|---|
+| `--strict` | 警告がある場合も失敗として扱います（終了コード 1）。CI 向け |
+| `--fast` | 画像をデコードしないため高速ですが、透明度と PNG の破損の検査を省略します |
+| `--json` | レポートを JSON で出力し、スクリプトで処理しやすくします（[CI での使用](#ci-での使用)を参照） |
+| `--list` | アイコンライブラリがカバーするすべてのアプリを一覧表示します（M = Monet アイコン、C = カラーアイコン、A = エイリアス経由） |
+| `--all` | すべての結果を表示します |
+| `--quiet` | エラーと警告だけを表示します |
+
+終了コード：`0` エラーなし、`1` エラーあり（`--strict` を付けた場合は警告も含む）、`2` コマンドの書き方が誤っている。
+
+## pack：最適化してパック
+
+```
+hometint-libtools pack SeaSalt
+```
+
+```
+Packing 8 images from SeaSalt…
+Wrote D:\icons\SeaSalt.zip in 0.3 s
+  Size: 60.2 KB → 4.5 KB (−93%)
+  6 images · 1 app written as aliases · 2 Monet icons reduced to their shape · 3 images scaled down
+  Checked: read back as HomeTint reads it, every app gets its icons, none missing or extra.
+```
+
+`pack` は次の処理を一度に行います。
+
+1. **可逆圧縮**：すべての PNG を HomeTint 自身のエンコーダーで再エンコードし、最も小さいカラータイプを自動で選びます（Monet アイコンは通常、グレースケールと透明度になります）。
+2. **必要なピクセルだけを残す**：Monet アイコンは図形だけを残し、見えるピクセルはすべて白に変えて透明度を保ちます。HomeTint は Monet アイコンを描くときに透明度だけを使うので、表示は変わりません。
+3. **HomeTint が保存するサイズに縮小**：432 px より大きい Monet アイコンは 432 px に縮小し、512 px より大きいか正方形でないカラーアイコンは縮小して正方形に補います。HomeTint もインポート時に本来同じ処理をしますが、先に行うことで zip がずっと小さくなります。
+4. **自動の重複排除**：すべてのアイコンが別のアプリと同じアプリは、画像を 1 つだけ残してエイリアスとして書き込みます（次の節を参照）。
+5. **構造の整理**：情報ファイルがない場合は自動で追加します。旧形式のファイル名（例：`com.example.png`）はパッケージ名のフォルダに移します。
+6. **パック後の照合**：新しい zip を HomeTint の方法で読み直し、アプリごとにアイコンを照合します。不一致が見つかった場合は出力を削除してエラーを報告します。
+
+14372 個のアイコンを含むアイコンライブラリで実測したところ、画像は合計 57.4 MB、パック後の zip は 30.0 MB で、そのうち 4152 個のアプリが自動でエイリアスとして書き込まれ、所要時間は約 40 秒でした。
+
+`pack` が行わないこと：
+
+- WebP 画像は変更しません。そのまま zip に入れます。
+- 警告を代わりに修正することはしません。たとえば透明な背景のない Monet アイコンや、誤ったパッケージ名などです。元のアイコンライブラリに警告がある場合は、パック後に `check` で確認するよう案内します。
+- 情報ファイルのフィールドは、`x-` で始まる自分用のフィールドを含め、一切削除しません。足りない `format` と `name` を補い、新しく追加したエイリアスを書き込むだけです。
+- `--force` を付けない限り、既存のファイルを上書きしません。ソースフォルダを変更することもありません。
+
+すべてのピクセルをそのまま残す必要がある場合（たとえばアイコンライブラリをデザインの原稿として配布する場合）は、`--lossless` を付けます。可逆圧縮と重複排除だけを行い、図形の簡略化や縮小は行いません。縮小に使う拡大縮小アルゴリズムは HomeTint と異なるため、ピクセルにわずかな違いが出ることがあります。
+
+| オプション | 説明 |
+|---|---|
+| `-o, --out FILE` | 出力先。デフォルト：フォルダ `SeaSalt` → `SeaSalt.zip`、zip `SeaSalt.zip` → `SeaSalt-packed.zip` |
+| `--name NAME` | アイコンライブラリの名前（情報ファイルがない場合のデフォルトはフォルダ名） |
+| `--lossless` | すべてのピクセルを保持します。図形を簡略化せず、縮小もしません |
+| `--no-aliases` | 重複したアイコンはコピーのまま残し、エイリアスを書き込みません |
+| `--thorough` | すべての PNG フィルター方式を試します。上記のアイコンライブラリの実測ではさらに約 1% 小さくなり（30.0 MB → 29.6 MB）、所要時間はデフォルトの約 5 倍です |
+| `--force` | 出力ファイルがすでにある場合は上書きします |
+| `--all` | パックされなかったファイルをすべて表示します |
+
+**旧形式について**：`hometint-library.json` のないフォルダは旧形式として読み取られ、すべての画像が Monet アイコンになります。旧形式の `<パッケージ名>/icon.png` も Monet アイコンなので、`pack` はそれを `icons/` に移して読み取り結果が変わらないようにし、出力で知らせます。これらが実はカラーアイコンである場合は、先に `init` を実行して情報ファイルを追加してから、もう一度パックしてください。
+
+## エイリアス：使っても使わなくてもよい
+
+多くのアプリは同じアイコンを共有します。たとえば同じアプリの正式版とベータ版です。HomeTint は 2 つの書き方に対応しており、読み取り結果はまったく同じです。
+
+**従来の書き方：画像をコピーする**
+
+```
+com.tencent.mm/monochrome.png
+com.tencent.mm/icon.png
+com.tencent.mm.lite/monochrome.png    同じ画像のコピー
+com.tencent.mm.lite/icon.png          同じ画像のコピー
+```
+
+最も直感的で、構文を覚える必要がありません。欠点は、zip に同じ画像が複数保存されることです。
+
+**エイリアスの書き方：情報ファイルに `aliases` を書く**
+
+```json
+"aliases": {
+  "com.tencent.mm.lite": "com.tencent.mm"
+}
+```
+
+左側のアプリは右側のアプリのフォルダにあるすべてのアイコンを使い、画像は 1 つだけ保存されます。
+
+**エイリアスを手で書く必要はありません**。従来の書き方で画像をコピーするだけで、`pack` がアイコンのまったく同じアプリを見つけ、自動でエイリアスとして書き込み、余分な画像を取り除きます。従来の書き方に戻して編集したいときは、`unpack --expand-aliases` がエイリアスを画像のコピーに戻します。HomeTint がアイコンライブラリをエクスポートするときも、自動で重複を排除します。
+
+ルール（詳しくは[フォーマット仕様 §4.3](LIBRARY_FORMAT.ja.md#43-aliases)を参照）：
+
+- **すべての**アイコン（Monet とカラー）が別のアプリと同じ場合にだけ、エイリアスとして書き込まれます。Monet アイコンが同じでカラーアイコンが異なるアプリは、自分の画像を残します。
+- エイリアスは連鎖しません。右側は zip 内に画像があるアプリでなければなりません。
+- 手で書いたエイリアスは `pack` がそのまま残します。エイリアスから参照されているアプリは、常に自分の画像を残します。
+- エイリアスは最大 20000 件で、すべてのエイリアスで追加されるアイコンは合計 40000 個までです。
+
+これらのルールはすべて `check` で検査されます。
+
+## unpack：展開
+
+```
+hometint-libtools unpack SeaSalt.zip
+```
+
+zip を同じ名前のフォルダに展開し、情報ファイルを 1 行に 1 フィールドの形に整形し直して、編集しやすくします。編集が終わったら `pack` でもう一度パックします。
+
+| オプション | 説明 |
+|---|---|
+| `-o, --out FOLDER` | 展開先。デフォルトは zip と同じ名前のフォルダ |
+| `--expand-aliases` | 各エイリアスを画像のコピー（アプリごとに 1 フォルダ）として書き出し、情報ファイルから `aliases` を取り除きます |
+| `--force` | 空でないフォルダへの書き込みを許可します |
+
+`unpack` は、zip の外を指すパスを含む zip を拒否します。すべてのファイルは対象フォルダの中にだけ書き込まれます。
+
+## CI での使用
+
+アイコンライブラリを Git リポジトリに置いている場合は、プッシュのたびに自動で検査・パックできます。`check` と `pack` はリポジトリのルートを直接処理できます。`.git`、`.github` などの隠しフォルダは読み取られず、README や LICENSE などのファイルは注記が 1 件出るだけです。
+
+GitHub Actions の例（`.github/workflows/library.yml`）：
+
+```yaml
+name: Icon library
+on: [push, pull_request]
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Download hometint-libtools
+        run: curl -fsSL -o "$RUNNER_TEMP/hometint-libtools.jar" https://github.com/ShiomiMio/HomeTint/releases/latest/download/hometint-libtools.jar
+      - name: Check
+        run: java -jar "$RUNNER_TEMP/hometint-libtools.jar" check . --strict
+      - name: Pack
+        run: java -jar "$RUNNER_TEMP/hometint-libtools.jar" pack . -o "$RUNNER_TEMP/library.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: library
+          path: ${{ runner.temp }}/library.zip
+```
+
+`check --json` は JSON オブジェクトを 1 つ出力します。スクリプトで処理しやすい形式です。
+
+| フィールド | 説明 |
+|---|---|
+| `ok` | 合格したかどうか（終了コードと一致） |
+| `errors`、`warnings`、`notes` | 各レベルの結果の件数 |
+| `library` | `name`、`id`、`version`、`author`、`format` |
+| `stats` | `apps`（カバーするアプリ数）、`monetApps`、`colorApps`、`extraMonetIcons`、`aliases`、`aliasIcons`、`images`、`imageBytes`、`zipBytes`、`cover`、`dedupableApps`（`pack` がエイリアスにできるアプリ数）、`oversizedImages` |
+| `findings` | 各結果：`level`（`error` / `warning` / `note`）、`code`、`path`（`null` の場合あり）、`message` |
+| `apps` | カバーするアプリの一覧（`--list` を付けた場合のみ） |
+
+`code` とフィールド名は安定しているので、スクリプトで使えます。`message` の文言は言語とバージョンによって変わります。
+
+## 検査結果一覧
+
+### エラー
+
+| コード | 意味 | 対処方法 |
+|---|---|---|
+| `escape` | `/` で始まるか `..` を含むファイルパスがあり、zip の外を指しています | フォルダの中のファイルを選択して圧縮し直すか、`pack` でフォルダを直接パックします |
+| `duplicate` | 同じパスが zip 内に 2 回出現しています | 同上 |
+| `zip_size` | zip が 256 MB を超えています | `pack` でパックします。通常は大幅に小さくなります |
+| `too_many` | 画像が 20000 枚を超えており、超えた分は読み取られません | まず `pack` で重複を排除します。それでも超える場合は、複数のアイコンライブラリに分けます |
+| `info_size` | 情報ファイルが 1 MB を超えており、読み取られません | 通常はエイリアスが多すぎることが原因です。手で書いたエイリアスを減らします |
+| `info_json` | 情報ファイルが有効な JSON ではありません | カンマ、引用符（全角の引用符は使えません）、エンコード（UTF-8）を確認します |
+| `alias_count` | エイリアスで追加されるアイコンが合計 40000 個を超えています | エイリアスを減らすか、一部のアプリに自分の画像を残します（`pack --no-aliases`） |
+
+### 警告
+
+| コード | 意味 | 対処方法 |
+|---|---|---|
+| `ignored` | ファイルが読み取られません。名前がルールに合わない、ウィジェットのサイズ違い（`_2x2`）、または HomeTint が対応していない画像形式（JPG、SVG など）です | 説明に従って名前を変えるか、PNG に変換します |
+| `format` | `format` がないか 2 未満です。カラーアイコンは読み取られません | `"format": 2` を追加します |
+| `name` | `name` がありません。HomeTint はファイル名を表示します | 名前を追加します |
+| `field_type` | テキストのフィールドが数値やリストなどになっています | 引用符で囲んだテキストに変えます |
+| `too_long` | テキストが長さの上限を超えており、切り詰められます | 短くします（名前と作者は 80 文字、説明は 500 文字、バージョンは 20 文字、ライセンスは 80 文字） |
+| `version` | `version` が数字で始まらず、新旧を比較できません | `1.0` のような書き方に変えます |
+| `id` | `id` がルールに合わず、無視されます | 3〜100 文字の英字、数字、`.`、`_`、`-` で、先頭と末尾は英字か数字 |
+| `homepage` | `homepage` が `https://` で始まる完全な URL ではありません | 完全な URL に変えます |
+| `shape` | `shape` が `keep` でも `system` でもありません | どちらかを選びます |
+| `translations` | 翻訳の書き方が正しくないか、言語コードが無効です | [作り方ガイド](CREATING_LIBRARIES.ja.md#多言語の名前と説明)を参照 |
+| `alias` | エイリアスのパッケージ名の書き方が正しくないか、自分自身を指しています | `"パッケージ名": "パッケージ名"` の形に変えます |
+| `aliases` | `aliases` がオブジェクトではないか、20000 件を超えています | [エイリアス](#エイリアス使っても使わなくてもよい)を参照 |
+| `image_bytes` | 1 枚の画像が 2 MB を超えています | 画像を小さくするか、`pack` でパックします |
+| `image_type` | ファイルの内容が PNG でも WebP でもありません（拡張子とは無関係） | PNG として書き出し直します |
+| `image_large` | 画像が 4096 px を超えています | 画像を縮小します |
+| `image_small` | 画像が 16 px 未満です | もっと大きい画像に替えます |
+| `image_broken` | PNG が壊れていて、デコードできません | 書き出し直します |
+| `mono_square` | Monet アイコンが正方形ではなく、HomeTint が図形を生成し直します | 正方形で書き出します |
+| `mono_opaque` | Monet アイコンに透明なピクセルがなく、HomeTint はそれを通常の画像として扱って図形を生成します | 白い図形と透明な背景の PNG を書き出します |
+| `color_place` | 名前はカラーアイコンのようですが、パッケージ名のフォルダに入っておらず、Monet アイコンとして扱われます | `<パッケージ名>/icon.png` に移します |
+| `package_name` | フォルダ名が有効なパッケージ名ではなく、アイコンはどのアプリにも一致しません | アプリのパッケージ名に変えます（大文字と小文字を区別） |
+| `activity_name` | ファイル名の Activity クラス名が完全ではなく、アイコンはどのアプリにも一致しません | 完全なクラス名を書きます。例：`com.example.app.MainActivity_monochrome.png` |
+| `mono_twice`、`color_twice` | 同じアプリに Monet アイコン（またはカラーアイコン）が 2 つあり、そのうち 1 つしか使われません | 余分な 1 つを削除します |
+| `alias_chain` | エイリアスの右側自体もエイリアスで、このエイリアスは機能しません | 右側を画像のあるアプリに変えます |
+| `alias_target` | エイリアスの右側のアプリに zip 内の画像がなく、このエイリアスは機能しません | 同上 |
+| `alias_own` | あるアプリがエイリアスであり、かつ自分の画像も持っています | どちらか一方を残します |
+
+### 注記
+
+| コード | 意味 |
+|---|---|
+| `top_folder` | すべてのファイルが 1 つのフォルダに入っています。HomeTint はそれをルートとして扱うので、問題ありません |
+| `side_file` | 画像ではないファイル（README など）は読み取られません。残しておいても問題ありません |
+| `hidden` | 隠しファイルとシステムファイル（`.DS_Store`、`__MACOSX` など）は読み取られません |
+| `no_info` | 情報ファイルがないため、旧形式として読み取られます（Monet アイコンのみ、名前はファイル名）。`init` または `pack --name` で追加できます |
+| `format` | `format` がこのツールの知っているバージョンより新しいため、フォーマット第 2 版のルールで検査します |
+| `version` | `version` がありません。新旧を比較できるよう、追加をおすすめします |
+| `id` | `id` がありません。新しいバージョンで既存のアイコンライブラリを更新できるよう、追加をおすすめします |
+| `cleaned` | テキスト中の制御文字、不可視文字、余分な空白は取り除かれます |
+| `unknown_field` | 認識できないフィールドで、無視されます。自分用のフィールドは `x-` で始めることをおすすめします |
+| `png16` | 1 チャンネルあたり 16 ビットの PNG で、読み取り時は 8 ビットとして扱われます（`pack` が変換します） |
+| `mono_size`、`color_size` | 画像が HomeTint の保存するサイズより大きくなっています（`pack` が事前に縮小します） |
+| `color_square` | カラーアイコンが正方形ではありません。HomeTint は透明な正方形の中央に配置します（`pack` が事前に処理します） |
+
+## よくある質問
+
+**`java` コマンドが見つからないと表示される？**
+Java がインストールされていないか、インストール後にターミナルを開き直していません。インストール後に `java -version` を実行して確認してください。
+
+**Windows のターミナルで中国語が文字化けする？**
+Windows Terminal を使うか、先に `chcp 65001` を実行してください。`--lang en` を付けて英語のメッセージに切り替えることもできます。
+
+**パックにはどのくらい時間がかかる？**
+時間の大半は PNG の圧縮にかかり、最大 8 個の CPU コアを同時に使います。数百個のアイコンなら通常は数秒、1 万個を超えるアイコンでは約 1 分かかります。
+
+**パックしたアイコンライブラリをもう一度パックできる？**
+できます。結果は同じか、より小さくなります。`pack` は、ほかの人が公開した zip や HomeTint でエクスポートしたアイコンライブラリも直接処理できます。
+
+**検査結果がスマートフォンで見たものと異なる？**
+`check --json` の出力を添えて、[HomeTint の Issues](https://github.com/ShiomiMio/HomeTint/issues) で報告してください。
+
+## 関連ドキュメント
+
+- [アイコンライブラリの作り方](CREATING_LIBRARIES.ja.md)：ゼロからアイコンライブラリを作る
+- [アイコンライブラリのフォーマット仕様](LIBRARY_FORMAT.ja.md)：各ルールの詳しい説明
+- [コミュニティの説明](COMMUNITY.ja.md)：アイコンライブラリのアップロードと共有

@@ -13,6 +13,10 @@ import moe.shiomi.hometint.format.Safe
 /** Messages in English, or in Chinese when the system speaks it (or `--lang zh`). */
 object Msg {
     var zh = Locale.getDefault().language == "zh"
+    /** Traditional Chinese wanted (Taiwan, Hong Kong, Macau, or "--lang zh-Hant"): only the guide's link differs. */
+    var hant = Locale.getDefault().let { it.script == "Hant" || it.country in setOf("TW", "HK", "MO") }
+    /** A Japanese system, no "--lang": English messages, the Japanese guide. */
+    var ja = Locale.getDefault().language == "ja"
     fun t(en: String, zh: String) = if (this.zh) zh else en
 }
 

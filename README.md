@@ -46,7 +46,7 @@ Get libraries from the community, move over themed-icon packs you already have (
 import any library zip, or convert an installed icon pack for personal use. HomeTint bundles no third-party icons.
 
 To make your own, pick the icons your apps show now, app by app, or follow
-[Creating icon libraries](docs/CREATING_LIBRARIES.en.md). [`hometint-libtools`](docs/LIBRARY_TOOLS.en.md) checks a
+[Creating icon libraries](docs/CREATING_LIBRARIES.md). [`hometint-libtools`](docs/LIBRARY_TOOLS.md) checks a
 library and packs it as small as it can be.
 
 ## Icon packs made on your phone
@@ -57,7 +57,7 @@ library and packs it as small as it can be.
 - **Share or sell it**: set your own package name, version and signing key, add ways to support you and icon requests
   by e-mail, or export an Android project to build an app bundle for stores. Every pack is checked before it is
   installed or shared: HomeTint's template and your icons only, no permissions. See
-  [Publishing icon packs](docs/PUBLISHING_PACKS.en.md).
+  [Publishing icon packs](docs/PUBLISHING_PACKS.md).
 
 ## Online community
 
@@ -67,9 +67,9 @@ On [icons.shiomi.moe](https://icons.shiomi.moe/) and in the app:
 - **Follow**: like and bookmark libraries, follow authors, visit their pages and support them directly.
 - **Share**: sign in with GitHub to upload your libraries and their new versions.
 
-Anyone can run a community server ([hosting a server](docs/SELF_HOSTING.md), Chinese), and the app can use several.
-The community can be switched off in Settings. See the [privacy policy](docs/PRIVACY.en.md) and the
-[usage policy](docs/RULES.en.md).
+Anyone can run a community server ([hosting a server](docs/SELF_HOSTING.md)), and the app can use several.
+The community can be switched off in Settings. See the [privacy policy](docs/PRIVACY.md) and the
+[usage policy](docs/RULES.md).
 
 ## Also in HomeTint
 
@@ -116,11 +116,11 @@ launcher or reboot.
 
 | Document | What it covers |
 |---|---|
-| [Creating icon libraries](docs/CREATING_LIBRARIES.en.md) | Making a library by hand, step by step |
-| [Library tools](docs/LIBRARY_TOOLS.en.md) | `hometint-libtools`: check a library, pack it as small as it can be (aliases written for you), unpack it, start a new one; CI example |
-| [Library format](docs/LIBRARY_FORMAT.md) (Chinese) | Every rule of the format |
-| [Publishing icon packs](docs/PUBLISHING_PACKS.en.md) | Package names, signing keys, licences, store builds |
-| [Community](docs/COMMUNITY.md), [hosting a server](docs/SELF_HOSTING.md) (Chinese) | The community server's API, and running your own |
+| [Creating icon libraries](docs/CREATING_LIBRARIES.md) | Making a library by hand, step by step |
+| [Library tools](docs/LIBRARY_TOOLS.md) | `hometint-libtools`: check a library, pack it as small as it can be (aliases written for you), unpack it, start a new one; CI example |
+| [Library format](docs/LIBRARY_FORMAT.md) | Every rule of the format |
+| [Publishing icon packs](docs/PUBLISHING_PACKS.md) | Package names, signing keys, licences, store builds |
+| [Community](docs/COMMUNITY.md), [hosting a server](docs/SELF_HOSTING.md) | The community server's API, and running your own |
 
 ### Building
 
@@ -168,6 +168,6 @@ Ethereum and other EVM chains: `0x065DD4B7409FCFC466373ed2E3b693a6262d0D0E`
 
 The icon pack template (`iconpack/`: the page and code inside every pack HomeTint makes) is licensed separately under
 [Apache-2.0](iconpack/LICENSE), see [iconpack/NOTICE](iconpack/NOTICE). Icon packs made with HomeTint may be shared,
-published and sold under the terms their authors choose (see [Publishing icon packs](docs/PUBLISHING_PACKS.en.md)),
+published and sold under the terms their authors choose (see [Publishing icon packs](docs/PUBLISHING_PACKS.md)),
 keeping the notice every pack carries (the pack's page › About › Open-source licenses). A pack's icons and texts are
 its author's; icons taken from other icon libraries keep those libraries' licences.

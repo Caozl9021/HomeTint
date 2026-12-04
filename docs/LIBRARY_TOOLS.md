@@ -1,96 +1,101 @@
-# 图标库工具 hometint-libtools
+# Library tools: hometint-libtools
 
-[English](LIBRARY_TOOLS.en.md)
+**English** · [简体中文](LIBRARY_TOOLS.zh-Hans.md) · [繁體中文](LIBRARY_TOOLS.zh-Hant.md) · [日本語](LIBRARY_TOOLS.ja.md)
 
-`hometint-libtools` 是在电脑上制作图标库的命令行工具，可以新建、检查、优化打包和解包图标库。
-它和 HomeTint 应用、社区服务器使用同一套读取代码，所以检查结果就是 HomeTint 实际的读取结果。
+`hometint-libtools` is a command-line tool for making icon libraries on a computer: it starts, checks, packs and
+unpacks them. It reads libraries with the same code as the HomeTint app and the community server, so what it reports
+is what HomeTint does.
 
-不用这个工具也能做图标库：按 [图标库制作指南](CREATING_LIBRARIES.md) 手工压缩成 zip 即可。以下情况用它会省事很多：
+You don't need it to make a library: zipping a folder by hand as in [Creating icon libraries](CREATING_LIBRARIES.md)
+works. The tool saves time when:
 
-- 图标很多，想让压缩包尽可能小；
-- 很多应用共用同一个图标，不想手写别名；
-- 发布前想确认没有放错位置、写错包名或格式不对的图片；
-- 想在 GitHub Actions 等 CI 中自动检查和打包。
+- the library is large and you want the smallest zip;
+- many apps share one icon and you'd rather not write aliases;
+- you want to know before release that no icon is misplaced, misnamed or in the wrong format;
+- you want GitHub Actions or another CI to check and pack the library for you.
 
-## 目录
+## Contents
 
-- [安装](#安装)
-- [五分钟上手](#五分钟上手)
-- [init：新建图标库](#init新建图标库)
-- [check：检查](#check检查)
-- [pack：优化并打包](#pack优化并打包)
-- [别名：可以用，也可以不用](#别名可以用也可以不用)
-- [unpack：解包](#unpack解包)
-- [在 CI 中使用](#在-ci-中使用)
-- [检查结果一览](#检查结果一览)
-- [常见问题](#常见问题)
+- [Install](#install)
+- [Five-minute start](#five-minute-start)
+- [init: start a library](#init-start-a-library)
+- [check: check a library](#check-check-a-library)
+- [pack: optimise and pack](#pack-optimise-and-pack)
+- [Aliases: optional](#aliases-optional)
+- [unpack: unpack a zip](#unpack-unpack-a-zip)
+- [In CI](#in-ci)
+- [All findings](#all-findings)
+- [Questions](#questions)
 
-## 安装
+## Install
 
-1. 安装 Java 17 或更新的版本。在终端运行 `java -version` 可以查看已安装的版本；
-   没有的话，安装任意一款 JDK 或 JRE 即可，例如 [Eclipse Temurin](https://adoptium.net/)。
-2. 从 HomeTint 的 [发布页](https://github.com/ShiomiMio/HomeTint/releases/latest) 下载 `hometint-libtools.jar`。
-3. 在终端运行：
+1. Install Java 17 or newer. `java -version` in a terminal shows the version you have; if there is none, any JDK or JRE
+   will do, such as [Eclipse Temurin](https://adoptium.net/).
+2. Download `hometint-libtools.jar` from HomeTint's [releases](https://github.com/ShiomiMio/HomeTint/releases/latest).
+3. In a terminal, run:
 
    ```
    java -jar hometint-libtools.jar
    ```
 
-   会列出所有命令。
+   It lists every command.
 
-下文为了简洁，把 `java -jar hometint-libtools.jar` 写作 `hometint-libtools`。可以这样设置成短命令：
+Below, `java -jar hometint-libtools.jar` is written as `hometint-libtools`. To make that short command yours:
 
-Windows（PowerShell）：在 `notepad $PROFILE` 打开的文件中加入下面一行，重新打开终端后生效。
+Windows (PowerShell): add this line to the file `notepad $PROFILE` opens, then open a new terminal.
 
 ```powershell
-function hometint-libtools { java -jar "D:\工具\hometint-libtools.jar" @args }
+function hometint-libtools { java -jar "D:\tools\hometint-libtools.jar" @args }
 ```
 
-macOS / Linux：在 `~/.zshrc` 或 `~/.bashrc` 中加入：
+macOS / Linux: add this to `~/.zshrc` or `~/.bashrc`:
 
 ```sh
 alias hometint-libtools='java -jar ~/tools/hometint-libtools.jar'
 ```
 
-提示语言默认跟随系统，可以用 `--lang zh` 或 `--lang en` 指定。`hometint-libtools --version` 显示工具版本。
+Messages follow the system language (English or Chinese); `--lang en` or `--lang zh` picks one.
+`hometint-libtools --version` shows the tool's version.
 
-从源码构建：在 HomeTint 源码目录运行 `./gradlew :libtools:libtoolsJar`，生成 `libtools/build/libs/hometint-libtools.jar`。
+From source: run `./gradlew :libtools:libtoolsJar` in the HomeTint source folder; the jar is
+`libtools/build/libs/hometint-libtools.jar`.
 
-## 五分钟上手
-
-```
-hometint-libtools init 海盐图标 --author 某某
-```
-
-按提示把图标放进 `海盐图标` 文件夹，每个应用一个以包名命名的文件夹（见 [制作指南第四步](CREATING_LIBRARIES.md#第四步放到对应的文件夹)）。然后：
+## Five-minute start
 
 ```
-hometint-libtools check 海盐图标
-hometint-libtools pack 海盐图标
+hometint-libtools init SeaSalt --author Someone
 ```
 
-得到 `海盐图标.zip`，发到手机后在 HomeTint 中导入即可。
+Put the icons into `SeaSalt`, one folder per app named after its package (see
+[Step 4 of the guide](CREATING_LIBRARIES.md#step-4-put-the-images-in-folders)). Then:
 
-| 命令 | 作用 |
+```
+hometint-libtools check SeaSalt
+hometint-libtools pack SeaSalt
+```
+
+`SeaSalt.zip` is ready to send to the phone and import in HomeTint.
+
+| Command | What it does |
 |---|---|
-| `init <文件夹>` | 新建图标库：生成信息文件和 `icons/` 文件夹 |
-| `check <文件夹或 zip>` | 按 HomeTint 的读取方式检查 |
-| `pack <文件夹或 zip>` | 优化并打包成尽可能小的压缩包 |
-| `unpack <zip>` | 把图标库压缩包解成可编辑的文件夹 |
-| `help <命令>` | 查看某个命令的全部选项 |
+| `init <folder>` | Starts a library: an information file and an `icons/` folder |
+| `check <folder or zip>` | Checks it the way HomeTint reads it |
+| `pack <folder or zip>` | Optimises it and packs it as small as it can be |
+| `unpack <zip>` | Turns a library zip into a folder to edit |
+| `help <command>` | Every option of one command |
 
-`check` 和 `pack` 既能处理文件夹，也能处理已经打好的 zip，包括别人制作的图标库和 HomeTint 导出的图标库。
+`check` and `pack` take a folder or a finished zip, including libraries made by others and libraries HomeTint exported.
 
-## init：新建图标库
-
-```
-hometint-libtools init 海盐图标 --author 某某
-```
-
-生成：
+## init: start a library
 
 ```
-海盐图标/
+hometint-libtools init SeaSalt --author Someone
+```
+
+It makes:
+
+```
+SeaSalt/
 ├── hometint-library.json
 └── icons/
 ```
@@ -98,138 +103,151 @@ hometint-libtools init 海盐图标 --author 某某
 ```json
 {
   "format": 2,
-  "name": "海盐图标",
+  "name": "SeaSalt",
   "id": "hometint-64cd95bf202a4025",
-  "author": "某某",
+  "author": "Someone",
   "description": "",
   "version": "1.0",
   "license": ""
 }
 ```
 
-`id` 是随机生成的，不会与别人的图标库重复；以后发布新版本时保持不变即可。`description`（简介）和 `license`（许可协议）请自行填写。
-每个字段的含义见 [制作指南第五步](CREATING_LIBRARIES.md#第五步编写信息文件)。
+The `id` is random, so it won't clash with anyone else's library; keep it for every later version. Fill in
+`description` and `license` yourself. Each field is explained in
+[Step 5 of the guide](CREATING_LIBRARIES.md#step-5-write-the-information-file).
 
-| 选项 | 说明 |
+| Option | |
 |---|---|
-| `--name 名称` | 图标库名称，默认为文件夹名 |
-| `--author 作者` | 作者 |
-| `--id ID` | 使用自己的 id，例如 `io.github.你的用户名.haiyan` |
-| `--force` | 覆盖已有的信息文件 |
+| `--name NAME` | The library's name (default: the folder's name) |
+| `--author AUTHOR` | Your name |
+| `--id ID` | Your own id instead of a random one, e.g. `io.github.yourname.seasalt` |
+| `--force` | Replace an existing information file |
 
-## check：检查
-
-```
-hometint-libtools check 海盐图标
-```
+## check: check a library
 
 ```
-图标库：海盐图标
-  海盐图标 · 格式 2 · 版本 1.0 · id io.github.mouren.haiyan
-  覆盖 4 个应用：3 个有莫奈图标，3 个有彩色图标
-  另有 2 个可手动选用的莫奈图标
-  8 张图片，60.0 KB
-
-警告（1）
-  com.example.notes/monochrome.png: 没有透明像素：会被当作普通图片，由 HomeTint 生成图形。莫奈图标应为白色图形加透明背景  [mono_opaque]
-
-提示（4）
-  README.md: 不是图片（保留也没关系）  [side_file]
-  com.android.chrome/icon.png: 900 px：HomeTint 保存为 512 px（`pack` 会提前缩小，压缩包更小）  [color_size]
-  com.tencent.mm.lite/monochrome.png: 600 px：HomeTint 保存为 432 px（`pack` 会提前缩小，压缩包更小）  [mono_size]
-  com.tencent.mm/monochrome.png: 600 px：HomeTint 保存为 432 px（`pack` 会提前缩小，压缩包更小）  [mono_size]
-
-结果：0 个错误，1 个警告，4 条提示。
-HomeTint 可以导入。警告说明了哪些内容不会被读取，或会被以不同方式读取。
-提示：`hometint-libtools pack` 可以把 1 个与其他应用图标相同的应用写成别名，把 3 张过大的图片缩小到 HomeTint 保存的尺寸，无损压缩每一张 PNG。
+hometint-libtools check SeaSalt
 ```
 
-结果分为三级：
+```
+Library: SeaSalt
+  Sea Salt Icons · format 2 · version 1.0 · id io.github.someone.seasalt
+  4 apps: 3 with a Monet icon, 3 with a colour icon
+  2 more Monet icons to pick by hand
+  8 images, 60.0 KB
 
-| 级别 | 含义 |
+Warnings (1)
+  com.example.notes/monochrome.png: no transparent pixels: read as a picture, and HomeTint generates a shape from it. A Monet icon is a white shape on transparency  [mono_opaque]
+
+Notes (4)
+  README.md: not an image (fine to keep)  [side_file]
+  com.android.chrome/icon.png: 900 px: HomeTint keeps 512 px (`pack` scales it ahead, for a smaller zip)  [color_size]
+  com.tencent.mm.lite/monochrome.png: 600 px: HomeTint keeps 432 px (`pack` scales it ahead, for a smaller zip)  [mono_size]
+  com.tencent.mm/monochrome.png: 600 px: HomeTint keeps 432 px (`pack` scales it ahead, for a smaller zip)  [mono_size]
+
+Result: 0 errors, 1 warning, 4 notes.
+HomeTint can import it. The warnings say what it would leave out or read differently.
+Tip: `hometint-libtools pack` would write 1 app with another app's icons as aliases, scale 3 oversized images to the size HomeTint keeps, compress every PNG losslessly.
+```
+
+Findings come in three levels:
+
+| Level | Meaning |
 |---|---|
-| 错误 | HomeTint 会拒绝整个压缩包或其中一部分。发布前必须修正 |
-| 警告 | 可以导入，但有内容不会被读取，或者读取结果与你的本意不同 |
-| 提示 | 没有问题，但值得了解；很多提示 `pack` 会自动处理 |
+| Error | HomeTint refuses the zip or part of it. Fix these before releasing |
+| Warning | It can be imported, but something is left out or read differently from what you meant |
+| Note | Nothing wrong, but worth knowing; `pack` takes care of many of them |
 
-每条结果末尾方括号中是它的代码，含义和处理方法见 [检查结果一览](#检查结果一览)。同一类结果超过 5 条时只显示前 3 条，加 `--all` 可以全部列出。
+The code in brackets at the end of each finding is explained in [All findings](#all-findings). When there are more
+than 5 findings of one kind, the first 3 are shown; `--all` lists every one.
 
-| 选项 | 说明 |
+| Option | |
 |---|---|
-| `--strict` | 有警告时也按失败处理（退出码 1），适合 CI |
-| `--fast` | 不解码图片，速度更快，但跳过透明度和 PNG 损坏的检查 |
-| `--json` | 以 JSON 输出报告，方便脚本处理（见 [在 CI 中使用](#在-ci-中使用)） |
-| `--list` | 列出图标库覆盖的全部应用（M = 莫奈图标，C = 彩色图标，A = 通过别名） |
-| `--all` | 列出每一条结果 |
-| `--quiet` | 只显示错误和警告 |
+| `--strict` | Warnings fail too (exit code 1); for CI |
+| `--fast` | Don't decode pictures: faster, but skips the transparency and broken-PNG checks |
+| `--json` | The report as JSON, for scripts (see [In CI](#in-ci)) |
+| `--list` | List every app the library covers (M = Monet icon, C = colour icon, A = through an alias) |
+| `--all` | List every finding |
+| `--quiet` | Errors and warnings only |
 
-退出码：`0` 没有错误；`1` 有错误（加 `--strict` 时警告也算）；`2` 命令写错了。
+Exit code: `0` no errors; `1` errors (or warnings, with `--strict`); `2` the command line is wrong.
 
-## pack：优化并打包
-
-```
-hometint-libtools pack 海盐图标
-```
+## pack: optimise and pack
 
 ```
-正在打包 海盐图标 中的 8 张图片……
-已写入 D:\图标\海盐图标.zip，用时 0.3 秒
-  大小：60.2 KB → 4.5 KB (−93%)
-  6 张图片 · 1 个应用写成了别名 · 2 个莫奈图标只保留了图形 · 3 张图片已缩小
-  已核对：按 HomeTint 的方式重新读取，每个应用都得到了对应的图标，没有遗漏或多出。
+hometint-libtools pack SeaSalt
 ```
 
-`pack` 一步完成以下工作：
+```
+Packing 8 images from SeaSalt…
+Wrote D:\icons\SeaSalt.zip in 0.3 s
+  Size: 60.2 KB → 4.5 KB (−93%)
+  6 images · 1 app written as aliases · 2 Monet icons reduced to their shape · 3 images scaled down
+  Checked: read back as HomeTint reads it, every app gets its icons, none missing or extra.
+```
 
-1. **无损压缩**：每张 PNG 都用 HomeTint 自己的编码器重新编码，自动选用最小的颜色类型（莫奈图标通常是灰度加透明）。
-2. **只保留需要的像素**：莫奈图标只保留图形，可见的像素一律改为白色、保留透明度。HomeTint 绘制莫奈图标时只使用透明度，所以显示效果不变。
-3. **缩到 HomeTint 保存的尺寸**：大于 432 px 的莫奈图标缩小到 432 px，大于 512 px 或不是正方形的彩色图标缩小、补成正方形。
-   HomeTint 导入时本来也会这样处理，提前做可以让压缩包小很多。
-4. **自动去重**：全部图标都与另一个应用相同的应用，只保留一份图片，写成别名（见下一节）。
-5. **整理结构**：没有信息文件时自动添加；旧格式的文件名（例如 `com.example.png`）移入包名文件夹。
-6. **打包后核对**：按 HomeTint 的方式重新读取新压缩包，逐个应用核对图标。发现任何不一致时删除输出并报错。
+In one step `pack`:
 
-以一个 14372 个图标的图标库实测：图片共 57.4 MB，打包后的压缩包为 30.0 MB，其中 4152 个应用自动写成了别名，用时约 40 秒。
+1. **Compresses losslessly**: every PNG is encoded again with HomeTint's own encoder, in the smallest colour type that
+   holds it (Monet icons usually become greyscale with alpha).
+2. **Keeps only what is drawn**: a Monet icon keeps its shape; its visible pixels become white and its transparency
+   stays. HomeTint draws Monet icons from their transparency alone, so they look the same.
+3. **Scales to what HomeTint keeps**: Monet icons larger than 432 px become 432 px; colour icons larger than 512 px or
+   not square are scaled and made square. HomeTint does this on import anyway; doing it first makes the zip much smaller.
+4. **Removes duplicates**: an app whose icons are all the same as another app's keeps no copy of its own and becomes an
+   alias (see the next section).
+5. **Tidies up**: adds an information file when there is none, and moves older-layout names (such as `com.example.png`)
+   into package folders.
+6. **Checks the result**: reads the new zip as HomeTint does and compares every app's icons. On any difference it
+   deletes the output and reports an error.
 
-`pack` 不会做的事：
+Measured on a library of 14,372 icons: 57.4 MB of pictures became a 30.0 MB zip, with 4,152 apps written as aliases,
+in about 40 seconds.
 
-- 不会修改 WebP 图片，它们原样放入压缩包。
-- 不会替你修正警告，例如没有透明背景的莫奈图标、写错的包名。原图标库有警告时，打包后会提醒你用 `check` 查看。
-- 不会删除信息文件中的任何字段，包括以 `x-` 开头的自用字段；只会补上缺少的 `format` 和 `name`，并写入新增的别名。
-- 不会覆盖已有的文件，除非加 `--force`。也不会修改你的源文件夹。
+What `pack` doesn't do:
 
-需要原样保留每一个像素时（例如图标库要作为设计原稿分发），加 `--lossless`：只做无损压缩和去重，不精简图形、不缩小。
-缩小时使用的缩放算法与 HomeTint 不同，像素可能有细微差别。
+- It doesn't change WebP pictures: they go into the zip as they are.
+- It doesn't fix warnings for you, such as Monet icons without transparency or wrong package names. When the original
+  has warnings, it reminds you to look at them with `check`.
+- It doesn't drop any field of the information file, your own `x-` fields included; it only adds a missing `format` or
+  `name` and writes the new aliases.
+- It doesn't overwrite a file unless you add `--force`, and it never changes your source folder.
 
-| 选项 | 说明 |
+To keep every pixel as it is (for example, when the library is also the design source), add `--lossless`: lossless
+compression and duplicates only, no shape reduction, no scaling. The scaling uses a different algorithm from
+HomeTint's, so pixels may differ slightly.
+
+| Option | |
 |---|---|
-| `-o, --out 文件` | 输出位置。默认：文件夹 `海盐图标` → `海盐图标.zip`；压缩包 `海盐图标.zip` → `海盐图标-packed.zip` |
-| `--name 名称` | 图标库名称（没有信息文件时默认用文件夹名） |
-| `--lossless` | 保留每一个像素：不精简图形，不缩小 |
-| `--no-aliases` | 重复的图标保留为副本，不写别名 |
-| `--thorough` | 尝试所有 PNG 滤波方式。上文的图标库实测再小约 1%（30.0 MB → 29.6 MB），用时约为默认的 5 倍 |
-| `--force` | 输出文件已存在时覆盖 |
-| `--all` | 列出所有未打包的文件 |
+| `-o, --out FILE` | Where to write. Default: folder `SeaSalt` → `SeaSalt.zip`; zip `SeaSalt.zip` → `SeaSalt-packed.zip` |
+| `--name NAME` | The library's name (without an information file, the folder's name is used) |
+| `--lossless` | Keep every pixel: no shape reduction, no scaling |
+| `--no-aliases` | Keep repeated icons as copies |
+| `--thorough` | Try every PNG filter. On the library above: about 1% smaller (30.0 MB → 29.6 MB), about 5 times slower |
+| `--force` | Replace FILE if it exists |
+| `--all` | List every file left out |
 
-**关于旧格式**：没有 `hometint-library.json` 的文件夹按旧格式读取，所有图片都是莫奈图标。旧格式中的 `<包名>/icon.png` 也是莫奈图标，
-`pack` 会把它移到 `icons/`，保证读取结果不变，并在输出中提醒。如果这些其实是彩色图标，先运行 `init` 添加信息文件，再重新打包。
+**The older layout**: a folder without `hometint-library.json` is read in the older layout, where every picture is a
+Monet icon, `<package>/icon.png` included. `pack` moves such files to `icons/` so they read the same, and says so. If
+they are colour icons, run `init` first to add an information file, then pack again.
 
-## 别名：可以用，也可以不用
+## Aliases: optional
 
-很多应用会共用同一套图标，例如同一款应用的正式版和测试版。HomeTint 支持两种写法，读取结果完全相同：
+Many apps share one set of icons, such as an app's stable and beta versions. HomeTint reads two ways of writing that,
+with exactly the same result:
 
-**传统写法：复制图片**
+**The usual way: copy the images**
 
 ```
 com.tencent.mm/monochrome.png
 com.tencent.mm/icon.png
-com.tencent.mm.lite/monochrome.png    同一张图片的副本
-com.tencent.mm.lite/icon.png          同一张图片的副本
+com.tencent.mm.lite/monochrome.png    a copy of the same image
+com.tencent.mm.lite/icon.png          a copy of the same image
 ```
 
-最直观，不需要学任何语法。缺点是压缩包里存了多份相同的图片。
+Nothing to learn. The zip holds the same picture several times.
 
-**别名写法：在信息文件中写 `aliases`**
+**Aliases: `aliases` in the information file**
 
 ```json
 "aliases": {
@@ -237,42 +255,46 @@ com.tencent.mm.lite/icon.png          同一张图片的副本
 }
 ```
 
-左边的应用使用右边应用文件夹中的全部图标，图片只存一份。
+The app on the left uses every icon of the app on the right; the pictures are stored once.
 
-**你不需要手写别名。** 按传统写法复制图片即可，`pack` 会找出图标完全相同的应用，自动写成别名并去掉多余的图片。
-需要改回传统写法编辑时，`unpack --expand-aliases` 会把别名还原成图片副本。HomeTint 导出图标库时也会自动去重。
+**You don't have to write aliases.** Copy the images the usual way and `pack` finds apps with identical icons, writes
+them as aliases and leaves out the extra copies. To edit in the usual way again, `unpack --expand-aliases` turns aliases
+back into copies. HomeTint's own export removes duplicates too.
 
-规则（完整说明见 [格式规范 §4.3](LIBRARY_FORMAT.md#43-aliases)）：
+The rules (all of them in the [format specification §4.3](LIBRARY_FORMAT.md#43-aliases)):
 
-- 只有**全部**图标（莫奈和彩色）都与另一个应用相同时，才会写成别名。莫奈图标相同、彩色图标不同的应用保留自己的图片。
-- 别名不会连锁：右边必须是压缩包中有图片的应用。
-- 手写的别名 `pack` 会原样保留，被别名引用的应用始终保留自己的图片。
-- 最多 20000 条别名，所有别名合计添加的图标不超过 40000 个。
+- An app becomes an alias only when **all** its icons (Monet and colour) are the same as another app's. An app with the
+  same Monet icon but another colour icon keeps its own pictures.
+- Aliases don't chain: the app on the right must have pictures in the zip.
+- `pack` keeps aliases you wrote yourself, and an app an alias points to always keeps its pictures.
+- At most 20,000 aliases, adding at most 40,000 icons in all.
 
-以上规则 `check` 都会检查。
+`check` checks every one of these rules.
 
-## unpack：解包
+## unpack: unpack a zip
 
 ```
-hometint-libtools unpack 海盐图标.zip
+hometint-libtools unpack SeaSalt.zip
 ```
 
-把压缩包解到同名文件夹，信息文件重新排版为每行一个字段，方便编辑。改完后用 `pack` 重新打包。
+Unpacks into a folder named after the zip, with the information file written one field a line for editing. Pack it
+again with `pack` when you're done.
 
-| 选项 | 说明 |
+| Option | |
 |---|---|
-| `-o, --out 文件夹` | 解压位置，默认为与压缩包同名的文件夹 |
-| `--expand-aliases` | 把每条别名写成图片副本（每个应用一个文件夹），并从信息文件中去掉 `aliases` |
-| `--force` | 允许写入非空的文件夹 |
+| `-o, --out FOLDER` | Where to unpack (default: a folder named after the zip) |
+| `--expand-aliases` | Write every alias out as copies (one folder per app) and drop `aliases` from the information file |
+| `--force` | Write into a folder that isn't empty |
 
-`unpack` 拒绝含有指向压缩包以外路径的压缩包，所有文件只会写入目标文件夹。
+`unpack` refuses zips with paths that point outside the archive, and it writes only inside the target folder.
 
-## 在 CI 中使用
+## In CI
 
-图标库放在 Git 仓库中时，可以在每次推送时自动检查并打包。`check` 和 `pack` 可以直接处理仓库根目录：
-`.git`、`.github` 等隐藏文件夹不会被读取，README、LICENSE 这类文件只会产生一条提示。
+When a library lives in a Git repository, it can be checked and packed on every push. `check` and `pack` take the
+repository's root as it is: hidden folders such as `.git` and `.github` aren't read, and files such as README or
+LICENSE give one note.
 
-GitHub Actions 示例（`.github/workflows/library.yml`）：
+A GitHub Actions example (`.github/workflows/library.yml`):
 
 ```yaml
 name: Icon library
@@ -299,100 +321,102 @@ jobs:
           path: ${{ runner.temp }}/library.zip
 ```
 
-`check --json` 输出一个 JSON 对象，便于脚本处理：
+`check --json` prints one JSON object:
 
-| 字段 | 说明 |
+| Field | |
 |---|---|
-| `ok` | 是否通过（与退出码一致） |
-| `errors`、`warnings`、`notes` | 各级结果的数量 |
-| `library` | `name`、`id`、`version`、`author`、`format` |
-| `stats` | `apps`（覆盖的应用数）、`monetApps`、`colorApps`、`extraMonetIcons`、`aliases`、`aliasIcons`、`images`、`imageBytes`、`zipBytes`、`cover`、`dedupableApps`（`pack` 可写成别名的应用数）、`oversizedImages` |
-| `findings` | 每条结果：`level`（`error` / `warning` / `note`）、`code`、`path`（可能为 `null`）、`message` |
-| `apps` | 覆盖的应用列表（仅在加 `--list` 时） |
+| `ok` | Whether the check passed (as the exit code says) |
+| `errors`, `warnings`, `notes` | How many findings of each level |
+| `library` | `name`, `id`, `version`, `author`, `format` |
+| `stats` | `apps` (apps covered), `monetApps`, `colorApps`, `extraMonetIcons`, `aliases`, `aliasIcons`, `images`, `imageBytes`, `zipBytes`, `cover`, `dedupableApps` (apps `pack` would write as aliases), `oversizedImages` |
+| `findings` | Each finding: `level` (`error` / `warning` / `note`), `code`, `path` (may be `null`), `message` |
+| `apps` | The apps covered (with `--list` only) |
 
-`code` 和字段名是稳定的，可以在脚本中使用；`message` 的文字随语言和版本变化。
+Codes and field names stay the same between versions, so scripts can rely on them; `message` changes with the
+language and version.
 
-## 检查结果一览
+## All findings
 
-### 错误
+### Errors
 
-| 代码 | 含义 | 处理方法 |
+| Code | Meaning | What to do |
 |---|---|---|
-| `escape` | 有文件路径以 `/` 开头或包含 `..`，指向压缩包以外 | 选中文件夹里面的文件重新压缩，或直接用 `pack` 打包文件夹 |
-| `duplicate` | 同一个路径在压缩包中出现了两次 | 同上 |
-| `zip_size` | 压缩包超过 256 MB | 用 `pack` 打包，通常能缩小很多 |
-| `too_many` | 图片超过 20000 张，多出的不会被读取 | 先用 `pack` 去重；仍然超过时拆成几个图标库 |
-| `info_size` | 信息文件超过 1 MB，不会被读取 | 通常是别名过多，减少手写的别名 |
-| `info_json` | 信息文件不是有效的 JSON | 检查逗号、引号（不能用中文引号）和编码（UTF-8） |
-| `alias_count` | 别名合计添加的图标超过 40000 个 | 减少别名，或让一部分应用保留自己的图片（`pack --no-aliases`） |
+| `escape` | A path starts with `/` or contains `..`, pointing outside the zip | Zip the files inside the folder again, or pack the folder with `pack` |
+| `duplicate` | One path is in the zip twice | As above |
+| `zip_size` | The zip is larger than 256 MB | Pack it with `pack`; it usually shrinks a lot |
+| `too_many` | More than 20,000 pictures; the rest aren't read | Remove duplicates with `pack` first; split the library if it is still too many |
+| `info_size` | The information file is larger than 1 MB and isn't read | Usually too many aliases: write fewer by hand |
+| `info_json` | The information file isn't valid JSON | Check commas, quotes (straight ones) and the encoding (UTF-8) |
+| `alias_count` | Aliases add more than 40,000 icons in all | Write fewer aliases, or let some apps keep their own pictures (`pack --no-aliases`) |
 
-### 警告
+### Warnings
 
-| 代码 | 含义 | 处理方法 |
+| Code | Meaning | What to do |
 |---|---|---|
-| `ignored` | 文件不会被读取：名称不合规则、小部件尺寸变体（`_2x2`），或者是 HomeTint 不支持的图片格式（JPG、SVG 等） | 按说明改名，或转换为 PNG |
-| `format` | 缺少 `format`，或小于 2：彩色图标不会被读取 | 加上 `"format": 2` |
-| `name` | 缺少 `name`，HomeTint 会显示文件名 | 加上名称 |
-| `field_type` | 文本字段写成了数字、列表等 | 改为用引号括起来的文本 |
-| `too_long` | 文本超过长度上限，会被截断 | 缩短（名称和作者 80 字，简介 500 字，版本 20 字，许可协议 80 字） |
-| `version` | `version` 不以数字开头，无法比较新旧 | 改为 `1.0` 这样的写法 |
-| `id` | `id` 不合规则，会被忽略 | 3–100 个字母、数字、`.`、`_`、`-`，首尾为字母或数字 |
-| `homepage` | `homepage` 不是 `https://` 开头的完整网址 | 改为完整网址 |
-| `shape` | `shape` 不是 `keep` 或 `system` | 二选一 |
-| `translations` | 翻译的写法不对，或语言代码无效 | 见 [制作指南](CREATING_LIBRARIES.md#多语言名称和简介) |
-| `alias` | 某条别名的包名写法不对，或指向自己 | 改为 `"包名": "包名"` |
-| `aliases` | `aliases` 不是对象，或超过 20000 条 | 见 [别名](#别名可以用也可以不用) |
-| `image_bytes` | 单张图片超过 2 MB | 缩小图片，或用 `pack` 打包 |
-| `image_type` | 文件内容不是 PNG 或 WebP（与扩展名无关） | 重新导出为 PNG |
-| `image_large` | 图片超过 4096 px | 缩小图片 |
-| `image_small` | 图片小于 16 px | 换用更大的图片 |
-| `image_broken` | PNG 损坏，无法解码 | 重新导出 |
-| `mono_square` | 莫奈图标不是正方形，HomeTint 会重新生成图形 | 导出为正方形 |
-| `mono_opaque` | 莫奈图标没有透明像素，HomeTint 会把它当作普通图片生成图形 | 导出白色图形、透明背景的 PNG |
-| `color_place` | 名称像彩色图标，但没有放在包名文件夹中，会被当作莫奈图标 | 移到 `<包名>/icon.png` |
-| `package_name` | 文件夹名不是合法的包名，图标不会匹配任何应用 | 改为应用的包名（区分大小写） |
-| `activity_name` | 文件名中的 Activity 类名不完整，图标不会匹配任何应用 | 写完整类名，例如 `com.example.app.MainActivity_monochrome.png` |
-| `mono_twice`、`color_twice` | 同一个应用有两个莫奈图标（或彩色图标），只会使用其中一个 | 删掉多余的一个 |
-| `alias_chain` | 别名的右边本身也是别名，这一条不起作用 | 右边改为有图片的应用 |
-| `alias_target` | 别名的右边在压缩包中没有图片，这一条不起作用 | 同上 |
-| `alias_own` | 一个应用既是别名，又有自己的图片 | 保留其中一种 |
+| `ignored` | A file isn't read: its name breaks a rule, it is a widget size variant (`_2x2`), or it is a picture format HomeTint doesn't read (JPG, SVG and others) | Rename it as the message says, or convert it to PNG |
+| `format` | `format` is missing or below 2: colour icons aren't read | Add `"format": 2` |
+| `name` | `name` is missing; HomeTint shows the file name | Add a name |
+| `field_type` | A text field holds a number, a list or the like | Write it as text in quotes |
+| `too_long` | A text is over its limit and is cut | Shorten it (name and author 80 characters, description 500, version 20, licence 80) |
+| `version` | `version` doesn't start with a number; versions can't be compared | Write it like `1.0` |
+| `id` | `id` breaks the rules and is ignored | 3–100 letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit |
+| `homepage` | `homepage` isn't a full `https://` address | Write the full address |
+| `shape` | `shape` is neither `keep` nor `system` | Pick one |
+| `translations` | A translation is written wrongly, or its language code isn't valid | See [the guide](CREATING_LIBRARIES.md#names-and-descriptions-in-several-languages) |
+| `alias` | An alias names a package wrongly, or names itself | Write it as `"package": "package"` |
+| `aliases` | `aliases` isn't an object, or has more than 20,000 entries | See [Aliases](#aliases-optional) |
+| `image_bytes` | A picture is larger than 2 MB | Make it smaller, or pack with `pack` |
+| `image_type` | The file isn't a PNG or WebP inside, whatever its name says | Export it as PNG again |
+| `image_large` | A picture is larger than 4096 px | Make it smaller |
+| `image_small` | A picture is smaller than 16 px | Use a larger one |
+| `image_broken` | The PNG is damaged and can't be decoded | Export it again |
+| `mono_square` | A Monet icon isn't square; HomeTint draws a new shape from it | Export it square |
+| `mono_opaque` | A Monet icon has no transparent pixels; HomeTint treats it as a picture and generates a shape | Export a white shape on transparency |
+| `color_place` | Named like a colour icon but not in a package folder, so read as a Monet icon | Move it to `<package>/icon.png` |
+| `package_name` | A folder name isn't a valid package name; its icon matches no app | Use the app's package name (case matters) |
+| `activity_name` | The activity class name in a file name isn't complete; the icon matches no app | Write the full class name, e.g. `com.example.app.MainActivity_monochrome.png` |
+| `mono_twice`, `color_twice` | An app has two Monet (or colour) icons; only one is used | Remove one |
+| `alias_chain` | The app an alias points to is an alias itself, so it does nothing | Point it to an app with pictures |
+| `alias_target` | The app an alias points to has no pictures in the zip, so it does nothing | As above |
+| `alias_own` | An app is an alias and has pictures of its own | Keep one of the two |
 
-### 提示
+### Notes
 
-| 代码 | 含义 |
+| Code | Meaning |
 |---|---|
-| `top_folder` | 所有文件都在同一个文件夹中，HomeTint 会把它当作根目录，没有问题 |
-| `side_file` | 不是图片的文件（README 等），不会被读取，保留也没关系 |
-| `hidden` | 隐藏文件和系统文件（`.DS_Store`、`__MACOSX` 等）不会被读取 |
-| `no_info` | 没有信息文件，按旧格式读取（只有莫奈图标，名称取文件名）。`init` 或 `pack --name` 可以添加 |
-| `format` | `format` 比本工具认识的版本新，按第 2 版的规则检查 |
-| `version` | 没有 `version`，建议加上，便于比较新旧 |
-| `id` | 没有 `id`，建议加上，新版本才能更新原有的图标库 |
-| `cleaned` | 文本中的控制字符、不可见字符或多余空白会被移除 |
-| `unknown_field` | 不认识的字段，会被忽略。自用字段建议以 `x-` 开头 |
-| `png16` | 每通道 16 位的 PNG，读取时按 8 位处理（`pack` 会转换） |
-| `mono_size`、`color_size` | 图片大于 HomeTint 保存的尺寸（`pack` 会提前缩小） |
-| `color_square` | 彩色图标不是正方形，HomeTint 会居中放到透明的正方形上（`pack` 会提前处理） |
+| `top_folder` | Everything is in one folder; HomeTint reads it as the top, which is fine |
+| `side_file` | A file that isn't a picture (README and such) isn't read; it's fine to keep |
+| `hidden` | Hidden and system files (`.DS_Store`, `__MACOSX` and such) aren't read |
+| `no_info` | No information file: read in the older layout (Monet icons only, named after the file). `init` or `pack --name` adds one |
+| `format` | `format` is newer than this tool knows; checked by the rules of format 2 |
+| `version` | No `version`; adding one lets versions be compared |
+| `id` | No `id`; adding one lets a new version update the installed library |
+| `cleaned` | Control characters, invisible characters or extra spaces are removed from a text |
+| `unknown_field` | A field HomeTint doesn't know, ignored. Your own fields are best named `x-…` |
+| `png16` | A PNG with 16 bits per channel, read as 8 (`pack` converts it) |
+| `mono_size`, `color_size` | A picture larger than HomeTint keeps (`pack` scales it first) |
+| `color_square` | A colour icon that isn't square; HomeTint centres it on a transparent square (`pack` does it first) |
 
-## 常见问题
+## Questions
 
-**提示找不到 `java` 命令？**
-Java 没有安装，或安装后没有重新打开终端。安装后运行 `java -version` 确认。
+**The terminal can't find `java`?**
+Java isn't installed, or the terminal was open before it was. Install it, open a new terminal and run `java -version`.
 
-**Windows 终端中的中文显示为乱码？**
-使用 Windows Terminal，或先运行 `chcp 65001`；也可以加 `--lang en` 改用英文提示。
+**Chinese messages are garbled in a Windows terminal?**
+Use Windows Terminal, or run `chcp 65001` first; `--lang en` switches the messages to English.
 
-**打包需要多久？**
-主要时间花在 PNG 压缩上，最多同时使用 8 个 CPU 核心。几百个图标通常几秒钟；上万个图标约需一分钟。
+**How long does packing take?**
+Most of the time goes into PNG compression, on up to 8 CPU cores. A few hundred icons take seconds; over ten thousand
+about a minute.
 
-**打包后的图标库可以再打包吗？**
-可以，结果相同或更小。`pack` 也可以直接处理别人发布的 zip 和 HomeTint 导出的图标库。
+**Can a packed library be packed again?**
+Yes; the result is the same or smaller. `pack` also takes zips others released and libraries exported by HomeTint.
 
-**检查结果和手机上看到的不一样？**
-请附上 `check --json` 的输出，到 [HomeTint 的 Issues](https://github.com/ShiomiMio/HomeTint/issues) 反馈。
+**The check says something other than what the phone shows?**
+Please report it in [HomeTint's issues](https://github.com/ShiomiMio/HomeTint/issues) with the output of `check --json`.
 
-## 相关文档
+## See also
 
-- [图标库制作指南](CREATING_LIBRARIES.md)：从零开始制作图标库
-- [图标库格式规范](LIBRARY_FORMAT.md)：每条规则的完整说明
-- [社区说明](COMMUNITY.md)：上传和分享图标库
+- [Creating icon libraries](CREATING_LIBRARIES.md): making a library from scratch
+- [Library format](LIBRARY_FORMAT.md): every rule in full
+- [Community](COMMUNITY.md): uploading and sharing libraries

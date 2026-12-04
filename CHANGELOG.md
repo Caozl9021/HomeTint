@@ -187,12 +187,12 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Community server: likes (one per user, never one's own; only the count is public, kept by GitHub user number),
   favourites (private), a tip link per account (https only, shown with that user's libraries; HomeTint handles no
   money), and the catalog carries each library's likes and tip link. A new version of a library keeps its likes.
-- Privacy: docs/PRIVACY.md and PRIVACY.en.md, one policy written to the strictest of GDPR, UK GDPR, PIPL, CCPA/CPRA,
-  LGPD, APPI, PIPEDA, PIPA and the Australian Privacy Act, served by every community server at /privacy with its own
-  operator and contact (config keys `operator`, `contact`). The catalog links it. Account deletion (DELETE
-  /api/v1/me): the user's libraries leave the catalog and their other sessions end at once, everything is deleted
-  after `deleteAfterDays` (14) days, which the user can take back (restore, or by signing in again); their reports
-  stay without their name. Data export (GET /api/v1/me/export): everything kept about the user as JSON, no secrets.
+- Privacy: docs/PRIVACY.zh-Hans.md and PRIVACY.md, one policy written to the strictest of GDPR, UK GDPR, PIPL,
+  CCPA/CPRA, LGPD, APPI, PIPEDA, PIPA and the Australian Privacy Act, served by every community server at /privacy with
+  its own operator and contact (config keys `operator`, `contact`). The catalog links it. Account deletion (DELETE
+  /api/v1/me): the user's libraries leave the catalog and their other sessions end at once, everything is deleted after
+  `deleteAfterDays` (14) days, which the user can take back (restore, or by signing in again); their reports stay
+  without their name. Data export (GET /api/v1/me/export): everything kept about the user as JSON, no secrets.
   docs/COMMUNITY.md has the deployment checklist (no access logs, backups at most 30 days, storage location).
 - App icons: a filter left with no apps (after changing them) says "No matching apps" instead of showing an empty
   page; so does picking an app to borrow from when none has a monochrome layer of its own.
@@ -246,8 +246,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   names and descriptions per language (picked by the app language, with Simplified/Traditional Chinese fallbacks) and
   aliases (an app using another app's folder). Unknown fields are ignored and a higher format is read as far as it is
   understood; a library zipped together with its folder is read the same; an unreadable info file is still read as
-  format 2 and the preview says so. Guides for icon creators: docs/CREATING_LIBRARIES.md (Chinese) and
-  docs/CREATING_LIBRARIES.en.md.
+  format 2 and the preview says so. Guides for icon creators: docs/CREATING_LIBRARIES.zh-Hans.md and
+  docs/CREATING_LIBRARIES.md.
 - Convert an icon pack into a library (Icon libraries › + › Convert icon pack): the pack's colour icons, optionally
   with Monet icons generated from them. The screen says the icons belong to the pack's author, and the new library
   is not offered for sharing.
@@ -636,6 +636,10 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
   README and NOTICE; before, it only said "GPL v3".
 - Wording reviewed in all six languages (backup / restore settings, Export logs, Debug logging, Open source
   licenses, Follow system…), aligned with the author's other module; unused strings removed.
+- Every document in docs/ and CONTRIBUTING, SECURITY and RELEASING in English (X.md), Simplified Chinese (X.zh-Hans.md),
+  Traditional Chinese (X.zh-Hant.md) and Japanese (X.ja.md), each linking the other languages under its title (the
+  community server's privacy and usage pages leave that line out: they have their own language links). hometint-libtools
+  links its guide in the language of its messages, or of the system for Japanese and Traditional Chinese.
 
 ## 0.4.9 (unreleased)
 

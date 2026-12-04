@@ -35,13 +35,13 @@ HomeTint 為類原生 Android（Pixel 及其他以 AOSP 為基礎的系統）帶
 
 圖示庫可以從社群取得，可以從已安裝的主題圖示包（Lawnicons、Arcticons 等）遷移，可以匯入任何圖示庫 zip，也可以把已安裝的圖示包轉換為圖示庫，僅供個人使用。HomeTint 不附帶任何第三方圖示。
 
-自己製作時，可以從應用程式目前顯示的圖示中逐一挑選，也可以依[圖示庫製作指南](docs/CREATING_LIBRARIES.md)（簡體中文）手動製作。[`hometint-libtools`](docs/LIBRARY_TOOLS.md)（簡體中文）可以檢查圖示庫，並打包成盡可能小的 zip。
+自己製作時，可以從應用程式目前顯示的圖示中逐一挑選，也可以依[圖示庫製作指南](docs/CREATING_LIBRARIES.zh-Hant.md)手動製作。[`hometint-libtools`](docs/LIBRARY_TOOLS.zh-Hant.md) 可以檢查圖示庫，並打包成盡可能小的 zip。
 
 ## 在手機上製作圖示包
 
 - **製作圖示包**：HomeTint 在手機上把你的圖示產生為一個圖示包應用程式並安裝。
 - **專屬頁面**：每個圖示包都有自己的 Material 3 Expressive 頁面，顯示圖示、涵蓋了本機多少應用程式、作者與授權資訊，以及使用方式。
-- **分享或出售**：自訂套件名稱、版本號碼和簽署金鑰，附上贊助方式和以電子郵件提出的圖示請求，也可以匯出為 Android 專案，建構上架應用程式商店用的 App Bundle。每個圖示包在安裝或分享前都會經過檢查：只含 HomeTint 的範本和你的圖示，不要求任何權限。詳見[發布圖示包](docs/PUBLISHING_PACKS.md)（簡體中文）。
+- **分享或出售**：自訂套件名稱、版本號碼和簽署金鑰，附上贊助方式和以電子郵件提出的圖示請求，也可以匯出為 Android 專案，建構上架應用程式商店用的 App Bundle。每個圖示包在安裝或分享前都會經過檢查：只含 HomeTint 的範本和你的圖示，不要求任何權限。詳見[發布圖示包](docs/PUBLISHING_PACKS.zh-Hant.md)。
 
 ## 線上社群
 
@@ -51,7 +51,7 @@ HomeTint 為類原生 Android（Pixel 及其他以 AOSP 為基礎的系統）帶
 - **關注**：按讚、收藏圖示庫，追蹤作者，查看作者頁面，直接贊助作者。
 - **分享**：用 GitHub 帳號登入後上傳圖示庫及其新版本。
 
-任何人都可以自架社群伺服器（見[自架社群伺服器](docs/SELF_HOSTING.md)，簡體中文），應用程式可以同時使用多個伺服器。社群功能可以在設定中關閉。另見[隱私權政策](docs/PRIVACY.zh-Hant.md)和[使用政策](docs/RULES.zh-Hant.md)。
+任何人都可以自架社群伺服器（見[自架社群伺服器](docs/SELF_HOSTING.zh-Hant.md)），應用程式可以同時使用多個伺服器。社群功能可以在設定中關閉。另見[隱私權政策](docs/PRIVACY.zh-Hant.md)和[使用政策](docs/RULES.zh-Hant.md)。
 
 ## 其他功能
 
@@ -87,11 +87,11 @@ LSPosed 版也在 LSPosed 模組儲存庫中（`moe.shiomi.hometint`）。安裝
 
 | 文件 | 內容 |
 |---|---|
-| [圖示庫製作指南](docs/CREATING_LIBRARIES.md) | 一步步手動製作圖示庫 |
-| [圖示庫工具](docs/LIBRARY_TOOLS.md) | `hometint-libtools`：檢查圖示庫，打包成盡可能小的 zip（自動寫入別名），解壓縮，建立新圖示庫；附 CI 範例 |
-| [圖示庫格式規範](docs/LIBRARY_FORMAT.md) | 格式的每一條規則 |
-| [發布圖示包](docs/PUBLISHING_PACKS.md) | 套件名稱、簽署金鑰、授權條款、上架建構 |
-| [社群說明](docs/COMMUNITY.md)、[自架社群伺服器](docs/SELF_HOSTING.md) | 社群伺服器的 API，以及如何自架 |
+| [圖示庫製作指南](docs/CREATING_LIBRARIES.zh-Hant.md) | 一步步手動製作圖示庫 |
+| [圖示庫工具](docs/LIBRARY_TOOLS.zh-Hant.md) | `hometint-libtools`：檢查圖示庫，打包成盡可能小的 zip（自動寫入別名），解壓縮，建立新圖示庫；附 CI 範例 |
+| [圖示庫格式規範](docs/LIBRARY_FORMAT.zh-Hant.md) | 格式的每一條規則 |
+| [發布圖示包](docs/PUBLISHING_PACKS.zh-Hant.md) | 套件名稱、簽署金鑰、授權條款、上架建構 |
+| [社群說明](docs/COMMUNITY.zh-Hant.md)、[自架社群伺服器](docs/SELF_HOSTING.zh-Hant.md) | 社群伺服器的 API，以及如何自架 |
 
 以上文件皆為簡體中文。
 
@@ -129,4 +129,4 @@ LSPosed 版也在 LSPosed 模組儲存庫中（`moe.shiomi.hometint`）。安裝
 
 © 2026 汐見未央（ShiomiMio）。[GPL-3.0-or-later](LICENSE)。第三方元件見 [NOTICE](NOTICE)。
 
-圖示包範本（`iconpack/`，即每個產生的圖示包裡的頁面和程式碼）另以 [Apache-2.0](iconpack/LICENSE) 授權，見 [iconpack/NOTICE](iconpack/NOTICE)。用 HomeTint 產生的圖示包可以依作者自訂的條款分享、發布和出售（見[發布圖示包](docs/PUBLISHING_PACKS.md)，簡體中文），只需保留圖示包內附的授權聲明（圖示包頁面 › 關於 › 開放原始碼授權）。圖示包裡的圖示和文字屬於作者本人；收錄自其他圖示庫的圖示，以那些圖示庫的授權為準。
+圖示包範本（`iconpack/`，即每個產生的圖示包裡的頁面和程式碼）另以 [Apache-2.0](iconpack/LICENSE) 授權，見 [iconpack/NOTICE](iconpack/NOTICE)。用 HomeTint 產生的圖示包可以依作者自訂的條款分享、發布和出售（見[發布圖示包](docs/PUBLISHING_PACKS.zh-Hant.md)），只需保留圖示包內附的授權聲明（圖示包頁面 › 關於 › 開放原始碼授權）。圖示包裡的圖示和文字屬於作者本人；收錄自其他圖示庫的圖示，以那些圖示庫的授權為準。

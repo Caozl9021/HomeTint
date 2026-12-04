@@ -754,7 +754,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
             }
             return@SearchPage
         }
-        // Signed in: what the user can do with their account (docs/PRIVACY.md 第十条); signing out and deleting it apart, last.
+        // Signed in: what the user can do with their account (docs/PRIVACY.md §10); signing out and deleting it apart, last.
         val account = me
         val decisions = account?.decisions.orEmpty().sortedByDescending { it.at }
         val decisionRows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {

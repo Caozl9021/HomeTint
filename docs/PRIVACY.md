@@ -1,166 +1,168 @@
-# HomeTint 隐私政策
+# HomeTint Privacy Policy
 
-发布日期：2026 年 11 月 29 日
-最近更新日期：2026 年 12 月 4 日
-生效日期：2026 年 12 月 4 日
+**English** · [简体中文](PRIVACY.zh-Hans.md) · [繁體中文](PRIVACY.zh-Hant.md) · [日本語](PRIVACY.ja.md)
 
-## 引言
+Published: 29 November 2026
+Last updated: 4 December 2026
+Effective: 4 December 2026
 
-本政策说明 HomeTint（以下简称“本应用”）及 HomeTint 社区服务器（以下简称“社区服务”）如何处理您的个人信息。本政策不承诺完全符合任何国家或地区个人信息保护法律的要求，所述做法适用于所有用户，不因您所在的国家或地区而不同。本政策另有繁体中文版、英文版和日文版，各版本内容一致。
+## Introduction
 
-本政策适用于本应用的 LSPosed 版（moe.shiomi.hometint）和免 root 版（moe.shiomi.hometint.noroot）。
+This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. It does not promise full compliance with the data protection law of any country or region; the practices it describes apply in the same way to all users, wherever they are. This Policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
 
-## 个人信息处理者
+This Policy covers both editions of the App: the LSPosed edition (moe.shiomi.hometint) and the no-root edition (moe.shiomi.hometint.noroot).
 
-本政策适用于您当前访问的社区服务器，其个人信息处理者及联系方式如下：
+## Controller
 
-- 服务器地址：{server}
-- 个人信息处理者：{operator}
-- 联系方式：{contact}
+This Policy applies to the community server you are currently visiting, whose controller and contact details are:
 
-官方社区服务器（https://icons.shiomi.moe/）的个人信息处理者为汐見未央（ShiomiMio），联系邮箱 mio@shiomi.moe。该服务器由个人以笔名运营，在其他国家或地区未设代表或分支机构；**运营者不公开真实姓名和住址，也不会应请求提供；联系运营者请使用上述邮箱。**由第三方自行搭建的社区服务器，其个人信息处理活动由该服务器的运营者负责，本应用开发者不对其承担责任。
+- Server: {server}
+- Controller: {operator}
+- Contact: {contact}
 
-## 一、定义
+The controller of the official community server (https://icons.shiomi.moe/) is 汐見未央 (ShiomiMio), contact mio@shiomi.moe. The server is run by an individual under a pen name and has no representative or branch in any other country or region; **the operator does not publish their legal name or home address and does not give them out on request. To reach the operator, use the email address above.** Community servers operated by third parties are the responsibility of their respective operators; the developer of the App is not responsible for their processing.
 
-1. **图标库**：用户制作或下载、用于替换应用图标的图片集合及其说明信息。
-2. **打赏方式**：用户自愿公开、供他人向其付款或赞助的网页链接、区块链地址或收款码。
-3. **图标指纹**：根据图标库中各图标的路径、CRC 校验值和大小计算出的哈希值，用于识别所含图标相同、其他部分不同的图标库。
+## 1. Definitions
 
-## 二、本应用在您设备上的处理
+1. **Icon library**: a collection of images, with its descriptive information, made or downloaded by a user to replace app icons.
+2. **Ways to support**: links to web pages, blockchain addresses or payment codes that a user chooses to publish so that others may pay or sponsor them.
+3. **Icon fingerprint**: a hash computed from the path, CRC checksum and size of each icon in a library, used to recognise libraries that have the same icons but differ in other parts.
 
-本应用本身不收集个人信息，不包含统计分析、广告或崩溃报告组件。除第 6、7 项所述的网络请求及您使用社区服务（见第三条）外，以下处理均在您的设备上完成，相关数据不会离开设备，除非您主动执行导出、分享或上传操作：
+## 2. Processing by the App on your device
 
-1. 本应用保存您的设置、图标库、图标图片和备份文件，存放于本应用的私有存储空间，或您为自动备份指定的文件夹。设置、图标库和图标包记录等文件保存时保留上一版本；无法读取的文件在设备上改名为“原文件名.broken-时间”保留，不会被自动删除。自动备份在您指定的文件夹中保留最近两份：hometint-backup.zip 和上一份 hometint-backup.previous.zip。用其他图标库中的图标制作的图标库，会在设备上记录各图标的来源，以便来源图标库更新时向您提示。
-2. 为生成图标，本应用读取设备上已安装应用的名称和图标。
-3. 需要 root 权限的功能（重启桌面、在系统界面使用彩色图标、从其他桌面迁移设置；仅 LSPosed 版）仅在您使用时执行，且仅读写该功能所必需的文件。LSPosed 版的模块在桌面（启动器）进程中运行，仅用于替换桌面上的图标，不读取或发送桌面中的其他数据。
-4. 制作图标包或将社区图标库安装为独立的图标包时，本应用在设备上生成图标包应用。图标包的首次安装和卸载须经您在系统界面确认；设为自动更新的图标包，本应用会在其内容变化时（例如所依据的图标库更新后）生成新版本并安装，不再询问。图标包的签名密钥仅保存在设备上，导出时由您选择保存位置。
-5. 搜索社区图标库和作者在设备上进行，您输入的搜索内容不会发送至任何服务器。
-6. 打开“关于”页面时，本应用从 GitHub（github.com、api.github.com 及 avatars.githubusercontent.com）获取作者头像，以及本应用源代码仓库的贡献者列表及其头像，并缓存于设备，每周最多一次。这些请求不包含您的个人信息，但 GitHub 可以获知您的 IP 地址及本应用的版本标识（User-Agent）。
-7. 您安装了社区图标库时，本应用每天一次在后台（连接网络且电量不低时）向这些图标库所在的社区服务器获取图标库目录；打开社区页面时也会获取。该请求不附带会话凭证或其他个人信息，仅包含本应用的版本标识（User-Agent）和上次所获目录的标签（ETag，对所有用户相同）。您为某个图标库开启“自动更新”（默认关闭）后，本应用会在后台下载并安装其新版本；如您已在该服务器登录，下载请求会附带会话凭证（见第三条）。自动安装的更新记录及撤销所需的原有内容在设备上保存 3 天。
-8. 本应用申请的权限及用途：网络访问（INTERNET）用于社区图标库和“关于”页面；查看网络连接（ACCESS_NETWORK_STATE）用于让每日更新检查在有网络时运行；开机启动（RECEIVE_BOOT_COMPLETED）用于在设备重启后保留每日更新检查和图标包自动更新的计划；请求安装应用、请求卸载应用及无需确认更新应用（REQUEST_INSTALL_PACKAGES、REQUEST_DELETE_PACKAGES、UPDATE_PACKAGES_WITHOUT_USER_ACTION）仅用于本应用生成的图标包；另有一项仅用于在本应用两个版本之间迁移设置的签名权限。本应用不申请位置、通讯录、存储、相机、麦克风、电话或短信权限。
+The App itself collects no personal information and contains no analytics, advertising or crash-reporting components. Apart from the network requests described in items 6 and 7 and your use of the Community Service (section 3), the following processing takes place on your device only; the data does not leave the device unless you export, share or upload it yourself:
 
-您可以在“设置 › 通用”中关闭社区图标库。关闭后，本应用不再连接任何社区服务器（包括每日更新检查），已安装的社区图标库仍可使用。
+1. The App stores your settings, icon libraries, icon images and backups in its private storage, or in the folder you choose for automatic backups. Files such as the settings and the records of libraries and icon packs are saved with their previous version kept; a file that cannot be read is renamed on the device to "<file name>.broken-<time>" and kept, and is never deleted automatically. Automatic backup keeps the two latest backups in the folder you chose: hometint-backup.zip and the one before it, hometint-backup.previous.zip. For an icon library made with icons from other libraries, the App records on the device where each icon came from, so that it can tell you when that library is updated.
+2. To generate icons, the App reads the names and icons of the apps installed on the device.
+3. Features requiring root access (restarting the launcher, colour icons in system screens, moving settings from another launcher; LSPosed edition only) run only when you use them, and read or write only the files they require. The LSPosed edition's module runs in the launcher's process only to replace the icons on the home screen; it reads or sends nothing else from the launcher.
+4. When you make an icon pack, or install a community icon library as an icon pack of its own, the App builds the pack app on the device. You confirm the first installation and every removal of a pack in a system screen; for a pack set to update automatically, the App builds and installs a new version when its content changes (for example after the library it is made from is updated), without asking again. The pack's signing key stays on the device, and you choose where to save it when exporting.
+5. Searches of community icon libraries and authors are performed on the device; your search terms are not sent to any server.
+6. When the About page is opened, the App retrieves from GitHub (github.com, api.github.com and avatars.githubusercontent.com) the author's avatar and the list of contributors to the App's source code repository with their avatars, and caches them on the device, at most once a week. These requests contain none of your personal information, but GitHub can see your IP address and the App's version string (User-Agent).
+7. If you have installed community icon libraries, the App fetches the library catalogue from the community servers they come from once a day in the background (when a network is connected and the battery is not low), and also when you open the community page. These requests carry no session credential or other personal information, only the App's version string (User-Agent) and the tag of the catalogue last received (ETag, the same for every user). If you switch on "Update automatically" for a library (off by default), the App downloads and installs its new versions in the background; if you are signed in to that server, the download request carries your session credential (section 3). Records of updates installed automatically, and what is needed to undo them, are kept on the device for 3 days.
+8. Permissions the App requests and why: network access (INTERNET) for community libraries and the About page; view network connections (ACCESS_NETWORK_STATE) so that the daily update check runs when a network is available; run at startup (RECEIVE_BOOT_COMPLETED) to keep the daily update check and icon-pack auto-updates scheduled after the device restarts; request install packages, request delete packages and update apps without user action (REQUEST_INSTALL_PACKAGES, REQUEST_DELETE_PACKAGES, UPDATE_PACKAGES_WITHOUT_USER_ACTION), used only for the icon packs the App makes; and a signature permission used only to move settings between the App's two editions. The App does not request location, contacts, storage, camera, microphone, phone or SMS permissions.
 
-## 三、社区服务如何收集和使用您的个人信息
+You may switch off community libraries under Settings › General. The App then connects to no community server (including for the daily update check); community libraries already installed keep working.
 
-浏览和下载公开的图标库无需登录；点赞、收藏、关注、上传和举报须使用 GitHub 账号登录。未登录时，社区服务不识别访问者的身份；登录后，本应用下载图标库时附带会话凭证（在社区网页上为登录 Cookie），服务器据此按您的用户编号计算下载限额和下载次数。下表列出您登录后社区服务处理的个人信息。
+## 3. Personal information processed by the Community Service
 
-| 业务功能 | 处理的个人信息 | 处理目的 | 是否公开 |
+Browsing and downloading public icon libraries requires no sign-in; liking, bookmarking, following, uploading and reporting require signing in with a GitHub account. While you are signed out, the Community Service does not identify you; once you are signed in, the App sends your session credential when it downloads a library (on the community web pages, your sign-in cookie is sent), and the server uses it to apply download limits and count downloads by your user number. The table below lists the personal information the Community Service processes once you are signed in.
+
+| Function | Personal information | Purpose | Public |
 |---|---|---|---|
-| 账号登录 | GitHub 用户名、GitHub 用户编号；该 GitHub 账号注册是否已满 30 天（注册日期仅在登录时读取，不予保存）；登录时所用的网络是否属于数据中心或代理网络（仅保存“是”或“否”，不保存 IP 地址） | 识别您的账号；标示图标库的上传者；防止滥用：注册未满 30 天的账号或经数据中心、代理网络登录的账号，其举报交由管理员处理，不会单独导致隐藏；经数据中心、代理网络登录的账号，每日上传限额较低 | 用户名公开 |
-| 保持登录 | 会话凭证（服务器仅保存其哈希值；在社区网页上登录时存放于登录 Cookie，见第五条） | 维持登录状态 | 否 |
-| 浏览器登录过程 | 随机生成的浏览器标识（存放于登录绑定 Cookie，见第五条；服务器仅在内存中保存其哈希值） | 确认完成 GitHub 授权的是发起登录的同一浏览器，防止登录链接被他人冒用 | 否 |
-| 昵称 | 您设置的显示名称 | 在您的图标库旁和作者页面显示 | 是 |
-| 头像 | 您的 GitHub 头像（服务器保存的副本）、您上传的图片，以及您的选择（GitHub 头像、上传的图片或不显示）；头像是否因举报被隐藏，管理员是否禁止您显示头像 | 在您的图标库旁、作者页面和作者列表中显示 | 所显示的头像公开 |
-| 上传图标库 | 图标库文件及其名称、作者、简介、版本、许可协议、主页、预览图、图标指纹，可见范围 | 向其他用户展示和提供下载；“仅自己可见”的图标库只向您本人显示 | 公开的图标库公开 |
-| 点赞 | 您点赞的图标库 | 统计每个图标库的点赞总数 | 仅公开总数，不公开点赞者 |
-| 收藏 | 您收藏的图标库 | 供您本人查看 | 否 |
-| 打赏方式 | 名称及网页链接、区块链地址、收款码图片或从收款码中识别出的文字 | 在您的图标库旁和作者页面显示 | 是 |
-| 个人简介和联系方式 | 您填写的简介；您自愿提供的电子邮箱地址和网页链接 | 在作者页面显示，便于他人就图标库与您联系 | 是 |
-| 关注 | 您关注的作者 | 供您本人查看所关注作者的图标库 | 仅公开每位作者的关注者总数，不公开关注者 |
-| 从 GitHub 仓库发布 | 您连接的 GitHub 仓库的名称和编号、最近一次获取的发行版、检查时间、获取失败的原因 | 定期从该仓库的最新发行版获取图标库并发布新版本 | 否 |
-| 举报 | 举报的图标库、作者资料（及被举报时的内容）或头像，举报理由及补充说明，举报人的用户名和用户编号，举报时间 | 处理侵权和违规内容 | 否 |
-| 举报未获支持记录 | 管理员审核后予以恢复的图标库、作者资料或头像（其编号及当时内容的哈希值），以及此前举报该内容的用户编号 | 这些用户再次举报同一内容时，不计入隐藏所需的举报数 | 否 |
-| 异常行为记录 | 重新上传已被下架的内容或被隐藏期间自行删除的内容、上传含不安全文件的图标库、触及上传限额的日期 | 防止滥用；供管理员审核账号时参考 | 否 |
-| 撤回记录 | 您在图标库被隐藏、等待管理员审核期间自行删除的该图标库：其内容的哈希值和图标指纹、删除时间及您的用户编号 | 相同内容再次上传时重新隐藏，等待审核；在一段时间内使您新上传的图标库先隐藏，等待审核（见《使用政策》第三条） | 否 |
-| 删除账号 | 预定删除时间 | 到期后删除您的账号 | 否 |
-| 处理决定与申诉 | 对您的图标库、作者资料或账号作出的处理决定（所涉图标库或作者资料的名称、违反使用政策的类别、管理员的说明、日期；被下架内容的哈希值和图标指纹），您的申诉及其答复 | 执行使用政策；处理申诉；防止被下架的内容再次上传 | 否 |
-| 管理员操作记录 | 管理员对图标库、作者资料、头像、账号或处理决定执行的操作：操作类型、对象（图标库编号、用户编号或决定编号）、执行的管理员及时间 | 监督管理员的操作 | 否 |
+| Sign-in | GitHub user name and user number; whether the GitHub account is at least 30 days old (its creation date is read only at sign-in and not kept); whether the network you signed in from belongs to a data centre or proxy network (only "yes" or "no" is kept, never the IP address) | Identifying your account; showing who uploaded a library; preventing abuse: reports from accounts younger than 30 days, or signed in through a data-centre or proxy network, go to an administrator and do not hide anything by themselves; accounts signed in through a data-centre or proxy network get a lower daily upload limit | User name: yes |
+| Staying signed in | Session credential (the server keeps only its hash; when you sign in on the community web pages, kept in the sign-in cookie, see section 5) | Keeping you signed in | No |
+| Sign-in in the browser | A randomly generated browser identifier, in the sign-in binding cookie (see section 5); the server keeps only its hash, in memory only | Confirming that the browser that completed GitHub's authorisation is the one that started the sign-in, so a sign-in link cannot be misused by someone else | No |
+| Name shown | The display name you set | Shown with your libraries and on your author page | Yes |
+| Profile picture | The server's copy of your GitHub profile picture, a picture you upload, and your choice (GitHub's, the uploaded one or none); whether your picture is hidden after reports; whether an administrator has stopped you from showing one | Shown with your libraries, on your author page and in the author list | The picture shown: yes |
+| Uploading libraries | Library files and their name, author, description, version, licence, homepage, previews, icon fingerprint and visibility | Showing and offering them to other users; libraries set to "only you" are shown to you alone | Public libraries: yes |
+| Likes | The libraries you like | Counting each library's likes | Totals only, never who liked |
+| Bookmarks | The libraries you bookmark | For you to see | No |
+| Ways to support | Labels with web links, blockchain addresses, payment code images or the text read from a payment code | Shown with your libraries and on your author page | Yes |
+| About text and contacts | The text you write about yourself; e-mail addresses and web links you choose to give | Shown on your author page, so people can reach you about your libraries | Yes |
+| Following | The authors you follow | Letting you see the libraries of the authors you follow | Only each author's number of followers is public, not who follows them |
+| Publishing from GitHub | The name and number of the GitHub repository you link, the release last taken, when it was checked, why taking it failed | Taking the library from the repository's latest release and publishing it as a new version, at intervals | No |
+| Reports | The library, author profile (and its text as it was then) or profile picture reported; reason and details; the reporter's user name and user number; the time of the report | Handling infringing or abusive content | No |
+| Overruled reports | Libraries, author profiles or profile pictures an administrator put back after review (their number and a hash of their content at the time), and the user numbers of those who had reported them | Further reports of the same content by those users do not count towards hiding it | No |
+| Unusual behaviour | The dates on which you uploaded again what was taken down or what you deleted while it was hidden, uploaded a library containing unsafe files, or reached the upload limit | Preventing abuse; for an administrator reviewing an account | No |
+| Withdrawals | A library you deleted while it was hidden pending an administrator's review: the hash and icon fingerprint of its content, when it was deleted, and your user number | Hiding the same content again pending review if it is uploaded again; for a period, hiding your new uploads pending review (see section 3 of the Usage Policy) | No |
+| Account deletion | Scheduled deletion time | Deleting your account when it is due | No |
+| Decisions and appeals | Decisions about your libraries, author profile or account (the name of the library or profile concerned, the part of the Usage Policy broken, the administrator's note, the date; the hash and icon fingerprint of content taken down), your appeal and its answer | Enforcing the Usage Policy; handling appeals; keeping content that was taken down from being uploaded again | No |
+| Administrator log | Actions administrators take on libraries, author profiles, profile pictures, accounts or decisions: the kind of action, its object (library number, user number or decision number), the administrator and the time | Oversight of administrators' actions | No |
 
-**我们不收集以下信息：密码、GitHub 访问令牌（仅在登录时使用一次，以读取用户名、用户编号和账号注册时间，随即撤销对应授权）、电子邮箱（您自愿填写为公开联系方式的除外）、设备标识符、位置信息、通讯录及任何敏感个人信息。我们不保存 IP 地址：IP 地址仅在内存中用于下述下载限额、下载计数、频率限制和服务地区判断，并用于对照数据中心和代理网络的地址段列表判断网络类型，判断结果只有“是”或“否”。**
+**We do not collect: passwords, GitHub access tokens (used once at sign-in to read your user name, user number and account creation date, after which the authorisation is revoked), e-mail addresses (unless you add one as a public contact), device identifiers, location data, contacts or any sensitive personal information. We do not keep IP addresses: an address is used in memory only, for the download limits, download counting, rate limits and service-area checks below, and to tell the kind of network by comparing it with a list of data-centre and proxy address ranges; the result is only "yes" or "no".**
 
-头像默认使用您的 GitHub 头像：您登录或在登录状态下使用社区时，服务器按您的 GitHub 用户编号向 GitHub（avatars.githubusercontent.com）请求该图片并保存副本，每天最多一次，请求中只包含这一编号；无论您选择显示哪种头像都会如此，以便您随时改用 GitHub 头像。您也可以上传图片作为头像：本应用或社区网页先在您的设备上将其裁剪为正方形并缩小（不超过 1 MB），再上传至服务器。服务器将每张头像重新绘制为 288×288 像素的 PNG，不保留原文件的任何部分，照片的拍摄地点等元数据因此被去除。上传的图片在您删除它或上传新图片之前一直保存，即使您改选 GitHub 头像或不显示头像。
+By default your profile picture is your GitHub one: when you sign in, or use the community while signed in, the server requests it from GitHub (avatars.githubusercontent.com) by your GitHub user number and keeps a copy, at most once a day; the request contains only that number. It does so whichever picture you choose to show, so that you can switch to your GitHub picture at any time. You may instead upload a picture: the App or the community web page first crops it to a square and shrinks it on your device (to at most 1 MB), then sends it to the server. The server redraws every profile picture as a 288 × 288 pixel PNG and keeps nothing of the original file, so metadata such as where a photo was taken is removed. An uploaded picture is kept until you delete it or upload another, even if you choose your GitHub picture or none.
 
-为防止滥用，服务器在内存中统计当天的下载次数和流量：未登录时按网络地址统计，登录后按用户编号统计。这些计数不写入磁盘，约一天后即清除，服务重启时也会清除。流量方面，写入磁盘的只有当天全部下载流量和全部未登录下载流量两个总数，不含任何网络地址或用户信息。
+To prevent abuse, the server counts the day's downloads and bytes in memory: per network address while you are signed out, and per user number once you are signed in. These counts are never written to disk; they are cleared after about a day, and when the service restarts. Of the bytes downloaded, only two totals for the day are written to disk, all downloaded bytes and all bytes downloaded while signed out, which contain no network address or user information.
 
-下载次数只统计总数。为使同一人一天内重复下载只计一次，服务器在内存中记录当天被下载的图标库及下载者：已登录用户记其用户编号，未登录时记其网络地址的单向散列值（散列所用的密钥每天更换）。这些记录不写入磁盘，次日即清除。
+Downloads are counted as totals only. So that one person downloading a library several times in a day counts once, the server keeps in memory which libraries were downloaded that day and by whom: a signed-in user by user number, otherwise a one-way hash of the network address (keyed with a key made anew each day). These records are never written to disk and are cleared the next day.
 
-在社区网页上搜索时，搜索内容随请求发送至服务器，仅用于返回结果，不予保存。
+When you search on the community web pages, your search terms are sent to the server with the request, used only to return the results and not kept.
 
-运营者设定了不提供服务的国家或地区时，为执行《使用政策》第七条所述的服务地区限制，服务器使用您的 IP 地址在服务器本机的地址库中查询所在国家或地区。查询仅在内存中进行，结果不保存。地址库为 DB-IP 的“IP to Country Lite”（依 CC BY 4.0 许可使用）。
+Where the operator has set countries or regions in which the service is not offered, the server, to apply the service-area limits in section 7 of the Usage Policy, looks up your IP address's country or region in an address table kept on the server itself. The lookup happens in memory only and its result is not kept. The table is DB-IP's "IP to Country Lite" (used under CC BY 4.0).
 
-为防止滥用，社区服务还在内存中按网络地址或用户编号对各类请求计数以实施频率限制（统计时段为一分钟至一天），计数不写入磁盘，服务重启即清除；服务器防火墙对同一网络地址的连接频率作短时限制，超出限额的地址被临时阻断十分钟，相关记录同样仅存在于内存中。服务程序的错误日志只记录请求方式、路径和错误类型，不记录 IP 地址及请求头；服务器前端的反向代理不保存访问日志，其运行日志中不记录访问者的 IP 地址及请求头。
+To prevent abuse, the Community Service also counts requests of each kind per network address or user number in memory to apply rate limits (over periods from one minute to one day); the counts are never written to disk and are cleared when the service restarts. The server's firewall briefly limits how often one network address may connect; an address over the limit is blocked for ten minutes, and this too is kept in memory only. The service's error log records only the request method, path and kind of error, never IP addresses or request headers; the reverse proxy in front of the server keeps no access logs, and its operational log does not record visitors' IP addresses or request headers.
 
-为了解社区服务的使用情况，服务器按天统计以下总数：各类网页被打开的次数（区分是否为自动程序）、链接到社区网页的其他网站的域名、本应用获取图标库目录的次数及所用的应用版本，图标库的下载次数和下载流量，以及上传、登录、首次登录、点赞、收藏、关注、举报和申诉的次数。统计只保存总数，不记录 IP 地址、用户编号、Cookie 或其他可识别访问者的信息；为区分自动程序、读取来源网站和应用版本所用的请求头，处理后即被丢弃。这些总数保存 400 天，仅管理员可见。
+To understand how the Community Service is used, the server counts the following totals per day: how often each kind of page is opened (telling automated programs apart), the domain names of other sites that link to the community pages, how often the App fetches the library catalogue and with which App version, library downloads and download traffic, and the numbers of uploads, sign-ins, first sign-ins, likes, bookmarks, follows, reports and appeals. Only totals are kept: no IP address, user number, cookie or anything else that could identify a visitor is recorded, and the request headers read to tell programs apart and to find the referring site and the App version are discarded once processed. These totals are kept for 400 days and are visible to administrators only.
 
-运营者的个人网站（https://shiomi.moe/）与官方社区服务器位于同一台服务器，其网页被打开的次数也按天统计总数：按网站栏目区分，区分是否为自动程序，并统计链接到该网站的其他网站的域名。服务器前端的反向代理把每次网页请求交给服务器本机的计数程序，交出的内容只有请求方式、不含查询参数的路径、响应状态、是否为自动程序以及来源网站的域名，不含 IP 地址、Cookie 或其他请求头；计数程序只保存每天的总数，不写访问日志。这些总数同样保存 400 天，仅官方社区服务器的管理员可见。
+The operator's personal website (https://shiomi.moe/) runs on the same server as the official community server, and how often its pages are opened is also counted as daily totals: by section of the site, telling automated programs apart, along with the domain names of other sites that link to it. The reverse proxy in front of the server hands each page request to a counting program on the server itself, passing on only the request method, the path without its query, the response status, whether it came from an automated program and the referring site's domain name, never an IP address, cookie or other request header; the counting program keeps only the daily totals and writes no access log. These totals are also kept for 400 days and are visible to the official community server's administrators only.
 
-您在本应用中添加收款码图片时，本应用先在设备上识别其中的标准二维码：识别到时，只上传二维码中的文字（例如付款链接），不上传图片，本应用和社区网页根据这段文字绘制二维码；未识别到时，上传图片本身。
+When you add a payment code image in the App, the App first looks for a standard QR code in it on the device: if it finds one, only the code's text (such as a payment link) is uploaded, not the image, and the App and the community web pages draw the QR code from that text; otherwise the image itself is uploaded.
 
-**收款码（无论是图片还是其中的文字）通常包含或指向收款账号的名称等信息，将被公开展示。请仅上传您同意公开的内容；请勿在图标库的名称、简介、图片或头像中加入您不希望公开的个人信息。**
+**Payment codes, as images or as text, usually contain or point to details such as the payee's account name, and are published. Only add what you agree to make public, and do not put personal information you do not want published in a library's name, description or images, or in your profile picture.**
 
-## 四、处理个人信息的依据
+## 4. Grounds for processing
 
-1. **提供您所使用的功能所必需**：提供账号、上传、点赞、收藏、关注、昵称、头像、个人简介、联系方式、打赏方式及从 GitHub 仓库发布等功能。
-2. **正当利益**：防止滥用、处理举报及保障服务安全。
-3. **同意**：仅适用于本政策第七条所述的个人信息出境。您可以通过删除账号撤回同意；撤回同意不影响撤回前基于同意已进行的处理活动的效力。
+1. **Necessary for the features you use**: providing your account, uploads, likes, bookmarks, follows, display name, profile picture, about text, contacts, ways to support and publishing from GitHub.
+2. **Legitimate interests**: preventing abuse, handling reports and keeping the service secure.
+3. **Consent**: only for the cross-border transfer described in section 7. You may withdraw consent by deleting your account; withdrawal does not affect the lawfulness of processing carried out before it.
 
-**社区服务不进行对您权益有重大影响的自动化决策。**自动执行的处理仅限于：图标库、作者资料或头像被达到一定数量的不同用户举报后暂时隐藏，等待人工审核，管理员审核后予以恢复的内容，原举报人再次举报同一内容时不计入该数量；文件或图标指纹与被下架内容相同的图标库不予接受；被隐藏期间由上传者删除的内容，再次以相同的文件或图标指纹上传时重新隐藏，等待人工审核；账号有图标库正在等待审核、近期有图标库被下架，或近期在图标库被隐藏期间自行删除了该图标库时，其新上传的图标库和上传了新版本的图标库先隐藏，等待人工审核；根据《使用政策》第三条所列因素，将需要审核的账号列入管理员的审核列表。下架图标库、移除作者资料、移除头像和封禁账号均由管理员作出；其中下架图标库、移除作者资料和封禁账号，您可以按《使用政策》对每项决定申诉一次。仅凭网络类型不会封禁账号。
+**The Community Service makes no automated decisions with legal or similarly significant effects on you.** Automated processing is limited to the following: a library, author profile or profile picture reported by a set number of different users is hidden pending human review, and once an administrator has put content back after review, further reports of the same content by those who had reported it do not count towards that number; a library whose file or icon fingerprint matches content taken down is refused; content its uploader deleted while it was hidden is hidden again pending human review if it is uploaded again with the same file or icon fingerprint; while an account has a library awaiting review, or has recently had a library taken down or recently deleted a library of its own while it was hidden, its new uploads and libraries given a new version are hidden pending human review; and accounts are put on an administrator's review list according to the factors listed in section 3 of the Usage Policy. Libraries are taken down, author profiles and profile pictures removed and accounts banned only by an administrator; you may appeal each decision taking down a library, removing an author profile or banning an account once under the Usage Policy. The kind of network is never by itself a reason to ban an account.
 
-## 五、Cookie 及同类技术
+## 5. Cookies and similar technologies
 
-社区服务使用两个必要的 Cookie：登录绑定 Cookie（以 HTTPS 访问时名为 __Host-ht_login，否则为 ht_login）仅在浏览器登录过程中使用，登录完成时即被清除，最长保留十分钟；登录 Cookie 仅在您于社区网页上登录后设置（以 HTTPS 访问时名为 __Host-ht_session，否则为 ht_session），用于维持该浏览器的登录状态，在您退出登录或会话到期时失效。两者均设置了 HttpOnly 和 SameSite 属性，以 HTTPS 访问时还设置 Secure 属性，仅用于第三条所述目的。此外，若您在社区网页上手动选择语言，会设置名为 ht_lang 的偏好 Cookie，仅保存所选语言，有效期一年；选择“跟随浏览器”即将其清除。以上 Cookie 均不用于追踪、统计或广告。社区网页自身的脚本不在浏览器中保存任何数据；网页不使用任何第三方 Cookie、脚本或追踪技术。
+The Community Service uses two strictly necessary cookies: the sign-in binding cookie (named __Host-ht_login when the pages are visited over HTTPS, otherwise ht_login), only while you sign in in a browser, cleared when sign-in completes and kept for ten minutes at most; and the sign-in cookie, set only after you sign in on the community web pages (named __Host-ht_session when the pages are visited over HTTPS, otherwise ht_session), which keeps that browser signed in and stops working when you sign out or the session expires. Both are set with the HttpOnly and SameSite attributes, and with the Secure attribute over HTTPS, and serve only the purposes described in section 3. If you choose a language on the community web pages, a preference cookie named ht_lang keeps only that choice, for a year; choosing "Browser language" removes it. None of these cookies are used for tracking, analytics or advertising. The community web pages' own script stores nothing in the browser; the pages use no third-party cookies, scripts or tracking technologies.
 
-## 六、委托处理、共享、转让和公开披露
+## 6. Processors, sharing, transfer and disclosure
 
-1. **委托处理**：官方社区服务器运行于向 StarryDNS（香港）租用的虚拟服务器，位于日本大阪。服务器提供商仅提供计算和存储资源，我们未授权其访问或处理服务器中的个人信息。
-2. **共享**：我们不向任何第三方共享您的个人信息，不出售、不出租您的个人信息，也不将其用于广告或用户画像。
-3. **转让**：如社区服务改由他人运营，需要转让个人信息的，我们将告知您接收方的名称和联系方式，并要求接收方继续履行本政策规定的义务；接收方变更处理目的或处理方式的，应重新取得您的同意。
-4. **公开披露**：除第三条表中所列您自行公开的信息外，我们仅在法律法规要求或有权机关依法要求时披露您的个人信息。
-5. **第三方服务**：您使用 GitHub 登录时，GitHub 依其隐私声明处理您的信息；社区服务不申请任何权限范围，仅读取您的用户名、用户编号和账号注册时间。服务器获取您的 GitHub 头像时，只向 GitHub 发送您的用户编号（见第三条）。打赏方式所指向的第三方服务（例如爱发电、Ko-fi、GitHub Sponsors、微信支付、支付宝）由其各自的运营者负责，本应用及社区服务不经手任何款项，也无法获知任何付款信息。您连接 GitHub 仓库时，服务器以社区服务自身的身份（不使用您的 GitHub 授权）访问 GitHub 的公开接口：列出您用户名下的公开仓库供您选择，并读取所连接仓库的公开信息和最新发行版。
+1. **Processors**: the official community server runs on a virtual server rented from StarryDNS (Hong Kong), located in Osaka, Japan. The provider supplies computing and storage resources only; we have not authorised it to access or process the personal information on the server.
+2. **Sharing**: we do not share, sell or rent your personal information, and do not use it for advertising or profiling.
+3. **Transfer**: if the Community Service is handed over to someone else to run and personal information must be transferred for that, we will inform you of the recipient's name and contact details and require it to continue to meet the obligations of this Policy; a recipient changing the purposes or means of processing must obtain your consent again.
+4. **Disclosure**: apart from the information you publish yourself (section 3), we disclose personal information only where required by law or by a competent authority acting lawfully.
+5. **Third-party services**: when you sign in with GitHub, GitHub processes your information under its own privacy statement; the Community Service requests no scopes and reads only your user name, user number and account creation date. When the server fetches your GitHub profile picture, it sends GitHub only your user number (section 3). The services that ways to support point to (such as Ko-fi, GitHub Sponsors, 爱发电, WeChat Pay or Alipay) are the responsibility of their operators; neither the App nor the Community Service handles any money or sees any payment information. When you link a GitHub repository, the server uses GitHub's public interface as the Community Service itself (not with your GitHub authorisation): it lists the public repositories under your user name for you to choose from, and reads the linked repository's public information and latest release.
 
-## 七、个人信息的存储地点与跨境提供
+## 7. Location of storage and cross-border transfer
 
-**官方社区服务器的数据存储于日本大阪。您在中国大陆或其他国家、地区使用社区服务时，您的个人信息将被传输至日本境内处理。**
+**The official community server stores data in Osaka, Japan. If you use the Community Service from mainland China or any other country or region, your personal information is transferred to Japan for processing.**
 
-1. 日本用户：个人信息存储于日本境内。
-2. 其他国家或地区的用户：我们在您首次登录前以单独的弹窗（本应用）或页面（社区网页）告知境外接收方的名称、联系方式、数据存放地、处理目的、处理方式、个人信息种类及您行使权利的方式，并取得您的单独同意。境外接收方即本政策开头所列个人信息处理者。
+1. Users in Japan: personal information is stored in Japan.
+2. Users elsewhere: before your first sign-in we inform you, in a separate dialog (in the App) or page (on the community web pages), of the overseas recipient's name and contact details, where the data is kept, the purposes and means of processing, the categories of personal information and how to exercise your rights, and obtain your separate consent. The overseas recipient is the controller named at the beginning of this Policy.
 
-## 八、个人信息的保存期限
+## 8. Retention
 
-1. 账号信息、昵称、头像（包括未选择显示的 GitHub 头像副本和上传的图片）、个人简介、联系方式、图标库、点赞、收藏、关注、打赏方式及 GitHub 仓库连接：保存至您删除相应内容或删除账号为止。
-2. 处理决定只影响显示，不删除内容：被下架的图标库，以及被管理员移除或因举报隐藏的作者资料、打赏方式和头像，仍按第 1 项保存，您本人仍可查看和删除，决定被撤销或限制解除后恢复显示；账号被封禁期间不显示的打赏方式同样如此。
-3. “仅自己可见”的图标库：自上传或设为仅自己可见之日起最长保存 {privateDays} 天，届满后自动删除。
-4. 不再被任何打赏方式使用的收款码图片，以及不再被任何资料使用的头像图片（例如被新上传的图片或 GitHub 上更换后的头像取代，或被您删除）：在不再使用后一日内删除；被举报且等待审核的头像图片，保留至举报处理完毕。
-5. 会话凭证：最长 90 日，退出登录后立即删除；每个账号最多保留最近 10 个会话，更早的会话自动失效。
-6. 举报：在被举报内容处理完毕、被删除或被新版本取代时一并删除，最长保留一年。
-7. 处理决定与申诉：涉及图标库或作者资料的，保留至决定作出满一年（被下架的图标库仍在的，保留至该图标库删除时）；账号封禁在封禁期间保留；被撤销的决定保留至撤销满一年；等待答复的申诉在答复前不予删除。**您删除账号后，各项决定仅保留违反的类别、日期和被下架内容的哈希值及图标指纹，不再保留名称、说明和申诉**：涉及图标库或作者资料的保留至决定作出满一年，账号封禁保留至账号删除后一年；您再次登录的，封禁继续有效。异常行为记录保留一年，删除账号时一并删除。管理员操作记录保留一年，不因删除账号而提前删除。撤回记录中的内容哈希值和图标指纹保留一年，用于在相同内容再次上传时重新交由管理员审核；删除者的用户编号在运营者设定的期间届满后删除。举报未获支持记录自最近一次记录起保留一年。账号注册时长标记和网络类型标记随会话凭证一并删除。
-8. **删除账号：您申请删除后，您的图标库立即从目录中下架，您的作者资料、头像和打赏方式不再显示，其他设备上的登录立即失效；{deleteDays} 日后，与您账号有关的全部信息（包括图标库文件、昵称、头像、点赞、收藏、关注、打赏方式及收款码图片、会话和异常行为记录）将被永久删除，第 7 项所述的处理决定、管理员操作记录、撤回记录和举报未获支持记录按该项期限保存，但后两者不再含有您的用户编号。您提交的举报将予以保留以便继续处理被举报内容，但不再关联您的账号（用户名和用户编号均被删除）。在上述期限内，您可以在本应用或社区网页中撤销删除，重新登录亦视为撤销。**
-9. 运营者的备份最长保留 30 日，届满后覆盖。
+1. Account information, display name, profile pictures (including the copy of your GitHub picture when it is not the one shown, and an uploaded picture), about text, contacts, libraries, likes, bookmarks, authors followed, ways to support and linked GitHub repositories: until you delete them or your account.
+2. Decisions affect only what is shown and delete nothing: a library taken down, and an author profile, ways to support or profile picture removed by an administrator or hidden after reports, are kept as in item 1; you can still see and delete them, and they are shown again when the decision is reversed or the restriction lifted. The same applies to ways to support not shown while an account is banned.
+3. Libraries set to "only you": at most {privateDays} days from upload or from being made private; they are then deleted automatically.
+4. Payment code images no longer used by any way to support, and profile pictures no longer used by any profile (for example because a newly uploaded picture or a changed GitHub picture replaced them, or because you deleted them): deleted within a day of no longer being used; a profile picture that was reported and awaits review is kept until the reports have been dealt with.
+5. Session credentials: at most 90 days; deleted immediately on sign-out; an account keeps at most its 10 most recent sessions, and older ones end automatically.
+6. Reports: deleted when the reported content has been dealt with, deleted or replaced by a new version, and kept for one year at most.
+7. Decisions and appeals: about a library or author profile, kept for a year from the decision (while a library that was taken down still exists, until it is deleted); an account ban is kept while it lasts; a reversed decision is kept for a year from its reversal; an appeal awaiting an answer is not deleted before it is answered. **After you delete your account, decisions keep only the part of the policy, the dates and the hash and icon fingerprint of content taken down, without names, notes or appeals**: those about a library or author profile for a year from the decision, an account ban for a year after the account was deleted; if you sign in again, the ban still applies. Records of unusual behaviour are kept for one year and deleted with the account. The administrator log is kept for one year and is not deleted earlier when an account is deleted. The content hash and icon fingerprint in a withdrawal record are kept for one year, so that the same content goes to an administrator again if it is uploaded again; the user number of the person who deleted it is deleted once a period set by the operator has passed. Overruled reports are kept for one year from when they were last recorded. The account-age and network flags are deleted with the session credential.
+8. **Account deletion: once you request it, your libraries leave the catalogue at once, your author profile, profile picture and ways to support are no longer shown, and your sign-ins on other devices end; after {deleteDays} days all information relating to your account (including library files, display name, profile pictures, likes, bookmarks, follows, ways to support with payment code images, sessions and records of unusual behaviour) is permanently deleted, except the decisions, administrator log, withdrawal records and overruled reports described in item 7, which are kept for the periods stated there, the last two no longer containing your user number. Reports you submitted are kept so that the reported content can still be dealt with, but no longer name your account (both the user name and the user number are removed). Until then you may cancel the deletion in the App or on the community web pages; signing in again also cancels it.**
+9. Operator backups are kept for at most 30 days and then overwritten.
 
-保存期限届满或您行使删除权后，我们将删除您的个人信息或进行匿名化处理，删除后的信息无法恢复。内容完全相同的图标库文件只保存一份：您删除的文件仍被其他用户的图标库使用时，作为该用户的图标库保留。
+When a retention period ends or you exercise your right to erasure, the information is deleted or anonymised and cannot be recovered. Identical library files are stored once: a file you delete that another user's library still uses is kept as that user's library.
 
-## 九、个人信息的安全保护措施
+## 9. Security
 
-1. 社区服务的全部通信均采用 HTTPS 加密传输；本应用仅向社区服务器本身发送登录凭证。
-2. 登录采用授权码交换及 PKCE 校验（RFC 7636）：会话凭证只交给发起登录、并持有对应校验密钥的应用，在网络中截获登录链接无法取得会话。
-3. 服务器仅保存会话凭证的哈希值；本应用使用 Android Keystore 中的密钥加密保存会话凭证。
-4. 上传的文件仅以内容哈希命名提供；本应用核对每次下载（包括自动更新）的文件大小及 SHA-256 摘要，并在导入前重新检查并绘制全部图片；收款码图片由服务器逐像素重新绘制，头像由服务器重新绘制为新的 PNG，原文件中的其他数据（例如照片的拍摄地点）均不予保留。
-5. 服务器仅开放必要端口，采用密钥登录、自动安全更新及访问频率限制。
+1. All communication with the Community Service is encrypted with HTTPS; the App sends sign-in credentials only to the community server itself.
+2. Sign-in uses an authorisation code exchange with PKCE (RFC 7636): a session is issued only to the app that started the sign-in and holds the matching verifier, so intercepting a sign-in link does not yield a session.
+3. The server keeps only hashes of session credentials; the App stores its session encrypted with a key held in the Android Keystore.
+4. Uploaded files are served only under their content hash; the App checks the size and SHA-256 of every download (automatic updates included) and checks and redraws every image before import; payment code images are redrawn pixel by pixel by the server, and profile pictures are redrawn by the server as new PNGs; nothing else from the original file (such as where a photo was taken) is kept.
+5. The server exposes only necessary ports and uses key-only administrative access, automatic security updates and rate limiting.
 
-**如发生个人信息安全事件，我们将尽快在社区网页上公告事件的基本情况、可能的影响、已采取或将要采取的处置措施，以及您可以自行采取的防范措施。**
+**If a personal information security incident occurs, we will post a notice on the community web pages as soon as possible, saying what happened, its possible effects, the measures taken or to be taken and what you can do to protect yourself.**
 
-## 十、您的权利
+## 10. Your rights
 
-1. **查阅、复制与可携带**：您可以在本应用社区页面的账号部分，或社区网页的账号页面，点按“导出我的数据”，获得一个 JSON 文件，其中包含社区服务保存的您的账号信息、作者资料、头像和收款码图片（以下载链接提供）、图标库、点赞、收藏、关注、GitHub 仓库连接、您提交的举报、会话的到期时间、异常行为记录和处理决定（含违反的类别）。他人提交的举报、管理员操作记录、举报未获支持记录和撤回记录不包括在内。
-2. **更正与补充**：您的用户名来自 GitHub；昵称、头像、简介、联系方式和打赏方式可随时修改（打赏方式在本应用中修改，其余在本应用和社区网页中均可修改）；图标库信息可通过上传新版本更新。
-3. **删除**：您可以删除单个图标库和上传的头像，也可以在本应用或社区网页中删除整个账号。
-4. **撤回同意、限制或拒绝处理**：您可以通过删除账号或联系个人信息处理者行使。
-5. **不因行使权利而受到歧视**：您不会因行使上述权利而被拒绝服务。
-6. **投诉**：您可以向所在地的个人信息保护监管机构投诉。
+1. **Access, copy and portability**: in the account section of the App's community page, or on the account page of the community web pages, choose Export my data to obtain a JSON file containing what the Community Service holds about you: your account information, author profile, profile pictures and payment code images (as download links), libraries, likes, bookmarks, follows, linked GitHub repositories, the reports you submitted, when your sessions expire, records of unusual behaviour and decisions (with the part of the policy broken). Reports submitted by others, the administrator log, overruled reports and withdrawal records are not included.
+2. **Rectification**: your user name comes from GitHub; your display name, profile picture, about text, contacts and ways to support can be changed at any time (ways to support in the App, the others in the App and on the community web pages); a library's details are updated by uploading a new version.
+3. **Erasure**: you may delete individual libraries and your uploaded profile picture, or your whole account in the App or on the community web pages.
+4. **Withdrawal of consent, restriction and objection**: exercised by deleting your account or contacting the controller.
+5. **Non-discrimination**: you will not be denied service for exercising your rights.
+6. **Complaint**: you may lodge a complaint with the data protection authority where you live.
 
-对于无法在本应用中自行完成的请求，请通过本政策所列联系方式提出。我们将在收到请求并核实您的身份后十五日内答复；情况复杂确需延长的，我们会告知理由，延长期限不超过十五日。为核实身份，我们可能请您在登录状态下操作，或证明您对相应 GitHub 账号的控制权。**行使上述权利不收取任何费用。**
+Requests that cannot be completed in the App may be made through the contact details in this Policy. We will reply within fifteen days of receiving a request and verifying your identity; if a request is complex and more time is needed, we will tell you why, and extend by no more than fifteen days. To verify your identity, we may ask you to act while signed in or to demonstrate control of the GitHub account concerned. **Exercising these rights is free of charge.**
 
-## 十一、未成年人保护
+## 11. Minors
 
-社区账号功能不面向未满十四周岁的未成年人；在数字同意年龄更高的国家或地区（最高为十六周岁），以当地规定为准。未达到上述年龄的用户应在监护人同意和指导下使用。首次登录时，我们会请您确认已达到上述年龄，或已取得父母或其他监护人的同意；我们不收集您的出生日期或年龄。
+Community accounts are not intended for children under fourteen, or the higher age of digital consent (at most sixteen) where local law sets one. Users below that age may use them only with the consent and guidance of a parent or guardian. At your first sign-in, we ask you to confirm that you are of that age or have the consent of a parent or guardian; we do not collect your date of birth or age.
 
-如我们发现在未事先取得监护人同意的情况下收集了未成年人的个人信息，将尽快删除相关信息。监护人可以通过本政策所列联系方式与我们联系。
+If we learn that we have collected a minor's personal information without prior parental consent, we will delete it as soon as possible. Parents and guardians may contact us through the details in this Policy.
 
-## 十二、本政策的更新
+## 12. Changes to this Policy
 
-本政策更新时，本页的“最近更新日期”随之更新。**需要您重新同意的变更，本应用会在您打开社区页面时请您重新确认；您不同意的，将退出登录。**
+When this Policy is updated, the "Last updated" date on this page is updated with it. **For changes that need your agreement again, the App asks you to confirm when you open the community page; if you do not agree, you are signed out.**
 
-## 十三、联系我们
+## 13. Contact
 
-如对本政策或您的个人信息有疑问，请通过以下方式联系：{contact}
+For questions about this Policy or your personal information, please contact: {contact}

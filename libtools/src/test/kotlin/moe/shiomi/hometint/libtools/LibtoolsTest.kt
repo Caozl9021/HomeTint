@@ -30,6 +30,8 @@ class LibtoolsTest {
     @Before
     fun english() {
         Msg.zh = false
+        Msg.hant = false
+        Msg.ja = false
     }
 
     private fun png(w: Int, h: Int, argb: (Int, Int) -> Int): ByteArray {
@@ -277,5 +279,16 @@ class LibtoolsTest {
         assertTrue(File(dir.parentFile, dir.name + ".zip").isFile)
         assertEquals(1, cli(ByteArrayOutputStream(), "pack", dir.path))
         assertEquals(0, cli(ByteArrayOutputStream(), "check", "--strict", File(dir.parentFile, dir.name + ".zip").path))
+    }
+
+    @Test
+    fun theGuideLinkFollowsTheLanguage() {
+        fun guide(vararg args: String) = ByteArrayOutputStream().also { cli(it, "help", *args) }.toString("UTF-8")
+        assertTrue(guide().contains("docs/LIBRARY_TOOLS.md"))
+        assertTrue(guide("--lang", "zh-Hant").contains("docs/LIBRARY_TOOLS.zh-Hant.md"))
+        assertTrue(guide("--lang", "zh").contains("docs/LIBRARY_TOOLS.zh-Hans.md"))
+        Msg.zh = false; Msg.ja = true  // (a Japanese system: what Msg starts with there)
+        assertTrue(guide().contains("docs/LIBRARY_TOOLS.ja.md"))
+        assertTrue(guide("--lang", "en").contains("docs/LIBRARY_TOOLS.md"))
     }
 }

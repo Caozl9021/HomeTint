@@ -1,0 +1,47 @@
+# 実機チェックリスト（ColorOS）
+
+[English](DEVICE_CHECKS.md) · [简体中文](DEVICE_CHECKS.zh-Hans.md) · [繁體中文](DEVICE_CHECKS.zh-Hant.md) · **日本語**
+
+エミュレーター（Pixel Launcher）では ColorOS 固有のコードパスをテストできません。フックのコードを変更したとき、またはスマートフォンのランチャーが更新されたときは、毎回次の順序で確認してください。ログで確認できるものはログで確認し、スマートフォンを操作する必要はありません。
+
+## 0. 準備
+
+```sh
+adb connect <スマートフォンのアドレス>
+python -I tools/hook_precheck.py <スマートフォンから取得した OplusLauncher.apk>   # ランチャーを再起動する前に実行。RELEASING.md を参照
+```
+
+モジュールのログは `/data/adb/lspd/log/modules_*.log` にあります（root が必要）。ColorOS では HomeTint のログは logcat に出ません。
+
+```sh
+adb shell su -c "grep -h 'moe.shiomi.hometint' /data/adb/lspd/log/modules_*.log | grep -v 'Loading\|Loaded' | tail -40"
+```
+
+## 1. ログだけで確認できるもの
+
+| 項目 | ログにあるべきもの | あってはならないもの |
+|---|---|---|
+| フックがすべて導入された | `hooks installed for com.android.launcher, v… (<バージョン番号>…)` | `install failed`、`skip hook` |
+| 起動に成功した | `launcher started, crash streak cleared` | `crash counted` |
+| アニメーション中の Monet アイコン | `themed bitmaps active for animations`、`themed bitmaps: N built in M ms` | `themed bitmap failed` |
+| アプリごとのアイコンの状態の記録 | `icon cache state: per app (…)` | `whole config`、`no config stamp` |
+| カラーアイコン（カラーアイコンを含むアイコンライブラリがある場合） | `colour icons active (…)` | `colour icon failed`、`colour file … missing` |
+| 設定変更後の更新 | `config changed (stamp …), refreshing icons` | `icon refresh failed` |
+| 設定アプリがモジュールに接続できる | （`status bridge unavailable` なし） | `status bridge unavailable` |
+
+スタートページのステータスカード：`有効` はステータスの通信経路が正常であることを示します。「HomeTint をランチャーで起動できませんでした」と表示される場合は、ステータスカードの「ログをエクスポート」にエラーの詳細が含まれます。
+
+## 2. 目で確認するもの（数分）
+
+1. ホーム画面：あるアプリの Monet アイコンを変更して（アプリアイコン › 任意のアプリ）ランチャーに戻ると、そのアプリのアイコンだけが変わり、ほかのアイコンはちらつきません。
+2. ドロワーと検索：カラーアイコン（カラーアイコンを含むアイコンライブラリを使っている場合）がドロワー、検索、履歴に表示され、「システムのアイコン形状に切り抜く」のときは形がシステムのアイコンと一致します。
+3. システム画面のカラーアイコン（設定 › システム画面でもカラーアイコンを使用、オンの場合）：設定のアプリ一覧や共有メニューにカラーアイコンが表示されます。
+4. アプリアイコン › グリッド表示：「カラーアイコン」に切り替えると、カラーアイコンのないアプリにはランチャー上の元のアイコン（ART+）が表示され、形はランチャーと一致します。
+5. アイコンパック：アイコンパックを新規作成すると、そのページの「ランチャーで使う」に「システムランチャー」があり、それをタップするとテーマエディターが開き、ランチャー › アイコンでこのパックを選べます（プレビューのみで、適用は不要です）。
+6. ランチャーの再起動後、数秒以内にスタートページのステータスカードが「有効」になります。
+
+## 3. 問題が起きたとき
+
+- まずログをエクスポートします（設定 › ログをエクスポート、またはステータスカードのボタン）。
+- `install failed` の後の例外から、どのフックかがわかります。`tools/hook_precheck.py` でランチャーの APK と照合し、欠落なのか抽象メソッドなのかを確認します。
+- `app_icons.db` は削除しないでください。`/data/oplus/uxicons` は、確認した後に限り、先にバックアップしてから書き込みます。

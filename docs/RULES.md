@@ -1,65 +1,67 @@
-# HomeTint 使用政策
+# HomeTint Usage Policy
 
-发布日期：2026 年 12 月 2 日
-最近更新日期：2026 年 12 月 3 日
+**English** · [简体中文](RULES.zh-Hans.md) · [繁體中文](RULES.zh-Hant.md) · [日本語](RULES.ja.md)
 
-## 一、适用范围
+Published: 2 December 2026
+Last updated: 3 December 2026
 
-本政策适用于当前访问的社区服务器（{server}）上的图标库、昵称、头像、个人简介、联系方式、打赏方式、关注和举报。由第三方自行搭建的社区服务器，其政策由该服务器的运营者制定。本政策另有繁体中文版、英文版和日文版，各版本内容一致。
+## 1. Scope
 
-## 二、禁止的内容和行为
+This policy applies to the icon libraries, display names, profile pictures, about texts, contacts, ways to support, follows and reports on the community server you are visiting ({server}). Community servers run by others set their own policies. This policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
 
-以下内容不得上传、发布或填写，以下行为不得实施；前四类对应举报图标库时可选的原因：
+## 2. What is not allowed
 
-1. **侵犯版权**：上传他人享有权利的图标、图片或其他作品，而没有取得授权，或不符合其许可协议。头像同样适用：您须有权使用您显示的头像（包括默认显示的 GitHub 头像），侵权的头像经举报并由管理员审核后会被移除。
-2. **不当内容**：违法内容；色情、暴力、仇恨或骚扰内容；他人的个人信息；冒充他人；虚假或欺诈性的打赏方式或联系方式。昵称、头像、个人简介、联系方式和打赏方式同样适用。
-3. **无法使用**：文件损坏、内容与名称或说明严重不符，或仅为占位而上传。
-4. **其他**：垃圾信息和广告；刷赞、刷下载量或刷关注；恶意举报；用多个账号重复上传被下架的内容或规避处理。
-5. **滥用服务**：重新上传已被下架的内容；上传含有不安全文件的图标库；以自动化方式批量请求、绕过使用限额或干扰服务运行。
+The following may not be uploaded, published, entered or done; the first four match the reasons you can choose when reporting a library:
 
-## 三、举报与处理
+1. **Copyright infringement**: icons, images or other works that belong to someone else, uploaded without permission or against their licence. The same goes for profile pictures: you must have the right to use the picture you show (including your GitHub picture, shown by default), and an infringing picture is removed once it has been reported and reviewed by an administrator.
+2. **Inappropriate content**: anything illegal; sexual, violent, hateful or harassing content; other people's personal information; impersonating others; false or fraudulent ways to support or contacts. The same goes for display names, profile pictures, about texts, contacts and ways to support.
+3. **Doesn't work**: broken files, content that seriously differs from its name or description, or uploads made only as placeholders.
+4. **Other**: spam and advertising; inflating likes, downloads or follows; reporting in bad faith; using several accounts to upload again what was taken down or to evade moderation.
+5. **Abusing the service**: uploading again what was taken down; uploading libraries that contain unsafe files; automated bulk requests, getting around the usage limits or interfering with the service.
 
-1. 登录用户可以举报图标库、作者资料（昵称、个人简介、联系方式和打赏方式）和头像。作者资料和头像只能在该作者有公开的图标库时举报，且只能举报其当前显示的内容；举报作者资料时可选的原因为不当内容或其他。被举报者不会得知举报人是谁。
-2. 被多名用户举报的图标库、作者资料或头像会暂时隐藏，等待管理员审核：作者资料隐藏期间显示 GitHub 用户名，不显示昵称、个人简介、联系方式和打赏方式；头像隐藏期间显示名称的第一个字。管理员也可以在审核前暂时隐藏图标库。自动处理只会暂时隐藏，不会单独作出下架、移除或封禁的决定。
-3. 管理员审核后，会予以恢复，或确认下架图标库、移除作者资料或头像。予以恢复的，此前举报该内容的用户再次举报同一内容时，不计入隐藏所需的举报数。头像被移除后显示名称的第一个字，在管理员重新允许之前，该账号不能显示或上传头像。作者可在本应用和社区网页的“我的上传”中看到被下架的图标库和被移除的作者资料，以及其因违反本政策而被处理的通知；管理员可以附上说明。
-4. 处理只隐藏内容，不删除内容：被下架的图标库和被移除的作者资料、头像不会被删除，作者本人仍可查看，也可以自行删除；决定被撤销或管理员重新允许后恢复显示。作者修改被隐藏或被移除的作者资料后，新的内容即可显示，并可再次被举报。
-5. 被下架的内容，在该决定有效期间任何人都不能再次上传，所含图标相同、仅其他部分不同的图标库同样不能上传；被下架的图标库在此期间也不能上传新版本，或从 GitHub 仓库获取新版本。
-6. 账号有图标库被隐藏、正在等待管理员审核，近期有图标库被下架（且该决定仍有效），或近期在图标库被隐藏期间自行删除了该图标库时，其新上传的图标库，以及其上传了新版本（包括从 GitHub 仓库获取的新版本）的图标库，会先隐藏，等待管理员审核。被隐藏期间自行删除的图标库，其内容或所含图标相同的内容此后再次由任何人上传时，同样先隐藏，等待审核。
-7. 审核时考虑的因素包括：被举报的情况、被确认违规的图标库和作者资料的数量、异常行为（例如重新上传已下架的内容、上传不安全的文件、频繁触及上传限额），以及登录时的网络环境等。**具体条件、权重和数量标准不予公开**，以免被用于规避处理或恶意举报；通知只说明该内容或账号违反了本政策，不列明具体条款，也不说明发现的过程，导出的数据中列明所违反的类别；您可以在申诉时或通过本政策所列联系方式要求进一步说明。
+## 3. Reports and moderation
 
-## 四、账号封禁
+1. Signed-in users can report icon libraries, author profiles (display name, about text, contacts and ways to support) and profile pictures. Author profiles and profile pictures can be reported only while the author has public libraries, and only for what is currently shown; an author profile can be reported as inappropriate content or for another reason. The person reported is never told who reported them.
+2. A library, author profile or profile picture reported by several users is hidden for the time being until an administrator reviews it: while a profile is hidden, the GitHub user name is shown and the display name, about text, contacts and ways to support are not; while a profile picture is hidden, the user's initial is shown. An administrator may also hide a library for the time being before reviewing it. Automated processing only hides for the time being; it never takes down, removes or bans by itself.
+3. After review, an administrator either puts it back or confirms that the library is taken down or the author profile or profile picture removed. Once something is put back, further reports of the same content by those who had reported it do not count towards hiding it. A removed profile picture is replaced by the user's initial, and the account can neither show nor upload a profile picture until an administrator allows it again. The author sees under My uploads, in the App and on the community web pages, the libraries taken down and the author profile removed, with a notice that they broke this policy; the administrator may add a note.
+4. Moderation hides content; it does not delete it: a library taken down and an author profile or profile picture removed are not deleted, and the author can still see them and delete them; they are shown again when the decision is reversed or an administrator allows them again. Once the author changes a hidden or removed author profile, the new content is shown and can be reported again.
+5. While the decision stands, no one can upload again what was taken down, nor a library with the same icons that differs only in other parts, and a library taken down cannot receive a new version, whether uploaded or taken from a GitHub repository.
+6. While an account has a library hidden pending an administrator's review, or has recently had a library taken down (by a decision that stands) or recently deleted a library of its own while it was hidden, its new uploads, and its libraries given a new version (including one taken from a GitHub repository), are hidden pending an administrator's review. Content its uploader deleted while it was hidden, or content with the same icons, is likewise hidden pending review if anyone uploads it again.
+7. Review takes into account, among other things: reports received, how many libraries and author profiles were confirmed to break this policy, unusual behaviour (such as uploading again what was taken down, uploading unsafe files, or repeatedly reaching the upload limit) and the network a sign-in came from. **The exact conditions, weights and numbers are not published**, so that they cannot be used to evade moderation or to report in bad faith; the notice says that the content or account broke this policy, not which provision or how it was found, while the exported data names the part of the policy broken; you can ask for more when you appeal or through the contact given in this policy.
 
-1. 综合上述因素，多次违反本政策的账号会交由管理员审核，可能被封禁；情节严重的，可以直接封禁。图标库第一次被下架后，作者会在处理通知中看到提醒。
-2. 账号是否封禁由管理员决定。仅凭登录时的网络环境不会封禁账号。
-3. 账号被封禁后，其图标库、作者页面和打赏方式不再公开展示；该账号不能再上传、点赞、收藏、关注、举报、修改资料或图标库的可见范围，也不能连接 GitHub 仓库；仍可查看处理结果、提出申诉、导出数据，以及删除图标库、上传的头像和账号。封禁期间不展示的内容不会被删除，封禁被撤销后恢复显示。封禁持续至被撤销为止；删除账号不会解除封禁，封禁记录在账号删除后保留一年，其间重新登录的，封禁继续有效。
-4. 违规记录在一年后不再计入。
+## 4. Account bans
 
-## 五、使用限额
+1. Taking the above together, an account that breaks this policy repeatedly is put before an administrator and may be banned; serious cases may be banned directly. After a library of theirs is taken down for the first time, the author is shown a warning with the notice.
+2. An administrator decides whether an account is banned. The network a sign-in came from is never by itself a reason to ban an account.
+3. Once an account is banned, its libraries, author page and ways to support are no longer shown publicly; it can no longer upload, like, bookmark, follow, report, change its details or the visibility of its libraries, or link GitHub repositories; it can still read the decision, appeal, export its data and delete its libraries, its uploaded profile picture and the account. Nothing hidden during a ban is deleted, and it is shown again when the ban is reversed. A ban lasts until it is reversed; deleting the account does not lift it: the ban is kept for a year after the account is deleted, and applies again if the user signs in during that time.
+4. Violations no longer count after a year.
 
-为保证服务可用，下载、上传和举报都有每日限额，点赞、收藏、关注、修改资料等其他操作也有频率限制。未登录时，下载限额按网络地址计算，来自数据中心或代理网络的地址限额较低；全部未登录访问的当日下载总量用完后，须登录才能继续下载。登录后，下载限额按账号计算，限额较高；经数据中心或代理网络登录的账号，每日上传限额较低。全站每日下载总量也有上限，达到后当日（协调世界时）暂停下载。具体数值可能调整。
+## 5. Usage limits
 
-## 六、从 GitHub 仓库发布
+To keep the service available, downloads, uploads and reports have daily limits, and other actions such as liking, bookmarking, following and changing your details are rate-limited too. While you are signed out, download limits apply per network address, and addresses of data-centre or proxy networks get lower limits; once the day's total for all signed-out visitors is used up, you need to sign in to keep downloading. Once you are signed in, download limits apply per account and are higher; accounts signed in through a data-centre or proxy network get a lower daily upload limit. Downloads across the whole service also have a daily cap; once it is reached, downloads pause until the end of the day (UTC). The numbers may change.
 
-1. 您可以把图标库连接到自己 GitHub 账号名下的公开仓库（组织名下的仓库除外），一个仓库只能连接一个图标库。服务器读取该仓库最新发行版（不含草稿和预发行版）附带的图标库 .zip 文件；发行版中有多个 .zip 文件时，图标库文件须以 .hometint.zip 结尾。
-2. 服务器约每 6 小时检查一次，有新发行版时，按与上传相同的规则检查后发布为新版本；新版本的版本号须高于当前版本。每次发布计入每日上传限额。
-3. 仓库改为私有、转给他人或被删除后，服务器不再从中获取。图标库被下架、账号被封禁或正在删除期间，不从仓库获取新版本。
-4. 您对从仓库发布的内容负责，本政策同样适用。
+## 6. Publishing from GitHub
 
-## 七、服务地区
+1. You can link a library to a public repository under your own GitHub account (not one owned by an organisation); a repository can be linked to one library only. The server reads the library .zip file attached to the repository's latest release (not drafts or pre-releases); if the release has several .zip files, the library's must end in .hometint.zip.
+2. The server checks about every 6 hours. When there is a new release, it is checked by the same rules as an upload and published as a new version, whose version number must be higher than the current one. Each publication counts towards the daily upload limit.
+3. Once the repository is made private, transferred to someone else or deleted, the server no longer takes anything from it. While the library is taken down, or the account is banned or being deleted, nothing new is taken from the repository.
+4. You are responsible for what is published from your repository, and this policy applies to it in the same way.
 
-社区服务可能不在部分国家或地区提供。不提供服务的国家或地区由运营者在必要时决定和调整，并列于社区网页的“可用地区”页面；服务器根据访问者的 IP 地址判断所在的国家或地区。在不提供服务的国家或地区，可以查看本政策、隐私政策和“可用地区”页面；已登录的用户和在社区网页上登录的用户，还可以查看、导出和删除自己的数据（包括删除图标库和账号），在社区网页上更正作者资料，解除与 GitHub 仓库的连接，以及提出申诉。其他功能不可用。
+## 7. Service area
 
-## 八、申诉
+The community service may not be offered in some countries or regions. The operator decides, when necessary, where the service is not offered, may change it, and lists those places on the "Available regions" page of the community web pages; the server tells a visitor's country or region by their IP address. Where the service is not offered, this policy, the privacy policy and the "Available regions" page can be viewed; users already signed in, and users who sign in on the community web pages, can also see, export and delete their data (including deleting libraries and the account), correct their author profile on the community web pages, unlink GitHub repositories and appeal. Nothing else is available.
 
-1. **每项决定（下架一个图标库、移除作者资料，或封禁账号）只能申诉一次**，须在决定作出后 {appealDays} 天内，在本应用或社区网页的“我的上传”中提出。移除头像不形成可申诉的决定，对此有异议的，可以通过 {contact} 提出。
-2. 请写明理由。涉及版权的，可以附上授权证明的链接；这相当于《信息网络传播权保护条例》规定的反通知。
-3. 申诉由管理员人工复核并作出答复。**答复为最终决定，不能再次申诉。**
-4. 管理员发现处理有误时，可以随时主动撤销决定。
+## 8. Appeals
 
-## 九、权利人通知
+1. **Each decision (taking down one library, removing an author profile, or banning an account) can be appealed once**, within {appealDays} days of the decision, under My uploads in the App or on the community web pages. Removing a profile picture is not a decision that can be appealed; if you disagree with it, you can raise it through {contact}.
+2. Give your reasons. For copyright, you can add a link to proof of permission; this serves as a counter-notice under the Chinese Regulations on the Protection of the Right to Network Dissemination of Information.
+3. An administrator reviews the appeal in person and answers it. **The answer is final and cannot be appealed again.**
+4. An administrator who finds a decision was wrong may reverse it at any time.
 
-认为图标库或头像侵犯了自己权利的权利人，可以使用举报功能，或通过 {contact} 发出通知。通知应包括权利人的身份和联系方式、涉及的图标库或头像，以及权利证明。
+## 9. Notices from rights holders
 
-## 十、政策的更新
+Rights holders who believe a library or profile picture infringes their rights can report it, or send a notice to {contact}. The notice should include who they are and how to reach them, the library or profile picture concerned and proof of their rights.
 
-我们可能根据社区情况或法律变化更新本政策，并更新本页的“最近更新日期”。对用户影响较大的变更，会提前在本应用的社区页面显著公告。需要您重新同意的变更，本应用会在您打开社区页面时请您重新确认；您不同意的，将退出登录。
+## 10. Changes to this policy
+
+We may update this policy as the community or the law changes, and will update the "Last updated" date on this page. Changes with a significant effect on users will be announced in advance, prominently, on the App's community page. For changes that need your agreement again, the App asks you to confirm when you open the community page; if you do not agree, you are signed out.

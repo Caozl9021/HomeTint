@@ -1,126 +1,281 @@
-# 社区图标库与社区服务器
+# Community libraries and the community server
 
-本文说明 HomeTint 的社区功能：用户如何浏览、下载、上传图标库，社区服务器如何工作、如何部署，以及相关的安全和合规要点。
+**English** · [简体中文](COMMUNITY.zh-Hans.md) · [繁體中文](COMMUNITY.zh-Hant.md) · [日本語](COMMUNITY.ja.md)
 
-## 1. 联网与开关
+This document describes HomeTint's community features: how users browse, download and upload icon libraries, how the
+community server works and how to deploy it, and the related security and compliance points.
 
-社区图标库是 HomeTint 的一部分，默认开启，可以在“设置 › 通用 › 社区图标库”中关闭。
+## 1. Network access and switch
 
-- 关闭后不显示社区入口，也不会连接社区服务器检查更新；从社区安装的图标库照常使用。
-- 社区之外，应用只在打开“关于”页时从 GitHub 读取作者头像（每周最多一次），见 [隐私政策](PRIVACY.md)。
-- Android 10 起，申请了权限的应用在隐藏桌面入口后，系统会在桌面补一个“应用信息”图标，除非系统设置 `show_hidden_icon_apps_enabled` 为 0（LSPosed 管理器中有对应开关）。
-- 构建：`gradlew distApk` 生成 `dist/HomeTint-v<版本>.apk`。默认连接的服务器由 `gradle.properties` 中的 `hometint.communityServer` 决定；留空时，用户需要自行添加来源。
+Community libraries are part of HomeTint and are on by default; they can be switched off under Settings › General ›
+Community libraries.
 
-## 2. 用户如何使用
+- When they are off, the community entry is not shown and the app does not connect to community servers to check for
+  updates; libraries installed from the community keep working.
+- Apart from the community, the app reads the author's avatar from GitHub only when the About page is opened (at most
+  once a week); see the [privacy policy](PRIVACY.md).
+- From Android 10, when an app that requests permissions hides its launcher entry, the system adds an "App info" icon
+  to the launcher, unless the system setting `show_hidden_icon_apps_enabled` is 0 (the LSPosed manager has a switch for
+  it).
+- Building: `gradlew distApk` produces `dist/HomeTint-v<version>.apk`. The server the app connects to by default is
+  set by `hometint.communityServer` in `gradle.properties`; if it is empty, users have to add a source themselves.
 
-在“图标库”页点按“+”→“社区图标库”。
+## 2. How users use the community
 
-- **来源**：社区服务器的地址。应用可以添加多个来源（必须是 `https://`），随时切换。
-- **浏览和下载**：点按图标库 →“下载”。下载完成后，文件的大小和 SHA-256 会与目录核对，然后进入普通的导入预览，确认后再安装。
-- **登录**：上传、删除和举报需要用 GitHub 账号登录。应用会打开浏览器，你在 GitHub 页面上确认后，浏览器把你带回应用完成登录。
-- **上传**：在“图标库”页点按图标库 →“上传到社区”。必须填写许可协议，上传后立即公开。再次上传同一个图标库会更新社区中的版本。
-- **举报和删除**：可以举报别人的图标库（侵犯版权、不当内容、无法使用、其他），也可以删除自己上传的图标库。被足够多的不同用户举报后，图标库会先隐藏，等待管理员处理。
-- **点赞和收藏**：登录后可以给别人的图标库点赞（只公开总数，不能给自己点），也可以收藏（只有自己看得到）。目录可以按最新、赞数或名称排序，也可以只看收藏。
-- **搜索**：顶部搜索栏按名称、简介（各语言）、作者、上传者和许可证查找，名称命中的排在前面。搜索在设备上对已下载的目录进行，搜索内容不会发给服务器；只当作普通文字比较（不当作正则表达式或查询语句），最多看前 100 个字符、8 个词，忽略大小写、全半角和不可见字符。
-- **打赏**：作者可以在账户中填写打赏方式（https 网页如爱发电、Ko-fi、GitHub Sponsors，区块链地址，或收款码），显示在他的图标库旁和作者页上。添加收款码图片时，应用先在手机上识别其中的标准二维码：识别到时只上传二维码中的文字（例如付款链接），不上传图片，应用和网页据此画出二维码；识别不到时上传图片。HomeTint 不经手任何款项。
-- **头像**：图标库旁、作者页和作者列表显示用户的头像。默认是 GitHub 头像；也可以在账户中上传一张图片（应用先裁剪成正方形并缩小，不超过 1 MB），或不显示头像（显示名称的第一个字）。
-- **隐私**：每个来源的隐私政策在其 `/privacy` 页面（内容见 [PRIVACY.md](PRIVACY.md)）。首次在某个来源登录前，应用会请用户阅读并同意。账户菜单中可以导出自己的数据，或删除账户：删除后立即隐藏、14 天后彻底删除，期间可以撤销，重新登录也会撤销。
+On the Icon libraries page, tap + → Community libraries.
 
-## 3. 安全与隐私
+- **Source**: the address of a community server. The app can add several sources (they must be `https://`) and switch
+  between them at any time.
+- **Browsing and downloading**: tap a library → Download. Once the download finishes, the file's size and SHA-256 are
+  checked against the catalogue; then the usual import preview opens, and the library is installed after you confirm.
+- **Signing in**: uploading, deleting and reporting require signing in with a GitHub account. The app opens a browser;
+  after you confirm on GitHub's page, the browser brings you back to the app to complete the sign-in.
+- **Uploading**: on the Icon libraries page, tap a library → Upload to community. A licence must be given, and the
+  library is public as soon as it is uploaded. Uploading the same library again updates its version in the community.
+- **Reporting and deleting**: you can report other people's libraries (Copyright infringement, Inappropriate content,
+  Doesn't work, Other) and delete libraries you uploaded. A library reported by enough different users is hidden first,
+  until an administrator deals with it.
+- **Likes and bookmarks**: once signed in, you can like other people's libraries (only the total is public, and you
+  cannot like your own) and bookmark them (only you can see your bookmarks). The catalogue can be sorted by Newest,
+  Most liked or Name, or show bookmarked libraries only.
+- **Search**: the search bar at the top searches names, descriptions (in every language), authors, uploaders and
+  licences, with name matches first. The search runs on the device over the downloaded catalogue, and search terms are
+  not sent to the server; they are compared as plain text only (not as regular expressions or query syntax), using at
+  most the first 100 characters and 8 words, and ignoring case, full-width/half-width differences and invisible
+  characters.
+- **Support**: authors can add ways to support them in their account (https web pages such as 爱发电, Ko-fi or GitHub
+  Sponsors, blockchain addresses, or payment codes), shown next to their libraries and on their author page. When a
+  payment code image is added, the app first looks for a standard QR code in it on the phone: if it finds one, only the
+  QR code's text (such as a payment link) is uploaded, not the image, and the app and the web pages draw the QR code
+  from that text; if it finds none, the image is uploaded. HomeTint handles no money.
+- **Profile pictures**: users' profile pictures are shown next to libraries, on author pages and in the author list.
+  The default is the GitHub profile picture; a user can instead upload a picture in their account (the app first crops
+  it to a square and shrinks it, to at most 1 MB), or show none (the first character of the name is shown).
+- **Privacy**: each source's privacy policy is on its `/privacy` page (content in [PRIVACY.md](PRIVACY.md)).
+  Before the first sign-in to a source, the app asks the user to read and agree to it. From the account menu, users can
+  export their data or delete their account: the account is hidden at once and deleted permanently after 14 days; until
+  then the deletion can be cancelled, and signing in again also cancels it.
 
-### 应用
+## 3. Security and privacy
 
-- 只连接 https 地址（唯一的例外是本机 127.0.0.1，供本地测试服务器使用）；登录凭证只发给来源本身，不会随重定向发往其他地址。
-- 登录按 RFC 8252 和 PKCE（RFC 7636）进行：应用在本机生成一个随机校验串并加密保存，只把它的 SHA-256 发给服务器；浏览器在 GitHub 确认后带着一次性授权码回到应用（应用自己的链接方案，即包名），应用再用授权码和校验串换取登录凭证。校验串从不出现在网址里，授权码单独拿到也没有用。别人发来的登录链接即使在你的浏览器里确认，授权码也只会回到你自己的手机，而你的应用没有发起过这次登录，会拒绝它并提示。
-- 登录页属于第一个打开它的浏览器（仅限本站的 Cookie：`publicUrl` 为 https 时名为 `__Host-ht_login`，Secure、`Path=/`、不带 Domain，其他网站和子域名都不能设置或覆盖它；本机 http 测试时为 `ht_login`），转给别的浏览器打开或在别的浏览器里完成回调都会被拒绝。服务器读取 GitHub 用户名后立即撤销整个授权，GitHub 账号里不留 HomeTint 的授权记录，每次登录都会重新询问。
-- 目录中的文字会被清理并限制长度，地址必须是 https 或来源本身。
-- 收款码图片先在手机上识别二维码，识别到时只发送其中的文字，图片不离开手机；头像在手机上裁剪、缩小后才上传。
-- 下载的文件必须与目录中的大小和 SHA-256 一致，否则立即丢弃；随后与任何导入的图标库一样，经过全部格式和安全检查，所有图片都会被重新绘制。
-- 应用从不接触 GitHub 密码或令牌。服务器给的会话凭证用 Android Keystore 中的密钥加密保存。
-- 只在打开社区页面或主动上传时联网，不收集使用数据。请求只带有 `HomeTint/<版本>` 标识，不含任何个人信息。
+### The app
 
-### 服务器
+- Connects only to https addresses (the only exception is 127.0.0.1 on the device itself, for a local test server);
+  sign-in credentials are sent only to the source itself and never follow a redirect to another address.
+- Sign-in follows RFC 8252 and PKCE (RFC 7636): the app generates a random verifier on the device, stores it encrypted
+  and sends only its SHA-256 to the server; after confirmation on GitHub, the browser returns to the app with a one-time
+  authorisation code (through the app's own link scheme, that is, its package name), and the app exchanges the
+  authorisation code and the verifier for a sign-in credential. The verifier never appears in a URL, and the
+  authorisation code is useless on its own. Even if you confirm in your browser a sign-in link that someone else sent
+  you, the authorisation code returns only to your own phone, and since your app did not start that sign-in, it
+  rejects it and tells you so.
+- The sign-in page belongs to the first browser that opens it (a cookie for this site only: named `__Host-ht_login`
+  when `publicUrl` is https, Secure, `Path=/`, without Domain, so no other site or subdomain can set or overwrite it;
+  `ht_login` in local http testing); opening it in another browser, or completing the callback in another browser, is
+  refused. Right after reading the GitHub user name, user number and account registration time, the server revokes the
+  whole authorisation (the registration time is used only to decide whether the account was registered at least
+  `seasonedDays` days ago, and is not kept), so no HomeTint authorisation remains in the GitHub account, and every
+  sign-in asks again.
+- Text in the catalogue is cleaned and limited in length; addresses must be https or the source itself.
+- Payment code images are first scanned for a QR code on the phone; if one is found, only its text is sent, and the
+  image does not leave the phone. Profile pictures are cropped and shrunk on the phone before they are uploaded.
+- A downloaded file must match the size and SHA-256 in the catalogue, or it is discarded at once; then, like any
+  imported library, it goes through every format and security check, and every image is redrawn.
+- The app never handles GitHub passwords or tokens. The session credential issued by the server is stored encrypted
+  with a key in the Android Keystore.
+- When community libraries are installed, once a day in the background (when a network is connected and the battery
+  is not low) the app fetches the catalogues of the servers those libraries come from, to check for updates; for
+  libraries with "Update automatically" on, new versions are downloaded and installed in the background. Otherwise, it
+  goes online only when a community page is opened or when you choose to upload. It collects no usage data. Requests
+  for the catalogue carry only the `HomeTint/<version>` identifier and no personal information.
 
-- 上传的压缩包使用与应用完全相同的代码（`:format` 模块）检查：越界路径直接拒收，同一名称出现两次（`\` 与 `/` 视为相同）也整个拒收（`unsafe_paths`：检查的和读取的可能不是同一个文件）；名称、大小和图片尺寸都受限制；别名为其他应用添加的图标合计不超过 40000 个（按任何手机上最多可能添加的数目计算，超出时 413 `too_large`）；必须是第 2 版格式，并且有名称、许可协议和至少一个图标。服务器不解码、不执行其中的任何内容，按原样保存。
-- 限制：单个文件 25 MB、每人总空间 200 MB、每人每天 10 次上传，以及按客户端的请求频率限制（IPv4 按地址，IPv6 按 /64；网页登录 `/sign-in` 与应用登录分开计数）（均可配置）。别人已经公开（或曾公开、被隐藏）的压缩包不能再次上传（409 `duplicate`）；与别人“仅自己可见”的图标库完全相同的压缩包照常接受（拒绝会让上传者知道有人私下上传过它），两个图标库共用同一个文件，但同一内容最多只能有一个是公开的（另一个改为公开时返回 409 `duplicate`）。自己的图标库已经是这个压缩包时，再作为新上传只改变它的可见范围；作为另一个图标库的新版本（上传或从 GitHub 仓库取得）则返回 409 `duplicate`，两个图标库都不变。
-- 下载：登录用户每人每天最多 `userDownloadMbPerDay`（默认 1024 MB）、500 个图标库；所有下载合计每天最多 `downloadGbPerDay`（默认 80 GB，按 3 TB/月的流量留出网页和图片的余量），其中未登录访客合计 `anonymousGbPerDay`。超出时返回 429 `rate_limited`（未登录访客只用完了未登录的限额时返回 401 `signed_out`，提示登录）。只计实际发出的字节：HEAD、被拒绝的请求和中断后没发出的部分都不计。全站合计数保存在 `dataDir/traffic.json`，重启不会清零；按地址和按人的计数只在内存中。
-- 负载：同时处理 64 个请求、最多 256 个排队、最多 400 个连接，超出的连接立即关闭；每个客户端同时最多 8 个请求、3 个图标库下载（全站 24 个），超出时立即返回 503 `busy`（带 `Retry-After: 10`）。请求头最多 32 KB；没有在时限内传完的请求（以最大文件按 32 KB/s 计算再加 2 分钟，至少 5 分钟；25 MB 时约 15 分钟）、读得太慢的回应（以最大文件按 16 KB/s 计算时限）会被断开；被拒绝的请求不再读取其内容，直接关闭连接。网页表单先检查登录再读取内容，内容按表单种类限 2–24 KB（申诉 24 KB，资料 16 KB，管理员操作 12 KB，举报 8 KB，其余 2 KB）。这些 JDK 参数可以用 `-D` 覆盖（`sun.net.httpserver.maxReqTime`、`maxRspTime`、`maxReqHeaderSize`、`drainAmount`、`jdk.httpserver.maxConnections`）。
-- 上传时可以选择“仅自己可见”：不进目录，别人不能点赞、收藏或举报，`privateDays`（默认 7）天后连同文件删除；重新上传或改回公开会重新计时或取消删除。服务器不是网盘，这类上传同样占用空间限额。
-- 打赏方式最多 8 项，其中收款码图片最多 4 张（`qr` 只计入 8 项）。收款码图片只收 PNG，边长 64–1024 px：服务器读取尺寸后逐像素重新绘制成自己的 PNG，原文件中的其他数据（文字块、附加数据）一律丢弃；文件按 SHA-256 命名，应用下载后核对哈希。没有任何资料使用的图片一天后删除。`qr` 类型的打赏方式只保存二维码中的文字（最多 1024 个字符，一行，可含空格，不含其他空白和控制字符），没有图片，由应用和网页画成二维码。打赏方式与昵称、简介和联系方式一起受举报和审核：资料被举报隐藏、被管理员移除或账号被封禁期间，打赏方式一律不显示（收款码图片只有本人和管理员能打开，也不会被清理），隐藏结束、决定被撤销或解封后照原样显示。
-- 头像：GitHub 头像由服务器按用户编号向 `avatars.githubusercontent.com` 请求（请求中只有这个编号，不使用任何令牌），在用户登录或登录状态下使用社区时取得并保存，每天最多一次。上传的头像只收 PNG，须为正方形，边长 64–512 px，不超过 1 MB，每人每天 10 次。所有头像都重新绘制成服务器自己的 288×288 PNG，原文件的任何部分都不保留（拍摄地点等元数据随之去除），按 SHA-256 命名为 `files/avatar-<sha256>.png`；没有任何资料使用的头像一天后删除。被足够多的不同用户以“头像不当”举报后先隐藏（隐藏和移除期间显示名称的第一个字），等待管理员处理；管理员可以移除头像，并禁止该用户显示头像，直到重新允许（此时上传返回 403 `avatar_locked`）。移除只是不再显示：用户上传的头像和所作的选择都保留（其文件只有本人和管理员能打开，不会被清理），重新允许后照原样显示；用户自己仍可删除它。
-- 会话凭证只保存哈希值；每人最多保留最近的 10 个会话（再次登录时结束最早的一个），过期的会话定期清除。GitHub 令牌只用一次（读取用户名），用完立即撤销，服务器不保存。
-- 网页设置了严格的内容安全策略，所有输出都经过转义；文件只按内容哈希命名提供，无法访问其他文件。文件内容虽不变，能否显示会变：目录中图标库的压缩包只缓存在下载者自己的浏览器里（`private, max-age=31536000, immutable`，共享缓存不保存，否则下架后仍会被分发，也会绕过每日下载限额），预览图、收款码和头像最多缓存一天（`public, max-age=86400`，下架或移除后一天内从缓存中消失），只有部分人能打开的文件不缓存（`private, no-store`），其他压缩包也不缓存。
-- 服务器不记录访问者的 IP 地址（频率限制只保存在内存中；`traffic.json` 只有全站当天的下载字节合计）。
-- 文件先写入磁盘（fsync）再移入 `files/`，状态文件同样；停机中途留下的临时文件（`upload*.zip`、`repo*.zip`、`add*.zip`、`*.tmp` 等服务器自己的临时文件名，超过一小时的）在启动时清理。点赞、收藏、关注和下载计数最多延迟 2 秒、合并写入 `state.json`，停止服务器时立即写入。
-- 点赞只保存用户编号，只公开总数；收藏和导出的数据只有本人能取得。删除账户到期后，库、文件、赞、收藏和资料全部删除，举报保留但去掉账户名（见 [PRIVACY.md](PRIVACY.md) 第八条）。
+### The server
 
-## 4. 服务器接口（v1）
+- Uploaded zips are checked with exactly the same code as in the app (the `:format` module): paths that escape the
+  archive are refused outright, and a zip in which the same name appears twice (`\` and `/` count as the same) is
+  refused as a whole (`unsafe_paths`: what is checked and what is read might not be the same file); names, sizes and
+  image dimensions are limited; icons that aliases add for other apps total at most 40000 (counted as the most that
+  could be added on any phone; beyond that, 413 `too_large`); the zip must be format version 2 and have a name, a
+  licence and at least one icon. The server decodes and runs nothing in it and stores it as it is.
+- Limits: 25 MB per file, 200 MB of total space per person, 10 uploads per person per day, and request rate limits per
+  client (IPv4 by address, IPv6 by /64; web sign-in at `/sign-in` is counted separately from app sign-in) (all
+  configurable). A zip that someone else has already made public (or that was public and has been hidden) cannot be
+  uploaded again (409 `duplicate`); a zip identical to someone else's "Only you" library is accepted as usual (refusing
+  it would tell the uploader that someone had uploaded it privately), and the two libraries share one file, but at most
+  one library with the same content can be public (making the other public returns 409 `duplicate`). When one of your
+  own libraries already is this zip, uploading it again as a new upload only changes that library's visibility; as a
+  new version of another library (uploaded or taken from a GitHub repository), it returns 409 `duplicate`, and neither
+  library changes.
+- Downloads: each signed-in user can download at most `userDownloadMbPerDay` (default 1024 MB) and 500 libraries a
+  day; all downloads together are capped at `downloadGbPerDay` a day (default 80 GB, which leaves room for web pages
+  and images within 3 TB of traffic a month), of which signed-out visitors together get `anonymousGbPerDay`. Beyond
+  that, 429 `rate_limited` is returned (if signed-out visitors have used up only the signed-out allowance, 401
+  `signed_out` is returned, prompting sign-in). Only bytes actually sent count: HEAD requests, refused requests and the
+  part of an interrupted download that was never sent do not. The site-wide total is kept in `dataDir/traffic.json` and
+  is not reset by a restart; per-address and per-person counts are kept in memory only.
+- Load: 64 requests are handled at once, with at most 256 queued and at most 400 connections; connections beyond that
+  are closed at once. Each client can have at most 8 requests and 3 library downloads at once (24 site-wide); beyond
+  that, 503 `busy` is returned at once (with `Retry-After: 10`). Request headers are limited to 32 KB; a request not
+  received in full within the time limit (the largest file at 32 KB/s plus 2 minutes, at least 5 minutes; about 15
+  minutes for 25 MB) and a response read too slowly (time limit computed from the largest file at 16 KB/s) are cut
+  off; for a refused request, its body is not read any further and the connection is closed at once. Web forms check
+  the sign-in before reading the body, which is limited to 2–24 KB depending on the kind of form (appeals 24 KB,
+  profile 16 KB, administrator actions 12 KB, reports 8 KB, all others 2 KB). These JDK parameters can be overridden
+  with `-D` (`sun.net.httpserver.maxReqTime`, `maxRspTime`, `maxReqHeaderSize`, `drainAmount`,
+  `jdk.httpserver.maxConnections`).
+- An upload can be set to "Only you": it is not listed in the catalogue, others cannot like, bookmark or report it, and
+  it is deleted with its file after `privateDays` (default 7) days; uploading it again restarts the countdown, and
+  making it public again cancels the deletion. The server is not a cloud drive, and such uploads count towards the
+  space limit too.
+- Up to 8 ways to support, of which at most 4 payment code images (`qr` counts only towards the 8). Payment code
+  images are accepted only as PNG, 64–1024 px per side: after reading the dimensions, the server redraws the image pixel
+  by pixel as its own PNG, and all other data in the original file (text chunks, appended data) is discarded; files are
+  named by SHA-256, and the app checks the hash after downloading. Images not used by any profile are deleted after
+  a day. A way to support of kind `qr` stores only the text in the QR code (up to 1024 characters, one line,
+  spaces allowed, no other whitespace or control characters) and has no image; the app and the web pages draw it as a
+  QR code. Ways to support are subject to reports and moderation together with the display name, about text and
+  contacts: while the profile is hidden after reports or removed by an administrator, or the account is banned, ways to
+  support are not shown at all (payment code images can be opened only by their owner and administrators, and are not
+  cleaned up either); once the hiding ends, the decision is reversed or the ban is lifted, they are shown again as they
+  were.
+- Profile pictures: the server requests GitHub profile pictures from `avatars.githubusercontent.com` by user number
+  (the request contains only that number and uses no token), fetching and keeping one when the user signs in or uses
+  the community while signed in, at most once a day. Uploaded profile pictures are accepted only as PNG, square,
+  64–512 px per side, at most 1 MB, 10 times per person per day. Every profile picture is redrawn as the server's own
+  288×288 PNG, and no part of the original file is kept (metadata such as where a photo was taken is removed with it);
+  it is named by SHA-256 as `files/avatar-<sha256>.png`. Profile pictures not used by any profile are deleted after
+  a day. A profile picture reported as "Inappropriate profile picture" by enough different users is hidden first
+  (the first character of the name is shown while it is hidden or removed) until an administrator deals with it; an
+  administrator can remove the profile picture and stop the user from showing one until allowed again (uploads then
+  return 403 `avatar_locked`). Removal only stops it from being shown: the profile picture the user uploaded and their
+  choice are both kept (its file can be opened only by the user and administrators, and is not cleaned up), and it is
+  shown again as it was once allowed again; the user can still delete it.
+- Only hashes of session credentials are kept; each person keeps at most their 10 most recent sessions (signing in
+  again ends the oldest), and expired sessions are cleared regularly. The GitHub token is used only once (to read the
+  user name, user number and account registration time) and revoked right after; the server does not keep it.
+- The web pages set a strict Content Security Policy, and all output is escaped; files are served only under their
+  content hash, and no other file can be reached. A file's content never changes, but whether it may be shown can:
+  library zips in the catalogue are cached only in the downloader's own browser
+  (`private, max-age=31536000, immutable`; shared caches do not keep them, or they would still be distributed after a
+  take-down and would get around the daily download limits); previews, payment codes and profile pictures are cached
+  for at most a day (`public, max-age=86400`, so they leave caches within a day of a take-down or removal); files that
+  only some people may open are not cached (`private, no-store`), and neither are other zips.
+- The server does not record visitors' IP addresses (rate limits are kept in memory only; `traffic.json` holds only
+  the site-wide total of bytes downloaded that day).
+- Files are first written to disk (fsync) and then moved into `files/`, and so is the state file; temporary files left
+  by a shutdown midway (the server's own temporary file names such as `upload*.zip`, `repo*.zip`, `add*.zip` and
+  `*.tmp`, if older than an hour) are cleaned up at startup. Likes, bookmarks, follows and download counts are written
+  to `state.json` together, at most 2 seconds late, and at once when the server stops.
+- Likes store only user numbers, and only totals are public; bookmarks and exported data are available only to the
+  user themselves. When an account deletion is due, its libraries, files, likes, bookmarks and profile are all deleted;
+  reports are kept but without the account name (see section 8 of [PRIVACY.md](PRIVACY.md)).
 
-所有接口返回 JSON。出错时返回 `{"error": "<代码>"}`。
+## 4. Server API (v1)
 
-| 方法和路径 | 登录 | 说明 |
+Every endpoint returns JSON. Errors return `{"error": "<code>"}`.
+
+| Method and path | Sign-in | Description |
 |---|---|---|
-| `GET /api/v1/catalog` | 否 | 目录（见第 5 节），支持 `ETag` / `If-None-Match` |
-| `GET /files/<sha256>.zip`、`/files/<sha256>-<n>.png`、`/files/code-<sha256>.png`、`/files/avatar-<sha256>.png` | 否 | 图标库、预览图、收款码图片和头像，永久缓存；仅自己可见的图标库和审核期间不显示的收款码、头像只给本人和管理员（`private, no-store`）；下载限额见第 3 节 |
-| `POST /api/v1/login` | 否 | 开始登录，请求体 `{"challenge": base64url(SHA-256(校验串)), "app": 应用的链接方案}`：返回 `request`、`url`（在浏览器中打开）、`interval`、`expires`；缺少这两项时返回 `update_required` |
-| `POST /api/v1/login/<request>` | 否 | 查询进度：202 `{"pending": true}`，GitHub 已确认时加上 `"confirmed": true`；从不返回登录凭证 |
-| `POST /api/v1/login/<request>/redeem` | 否 | 浏览器带回的 `code` 和开始时的 `verifier`：都对才返回 `session`、`login`、`expires`（只返回一次，错 5 次作废） |
-| `POST /api/v1/logout` | 是 | 注销当前会话 |
-| `GET /api/v1/me` | 是 | 自己的图标库（含已隐藏和仅自己可见的，带 `private`、`expires`）、已用空间、限额、`liked`、`favorites`、`support`、`deleteAt`、`deleteDays`、`privateDays`；头像：`avatar`（显示的头像地址，不显示时为 `null`）、`avatarChoice`（`github`、`custom` 或 `none`）、`githubAvatar` 和 `customAvatar`（GitHub 头像和上传的头像的地址，没有时为 `null`）、`avatarLocked`（被管理员禁止显示头像） |
-| `PUT /api/v1/me/profile` | 是 | 每个键只在发送时修改：`{"name": "…"}` 设置显示的昵称（最多 40 个字符，空：显示 GitHub 用户名）；`{"bio": "…"}` 个人简介（最多 300 个字符、6 行）；`{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` 联系方式（最多 4 个；`link` 须为 https，`email` 为普通 ASCII 地址），都公开显示在作者页上；`{"avatar": "github\|custom\|none"}` 选择显示的头像：GitHub 头像、上传的头像或不显示；`{"support": [{"kind": "code\|qr\|address\|page", "label": "…", "value": "…"}]}` 按顺序设置打赏方式（空列表删除全部）；`code` 的 `value` 是 `/me/codes` 返回的编号，`qr` 的 `value` 是二维码中的文字（最多 1024 个字符，一行，可含空格，不含其他空白和控制字符）。旧版应用发送的 `{"tip": "https://…"}` 只替换其中的网页 |
-| `POST /api/v1/me/codes` | 是 | 上传一张收款码（请求体为 PNG）；返回 `id`（重新绘制后的 SHA-256）和 `url` |
-| `POST /api/v1/me/avatar` | 是 | 上传头像（请求体为 PNG，正方形，边长 64–512 px，不超过 1 MB，每天 10 次）；被管理员禁止显示头像时返回 403 `avatar_locked` |
-| `DELETE /api/v1/me/avatar` | 是 | 删除上传的头像 |
-| `GET /api/v1/me/export` | 是 | 导出服务器保存的本人全部数据（JSON，不含任何凭证） |
-| `DELETE /api/v1/me` | 是 | 删除账户：立即隐藏、其他会话失效，`deleteAfterDays` 天后彻底删除；返回 `deleteAt` |
-| `POST /api/v1/me/restore` | 是 | 撤销删除（重新登录也会撤销） |
-| `PUT` / `DELETE /api/v1/libraries/<id>/like` | 是 | 点赞 / 取消；返回 `likes`（不能给自己的图标库点赞） |
-| `PUT` / `DELETE /api/v1/libraries/<id>/favorite` | 是 | 收藏 / 取消 |
-| `GET /privacy` | 否 | 隐私政策（填入本服务器的运营者和联系方式） |
-| `POST /api/v1/libraries[?replace=<id>][&private=1]` | 是 | 上传（请求体为 zip）；`replace` 更新自己的图标库（被下架的图标库不能更新：403 `taken_down`）；`private=1` 仅自己可见 |
-| `PUT /api/v1/libraries/<id>/visibility` | 是 | `{"private": true\|false}` 改变自己图标库的可见范围；返回 `library` |
-| `DELETE /api/v1/libraries/<id>` | 是 | 删除自己的图标库。管理员对别人的图标库这样做不会删除，而是下架，与下面的 `ban` 相同：请求体 `{"rule": "…", "note": "…"}`，缺少 `rule` 时返回 400 |
-| `POST /api/v1/libraries/<id>/report` | 是 | 举报：`{"reason": "copyright\|inappropriate\|broken\|other", "note": "…"}` |
-| `POST /api/v1/users/<login>/report` | 是 | 举报作者：`{"reason": "inappropriate\|other\|avatar", "note": "…"}`；`avatar` 是“头像不当”，其余针对昵称、简介和联系方式（`other` 须写 `note`）。只能举报目录中有公开图标库的作者，且只针对别人现在能看到的内容；否则一律 404 `not_found`（不透露某人是否登录过） |
-| `GET /api/v1/authors[?q=&sort=&offset=&limit=]` | 否 | 有公开图标库的作者：`login`、`name`、`libraries`、`likes`、`downloads`（总数）、`week`（近 7 天下载）、`followers`、`updated`、`cover`、`avatar`（显示的头像地址，不显示时为 `null`）；`sort=popular\|likes\|downloads\|followers\|libraries\|new`，每次最多 100 位，`total` 为总数 |
-| `GET /api/v1/authors/<login>` | 否 | 一位作者：上述各项，加上 `bio`、`contacts`、`support`、`joined`、`entries`（其公开图标库）、`reportable`；登录时 `following` 表示是否已关注 |
-| `PUT` / `DELETE /api/v1/authors/<login>/follow` | 是 | 关注 / 取消关注；返回 `followers`。关注的人只出现在本人的 `/me`（`following`）和导出数据中 |
-| `GET /api/v1/me/repos` | 是 | 本人名下的公开 GitHub 仓库（最近推送的在前，最多 100 个），供选择连接；已连接的带 `library` |
-| `POST /api/v1/repos` | 是 | `{"repo": "owner/name", "private": false}`：从本人的公开 GitHub 仓库最新发行版发布一个新图标库，之后自动更新（见 6.5.5） |
-| `PUT` / `DELETE /api/v1/libraries/<id>/repo` | 是 | `{"repo": "owner/name"}` 把自己的图标库连接到仓库（立即取一次最新发行版）/ 断开 |
-| `POST /api/v1/libraries/<id>/repo/sync` | 是 | 立即检查新发行版；返回 `library` 和 `updated` |
-| `GET /api/v1/admin/reports` | 管理员 | 举报列表 |
-| `POST /api/v1/admin/libraries/<id>` | 管理员 | `{"action": "hide\|show\|ban", "rule": "…", "note": "…"}`：暂时隐藏 / 恢复（同时撤销下架决定）/ 下架。`ban` 须写 `rule`（`copyright\|inappropriate\|broken\|other`，`other` 须写 `note`），形成上传者可以申诉的决定（已下架时返回 409 `already_banned`）。`delete` 视同 `ban`，不会删除图标库 |
-| `POST /api/v1/admin/users/<用户编号>` | 管理员 | `{"action": "ban\|unban\|sign-out\|remove-name\|show-name\|remove-avatar\|show-avatar\|allow-avatar", "rule": "…", "note": "…"}`：封禁账号（不需要有人举报）/ 解除封禁（撤销封禁决定，`note` 作为答复；未封禁时返回 409 `not_banned`）/ 让其所有会话失效；移除资料文字 / 恢复被举报隐藏的资料；移除头像并禁止显示 / 恢复被举报隐藏的头像 / 重新允许显示头像。`rule`（违反的类别）和 `note` 用于 `ban` 和 `remove-name` |
-| `GET /api/v1/admin/overview?days=30` | 管理员 | 数据概览（`days` 为 1–400）：`days` 日期列表（UTC）；`series` 每天一个数：`pages`（网页，不含自动程序）、`robots`、`catalog`（应用获取目录）、`downloads`（`downloadsApp`、`downloadsWeb`）、`counted`（计入图标库的下载）、`bytes`、`uploads`、`versions`、`signins`、`newAccounts`、`likes`、`keeps`、`follows`、`reports`、`appeals`；`pages` 按页面类别合计；`referrers` 来源网站；`appVersions` 应用版本；`totals`、`waiting`（待处理）、`server`（运行时间、内存、磁盘、当天流量）；`popular`（近 7 天下载最多）、`newest`、`authors`；配置了 `siteVisitsFile` 时还有 `site`（运营者自己的网站）：`series` 的 `pages`、`robots`，`sections` 按栏目，`referrers`，`updatedAt`（计数文件写入时间，毫秒）。只保存每天的总数，见隐私政策 |
-| `GET /api/v1/admin/search?q=…` | 管理员 | 按用户编号（`123` 或 `#123`）、用户名、昵称找人，按 id 开头、名称（任一语言）、作者、上传者找图标库（含隐藏、私有、已下架的），各 50 条 |
-| `GET /api/v1/admin/users/<用户编号>` | 管理员 | 用户档案：资料、全部图标库、决定（`banned` 为正在生效的封禁）、关于此人的举报（不含举报者）、此人发出的举报、风险因素、事件、会话数和最近登录、点赞 / 收藏 / 关注数、获赞和下载数 |
-| `GET /api/v1/admin/libraries/<id>` | 管理员 | 图标库档案：`state`（`public\|hidden\|taken-down\|private\|owner-banned\|owner-leaving`）、举报（不含举报者）、决定、点赞 / 收藏 / 下载（总数、近 7 天、近 30 天）、关联的 GitHub 仓库、内容相同的其他图标库、上传者的风险因素 |
-| `GET /api/v1/admin/audit?limit=50&offset=0&action=…&target=…&admin=…` | 管理员 | 审计日志，新的在前；`action` 按开头筛选（如 `user:ban`），`target` 按包含筛选；`next` 为下一页的 `offset` |
+| `GET /api/v1/catalog` | No | Catalogue (see section 5); supports `ETag` / `If-None-Match` |
+| `GET /api/v1/info` | No | Server information shown before sign-in: `name`, `operator`, `contact`, `location`, `privacy` and `rules` (addresses of the policy pages), `policies` (policy versions), `available` (whether the service is available in the requester's region) |
+| `GET /files/<sha256>.zip`, `/files/<sha256>-<n>.png`, `/files/code-<sha256>.png`, `/files/avatar-<sha256>.png` | No | Libraries, previews, payment code images and profile pictures, cached permanently; "Only you" libraries, and payment codes and profile pictures not shown during moderation, are served only to their owner and administrators (`private, no-store`); for download limits see section 3 |
+| `POST /api/v1/login` | No | Starts a sign-in; request body `{"challenge": base64url(SHA-256(verifier)), "app": app's link scheme}`: returns `request`, `url` (to open in the browser), `interval`, `expires`; returns `update_required` when `challenge` or `app` is missing (or malformed) |
+| `POST /api/v1/login/<request>` | No | Polls progress: 202 `{"pending": true}`, with `"confirmed": true` added once GitHub has confirmed; never returns the sign-in credential |
+| `POST /api/v1/login/<request>/redeem` | No | The `code` brought back by the browser and the `verifier` from the start: only if both are right, returns `session`, `login`, `expires` (returned only once; void after 5 wrong attempts) |
+| `POST /api/v1/logout` | Yes | Ends the current session |
+| `GET /api/v1/me` | Yes | Your own libraries (including hidden and "Only you" ones, with `private`, `expires`), space used, limits, `liked`, `favorites`, `support`, `deleteAt`, `deleteDays`, `privateDays`; profile pictures: `avatar` (address of the profile picture shown, `null` when none is shown), `avatarChoice` (`github`, `custom` or `none`), `githubAvatar` and `customAvatar` (addresses of the GitHub profile picture and of the uploaded one, `null` when there is none), `avatarLocked` (an administrator has stopped the user from showing a profile picture) |
+| `PUT /api/v1/me/profile` | Yes | Each key is changed only when it is sent: `{"name": "…"}` sets the display name (up to 40 characters; empty: the GitHub user name is shown); `{"bio": "…"}` the about text (up to 300 characters, 6 lines); `{"contacts": [{"kind": "email\|link", "label": "…", "value": "…"}]}` the contacts (up to 4; `link` must be https, `email` a plain ASCII address), all shown publicly on the author page; `{"avatar": "github\|custom\|none"}` chooses the profile picture shown: the GitHub one, the uploaded one or none; `{"support": [{"kind": "code\|qr\|address\|page", "label": "…", "value": "…"}]}` sets the ways to support, in order (an empty list deletes them all); for `code`, the `value` is an id returned by `/me/codes`; for `qr`, the `value` is the text in the QR code (up to 1024 characters, one line, spaces allowed, no other whitespace or control characters). `{"tip": "https://…"}`, sent by older app versions, replaces only the web page among them |
+| `POST /api/v1/me/codes` | Yes | Uploads a payment code (request body is a PNG); returns `id` (the SHA-256 after redrawing) and `url` |
+| `POST /api/v1/me/avatar` | Yes | Uploads a profile picture (request body is a PNG, square, 64–512 px per side, at most 1 MB, 10 times a day); returns 403 `avatar_locked` when an administrator has stopped the user from showing a profile picture |
+| `DELETE /api/v1/me/avatar` | Yes | Deletes the uploaded profile picture |
+| `GET /api/v1/me/export` | Yes | Exports all of your data that the server holds (JSON, without any credentials) |
+| `DELETE /api/v1/me` | Yes | Deletes the account: hidden at once, other sessions end, deleted permanently after `deleteAfterDays` days; returns `deleteAt` |
+| `POST /api/v1/me/restore` | Yes | Cancels the deletion (signing in again also cancels it) |
+| `PUT` / `DELETE /api/v1/libraries/<id>/like` | Yes | Like / unlike; returns `likes` (you cannot like your own libraries) |
+| `PUT` / `DELETE /api/v1/libraries/<id>/favorite` | Yes | Bookmark / remove bookmark |
+| `GET /privacy` | No | Privacy policy (filled in with this server's operator and contact details) |
+| `POST /api/v1/libraries[?replace=<id>][&private=1]` | Yes | Upload (request body is a zip); `replace` updates one of your own libraries (a library taken down cannot be updated: 403 `taken_down`); `private=1` makes it "Only you" |
+| `PUT /api/v1/libraries/<id>/visibility` | Yes | `{"private": true\|false}` changes the visibility of your own library; returns `library` |
+| `DELETE /api/v1/libraries/<id>` | Yes | Deletes your own library. An administrator doing this to someone else's library does not delete it but takes it down, the same as `ban` below: request body `{"rule": "…", "note": "…"}`; 400 when `rule` is missing |
+| `POST /api/v1/libraries/<id>/report` | Yes | Report: `{"reason": "copyright\|inappropriate\|broken\|other", "note": "…"}` |
+| `POST /api/v1/users/<login>/report` | Yes | Reports an author: `{"reason": "inappropriate\|other\|avatar", "note": "…"}`; `avatar` is "Inappropriate profile picture", the others concern the display name, about text and contacts (`other` requires `note`). Only authors with public libraries in the catalogue can be reported, and only for what others can currently see; otherwise always 404 `not_found` (it does not reveal whether someone has ever signed in) |
+| `GET /api/v1/authors[?q=&sort=&offset=&limit=]` | No | Authors with public libraries: `login`, `name`, `libraries`, `likes`, `downloads` (total), `week` (downloads in the last 7 days), `followers`, `updated`, `cover`, `avatar` (address of the profile picture shown, `null` when none is shown); `sort=popular\|likes\|downloads\|followers\|libraries\|new`, at most 100 authors per request, `total` is the total number |
+| `GET /api/v1/authors/<login>` | No | One author: the items above, plus `bio`, `contacts`, `support`, `joined`, `entries` (their public libraries), `reportable`; when signed in, `following` says whether you follow them |
+| `PUT` / `DELETE /api/v1/authors/<login>/follow` | Yes | Follow / unfollow; returns `followers`. The people you follow appear only in your own `/me` (`following`) and in your exported data |
+| `GET /api/v1/me/repos` | Yes | The public GitHub repositories under your own name (most recently pushed first, at most 100), to choose one to link; linked ones carry `library` |
+| `POST /api/v1/repos` | Yes | `{"repo": "owner/name", "private": false}`: publishes a new library from the latest release of one of your public GitHub repositories, then updates it automatically (see 6.5.5) |
+| `PUT` / `DELETE /api/v1/libraries/<id>/repo` | Yes | `{"repo": "owner/name"}` links your own library to a repository (the latest release is taken once, right away) / unlinks it |
+| `POST /api/v1/libraries/<id>/repo/sync` | Yes | Checks for a new release now; returns `library` and `updated` |
+| `GET /api/v1/admin/reports` | Admin | List of reports |
+| `POST /api/v1/admin/libraries/<id>` | Admin | `{"action": "hide\|show\|ban", "rule": "…", "note": "…"}`: hide for the time being / put back (also reverses a take-down decision) / take down. `ban` requires `rule` (`copyright\|inappropriate\|broken\|other`; `other` requires `note`) and makes a decision the uploader can appeal (409 `already_banned` if already taken down). `delete` is treated as `ban` and does not delete the library |
+| `POST /api/v1/admin/users/<user number>` | Admin | `{"action": "ban\|unban\|sign-out\|remove-name\|show-name\|remove-avatar\|show-avatar\|allow-avatar", "rule": "…", "note": "…"}`: ban the account (no report needed) / lift the ban (reverses the ban decision, with `note` as the reply; 409 `not_banned` if not banned) / end all its sessions; remove the profile text / restore a profile hidden after reports; remove the profile picture and stop it from being shown / restore a profile picture hidden after reports / allow showing a profile picture again. `rule` (the category broken) and `note` are used for `ban` and `remove-name` |
+| `GET /api/v1/admin/overview?days=30` | Admin | Data overview (`days` from 1 to 400): `days` the list of dates (UTC); `series` one number per day: `pages` (web pages, not counting automated programs), `robots`, `catalog` (the app fetching the catalogue), `downloads` (`downloadsApp`, `downloadsWeb`), `counted` (downloads counted for libraries), `bytes`, `uploads`, `versions`, `signins`, `newAccounts`, `likes`, `keeps`, `follows`, `reports`, `appeals`; `pages` totals by page kind; `referrers` referring sites; `appVersions` app versions; `totals`, `waiting` (pending), `server` (uptime, memory, disk, today's traffic); `popular` (most downloaded in the last 7 days), `newest`, `authors`; when `siteVisitsFile` is configured, also `site` (the operator's own website): `pages` and `robots` in `series`, `sections` by section, `referrers`, `updatedAt` (when the count file was written, in milliseconds). Only daily totals are kept; see the privacy policy |
+| `GET /api/v1/admin/search?q=…` | Admin | Finds people by user number (`123` or `#123`), user name or display name, and libraries by the start of the id, name (in any language), author or uploader (including hidden, private and taken-down ones); 50 results each |
+| `GET /api/v1/admin/users/<user number>` | Admin | User record: profile, all libraries, decisions (`banned` is the ban in force), reports about the user (without reporters), reports the user made, risk signals, events, number of sessions and last sign-in, numbers of likes / bookmarks / follows, likes received and downloads |
+| `GET /api/v1/admin/libraries/<id>` | Admin | Library record: `state` (`public\|hidden\|taken-down\|private\|owner-banned\|owner-leaving`), reports (without reporters), decisions, likes / bookmarks / downloads (total, last 7 days, last 30 days), linked GitHub repository, other libraries with the same content, the uploader's risk signals |
+| `GET /api/v1/admin/audit?limit=50&offset=0&action=…&target=…&admin=…` | Admin | Audit log, newest first; `action` filters by prefix (such as `user:ban`), `target` by substring; `next` is the `offset` of the next page |
 
-登录凭证放在请求头 `Authorization: Bearer <session>` 中。
+The sign-in credential goes in the request header `Authorization: Bearer <session>`.
 
-目录条目还带有：`downloads`（下载总数，同一人一天只计一次，不计上传者本人）、`previewKinds`（与 `previews` 一一对应：`cover`、`color` 或 `mono`，莫奈图标是透明底上的白色图形，应按主题着色）、`ownerName`（上传者设置的昵称）、`ownerAvatar`（上传者显示的头像地址，不显示时为 `null`）、`github`（为 `false` 时是运营者添加的本地账户，没有对应的 GitHub 用户）。
+Catalogue entries also carry: `downloads` (total downloads; one person counts once a day, and the uploader is not
+counted), `previewKinds` (one for each item of `previews`: `cover`, `color` or `mono`; Monet icons are white glyphs on
+a transparent background and should be tinted with the theme), `ownerName` (the display name the uploader set),
+`ownerAvatar` (address of the uploader's profile picture shown, `null` when none is shown), `github` (`false` means a
+local account added by the operator, with no corresponding GitHub user).
 
-### 4.1 网页
+### 4.1 Web pages
 
-同一个服务器也给浏览器提供网页，只加载本服务器的样式表、图片和（仅“我的上传”页的）脚本，按浏览器的语言（或语言页的选择）显示：
+The same server also serves web pages to browsers. They load only this server's style sheet, images and (on the My
+uploads page only) script, and are shown in the browser's language (or the one chosen on the language page):
 
-- `/`：目录，`?q=` 搜索（与应用相同的规则），`?sort=new|likes|downloads|name` 排序，`?kind=mono|color` 只看莫奈图标或彩色图标，`?n=` 显示的数量（每次多 48 个，“显示更多”）；
-- `/authors`：作者列表，`?q=` 搜索，`?sort=popular|likes|downloads|followers|libraries|new` 排序，`?n=` 同上；
-- `/library/<id>`：图标库的图片、信息、下载按钮和上传者的打赏方式；
-- `/user/<GitHub 用户名>`：作者的头像、昵称、简介、统计、联系方式、GitHub 账户、打赏方式和公开的图标库；登录后可关注。
-- `/sign-in?next=<本站页面>`：用 GitHub 登录（先显示同意页），然后回到该页面；未登录时点赞、收藏和关注按钮都会先登录。从本站、同一网站的其他页面或应用打开浏览器时直接开始；其他网站的图片、框架或脚本请求它会被拒绝（403，按浏览器的 `Sec-Fetch-Dest`），从其他网站的链接打开时（`Sec-Fetch-Site: cross-site`）先显示一页，点按其中的按钮才开始登录。
-- `/me`：我的上传，只有上传相关的内容：上传（选择文件或把 .zip 拖到页面上，显示进度）、新版本、可见范围、GitHub 仓库、删除（删除后显示提示条）。
-- `/account`：账号（右上角头像菜单进入）：昵称、简介和联系方式（每行一个，https 链接或邮箱地址）、作者主页、`/me/export` 下载本人数据（与 `GET /api/v1/me/export` 相同）、退出登录、`/me/delete-account` 确认后删除账户（等待期间可在 `/account` 或 `/me` 撤销）。
-- `/saved`：收藏的图标库；关注的作者显示在 `/authors` 最前面。图标库页列出同一上传者的其他图标库。
-- `/admin`：管理页（见第 6 节）；`/language`：选择网页语言；`/favicon.svg`：网站图标。
+- `/`: the catalogue; `?q=` searches (with the same rules as the app), `?sort=new|likes|downloads|name` sorts,
+  `?kind=mono|color` shows only Monet icons or only colour icons, `?n=` sets the number shown (48 more each time, Show
+  more);
+- `/authors`: the author list; `?q=` searches, `?sort=popular|likes|downloads|followers|libraries|new` sorts, `?n=` as
+  above;
+- `/library/<id>`: the library's images, details, download button and the uploader's ways to support;
+- `/user/<GitHub user name>`: the author's profile picture, display name, about text, statistics, contacts, GitHub
+  account, ways to support and public libraries; signed-in users can follow the author.
+- `/sign-in?next=<page on this site>`: signs in with GitHub (a consent page is shown first), then returns to that
+  page; while signed out, the like, bookmark and follow buttons sign in first. When the browser is opened from this
+  site, from another page of the same site or from the app, sign-in starts directly; requests for it as an image, frame
+  or script from other sites are refused (403, by the browser's `Sec-Fetch-Dest`), and when it is opened from a link on
+  another site (`Sec-Fetch-Site: cross-site`), a page is shown first and sign-in starts only when its button is tapped.
+- `/me`: My uploads, with upload-related content only: uploading (choose a file or drag a .zip onto the page, with
+  progress shown), new versions, visibility, GitHub repositories, deleting (a banner is shown after deletion).
+- `/account`: the account (opened from the profile picture menu at the top right): display name, about text and
+  contacts (one per line, https links or e-mail addresses), author page, `/me/export` to download your data (the same
+  as `GET /api/v1/me/export`), signing out, and `/me/delete-account` to delete the account after confirmation (during
+  the waiting period, the deletion can be cancelled on `/account` or `/me`).
+- `/saved`: bookmarked libraries; followed authors are shown first on `/authors`. A library's page lists the uploader's
+  other libraries.
+- `/privacy`, `/rules`: the Privacy Policy and the Usage Policy (shown in the browser's language; `?lang=` switches
+  it); `/regions`: available regions.
+- `/admin`: the moderation page (see section 6); `/language`: chooses the language of the web pages; `/favicon.svg`:
+  the site icon.
 
-图标库页和作者页可以分享（有系统分享时用系统分享，否则复制链接）。不存在的页面显示“找不到此页面”（接口和文件仍返回 JSON 错误）。登录和切换语言后回到原来的页面。网页上的修改都用表单提交，须带有会话的表单令牌，并来自本站（`Origin`）。网页登录的 Cookie 在 `publicUrl` 为 https 时名为 `__Host-ht_session`（Secure、`Path=/`、不带 Domain，其他网站和子域名都不能设置或覆盖它），本机 http 测试时为 `ht_session`；改用前缀后，之前在网页上的登录需要重新登录一次。登录过程中的 `ht_login` 同样在 https 时名为 `__Host-ht_login`（旧的 `Path=/login` Cookie 随之清除）。登录后看到的网页带 `Cache-Control: private, no-cache`（只留在本人的浏览器里）。图标库页和作者页带有链接预览信息（`og:title`、`og:description`、`og:image`）。
+Library pages and author pages can be shared (through the system share sheet where there is one, otherwise by copying
+the link). Pages that do not exist show "This page doesn't exist" (the API and files still return JSON errors). After
+signing in or switching language, the original page is shown again. Every change on the web pages is submitted with a
+form, which must carry the session's form token and come from this site (`Origin`). The web sign-in cookie is named
+`__Host-ht_session` when `publicUrl` is https (Secure, `Path=/`, without Domain, so no other site or subdomain can set
+or overwrite it), and `ht_session` in local http testing; since the switch to the prefix, anyone signed in on the web
+pages before needs to sign in once more. The `ht_login` cookie used during sign-in is likewise named `__Host-ht_login`
+over https (the old `Path=/login` cookie is cleared along with it). Pages seen while signed in carry
+`Cache-Control: private, no-cache` (they stay only in the user's own browser). Library pages and author pages carry
+link preview information (`og:title`, `og:description`, `og:image`).
 
-错误代码：`bad_link`、`bad_address`、`bad_image`、`too_many`、`signed_out`、`not_a_zip`、`unsafe_paths`、`no_info`、`no_name`、`no_license`、`no_icons`、`too_large`、`quota`、`rate_limited`、`duplicate`、`not_owner`、`own_library`、`not_found`、`not_admin`、`bad_request`、`expired`、`login_denied`、`login_github`、`login_mismatch`、`update_required`、`server_error`；作者与仓库：`bad_email`、`own_profile`、`repo_not_found`、`repo_not_yours`、`repo_private`、`repo_linked`、`no_release`、`no_library_asset`、`github_unavailable`；地区：`region_unsupported`（HTTP 451）；头像：`avatar_locked`（HTTP 403）；下架：`taken_down`（HTTP 403：已下架的内容，或给被下架的图标库上传新版本）；负载：`busy`（HTTP 503，同时的请求或下载过多，带 `Retry-After`），`rate_limited` 也用于当天的下载字节数用完（HTTP 429）。
+Error codes: `bad_link`, `bad_address`, `bad_image`, `too_many`, `signed_out`, `not_a_zip`, `unsafe_paths`, `no_info`,
+`no_name`, `no_license`, `no_icons`, `too_large`, `quota`, `rate_limited`, `duplicate`, `not_owner`, `own_library`,
+`not_found`, `not_admin`, `bad_request`, `expired`, `login_denied`, `login_github`, `login_mismatch`,
+`update_required`, `server_error`; authors and repositories: `bad_email`, `own_profile`, `repo_not_found`,
+`repo_not_yours`, `repo_private`, `repo_linked`, `no_release`, `no_library_asset`, `github_unavailable`; regions:
+`region_unsupported` (HTTP 451); profile pictures: `avatar_locked` (HTTP 403); take-downs: `taken_down` (HTTP 403:
+content that was taken down, or a new version uploaded for a library that was taken down); load: `busy` (HTTP 503, too
+many simultaneous requests or downloads, with `Retry-After`); `rate_limited` is also used when the day's download bytes
+are used up (HTTP 429).
 
-## 5. 目录格式
+## 5. Catalogue format
 
 ```json
 {
@@ -158,44 +313,57 @@
 }
 ```
 
-- 兼容规则与图标库格式相同：只增加字段，不认识的字段一律忽略；`format` 更高时尽量读取，并提示用户更新 HomeTint。
-- `support` 是上传者的打赏方式（检查规则与图标包页面的相同），`qr` 的 `value` 是二维码中的文字，由应用画成二维码；`tip` 是其中第一个网页，供只认识它的旧版应用使用。
-- `id` 只含小写字母、数字和连字符；`sha256` 为 64 位十六进制；`size` 不超过 64 MB；`url` 和 `previews` 必须是 https 或来源本身的地址。不合格的条目会被跳过。
+- The compatibility rules are the same as for the library format: fields are only added, and unknown fields are always
+  ignored; a catalogue with a higher `format` is read as far as possible, and the user is prompted to update HomeTint.
+- `support` holds the uploader's ways to support (checked by the same rules as on icon pack pages); for `qr`, the
+  `value` is the text in the QR code, which the app draws as a QR code; `tip` is the first web page among them, for
+  older app versions that know only that field.
+- `id` contains only lower-case letters, digits and hyphens; `sha256` is 64 hexadecimal digits; `size` is at most
+  64 MB; `url` and `previews` must be https addresses or addresses of the source itself. Entries that do not meet these
+  rules are skipped.
 
-## 6. 部署服务器
+## 6. Deploying the server
 
-### 6.1 构建和运行
+### 6.1 Building and running
 
 ```
 gradlew :server:serverJar
 java -jar server/build/libs/hometint-community.jar --config community.properties
 ```
 
-只需要 Java 17 或更高版本，没有其他依赖。所有配置项见 `server/community.example.properties`。
+Running it requires Java 21 (as in `server/Dockerfile`), with no other dependencies. All settings are listed in
+`server/community.example.properties`.
 
-### 6.2 GitHub 登录
+### 6.2 GitHub sign-in
 
-1. 在 GitHub 的 Settings → Developer settings → OAuth Apps 中新建一个 OAuth App。
-2. Authorization callback URL 填 `<publicUrl>login/callback`，例如 `https://icons.example.org/login/callback`。
-3. 把 Client ID 写入配置文件的 `githubClientId`；Client secret 通过环境变量 `HOMETINT_GITHUB_SECRET` 提供，不要写进文件。
+1. Create an OAuth App on GitHub under Settings → Developer settings → OAuth Apps.
+2. Set Authorization callback URL to `<publicUrl>login/callback`, for example
+   `https://icons.example.org/login/callback`.
+3. Put the Client ID in `githubClientId` in the configuration file; provide the Client secret through the environment
+   variable `HOMETINT_GITHUB_SECRET`, and do not write it in the file.
 
-服务器只请求公开信息（不申请任何权限范围），只读取用户名，然后立即撤销令牌。GitHub 头像另按用户编号从 `avatars.githubusercontent.com` 获取，不使用令牌。
+The server requests only public information (it asks for no scopes), reads only the user name, user number and
+account registration time, and then revokes the token at once. GitHub profile pictures are fetched separately from
+`avatars.githubusercontent.com` by user number, without a token.
 
-### 6.3 运营者命令
+### 6.3 Operator commands
 
-在服务器停止时直接修改数据目录：
+These change the data directory directly while the server is stopped:
 
 ```
-java -jar hometint-community.jar --config community.properties add <zip> <用户名> <用户编号> [--private]
-java -jar hometint-community.jar --config community.properties profile <用户编号> <用户名> [--name 昵称] [--page 名称=https://…] [--address 名称=地址] [--code 名称=图片.png]
+java -jar hometint-community.jar --config community.properties add <zip> <user name> <user number> [--private]
+java -jar hometint-community.jar --config community.properties profile <user number> <user name> [--name display-name] [--page label=https://…] [--address label=address] [--code label=image.png]
 ```
 
-`add` 以指定账户发布一个图标库（与上传相同的检查）；`profile` 设置该账户的昵称和打赏方式。用户编号为负数时是本地账户，
-不对应任何 GitHub 用户（例如测试用的图标库）；用户名最好含有 `--`，GitHub 不允许这样的用户名，不会与真实用户重名。
+`add` publishes a library under the given account (with the same checks as an upload); `profile` sets that account's
+display name and ways to support. A negative user number means a local account that corresponds to no GitHub user (for
+example for test libraries); the user name should preferably contain `--`, which GitHub does not allow in user names,
+so it cannot clash with a real user.
 
 ### 6.4 HTTPS
 
-服务器本身只监听 HTTP（默认 127.0.0.1:8787），由反向代理提供 HTTPS。以 Caddy 为例：
+The server itself listens only on HTTP (127.0.0.1:8787 by default); a reverse proxy provides HTTPS. With Caddy, for
+example:
 
 ```
 icons.example.org {
@@ -203,82 +371,165 @@ icons.example.org {
 }
 ```
 
-### 6.5 管理
+### 6.5 Administration
 
-- 管理员：在配置文件的 `admins` 中填写 GitHub **用户编号**（逗号分隔；用户名可以转手，编号不会。用户名只在 `mockGithub` 开发模式下有效）。
-- 管理页：管理员在网页上登录后打开 `/admin`。页面列出待审核的图标库（被举报隐藏或被管理员隐藏、尚未决定）、有举报但未隐藏的图标库、待处理的申诉、被举报的昵称、需要关注的账号，以及最近一个月作出的决定（可撤销）。每个图标库都附有下载链接、举报内容和对上传者不利的情况。
-- 处理方式（[RULES.md](RULES.md) 即《使用政策》是对用户的承诺）：
-  - 举报和自动程序只会暂时隐藏；下架图标库、移除昵称、封禁账号都由管理员在 `/admin` 上确认，并选择违反的类别。选“其他”时必须写说明。
-  - 审核只隐藏，不删除用户的数据：被下架的图标库（文件、点赞和收藏）、被移除的资料文字（昵称、简介、联系方式和打赏方式）和头像都保留给本人，在决定有效期间不显示；决定被撤销、重新允许显示头像或解封后照原样显示。用户写了新的资料文字，新的会显示。数据只在用户自己删除或账户删除到期时删除。管理员和运营者都没有删除别人图标库的途径：API 和网页上的“删除”对别人的图标库都是下架，管理员删除自己的图标库则照常删除。
-  - 被下架的图标库不能上传新版本（403 `taken_down`），决定始终对应被下架时的内容。
-  - 每项决定用户可以在 30 天内申诉一次；维持决定时必须写答复，答复即最终决定。管理员发现处理有误，可以随时在“已作出的决定”里撤销。
-  - 被下架的内容在决定有效期间不能再次上传（403 `taken_down`，并记为“重新上传已下架内容”）：按文件哈希，也按图标指纹（所有莫奈和彩色图标的路径、CRC-32 和大小），所以改了信息文件、压缩包注释、外层文件夹、文件顺序或其他文件的同一套图标也认得出。被举报隐藏后由上传者自行删除的内容（同样按哈希和指纹），无论谁再次上传都会直接进入待审核。
-  - 上传者有图标库正等待审核（被隐藏且未决定）、近期有图标库被下架、或近期删除过被隐藏的图标库时，其上传（新图标库和新版本）一律先隐藏，等管理员查看；“近期”的天数是审核参数之一（6.5.3）。
-  - 管理员认为没有问题而恢复的图标库、资料文字或头像，此前举报它的用户再次举报同一内容时仍会记录给管理员，但不再计入隐藏所需的人数；内容改变（新版本、改写的资料、换的头像）后重新计算。
-  - “需要关注的账号”按综合情况排序：被下架的图标库、被移除的昵称、待处理举报的人数、重新上传已下架内容、上传不安全文件、触及上传上限、经数据中心网络登录（权重最低）。这些只给管理员看，判定标准不对用户公开；是否封禁由管理员决定。
-- 应用里管理员只能隐藏图标库（可撤销）；下架要到 `/admin` 上做，这样上传者才能看到原因并申诉。
-- 命令行（写入类命令须先停止服务器，否则会被拒绝）：`list`、`reports`、`hide <id>`、`show <id>`（同时撤销该图标库的下架决定）、`takedown <id> <rule> [note]`（下架，与管理员下架相同：记录为决定，上传者会看到通知并可以申诉，用 `show` 撤销；`rule` 为 `copyright`、`inappropriate`、`broken` 或 `other`，`other` 须写说明，说明可以是多个词）。没有删除命令，`delete` 会被拒绝并提示改用 `takedown`。`hide`、`show` 和 `takedown` 都记入管理页的操作记录，执行者编号为 `0`（运营者）。
-- 备份：所有数据都在 `dataDir` 中（`state.json`、它的上一份 `state.json.bak`、当天下载合计 `traffic.json` 和 `files/`），直接复制即可。`state.json` 损坏时服务器会读取 `state.json.bak`；两份都读不出时拒绝启动，不会从空数据开始。
+- Administrators: list GitHub **user numbers** in `admins` in the configuration file (comma-separated; user names can
+  change hands, numbers cannot. User names work only in the `mockGithub` development mode).
+- Moderation page: administrators sign in on the web pages and open `/admin`. The page lists libraries to review
+  (hidden after reports or by an administrator, and not yet decided), libraries reported but not hidden, appeals
+  waiting, reported display names, accounts with repeated violations, and the decisions made in the last month (which
+  can be reversed). Each library comes with a download link, the reports and anything that counts against the uploader.
+- How content is handled ([RULES.md](RULES.md), the Usage Policy, is a promise to users):
+  - Reports and automated processing only hide for the time being; taking down a library, removing a display name and
+    banning an account are each confirmed by an administrator on `/admin`, choosing the category broken. Choosing
+    Other requires a note.
+  - Moderation only hides; it does not delete users' data: libraries taken down (files, likes and bookmarks), removed
+    profile text (display name, about text, contacts and ways to support) and profile pictures are all kept for their
+    owner and are not shown while the decision stands; they are shown again as they were once the decision is
+    reversed, showing a profile picture is allowed again or the ban is lifted. If the user writes new profile text, the
+    new text is shown. Data is deleted only when the user deletes it or when an account deletion is due. Neither
+    administrators nor the operator have any way to delete someone else's library: "Delete" in the API and on the web
+    pages takes down someone else's library, while an administrator deleting their own library deletes it as usual.
+  - A library taken down cannot receive a new version (403 `taken_down`); a decision always refers to the content as it
+    was when taken down.
+  - Users can appeal each decision once within 30 days; upholding a decision requires a reply, and the reply is the
+    final decision. An administrator who finds a decision was wrong can reverse it at any time under Decisions made.
+  - Content taken down cannot be uploaded again while the decision stands (403 `taken_down`, recorded as "Taken-down
+    content sent again"): it is recognised by file hash and also by icon fingerprint (the paths, CRC-32 and sizes of
+    all Monet and colour icons), so the same set of icons is recognised even with a changed information file, zip
+    comment, outer folder, file order or other files. Content its uploader deleted after it was hidden following
+    reports (again by hash and fingerprint) goes straight to review, whoever uploads it again.
+  - While an uploader has a library awaiting review (hidden and not decided), has recently had a library taken down,
+    or has recently deleted a hidden library, all their uploads (new libraries and new versions) are hidden first
+    until an administrator looks at them; the number of days that counts as "recently" is one of the moderation
+    parameters (6.5.3).
+  - For a library, profile text or profile picture that an administrator found unproblematic and put back, further
+    reports of the same content by users who had reported it are still recorded for administrators, but no longer
+    count towards the number of people needed to hide it; counting starts again once the content changes (a new
+    version, rewritten profile text, a different profile picture).
+  - "Accounts with repeated violations" are ranked by all factors together: libraries taken down, display names
+    removed, the number of people with pending reports, taken-down content sent again, unsafe files uploaded, upload
+    limit reached, sign-in through a data-centre network (lowest weight). These are shown to administrators only, and
+    the criteria are not published to users; whether to ban is up to an administrator.
+- In the app, administrators can only hide libraries (which can be reversed); taking down is done on `/admin`, so that
+  the uploader can see the reason and appeal.
+- Command line (commands that write require the server to be stopped first, or they are refused): `list`, `reports`,
+  `hide <id>`, `show <id>` (also reverses the library's take-down decision), `takedown <id> <rule> [note]` (takes the
+  library down, the same as an administrator's take-down: recorded as a decision, the uploader sees a notice and can
+  appeal, reversed with `show`; `rule` is `copyright`, `inappropriate`, `broken` or `other`, `other` requires a note,
+  and the note may be several words). There is no delete command; `delete` is refused with a hint to use `takedown`
+  instead. `hide`, `show` and `takedown` are all recorded in the moderation page's action log, with actor number `0`
+  (the operator).
+- Backups: all data is in `dataDir` (`state.json`, its previous copy `state.json.bak`, the day's download total
+  `traffic.json`, and `files/`); copying it is enough. If `state.json` is damaged, the server reads `state.json.bak`; if
+  neither can be read, it refuses to start rather than start from empty data.
 
-### 6.5.1 公告
+### 6.5.1 Notices
 
-在 `dataDir` 中放一个 `notice.json`，应用的社区页面和网页首页就会显示公告，到期自动消失（用于提前告知政策变更等）：
+Put a `notice.json` in `dataDir`, and the app's community page and the web home page show a notice, which disappears
+by itself when it expires (for example to announce policy changes in advance):
 
 ```json
 { "until": "2026-12-31", "text": { "zh-CN": "……", "zh-Hant": "……", "en": "…", "ja": "…" } }
 ```
 
-语言键按以下顺序匹配：完整语言标签（如 `zh-TW`）、中文按文字（`zh-Hant` 用于 zh-TW、zh-HK、zh-MO，其余用 `zh-CN`）、语言（如 `ja`）、`en`、任意一种。
+Language keys are matched in this order: the full language tag (such as `zh-TW`), for Chinese the script (`zh-Hant`
+for zh-TW, zh-HK and zh-MO, `zh-CN` for the rest), the language (such as `ja`), `en`, then any one.
 
-### 6.5.2 数据中心网络列表（可选）
+### 6.5.2 Data-centre network list (optional)
 
-在 `dataDir` 中放一个 `networks.txt`（每行一个 IPv4 地址段，如 `203.0.113.0/24`，`#` 开头为注释），服务器就会把来自这些地址段的请求视为“数据中心或代理网络”：
+Put a `networks.txt` in `dataDir` (one IPv4 range per line, such as `203.0.113.0/24`; lines starting with `#` are
+comments), and the server treats requests from these ranges as "Data centre network":
 
-- 未登录下载的每日限额降为五分之一；
-- 经这类网络登录的会话，上传限额减半，其举报不会单独触发隐藏（仍会进入管理页）；
-- 在“需要关注的账号”里作为权重最低的一项参考。
+- the daily limit for signed-out downloads drops to a fifth;
+- sessions signed in through such a network get half the upload limit, and their reports do not trigger hiding by
+  themselves (they still reach the moderation page);
+- it counts as the factor with the lowest weight in "Accounts with repeated violations".
 
-服务器只在内存中用 IP 地址做这一判断，保存下来的只有会话上的“是/否”标记（[PRIVACY.md](PRIVACY.md) 第三条）。没有这个文件时不做任何区分。列表需要运营者自行维护和定期更新；很多正常用户使用代理，所以它不能作为封禁依据。
+The server makes this check with the IP address in memory only; all that is kept is a "yes/no" flag on the session
+(section 3 of [PRIVACY.md](PRIVACY.md)). Without this file, no distinction is made. The operator has to maintain
+the list and update it regularly; many ordinary users use proxies, so it cannot be a reason to ban.
 
-### 6.5.3 审核参数（私有）
+### 6.5.3 Moderation parameters (private)
 
-审核时各项因素的权重、进入管理页的分数、未登录下载限额、数据中心网络的折算比例、管理员登录的有效时长、新上传先隐藏的天数等数字，代码里只有占位的默认值。正式服务器在仓库之外放一个文件（例如 `/etc/hometint/moderation.properties`，权限与 `community.properties` 相同），并在配置中写 `moderationFile=` 指向它；键名见 `server/src/main/kotlin/moe/shiomi/hometint/server/Moderation.kt`。《使用政策》承诺这些数字不公开：不要把这个文件提交到任何仓库，也不要在文档或截图中写出其中的值。
+Numbers such as the weight of each factor in moderation, the score for appearing on the moderation page,
+the signed-out download limits, the ratio applied to data-centre networks, how long an administrator's sign-in stays
+valid and the number of days new uploads are hidden first have only placeholder defaults in the code. A production
+server puts a file outside the repository (for example `/etc/hometint/moderation.properties`, with the same permissions
+as `community.properties`) and points to it with `moderationFile=` in the configuration; the key names are in
+`server/src/main/kotlin/moe/shiomi/hometint/server/Moderation.kt`. The Usage Policy promises that these numbers are
+not published: do not commit this file to any repository, and do not write its values in documentation or
+screenshots.
 
-### 6.5.4 地区限制（可选）
+### 6.5.4 Regional restrictions (optional)
 
-需要在某些国家或地区停止提供服务时：
+To stop offering the service in certain countries or regions:
 
-1. 在 `dataDir` 中放一个 `geoip.csv`：每行 `起始地址,结束地址,国家代码`（IPv4 和 IPv6 均可，例如 DB-IP 免费的 “IP to Country Lite” CSV，CC BY 4.0，须注明来源；服务器在拒绝访问的页面上写有 “IP Geolocation by DB-IP”）。文件更新后一分钟内自动重新读取。
-2. 在配置中写 `blockedCountries=XX,YY`（ISO 3166-1 两位代码），重启服务器。
+1. Put a `geoip.csv` in `dataDir`: each line `start address,end address,country code` (IPv4 and IPv6 both work; for
+   example DB-IP's free "IP to Country Lite" CSV, CC BY 4.0, which requires attribution; the server writes "IP
+   Geolocation by DB-IP" on the page that refuses access). The file is read again automatically within a minute of
+   being updated.
+2. Set `blockedCountries=XX,YY` (ISO 3166-1 two-letter codes) in the configuration and restart the server.
 
-来自这些地区的访问只能打开 `/privacy`、`/rules`、`/language` 和 `GET /api/v1/info`（其中 `available` 为 `false`，应用据此提示）；其他接口返回 451 `region_unsupported`，网页显示“社区在你所在的国家或地区不可用”。IP 地址只在内存中查询，查询结果不保存。没有 `geoip.csv`、或地址不在表中时不拦截任何人。`server-setup/update-geoip.sh` 可以下载并替换这个文件（需要时由运营者手动运行或加入定时任务）。
+Visitors from these regions can open only `/privacy`, `/rules`, `/regions` (the "Available regions" page), `/language`
+and `GET /api/v1/info` (in which `available` is `false`, and the app tells the user so), and can sign in and out; view,
+export and delete their own data (including deleting libraries, the profile picture and the account); correct their
+author profile on the web pages; unlink GitHub repositories; and appeal. Other endpoints return 451
+`region_unsupported`, and the web pages show "The community isn't available in your country or region." IP addresses
+are looked up in memory only, and the results are not kept. Without `geoip.csv`, or when an address is not in the
+table, no one is blocked. `server-setup/update-geoip.sh` can download and replace this file (the operator runs it by
+hand when needed or adds it to a scheduled job).
 
-### 6.5.5 从 GitHub 仓库发布
+### 6.5.5 Publishing from a GitHub repository
 
-作者可以把图标库放在自己的 GitHub 公开仓库里，由服务器从最新发行版获取：
+Authors can keep a library in a public GitHub repository of their own, and the server takes it from the latest
+release:
 
-- 发行版须附带图标库 `.zip`；有多个 `.zip` 时，图标库文件以 `.hometint.zip` 结尾。草稿和预发行版不算。
-- 只接受仓库所有者本人（按 GitHub 用户编号）的公开仓库，组织名下的仓库不行；一个仓库只能连接一个图标库。
-- 服务器以 OAuth 应用的身份（client id 和 secret，不使用任何用户的令牌）请求 `api.github.com`，下载时只跟随到 GitHub 的文件域名（`objects.githubusercontent.com`、`release-assets.githubusercontent.com`、`github-releases.githubusercontent.com`），只用 HTTPS，大小不超过 `maxZipMB`，并带超时。取到的文件与上传走同样的检查，计入每日上传次数和空间限额，新版本号须更高。
-- 每约 6 小时检查一次，用 `ETag` 询问，未变化的发行版不计入 GitHub 的请求限额。仓库改为私有、转给他人或删除后停止获取；图标库被下架、账号被封禁或正在删除时不获取。最近一次失败的原因保存在连接上，只有作者本人能看到。
+- The release must have the library `.zip` attached; if there are several `.zip` files, the library's file ends in
+  `.hometint.zip`. Drafts and pre-releases do not count.
+- Only public repositories owned by the user themselves (by GitHub user number) are accepted, not repositories owned
+  by an organisation; a repository can be linked to one library only.
+- The server calls `api.github.com` as the OAuth app (with the client id and secret, never with any user's token);
+  downloads follow redirects only to GitHub's file domains (`objects.githubusercontent.com`,
+  `release-assets.githubusercontent.com`, `github-releases.githubusercontent.com`), use HTTPS only, are limited to
+  `maxZipMB` and have timeouts. A file taken this way goes through the same checks as an upload and counts towards the
+  daily upload count and the space limit, and the new version number must be higher.
+- Checks run about every 6 hours and ask with `ETag`, and an unchanged release does not count towards GitHub's rate
+  limit. Once the repository is made private, transferred to someone else or deleted, fetching stops; nothing is
+  fetched while the library is taken down or the account is banned or being deleted. The reason for the last failure
+  is stored on the link, and only the author can see it.
 
-### 6.6 隐私合规清单
+### 6.6 Privacy compliance checklist
 
-上线前逐项确认（[PRIVACY.md](PRIVACY.md) 是对用户的承诺）：
+Before going live, confirm each item ([PRIVACY.md](PRIVACY.md) is a promise to users):
 
-- 在配置中填写 `operator`、`contact` 和 `location`（数据存放国家的两位代码，如 `JP`）。它们出现在 `/privacy` 页面、首次登录前的同意弹窗（应用，经 `GET /api/v1/info`）和同意页（网页）上。
-- 可在配置中用 `apps` 限定允许发起登录的应用包名（逗号分隔）。
-- 数据实际存放的地点与 PRIVACY.md 第七条一致（官方服务器：StarryDNS 日本大阪，文件直接由服务器提供，不经过 CDN）。不一致时先修改文档。
-- 反向代理不保存访问日志（Caddy 默认不写访问日志，不要给社区站点加 `log` 指令）。官方服务器上 shiomi.moe 站点的 `log` 只把去掉地址、请求头和查询参数的网页请求交给本机计数程序，只记每天的总数，不写日志文件（PRIVACY.md 第三条，配置项 `siteVisitsFile`）。
-- `dataDir` 的备份最多保留 30 天。
-- 收到导出、删除或更正请求时，在 15 天内处理。账户删除可以直接用 `DELETE /api/v1/me` 的流程（需要用户登录），也可以在服务器停止时手动编辑 `state.json`。
+- Fill in `operator`, `contact` and `location` (the two-letter code of the country where data is stored, such as `JP`)
+  in the configuration. They appear on the `/privacy` page, in the consent dialog before the first sign-in (in the app,
+  through `GET /api/v1/info`) and on the consent page (on the web).
+- `apps` in the configuration can restrict which app package names may start a sign-in (comma-separated).
+- The place where data is actually stored matches section 7 of PRIVACY.md (official server: StarryDNS, Osaka, Japan;
+  files are served directly by the server, not through a CDN). If it does not, change the document first.
+- The reverse proxy keeps no access logs (Caddy writes no access log by default; do not add a `log` directive to the
+  community site). On the official server, the `log` of the shiomi.moe site only hands page requests, stripped of
+  addresses, request headers and query parameters, to a counting program on the same machine, which records only daily
+  totals and writes no log file (PRIVACY.md section 3, setting `siteVisitsFile`).
+- Backups of `dataDir` are kept for at most 30 days.
+- Requests for export, deletion or correction are handled within 15 days. An account can be deleted through the
+  `DELETE /api/v1/me` flow (the user must be signed in), or by editing `state.json` by hand while the server is
+  stopped.
 
-### 6.7 本地测试
+### 6.7 Local testing
 
-把 `mockGithub=true` 写入配置，服务器会在 `/mock/github` 提供一个模拟的 GitHub 登录页（只允许在本机使用）。构建测试版时加上 `-Phometint.communityServer=http://127.0.0.1:8787/`，再用 `adb reverse tcp:8787 tcp:8787` 把端口转发到手机或模拟器。
+With `mockGithub=true` in the configuration, the server provides a mock GitHub sign-in page at `/mock/github` (usable
+only on the local machine). Add `-Phometint.communityServer=http://127.0.0.1:8787/` when building a test version, then
+forward the port to a phone or emulator with `adb reverse tcp:8787 tcp:8787`.
 
-## 7. 合规提示
+## 7. Compliance notes
 
-- 用户上传的内容由上传者负责，但运营者需要处理侵权投诉。收到投诉时，可以用 `hide` 先隐藏，核实后用 `takedown <id> copyright <说明>` 下架；上传者申诉成立或发现有误时，用 `show` 恢复。
-- 服务器部署在中国大陆时，域名需要 ICP 备案；提供用户上传内容的平台还可能有实名认证和内容审核等义务，请在部署前自行确认。
-- 建议在服务器首页或项目说明中写明社区规则：只上传自己有权分享的图标，必须注明许可协议，以及侵权投诉的联系方式。
+- Uploaders are responsible for what they upload, but the operator has to handle infringement complaints. On receiving
+  a complaint, you can first hide the library with `hide`, then take it down with `takedown <id> copyright <note>` once
+  the complaint is verified; if the uploader's appeal succeeds or a mistake is found, restore it with `show`.
+- When the server is deployed in mainland China, the domain needs ICP filing; platforms offering user-uploaded content
+  may also have obligations such as real-name verification and content review. Check these yourself before deploying.
+- It is advisable to state the community rules on the server's home page or in the project description: upload only
+  icons you have the right to share, always state a licence, and the contact for infringement complaints.

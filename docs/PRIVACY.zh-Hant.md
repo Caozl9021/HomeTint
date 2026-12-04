@@ -1,5 +1,7 @@
 # HomeTint 隱私政策
 
+[English](PRIVACY.md) · [简体中文](PRIVACY.zh-Hans.md) · **繁體中文** · [日本語](PRIVACY.ja.md)
+
 發布日期：2026 年 11 月 29 日
 最近更新日期：2026 年 12 月 4 日
 生效日期：2026 年 12 月 4 日

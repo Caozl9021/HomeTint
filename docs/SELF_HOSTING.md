@@ -1,85 +1,100 @@
-# 自建社区服务器
+# Self-hosting a community server
 
-HomeTint 的社区服务器可以自己运行。它是一个 Java 程序（Kotlin，使用 JDK 自带的 HTTP 服务器，不依赖其他库），数据保存在一个目录里，前面放一个负责 HTTPS 的反向代理即可。接口和目录格式见 [社区说明](COMMUNITY.md)。
+**English** · [简体中文](SELF_HOSTING.zh-Hans.md) · [繁體中文](SELF_HOSTING.zh-Hant.md) · [日本語](SELF_HOSTING.ja.md)
 
-在 HomeTint 中添加你的服务器后，它会显示为“第三方”来源，用户添加时会看到提示：你的服务器不受 HomeTint 官方的隐私政策和使用政策约束，这些由你负责。
+You can run HomeTint's community server yourself. It is a Java program (Kotlin, using the HTTP server built into the
+JDK, with no other libraries) that keeps its data in one directory; all it needs in front is a reverse proxy that
+handles HTTPS. For the API and the directory format, see [Community notes](COMMUNITY.md).
 
-## 需要准备
+Once your server is added in HomeTint, it is shown as a "Third party" source, and users adding it see a notice: your
+server is not bound by HomeTint's official Privacy Policy and Usage Policy; those are your responsibility.
 
-- 一台能长期运行的 Linux 服务器，一个域名（以下用 `icons.example.org` 举例）。
-- 反向代理，负责 HTTPS，例如 Caddy。
-- 一个 GitHub OAuth App，用于登录：
-  - 在 GitHub 的 Settings › Developer settings › OAuth Apps 中创建；
-  - Authorization callback URL 填 `https://icons.example.org/login/callback`；
-  - 不需要勾选任何权限，服务器只读取用户名和用户编号。
-- 二选一：Docker，或者 Java 21。
+## What you need
 
-## 构建
+- A Linux server that can run for the long term, and a domain name (`icons.example.org` is used as the example below).
+- A reverse proxy that handles HTTPS, such as Caddy.
+- A GitHub OAuth App, for sign-in:
+  - create it on GitHub under Settings › Developer settings › OAuth Apps;
+  - set Authorization callback URL to `https://icons.example.org/login/callback`;
+  - no permissions need to be selected; the server reads only the user name, user number and account registration
+    time.
+- One of the two: Docker, or Java 21.
 
-只构建服务器时不需要 Android SDK：
+## Building
+
+Building only the server does not need the Android SDK:
 
 ```sh
 ./gradlew -Phometint.serverOnly=true :server:serverJar
 ```
 
-产物是 `server/build/libs/hometint-community.jar`。每个发布版本也会附带这个文件。
+The output is `server/build/libs/hometint-community.jar`. Every release also comes with this file.
 
-## 配置
+## Configuration
 
-复制 [`server/community.example.properties`](../server/community.example.properties) 为 `community.properties`，至少填写以下几项：
+Copy [`server/community.example.properties`](../server/community.example.properties) to `community.properties` and
+fill in at least these entries:
 
-| 键 | 说明 |
+| Key | Description |
 |---|---|
-| `publicUrl` | 用户访问的地址，以 `/` 结尾，例如 `https://icons.example.org/` |
-| `dataDir` | 数据目录（图标库、预览图、`state.json`），需要备份 |
-| `githubClientId` | OAuth App 的 Client ID |
-| `admins` | 管理员的 GitHub 用户编号，逗号分隔（在 `https://api.github.com/users/<用户名>` 的 `id` 中查看） |
-| `operator`、`contact`、`location` | 运营者、联系方式、数据存放国家（两位代码）。会显示在隐私政策页和登录前的告知中 |
+| `publicUrl` | The address users visit, ending in `/`, for example `https://icons.example.org/` |
+| `dataDir` | The data directory (icon libraries, preview images, `state.json`); it needs backing up |
+| `githubClientId` | The OAuth App's Client ID |
+| `admins` | Administrators' GitHub user numbers, separated by commas (see `id` in `https://api.github.com/users/<username>`) |
+| `operator`, `contact`, `location` | Operator, contact details, country where the data is stored (two-letter code). Shown on the privacy policy page and in the notice before sign-in |
 
-GitHub 的 Client Secret 不写进文件，通过环境变量 `HOMETINT_GITHUB_SECRET` 传入。
+The GitHub Client Secret is not written into the file; pass it in the environment variable `HOMETINT_GITHUB_SECRET`.
 
-### 审核参数
+### Moderation parameters
 
-各项因素的权重、进入管理页的分数、未登录用户的下载限额、管理员登录后的有效时长等，代码里只有默认值。你可以另外写一个文件，在配置中用 `moderationFile=` 指定，键名见 [`Moderation.kt`](../server/src/main/kotlin/moe/shiomi/hometint/server/Moderation.kt)。这个文件不要放进任何仓库，也不要公开其中的数值。
+The weight of each factor, the score at which an item goes to the admin pages, the download limits for signed-out
+users, how long an administrator stays signed in and so on have only default values in the code. You can write a
+separate file and name it in the configuration with `moderationFile=`; for the key names, see
+[`Moderation.kt`](../server/src/main/kotlin/moe/shiomi/hometint/server/Moderation.kt). Do not put this file in any
+repository, and do not make its values public.
 
-### 地区限制（可选）
+### Region restrictions (optional)
 
-1. 把国家地址库放在 `dataDir/geoip.csv`，每行格式为 `起始地址,结束地址,国家代码`。例如 DB-IP 免费的 IP to Country Lite，采用 CC BY 4.0 许可。
-2. 在配置中写 `blockedCountries=XX,YY`。
+1. Put a country address table at `dataDir/geoip.csv`, one `start address,end address,country code` per line. For
+   example, DB-IP's free IP to Country Lite, licensed under CC BY 4.0.
+2. Write `blockedCountries=XX,YY` in the configuration.
 
-来自这些国家或地区的访问者只能查看政策页面，以及处理自己已有数据的接口。没有地址库时不拦截任何人。
+Visitors from these countries or regions can only see the policy pages and use the endpoints for handling their own
+existing data. Without an address table, nobody is blocked.
 
-## 运行：Docker
+## Running: Docker
 
-在仓库根目录构建镜像：
+Build the image in the root directory of the repository:
 
 ```sh
 docker build -f server/Dockerfile -t hometint-community .
 ```
 
-配置中写 `bind=0.0.0.0`、`dataDir=/data`，然后运行：
+Write `bind=0.0.0.0` and `dataDir=/data` in the configuration, then run:
 
 ```sh
 docker run -d --name hometint-community --restart unless-stopped \
   -p 127.0.0.1:8787:8787 \
   -v /etc/hometint:/config:ro \
   -v /srv/hometint-community:/data \
-  -e HOMETINT_GITHUB_SECRET=你的密钥 \
+  -e HOMETINT_GITHUB_SECRET=your-secret \
   hometint-community
 ```
 
-注意：
+Note:
 
-- 宿主机上的数据目录要允许容器内的用户（uid 10001）写入。
-- 反向代理通过 Docker 网桥连接时，请在 `trustedProxies` 中写上代理的来源地址，例如 `172.17.0.1`。否则服务器会把所有访问者都当作代理本身，所有人共用同一份频率限制。
+- The data directory on the host must be writable by the user inside the container (uid 10001).
+- When the reverse proxy connects through the Docker bridge, put the proxy's source address in `trustedProxies`, for
+  example `172.17.0.1`. Otherwise the server takes every visitor for the proxy itself, and everyone shares one rate
+  limit.
 
-## 运行：Java
+## Running: Java
 
 ```sh
 java -Xmx512m -jar hometint-community.jar --config /etc/hometint/community.properties
 ```
 
-建议用 systemd 运行，并让服务只能写数据目录：
+Running it with systemd is recommended, with the service allowed to write only to the data directory:
 
 ```ini
 [Service]
@@ -96,7 +111,7 @@ PrivateTmp=yes
 ReadWritePaths=/srv/hometint-community
 ```
 
-## 反向代理（Caddy 示例）
+## Reverse proxy (Caddy example)
 
 ```
 icons.example.org {
@@ -108,11 +123,14 @@ icons.example.org {
 }
 ```
 
-服务器的页面会自己设置安全相关的响应头。Caddy 默认不写访问日志，请保持这样：隐私政策承诺不保存访问者的 IP 地址。
+The server's pages set their own security-related response headers. Caddy writes no access log by default; keep it that
+way: the privacy policy promises not to keep visitors' IP addresses.
 
-## 上线前检查
+## Before going live
 
-- [ ] `https://icons.example.org/privacy` 显示的运营者、联系方式和数据存放地都正确。
-- [ ] 用 HomeTint 添加你的服务器，能登录、上传，也能在网页上浏览。
-- [ ] 数据目录有备份。
-- [ ] 隐私政策中的义务由你承担，包括处理导出、删除和更正请求，以及告知数据存放地。部署在中国大陆时，还需要确认 ICP 备案和内容审核等要求。
+- [ ] `https://icons.example.org/privacy` shows the correct operator, contact details and data location.
+- [ ] Your server, added in HomeTint, lets you sign in and upload, and can also be browsed on the web.
+- [ ] The data directory is backed up.
+- [ ] You bear the obligations in the privacy policy, including handling export, deletion and correction requests, and
+  stating where the data is stored. If you deploy in mainland China, also confirm requirements such as ICP filing and
+  content moderation.

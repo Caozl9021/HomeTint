@@ -35,13 +35,13 @@ HomeTint 为类原生 Android（Pixel 及其他基于 AOSP 的系统）带来图
 
 图标库可以从社区获取，可以从已安装的主题图标包（Lawnicons、Arcticons 等）迁移，可以导入任意图标库 zip，也可以把已安装的图标包转换为图标库，供个人使用。HomeTint 不附带任何第三方图标。
 
-自己制作时，可以从应用当前显示的图标中逐个挑选，也可以按[图标库制作指南](docs/CREATING_LIBRARIES.md)手工制作。[`hometint-libtools`](docs/LIBRARY_TOOLS.md) 可以检查图标库，并打包成尽可能小的 zip。
+自己制作时，可以从应用当前显示的图标中逐个挑选，也可以按[图标库制作指南](docs/CREATING_LIBRARIES.zh-Hans.md)手工制作。[`hometint-libtools`](docs/LIBRARY_TOOLS.zh-Hans.md) 可以检查图标库，并打包成尽可能小的 zip。
 
 ## 在手机上制作图标包
 
 - **制作图标包**：HomeTint 在手机上把你的图标生成为一个图标包应用并安装。
 - **独立页面**：每个图标包都有自己的 Material 3 Expressive 页面，展示图标、覆盖了本机多少应用、作者与许可信息，以及使用方法。
-- **分享或出售**：自定包名、版本号和签名密钥，附上打赏方式和邮件图标请求，也可以导出为 Android 项目，构建上架应用商店用的 App Bundle。每个图标包在安装或分享前都会检查：只含 HomeTint 的模板和你的图标，不申请任何权限。详见[发布图标包](docs/PUBLISHING_PACKS.md)。
+- **分享或出售**：自定包名、版本号和签名密钥，附上打赏方式和邮件图标请求，也可以导出为 Android 项目，构建上架应用商店用的 App Bundle。每个图标包在安装或分享前都会检查：只含 HomeTint 的模板和你的图标，不申请任何权限。详见[发布图标包](docs/PUBLISHING_PACKS.zh-Hans.md)。
 
 ## 在线社区
 
@@ -51,7 +51,7 @@ HomeTint 为类原生 Android（Pixel 及其他基于 AOSP 的系统）带来图
 - **关注**：点赞、收藏图标库，关注作者，查看作者主页，直接打赏作者。
 - **分享**：用 GitHub 账号登录后上传图标库及其新版本。
 
-任何人都可以自建社区服务器（见[自建社区服务器](docs/SELF_HOSTING.md)），应用可以同时使用多个服务器。社区功能可以在设置中关闭。另见[隐私政策](docs/PRIVACY.md)和[使用政策](docs/RULES.md)。
+任何人都可以自建社区服务器（见[自建社区服务器](docs/SELF_HOSTING.zh-Hans.md)），应用可以同时使用多个服务器。社区功能可以在设置中关闭。另见[隐私政策](docs/PRIVACY.zh-Hans.md)和[使用政策](docs/RULES.zh-Hans.md)。
 
 ## 其他功能
 
@@ -87,11 +87,11 @@ LSPosed 版也在 LSPosed 模块仓库中（`moe.shiomi.hometint`）。安装步
 
 | 文档 | 内容 |
 |---|---|
-| [图标库制作指南](docs/CREATING_LIBRARIES.md) | 一步步手工制作图标库 |
-| [图标库工具](docs/LIBRARY_TOOLS.md) | `hometint-libtools`：检查图标库，打包成尽可能小的 zip（自动写别名），解包，新建图标库；附 CI 示例 |
-| [图标库格式规范](docs/LIBRARY_FORMAT.md) | 格式的每一条规则 |
-| [发布图标包](docs/PUBLISHING_PACKS.md) | 包名、签名密钥、许可协议、上架构建 |
-| [社区说明](docs/COMMUNITY.md)、[自建社区服务器](docs/SELF_HOSTING.md) | 社区服务器的 API，以及如何自建 |
+| [图标库制作指南](docs/CREATING_LIBRARIES.zh-Hans.md) | 一步步手工制作图标库 |
+| [图标库工具](docs/LIBRARY_TOOLS.zh-Hans.md) | `hometint-libtools`：检查图标库，打包成尽可能小的 zip（自动写别名），解包，新建图标库；附 CI 示例 |
+| [图标库格式规范](docs/LIBRARY_FORMAT.zh-Hans.md) | 格式的每一条规则 |
+| [发布图标包](docs/PUBLISHING_PACKS.zh-Hans.md) | 包名、签名密钥、许可协议、上架构建 |
+| [社区说明](docs/COMMUNITY.zh-Hans.md)、[自建社区服务器](docs/SELF_HOSTING.zh-Hans.md) | 社区服务器的 API，以及如何自建 |
 
 ### 构建
 
@@ -127,4 +127,4 @@ LSPosed 版也在 LSPosed 模块仓库中（`moe.shiomi.hometint`）。安装步
 
 © 2026 汐見未央（ShiomiMio）。[GPL-3.0-or-later](LICENSE)。第三方组件见 [NOTICE](NOTICE)。
 
-图标包模板（`iconpack/`，即每个生成的图标包里的页面和代码）单独使用 [Apache-2.0](iconpack/LICENSE)，见 [iconpack/NOTICE](iconpack/NOTICE)。用 HomeTint 生成的图标包可以按作者自己定的条款分享、发布和出售（见[发布图标包](docs/PUBLISHING_PACKS.md)），只需保留图标包里自带的许可声明（图标包页面 › 关于 › 开源许可）。图标包里的图标和文字来自作者本人；收录了来自其他图标库的图标时，以那些图标库的许可为准。
+图标包模板（`iconpack/`，即每个生成的图标包里的页面和代码）单独使用 [Apache-2.0](iconpack/LICENSE)，见 [iconpack/NOTICE](iconpack/NOTICE)。用 HomeTint 生成的图标包可以按作者自己定的条款分享、发布和出售（见[发布图标包](docs/PUBLISHING_PACKS.zh-Hans.md)），只需保留图标包里自带的许可声明（图标包页面 › 关于 › 开源许可）。图标包里的图标和文字来自作者本人；收录了来自其他图标库的图标时，以那些图标库的许可为准。

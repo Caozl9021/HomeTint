@@ -257,7 +257,7 @@ fun rememberSignIn(source: String?, onError: (Throwable) -> Unit, signedIn: (Str
 @Composable
 fun ConsentDialog(source: String, signIn: Boolean = true, onDismiss: () -> Unit, onAgree: (version: String) -> Unit) {
     val ctx = LocalContext.current
-    // Who runs the server and where it keeps data, as it says itself (PIPL Art. 39); the age asked (docs/PRIVACY.md 第十一条).
+    // Who runs the server and where it keeps data, as it says itself (PIPL Art. 39); the age asked (docs/PRIVACY.md §11).
     var attempt by remember { mutableStateOf(0) }
     val asked by androidx.compose.runtime.produceState<Result<Community.Info?>?>(null, source, attempt) {
         value = null

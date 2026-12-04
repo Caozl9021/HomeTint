@@ -1,5 +1,7 @@
 # Releasing
 
+**English** · [简体中文](RELEASING.zh-Hans.md) · [繁體中文](RELEASING.zh-Hant.md) · [日本語](RELEASING.ja.md)
+
 Checklist for the first public release (1.0.0) and later ones.
 
 ## Version and changelog
@@ -19,7 +21,7 @@ Checklist for the first public release (1.0.0) and later ones.
    `tools/hook_targets.json` in the same change; `--dump <class>` lists what a launcher declares in a class. If the
    tool can't find dexdump (a Python from the Microsoft Store doesn't see the SDK under AppData), copy `dexdump.exe`
    and the DLLs beside it from `build-tools/<version>` to a folder of your own and pass `--dexdump`.
-   The on-device checks after the restart are in docs/DEVICE_CHECKS.md.
+   The on-device checks after the restart are in [docs/DEVICE_CHECKS.md](docs/DEVICE_CHECKS.md).
 
 ## GitHub (source repository `ShiomiMio/HomeTint`)
 
@@ -66,7 +68,8 @@ used before 0.6.0.)
   rules and packs the emulator has are what the listing shows.
 - App bundle: `./gradlew :app:bundleNorootRelease` (signed with the release key) →
   `app/build/outputs/bundle/norootRelease/app-noroot-release.aab`.
-- Privacy policy URL: docs/PRIVACY.en.md (docs/PRIVACY.md) on the public repository.
+- Privacy policy URL: docs/PRIVACY.md on the public repository (zh-CN listing: docs/PRIVACY.zh-Hans.md; zh-TW:
+  docs/PRIVACY.zh-Hant.md).
 - Both editions must be signed with the same key wherever they come from: they declare the same signature permission
   (`moe.shiomi.hometint.permission.MOVE_SETTINGS`), and Android refuses to install an app declaring a permission
   another app with a different signature already declares. So a store that signs with a key of its own (F-Droid's

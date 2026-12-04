@@ -1,5 +1,7 @@
 # HomeTint 利用ポリシー
 
+[English](RULES.md) · [简体中文](RULES.zh-Hans.md) · [繁體中文](RULES.zh-Hant.md) · **日本語**
+
 公表日：2026年12月2日
 最終更新日：2026年12月3日
 

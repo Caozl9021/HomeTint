@@ -35,8 +35,9 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
             ?: argv.firstOrNull { it.startsWith("--lang=") }?.substringAfter('=')
         when (lang?.lowercase()) {
             null -> {}
-            "zh", "zh-cn", "zh-hans", "zh-tw", "zh-hant" -> Msg.zh = true
-            "en" -> Msg.zh = false
+            "zh", "zh-cn", "zh-hans" -> { Msg.zh = true; Msg.hant = false; Msg.ja = false }
+            "zh-tw", "zh-hant" -> { Msg.zh = true; Msg.hant = true; Msg.ja = false }
+            "en" -> { Msg.zh = false; Msg.ja = false }
             else -> return usage(t("--lang is en or zh", "--lang 只能是 en 或 zh"))
         }
         val command = argv.firstOrNull { !it.startsWith("-") && it != lang }
@@ -460,7 +461,7 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
             |  --lang en|zh         Language of the messages (default: the system's)
             |  --version            The tool's version
             |
-            |Guide: $GUIDE
+            |Guide: ${guide()}
             |""",
             """
             |HomeTint 图标库工具 $version
@@ -476,7 +477,7 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
             |  --lang en|zh         提示语言（默认跟随系统）
             |  --version            显示版本
             |
-            |使用指南：$GUIDE_ZH
+            |使用指南：${guide()}
             |""",
         )
     }.trimMargin() + "\n"
@@ -484,8 +485,14 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
     companion object {
         const val TOOL = "hometint-libtools"
         private const val INFO = moe.shiomi.hometint.format.LibraryZip.INFO
-        private const val GUIDE = "https://github.com/ShiomiMio/HomeTint/blob/main/docs/LIBRARY_TOOLS.en.md"
-        private const val GUIDE_ZH = "https://github.com/ShiomiMio/HomeTint/blob/main/docs/LIBRARY_TOOLS.md"
+        private const val DOCS = "https://github.com/ShiomiMio/HomeTint/blob/main/docs/"
+        /** The guide in the messages' language (or the system's: Japanese, Traditional Chinese). */
+        internal fun guide() = DOCS + when {
+            Msg.zh && Msg.hant -> "LIBRARY_TOOLS.zh-Hant.md"
+            Msg.zh -> "LIBRARY_TOOLS.zh-Hans.md"
+            Msg.ja -> "LIBRARY_TOOLS.ja.md"
+            else -> "LIBRARY_TOOLS.md"
+        }
         private val CHECK_FLAGS = setOf("--json", "--strict", "--fast", "--list", "--all", "--quiet")
         private val PACK_FLAGS = setOf("--lossless", "--no-aliases", "--thorough", "--force", "--all")
         private val UNPACK_FLAGS = setOf("--expand-aliases", "--force")
