@@ -1,72 +1,170 @@
-# HomeTint
+<p align="center">
+  <img src="docs/readme/sticker.png" width="560" alt="HomeTint">
+</p>
 
-[English](README.en.md) · 简体中文
+<p align="center">
+  <b>English</b> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.ja.md">日本語</a>
+</p>
 
-仅在**主屏幕、主屏幕文件夹和底栏**显示莫奈（主题）图标；应用抽屉、搜索、最近任务和系统其他位置保持 ART+ 原图标。
+<p align="center">
+  <a href="https://shiomi.moe/hometint/">Website</a> · <a href="https://icons.shiomi.moe/">Community libraries</a> · <a href="https://github.com/ShiomiMio/HomeTint/releases">Download</a>
+</p>
 
-适用于 ColorOS / OxygenOS 系统桌面（`com.android.launcher`），LSPosed 模块（libxposed API 102）。也支持基于 Launcher3 的桌面：Pixel Launcher（`com.google.android.apps.nexuslauncher`）和 AOSP Launcher3（`com.android.launcher3`），在这些桌面上提供莫奈图标（按 HomeTint 的规则、图标库和来源顺序）和彩色图标；莫奈图标在哪里显示由系统的主题图标开关决定，“仅主屏幕”和“系统界面也用彩色图标”只在 ColorOS 上可用。
+HomeTint brings a theme store for icons to Pixel and other AOSP-based Android. Get icon libraries from the online
+community or make your own, each with Monet icons and colour icons, and HomeTint turns them into an icon pack on your
+phone. Every app gets an icon in your wallpaper's colours. No root is needed.
 
-## 功能
+<p align="center">
+  <img src="docs/readme/en/home.png" width="24%" alt="Home screen with HomeTint's icons">
+  <img src="docs/readme/en/libraries.png" width="24%" alt="Icon libraries and a library's menu">
+  <img src="docs/readme/en/pack.png" width="24%" alt="The page of an icon pack made by HomeTint">
+  <img src="docs/readme/en/icons.png" width="24%" alt="The icon pack's icons">
+</p>
+<p align="center"><sub>Pixel Launcher on Android 17 · icon libraries · an icon pack made by HomeTint · its icons</sub></p>
 
-- **只改主屏幕**：底栏、桌面文件夹（包括文件夹预览）一起主题化，抽屉保持原样；打开/关闭应用的动画也使用主题图标。
-- **默认来源顺序**：应用自带单色图层（含 roundIcon）→ 图标库 → 系统重绘 `monochrome.png` → 算法生成。主屏幕上不会出现原图标，除非你为某个应用选择「原图标」。
-- **逐应用设置**：自动 / 应用自带 / 系统重绘 / 算法生成（四种方式）/ 图标库 / 图标包图标生成 / 图片生成 / 导入单色图标 / 借用其他应用的图层 / 借用其他包名的系统重绘 / 原图标，并可单独缩放（30%–150%）。
-- **图标库**：导入含单色图标的 zip，按名称自动匹配（`<包名>/monochrome.png`、`<包名>/<Activity>_monochrome.png`、`<包名>.png`），未匹配的图标可手动选择。本项目不附带任何第三方图标。应用页可把应用自带、系统重绘、算法生成或当前图标加入「我的图标」库；借用其他应用或重绘时，被借用的图标会自动存入，来源消失后仍然可用。
-- **彩色图标**：图标库里的彩色图标（像图标包），或在应用页单独选择（图标库、图标包、图片），用在应用抽屉、搜索、最近任务，以及主屏上没有莫奈图标的应用；可保持作者设计的样子或裁成系统形状。
-- **系统界面也用彩色图标**（可选，需要 root）：写入 ColorOS 自带的图标文件（`/data/oplus/uxicons`），设置、分享菜单等系统界面也显示这些彩色图标，总是裁成系统图标形状。原有文件先备份，关闭开关即还原。需要开启系统的 ART+ 图标，使用第三方主题或图标包时不生效；系统主题自带图标的预装应用仍用系统的；其他应用重启后才显示。
-- **莫奈图标位置**：仅主屏幕（默认），或跟随系统的主题图标开关。
-- **制作与分享图标库**：从应用当前的图标新建图标库（可只含莫奈图标、只含彩色图标或两者都有，填写名称、作者、简介；已自定义的应用默认勾选），通过系统分享或导出为 zip；对方导入前先预览，按包名自动匹配。也可以把已安装的图标包转换为图标库（仅供个人使用）。自己制作图标库请看 [图标库制作指南](docs/CREATING_LIBRARIES.md)，完整规则见 [格式规范](docs/LIBRARY_FORMAT.md)。
-- **导出为图标包**：把 HomeTint 当前的图标做成一个图标包应用，在手机上生成、安装，支持图标包的桌面（Lawnchair、Nova、Kvaesitso 等）不需要 root 也能使用；图标变化后自动更新。图标包有自己的 Material 3 Expressive 页面：图标预览、作者等信息、使用说明（创建时可选显示哪些，或只用一个小对话框），并能自己隐藏桌面图标。
-- **社区图标库**：在应用内浏览、下载他人分享的图标库，用 GitHub 账号登录后一键上传自己的图标库；可添加多个社区服务器作为来源。服务器可以自建，见 [自建社区服务器](docs/SELF_HOSTING.md) 和 [社区说明](docs/COMMUNITY.md)。不需要时可以在设置中关闭。
-- **即时生效**：设置通过 LSPosed 远程配置下发，桌面原地刷新图标，无需重启，设置应用本身不需要 root。
-- **崩溃保护**：桌面连续崩溃时模块自动停用，在设置应用里一键重新启用。
-- **设置界面**：Jetpack Compose Material 3 Expressive 官方组件，莫奈取色，取色模式可选系统 / Material 2021 / 2025 / 2026，支持配色风格、深浅色、隐藏桌面图标（从 LSPosed 打开）；平板和展开的折叠屏上分为两栏（系统分栏，沿铰链分开，可拖动分隔条调整宽度或收成一栏）；支持键盘、鼠标右键、拖放导入，旋转或调整窗口时保留状态；适配 TalkBack 等无障碍功能。
-- **语言**：English（US / UK）、简体中文、繁體中文（台灣 / 香港）、日本語、한국어、Deutsch、Español、Français、Português (Brasil)、Русский、Türkçe、العربية、Tiếng Việt、Bahasa Indonesia。导出的图标包页面也是这些语言。
-- **导出日志**：设置 › 高级，导出设备与桌面版本、LSPosed 状态、模块在桌面内的状态与日志、最近一次桌面崩溃和配置，便于反馈问题。
-- **备份与恢复**：配置连同自定义图标导出为一个 zip。
+## A theme store for AOSP-based Android
 
-## 安装
+- **Browse and apply**: pick a library in the community, download it and apply it as an icon pack in Lawnchair, Nova,
+  Kvaesitso or any other launcher that uses icon packs. With root, the LSPosed edition applies it inside Pixel Launcher
+  and AOSP Launcher3 themselves.
+- **Stay up to date**: a newer version of a library updates the installed one in place, and icon packs rebuild
+  themselves when your icons or apps change.
+- **Every app covered**: apps without a themed icon get one, from a library, from the system's redrawn icons or
+  generated from the app icon.
 
-下载：[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)，或 LSPosed 模块仓库（`moe.shiomi.hometint`）。
+## Icon libraries: Monet and colour icons
 
-HomeTint 有两个版本，都叫 HomeTint，「关于」页写着是哪个版本，可以同时安装：
+An icon library is a zip that holds both kinds of icons, matched to apps by package name:
 
-- **LSPosed 版**（`HomeTint-v*.apk`）：本身就是 LSPosed 模块，莫奈图标直接画在桌面上；也包括需要 root 的功能（系统界面的彩色图标、读取其他桌面逐个应用设置的图标）。没有加载模块时，其余功能照常可用，首页会提示换用免 root 版（可选「不再提示」，在 设置 › 常规 里可以再打开）。
-- **免 root 版**（`HomeTint-v*-noroot.apk`）：不含模块和 root 代码，不需要 LSPosed。图标做成图标包，在支持图标包的桌面（Lawnchair、Nova、ColorOS 的主题编辑器等）里应用。
+- **Monet icons**: white shapes tinted with your wallpaper's colours, for the themed-icons look.
+- **Colour icons**: full-colour icons, drawn as designed or cut to the system shape.
 
-在两个版本之间迁移：装好另一个版本后，在「设置 › 备份 › 迁移设置到…」（LSPosed 版未加载模块时也可以在首页）迁移，设置和图标库会作为备份交给另一个版本恢复（可撤销）。图标包各自由制作它的版本管理。迁移完成后，接收的版本会在首页提示原版本仍在本机，可以卸载或保留；卸载后，原版本制作的图标包将无法再更新。
+Get libraries from the community, move over themed-icon packs you already have (Lawnicons, Arcticons and others),
+import any library zip, or convert an installed icon pack for personal use. HomeTint bundles no third-party icons.
 
-LSPosed 版的安装步骤（支持新版 Xposed API 102 的框架都可以，例如 LSPosed、Vector）：
+To make your own, pick the icons your apps show now, app by app, or follow
+[Creating icon libraries](docs/CREATING_LIBRARIES.en.md). [`hometint-libtools`](docs/LIBRARY_TOOLS.en.md) checks a
+library and packs it as small as it can be.
 
-1. 安装 LSPosed 或 Vector（API 102 或更新）。
-2. 安装 `HomeTint-v*.apk`。
-3. LSPosed → 模块 → 启用 HomeTint，作用域勾选正在使用的系统桌面（ColorOS 的「系统桌面」，或 Pixel Launcher / Launcher3）。
-4. 系统图标风格保持 ART+，然后在 HomeTint 首页点「重启桌面」，或重启手机。
+## Icon packs made on your phone
 
-卸载：卸载应用后重启桌面或重启手机，图标随即恢复原样。开启过「系统界面也用彩色图标」的话，先关闭它（还原系统的图标文件）再卸载。
+- **Make an icon pack**: HomeTint builds an icon pack app from your icons on the phone and installs it.
+- **A page of its own**: each pack has a Material 3 Expressive page with its icons, how many of the phone's apps it
+  covers, author and licence details and how to apply it.
+- **Share or sell it**: set your own package name, version and signing key, add ways to support you and icon requests
+  by e-mail, or export an Android project to build an app bundle for stores. Every pack is checked before it is
+  installed or shared: HomeTint's template and your icons only, no permissions. See
+  [Publishing icon packs](docs/PUBLISHING_PACKS.en.md).
 
-## 构建
+## Online community
 
-需要 JDK 17+ 与 Android SDK（compileSdk 37.2，SDK 里的 `platforms/android-37.2`）。
+On [icons.shiomi.moe](https://icons.shiomi.moe/) and in the app:
+
+- **Find**: search, and sort by most liked, most downloaded or popular this week.
+- **Follow**: like and bookmark libraries, follow authors, visit their pages and support them directly.
+- **Share**: sign in with GitHub to upload your libraries and their new versions.
+
+Anyone can run a community server ([hosting a server](docs/SELF_HOSTING.md), Chinese), and the app can use several.
+The community can be switched off in Settings. See the [privacy policy](docs/PRIVACY.en.md) and the
+[usage policy](docs/RULES.en.md).
+
+## Also in HomeTint
+
+- **Per app**: pick the source (app's own, system redraw, four ways of generating, icon library, an icon-pack icon, an
+  image, another app's layer, original) and the size (30–150 %).
+- **ColorOS and OxygenOS** (LSPosed edition): Monet icons on the home screen, in home-screen folders and in the dock
+  only; the drawer, search and recents keep the ART+ icons. App open and close animations use the themed icon too.
+  Optionally, colour icons in Settings, the share sheet and other system screens.
+- **Pixel Launcher and AOSP Launcher3** (LSPosed edition): the system's themed-icon switch decides where Monet icons
+  show. Changes apply in place, without restarting the launcher; if the launcher keeps crashing, the module turns
+  itself off.
+- **Move over**: icons set app by app in Lawnchair (and Neo Launcher) and Kvaesitso.
+- **The app**: Material 3 Expressive in your wallpaper's colours; two panes on tablets and unfolded foldables;
+  keyboard, mouse, drag and drop and TalkBack. Backup of all settings and custom icons in one zip, by hand or after
+  each change.
+- **Languages**: English (US / UK), 简体中文, 繁體中文 (Taiwan / Hong Kong), 日本語, 한국어, Deutsch, Español, Français,
+  Português (Brasil), Русский, Türkçe, العربية, Tiếng Việt, Bahasa Indonesia. Icon pack pages too.
+
+## Download
+
+[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases). There are two editions; both can be installed at once.
+
+| | No-root edition | LSPosed edition |
+|---|---|---|
+| File | `HomeTint-v*-noroot.apk` | `HomeTint-v*.apk` |
+| Needs | Android 12 or newer | Root and LSPosed or Vector (API 102 or newer) |
+| Icons appear in | Launchers that use icon packs | The system launcher, and launchers that use icon packs |
+
+Settings › Backup › Move settings to … moves settings and icon libraries to the other edition. Icon packs stay with
+the edition that made them.
+
+The LSPosed edition is also in the LSPosed module repository (`moe.shiomi.hometint`). To set it up:
+
+1. Install LSPosed or Vector (API 102 or newer).
+2. Install `HomeTint-v*.apk`.
+3. LSPosed → Modules → enable HomeTint with your launcher in scope (ColorOS' System Launcher, or Pixel Launcher /
+   Launcher3).
+4. Keep the system icon style on ART+, then tap "Restart launcher" on HomeTint's start page, or reboot.
+
+To uninstall, turn off "Colour icons in system screens" first if it is on, uninstall the app, then restart the
+launcher or reboot.
+
+## For developers
+
+| | |
+|---|---|
+| [Creating icon libraries](docs/CREATING_LIBRARIES.en.md) | Making a library by hand, step by step |
+| [Library tools](docs/LIBRARY_TOOLS.en.md) | `hometint-libtools`: check a library, pack it as small as it can be (aliases written for you), unpack it, start a new one; CI example |
+| [Library format](docs/LIBRARY_FORMAT.md) (Chinese) | Every rule of the format |
+| [Publishing icon packs](docs/PUBLISHING_PACKS.en.md) | Package names, signing keys, licences, store builds |
+| [Community](docs/COMMUNITY.md), [hosting a server](docs/SELF_HOSTING.md) (Chinese) | The community server's API, and running your own |
+
+### Building
+
+JDK 17+ and the Android SDK (compileSdk 37.2: `platforms/android-37.2`).
 
 ```bash
 ./gradlew distApk
 ```
 
-产物在 `dist/`：`HomeTint-v<版本>.apk`（LSPosed 版）和 `HomeTint-v<版本>-noroot.apk`（免 root 版），两者来自同一份代码（Gradle 的 `lsposed` 和 `noroot` 两个 flavor）。`./gradlew :format:test :server:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest` 运行单元测试；`./gradlew :server:serverJar` 构建社区服务器；没有 Android SDK 时加 `-Phometint.serverOnly=true`（见 [自建社区服务器](docs/SELF_HOSTING.md)）。
+The APKs go to `dist/`: `HomeTint-v<version>.apk` (LSPosed edition) and `HomeTint-v<version>-noroot.apk` (no-root
+edition), both from the same code (Gradle flavours `lsposed` and `noroot`).
+`./gradlew :format:test :server:test :libtools:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest` runs
+the unit tests. `./gradlew :libtools:libtoolsJar` builds the library tools and `./gradlew :server:serverJar` the
+community server; add `-Phometint.serverOnly=true` for either where there is no Android SDK.
 
-界面文字：每种语言一个文件，在 `tools/i18n/<语言>.json`（`en.json` 是原文，`NOTES.md` 写给译者，共用术语在 `tools/i18n/GLOSSARY.md`）；改完运行 `python tools/strings_gen.py`，它会检查缺失的条目、占位符和复数形式，再生成 `strings.xml`（包括图标包模板和社区服务器的页面文字），这些生成的文件不要直接改。
+UI text: one file per language in `tools/i18n/<language>.json` (`en.json` is the source, `NOTES.md` is for translators,
+shared terms are in `tools/i18n/GLOSSARY.md`). Edit them and run `python tools/strings_gen.py`: it checks for missing
+entries, placeholders and plural forms, then writes the `strings.xml` files (also the icon pack template's and the
+community server's page text). Don't edit generated files.
 
-发布签名：在项目根目录放 `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`），或设置环境变量 `HOMETINT_STORE_FILE`、`HOMETINT_STORE_PASSWORD`、`HOMETINT_KEY_ALIAS`、`HOMETINT_KEY_PASSWORD`。都没有时使用调试签名。
+Release signing: `keystore.properties` in the project root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
+or the environment variables `HOMETINT_STORE_FILE`, `HOMETINT_STORE_PASSWORD`, `HOMETINT_KEY_ALIAS`,
+`HOMETINT_KEY_PASSWORD`. Without either, the debug key is used.
 
-## 工作原理
+### How it works
 
-- `hook/`：桌面进程内的钩子。ColorOS 桌面（`Hooks`）：为桌面缓存的图标附加单色图层和 ART+ 形状的底板，并且只在主屏幕、文件夹和底栏使用桌面自带的主题图标绘制。Launcher3 系桌面（`Launcher3Hooks`）：在桌面向图标提供者取图标时，给出 HomeTint 的单色图层或彩色图标，并把配置写进图标缓存的状态，配置一变图标就重建。
-- `core/`：桌面和设置应用共用的来源解析与渲染，预览与实际效果一致。
-- `app/`：设置应用。配置保存在应用内，通过 LSPosed 的远程偏好和远程文件发布给桌面。
+- `hook/`: hooks in the launcher process. ColorOS launcher (`Hooks`): they attach a monochrome layer and an ART+-shaped
+  plate to the icons the launcher caches, and let the launcher draw its own themed icon only on the home screen, in
+  folders and the dock. Launcher3-based launchers (`Launcher3Hooks`): when the launcher asks its icon provider for an
+  icon, they hand over HomeTint's monochrome layer or colour icon and write the configuration into the icon cache's
+  state, so the icons are rebuilt when it changes.
+- `core/`: source resolution and rendering shared by the launcher and the settings app, so previews match.
+- `app/`: the settings app. The configuration lives in the app and is published to the launcher through LSPosed
+  remote preferences and remote files.
+- `format/`: the library format, shared by the app, the community server (`server/`) and the library tools
+  (`libtools/`), so all three read a library the same way.
 
-## 许可
+## Support
 
-© 2026 汐見未央（ShiomiMio）。[GPL-3.0-or-later](LICENSE)。第三方组件见 [NOTICE](NOTICE)。
+Ethereum and other EVM chains: `0x065DD4B7409FCFC466373ed2E3b693a6262d0D0E`
 
-图标包模板（`iconpack/`，即每个生成的图标包里的页面和代码）单独使用 [Apache-2.0](iconpack/LICENSE)，见 [iconpack/NOTICE](iconpack/NOTICE)。用 HomeTint 生成的图标包可以按作者自己定的条款分享、发布和出售（见[发布图标包](docs/PUBLISHING_PACKS.md)），只需保留图标包里自带的许可声明（图标包页面 › 关于 › 开源许可）。图标包里的图标和文字来自作者本人；收录了来自其他图标库的图标时，以那些图标库的许可为准。
+## Licence
+
+© 2026 汐見未央 (ShiomiMio). [GPL-3.0-or-later](LICENSE). Third-party components: [NOTICE](NOTICE).
+
+The icon pack template (`iconpack/`: the page and code inside every pack HomeTint makes) is licensed separately under
+[Apache-2.0](iconpack/LICENSE), see [iconpack/NOTICE](iconpack/NOTICE). Icon packs made with HomeTint may be shared,
+published and sold under the terms their authors choose (see [Publishing icon packs](docs/PUBLISHING_PACKS.en.md)),
+keeping the notice every pack carries (the pack's page › About › Open-source licenses). A pack's icons and texts are
+its author's; icons taken from other icon libraries keep those libraries' licences.

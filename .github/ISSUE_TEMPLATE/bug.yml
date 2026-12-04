@@ -1,0 +1,42 @@
+name: Problem / 问题反馈
+description: Something in HomeTint doesn't work as described / HomeTint 的某项功能没有按说明工作
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition / 版本
+      options:
+        - No-root edition / 免 root 版
+        - LSPosed edition / LSPosed 版
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version / 应用版本
+      description: Settings › About / 设置 › 关于
+      placeholder: 0.6.0 (417)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, Android version, launcher / 设备、Android 版本、桌面
+      placeholder: Pixel 9, Android 17, Lawnchair 15
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / 发生了什么
+      description: What you did, what you expected and what you saw. Screenshots or a recording help. / 你做了什么、预期是什么、实际看到什么。附截图或录屏更好。
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Logs / 日志
+      description: Settings › Advanced › Export logs, then attach the file. / 设置 › 高级 › 导出日志，然后附上文件。
+    validations:
+      required: false

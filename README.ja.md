@@ -1,0 +1,126 @@
+<p align="center">
+  <img src="docs/readme/sticker.png" width="560" alt="HomeTint">
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <b>日本語</b>
+</p>
+
+<p align="center">
+  <a href="https://shiomi.moe/hometint/">公式サイト</a> · <a href="https://icons.shiomi.moe/">コミュニティライブラリ</a> · <a href="https://github.com/ShiomiMio/HomeTint/releases">ダウンロード</a>
+</p>
+
+HomeTint は、Pixel や AOSP ベースの Android にアイコンのテーマストアをもたらします。アイコンライブラリはオンラインコミュニティから入手するか自分で作れて、1 つのライブラリに Monet アイコンとカラーアイコンの両方を収められます。HomeTint はそれをスマートフォン上でアイコンパックにします。すべてのアプリに、壁紙の色に合わせたアイコンが付きます。root は不要です。
+
+<p align="center">
+  <img src="docs/readme/ja/home.png" width="24%" alt="HomeTint のアイコンを使ったホーム画面">
+  <img src="docs/readme/ja/libraries.png" width="24%" alt="アイコンライブラリとライブラリのメニュー">
+  <img src="docs/readme/ja/pack.png" width="24%" alt="HomeTint が作ったアイコンパックのページ">
+  <img src="docs/readme/ja/icons.png" width="24%" alt="アイコンパックのアイコン">
+</p>
+<p align="center"><sub>Android 17 の Pixel Launcher · アイコンライブラリ · HomeTint が作ったアイコンパック · そのアイコン</sub></p>
+
+## Pixel・AOSP 向けのアイコンテーマストア
+
+- **選んで適用**：コミュニティでライブラリを選んでダウンロードし、Lawnchair、Nova、Kvaesitso などアイコンパックに対応したランチャーでアイコンパックとして適用します。root がある場合、LSPosed 版は Pixel Launcher や AOSP Launcher3 自体に適用します。
+- **常に最新**：ライブラリの新しいバージョンはインストール済みのものをそのまま更新し、アイコンやアプリが変わるとアイコンパックは自動で作り直されます。
+- **すべてのアプリに対応**：テーマアイコンのないアプリにも、ライブラリ、システムの再描画、またはアプリアイコンからの自動生成でアイコンが付きます。
+
+## アイコンライブラリ：Monet アイコンとカラーアイコン
+
+アイコンライブラリは、2 種類のアイコンをまとめて収められる zip で、パッケージ名でアプリと照合されます。
+
+- **Monet アイコン**：壁紙の色で塗られる白い図形で、テーマアイコンの見た目になります。
+- **カラーアイコン**：フルカラーのアイコン。デザインどおりに表示するか、システムの形に切り抜くかを選べます。
+
+ライブラリはコミュニティから入手できるほか、インストール済みのテーマアイコンパック（Lawnicons、Arcticons など）からの移行、任意のライブラリ zip のインポート、インストール済みのアイコンパックの変換（個人での使用に限ります）にも対応しています。HomeTint はサードパーティのアイコンを同梱していません。
+
+自作するときは、アプリが今表示しているアイコンからアプリごとに選ぶか、[アイコンライブラリの作り方](docs/CREATING_LIBRARIES.en.md)（英語）に沿って作ります。[`hometint-libtools`](docs/LIBRARY_TOOLS.en.md)（英語）はライブラリを検査し、できるだけ小さい zip にパックします。
+
+## スマートフォンでアイコンパックを作成
+
+- **アイコンパックを作成**：HomeTint がスマートフォン上であなたのアイコンからアイコンパックのアプリを作り、インストールします。
+- **専用のページ**：各アイコンパックには Material 3 Expressive のページがあり、アイコン、端末のアプリをどれだけカバーしているか、作者とライセンスの情報、適用方法を表示します。
+- **共有・販売**：独自のパッケージ名、バージョン、署名鍵を設定でき、支援の方法やメールでのアイコンリクエストを添えられます。Android プロジェクトとしてエクスポートし、ストア向けの App Bundle をビルドすることもできます。どのアイコンパックもインストールや共有の前に検査され、中身は HomeTint のテンプレートとあなたのアイコンだけで、権限は一切要求しません。詳しくは[アイコンパックの公開](docs/PUBLISHING_PACKS.en.md)（英語）をご覧ください。
+
+## オンラインコミュニティ
+
+[icons.shiomi.moe](https://icons.shiomi.moe/) とアプリ内で：
+
+- **見つける**：検索し、いいねの多い順、ダウンロードの多い順、今週の人気順で並べ替えられます。
+- **フォロー**：ライブラリへのいいねとブックマーク、作者のフォロー、作者ページの閲覧、作者への直接の支援ができます。
+- **共有**：GitHub でログインして、ライブラリとその新しいバージョンをアップロードします。
+
+コミュニティサーバーは誰でも運用でき（[コミュニティサーバーの運用](docs/SELF_HOSTING.md)、中国語）、アプリは複数のサーバーを使えます。コミュニティ機能は設定でオフにできます。[プライバシーポリシー](docs/PRIVACY.ja.md)と[利用ポリシー](docs/RULES.ja.md)もご覧ください。
+
+## そのほかの機能
+
+- **アプリごとの設定**：取得元（アプリ内蔵、システムの再描画、4 つの生成方式、アイコンライブラリ、アイコンパックのアイコン、画像、別のアプリのレイヤー、元のアイコン）とサイズ（30〜150%）を選べます。
+- **ColorOS と OxygenOS**（LSPosed 版）：Monet アイコンはホーム画面、ホーム画面のフォルダ、ドックだけに表示され、アプリドロワー、検索、履歴は ART+ のアイコンのままです。アプリを開く・閉じるアニメーションもテーマアイコンを使います。任意で、設定や共有メニューなどのシステム画面でもカラーアイコンを使えます。
+- **Pixel Launcher と AOSP Launcher3**（LSPosed 版）：Monet アイコンをどこに表示するかはシステムのテーマアイコンのスイッチで決まります。変更はランチャーを再起動せずにその場で反映され、ランチャーがクラッシュを繰り返すとモジュールは自動で無効になります。
+- **移行**：Lawnchair（と Neo Launcher）や Kvaesitso でアプリごとに設定したアイコンを HomeTint に移行できます。
+- **アプリ**：Material 3 Expressive で、壁紙の色に合わせて表示されます。タブレットや開いた折りたたみ端末では 2 ペイン表示になり、キーボード、マウス、ドラッグ＆ドロップ、TalkBack に対応しています。すべての設定とカスタムアイコンを 1 つの zip に、手動または変更のたびに自動でバックアップします。
+- **言語**：English（US / UK）、简体中文、繁體中文（台灣 / 香港）、日本語、한국어、Deutsch、Español、Français、Português (Brasil)、Русский、Türkçe、العربية、Tiếng Việt、Bahasa Indonesia。アイコンパックのページもこれらの言語に対応しています。
+
+## ダウンロード
+
+[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)。HomeTint には 2 つの版があり、両方を同時にインストールできます。
+
+| | root 不要版 | LSPosed 版 |
+|---|---|---|
+| ファイル | `HomeTint-v*-noroot.apk` | `HomeTint-v*.apk` |
+| 必要なもの | Android 12 以降 | root と LSPosed または Vector（API 102 以降） |
+| アイコンが表示される場所 | アイコンパックに対応したランチャー | システムのランチャーと、アイコンパックに対応したランチャー |
+
+「設定 › バックアップ › 設定を…版に移行」で、設定とアイコンライブラリをもう一方の版に移せます。アイコンパックは作成した版がそれぞれ管理します。
+
+LSPosed 版は LSPosed モジュールリポジトリ（`moe.shiomi.hometint`）にもあります。設定方法：
+
+1. LSPosed または Vector（API 102 以降）をインストールします。
+2. `HomeTint-v*.apk` をインストールします。
+3. LSPosed → モジュール → HomeTint を有効にし、適用範囲で使っているランチャー（ColorOS の「システムランチャー」、または Pixel Launcher / Launcher3）を選びます。
+4. システムのアイコンスタイルを ART+ のままにして、HomeTint のスタートページで「ランチャーを再起動」をタップするか、端末を再起動します。
+
+アンインストール：「システム画面でもカラーアイコンを使用」をオンにしている場合は先にオフにし、アプリをアンインストールしてから、ランチャーまたは端末を再起動します。
+
+## 開発者向け
+
+| | |
+|---|---|
+| [アイコンライブラリの作り方](docs/CREATING_LIBRARIES.en.md)（英語） | ライブラリを手作業で作る手順 |
+| [ライブラリツール](docs/LIBRARY_TOOLS.en.md)（英語） | `hometint-libtools`：ライブラリの検査、できるだけ小さい zip へのパック（エイリアスは自動で書き込み）、展開、新規作成。CI の例付き |
+| [フォーマット仕様](docs/LIBRARY_FORMAT.md)（中国語） | フォーマットのすべてのルール |
+| [アイコンパックの公開](docs/PUBLISHING_PACKS.en.md)（英語） | パッケージ名、署名鍵、ライセンス、ストア向けビルド |
+| [コミュニティの説明](docs/COMMUNITY.md)、[コミュニティサーバーの運用](docs/SELF_HOSTING.md)（中国語） | コミュニティサーバーの API と、自分で運用する方法 |
+
+### ビルド
+
+JDK 17 以降と Android SDK（compileSdk 37.2、SDK の `platforms/android-37.2`）が必要です。
+
+```bash
+./gradlew distApk
+```
+
+APK は `dist/` に出力されます：`HomeTint-v<バージョン>.apk`（LSPosed 版）と `HomeTint-v<バージョン>-noroot.apk`（root 不要版）。どちらも同じコードから作られます（Gradle のフレーバー `lsposed` と `noroot`）。
+`./gradlew :format:test :server:test :libtools:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest` で単体テストを実行します。`./gradlew :libtools:libtoolsJar` でライブラリツールを、`./gradlew :server:serverJar` でコミュニティサーバーをビルドします。Android SDK がない環境では、どちらも `-Phometint.serverOnly=true` を付けます。
+
+UI のテキスト：言語ごとに `tools/i18n/<言語>.json` の 1 ファイルです（`en.json` が原文、`NOTES.md` は翻訳者向け、共通の用語は `tools/i18n/GLOSSARY.md`）。編集したら `python tools/strings_gen.py` を実行してください。抜けている項目、プレースホルダー、複数形をチェックしてから `strings.xml`（アイコンパックのテンプレートとコミュニティサーバーのページのテキストを含む）を生成します。生成されたファイルは直接編集しないでください。
+
+リリース署名：プロジェクトのルートに `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`）を置くか、環境変数 `HOMETINT_STORE_FILE`、`HOMETINT_STORE_PASSWORD`、`HOMETINT_KEY_ALIAS`、`HOMETINT_KEY_PASSWORD` を設定します。どちらもない場合はデバッグ鍵で署名されます。
+
+### 仕組み
+
+- `hook/`：ランチャーのプロセス内のフック。ColorOS のランチャー（`Hooks`）：ランチャーがキャッシュするアイコンにモノクロレイヤーと ART+ の形のプレートを付け、ランチャー自身のテーマアイコンをホーム画面、フォルダ、ドックでだけ描画させます。Launcher3 ベースのランチャー（`Launcher3Hooks`）：ランチャーがアイコンプロバイダーにアイコンを求めたときに、HomeTint のモノクロレイヤーまたはカラーアイコンを渡し、設定をアイコンキャッシュの状態に書き込むので、設定が変わるとアイコンが作り直されます。
+- `core/`：ランチャーと設定アプリで共有する取得元の解決と描画。プレビューと実際の表示が一致します。
+- `app/`：設定アプリ。設定はアプリ内に保存され、LSPosed のリモート設定とリモートファイルでランチャーに渡されます。
+- `format/`：ライブラリのフォーマット。アプリ、コミュニティサーバー（`server/`）、ライブラリツール（`libtools/`）で共有しているので、3 つともライブラリを同じように読み取ります。
+
+## 開発を支援
+
+Ethereum などの EVM チェーン：`0x065DD4B7409FCFC466373ed2E3b693a6262d0D0E`
+
+## ライセンス
+
+© 2026 汐見未央（ShiomiMio）。[GPL-3.0-or-later](LICENSE)。サードパーティのコンポーネント：[NOTICE](NOTICE)。
+
+アイコンパックのテンプレート（`iconpack/`：HomeTint が作るすべてのアイコンパックに含まれるページとコード）は別途 [Apache-2.0](iconpack/LICENSE) でライセンスされています（[iconpack/NOTICE](iconpack/NOTICE)）。HomeTint で作ったアイコンパックは、作者が決めた条件で共有・公開・販売できます（[アイコンパックの公開](docs/PUBLISHING_PACKS.en.md)、英語）。その際、各アイコンパックに含まれる表記（アイコンパックのページ › 情報 › オープンソース ライセンス）を残してください。アイコンパックのアイコンとテキストは作者のものです。ほかのアイコンライブラリから取り入れたアイコンには、そのライブラリのライセンスが適用されます。

@@ -1,0 +1,130 @@
+<p align="center">
+  <img src="docs/readme/sticker.png" width="560" alt="HomeTint">
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <b>简体中文</b> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">
+  <a href="https://shiomi.moe/hometint/">官网</a> · <a href="https://icons.shiomi.moe/">社区图标库</a> · <a href="https://github.com/ShiomiMio/HomeTint/releases">下载</a>
+</p>
+
+HomeTint 为类原生 Android（Pixel 及其他基于 AOSP 的系统）带来图标的主题商店：从在线社区获取图标库，或自己制作，每个图标库都可以同时包含莫奈图标和彩色图标；HomeTint 在手机上把它们做成图标包。每个应用都会得到跟随壁纸配色的图标，不需要 root。
+
+<p align="center">
+  <img src="docs/readme/zh-Hans/home.png" width="24%" alt="使用 HomeTint 图标的主屏幕">
+  <img src="docs/readme/zh-Hans/libraries.png" width="24%" alt="图标库和图标库菜单">
+  <img src="docs/readme/zh-Hans/pack.png" width="24%" alt="HomeTint 生成的图标包页面">
+  <img src="docs/readme/zh-Hans/icons.png" width="24%" alt="图标包中的图标">
+</p>
+<p align="center"><sub>Android 17 上的 Pixel Launcher · 图标库 · HomeTint 生成的图标包 · 图标包中的图标</sub></p>
+
+## 类原生系统的图标主题商店
+
+- **浏览并应用**：在社区挑选图标库，下载后作为图标包用于 Lawnchair、Nova、Kvaesitso 等支持图标包的桌面。有 root 时，LSPosed 版直接在 Pixel Launcher 和 AOSP Launcher3 中使用。
+- **保持更新**：图标库的新版本会直接更新已安装的版本；图标或应用变化后，图标包会自动重建。
+- **覆盖每个应用**：没有主题图标的应用也会得到图标，来自图标库、系统重绘的图标，或由应用图标自动生成。
+
+## 图标库：莫奈图标和彩色图标
+
+图标库是一个 zip，可以同时包含两种图标，按包名匹配应用：
+
+- **莫奈图标**：白色图形，按壁纸配色着色，呈现主题图标的效果。
+- **彩色图标**：全彩图标，可以保持原设计，也可以裁成系统形状。
+
+图标库可以从社区获取，可以从已安装的主题图标包（Lawnicons、Arcticons 等）迁移，可以导入任意图标库 zip，也可以把已安装的图标包转换为图标库，供个人使用。HomeTint 不附带任何第三方图标。
+
+自己制作时，可以从应用当前显示的图标中逐个挑选，也可以按[图标库制作指南](docs/CREATING_LIBRARIES.md)手工制作。[`hometint-libtools`](docs/LIBRARY_TOOLS.md) 可以检查图标库，并打包成尽可能小的 zip。
+
+## 在手机上制作图标包
+
+- **制作图标包**：HomeTint 在手机上把你的图标生成为一个图标包应用并安装。
+- **独立页面**：每个图标包都有自己的 Material 3 Expressive 页面，展示图标、覆盖了本机多少应用、作者与许可信息，以及使用方法。
+- **分享或出售**：自定包名、版本号和签名密钥，附上打赏方式和邮件图标请求，也可以导出为 Android 项目，构建上架应用商店用的 App Bundle。每个图标包在安装或分享前都会检查：只含 HomeTint 的模板和你的图标，不申请任何权限。详见[发布图标包](docs/PUBLISHING_PACKS.md)。
+
+## 在线社区
+
+在 [icons.shiomi.moe](https://icons.shiomi.moe/) 和应用内：
+
+- **发现**：搜索，按点赞最多、下载最多或本周热门排序。
+- **关注**：点赞、收藏图标库，关注作者，查看作者主页，直接打赏作者。
+- **分享**：用 GitHub 账号登录后上传图标库及其新版本。
+
+任何人都可以自建社区服务器（见[自建社区服务器](docs/SELF_HOSTING.md)），应用可以同时使用多个服务器。社区功能可以在设置中关闭。另见[隐私政策](docs/PRIVACY.md)和[使用政策](docs/RULES.md)。
+
+## 其他功能
+
+- **逐应用设置**：选择来源（应用自带、系统重绘、四种生成方式、图标库、图标包中的图标、图片、借用其他应用的图层、原图标）和大小（30%–150%）。
+- **ColorOS 和 OxygenOS**（LSPosed 版）：莫奈图标只用于主屏幕、主屏幕文件夹和底栏，应用抽屉、搜索和最近任务保留 ART+ 图标。打开、关闭应用的动画也使用主题图标。可选：设置、分享菜单等系统界面也使用彩色图标。
+- **Pixel Launcher 和 AOSP Launcher3**（LSPosed 版）：莫奈图标在哪里显示由系统的主题图标开关决定。更改即时生效，无需重启桌面；桌面连续崩溃时，模块会自动停用。
+- **迁移**：Lawnchair（及 Neo Launcher）和 Kvaesitso 中逐个应用设置的图标可以迁移到 HomeTint。
+- **应用本身**：Material 3 Expressive，跟随壁纸配色；平板和展开的折叠屏上分为两栏；支持键盘、鼠标、拖放和 TalkBack。所有设置和自定义图标备份为一个 zip，可以手动备份，也可以在每次更改后自动备份。
+- **语言**：English（US / UK）、简体中文、繁體中文（台灣 / 香港）、日本語、한국어、Deutsch、Español、Français、Português (Brasil)、Русский、Türkçe、العربية、Tiếng Việt、Bahasa Indonesia。图标包页面同样支持这些语言。
+
+## 下载
+
+[GitHub Releases](https://github.com/ShiomiMio/HomeTint/releases)。HomeTint 有两个版本，可以同时安装。
+
+| | 免 root 版 | LSPosed 版 |
+|---|---|---|
+| 文件 | `HomeTint-v*-noroot.apk` | `HomeTint-v*.apk` |
+| 要求 | Android 12 或更新 | root，以及 LSPosed 或 Vector（API 102 或更新） |
+| 图标显示在 | 支持图标包的桌面 | 系统桌面，以及支持图标包的桌面 |
+
+「设置 › 备份 › 迁移设置到…」可以把设置和图标库迁移到另一个版本。图标包仍由制作它的版本管理。
+
+LSPosed 版也在 LSPosed 模块仓库中（`moe.shiomi.hometint`）。安装步骤：
+
+1. 安装 LSPosed 或 Vector（API 102 或更新）。
+2. 安装 `HomeTint-v*.apk`。
+3. LSPosed → 模块 → 启用 HomeTint，作用域勾选正在使用的系统桌面（ColorOS 的「系统桌面」，或 Pixel Launcher / Launcher3）。
+4. 系统图标风格保持 ART+，然后在 HomeTint 首页点「重启桌面」，或重启手机。
+
+卸载：如果开启过「系统界面也用彩色图标」，先关闭它，再卸载应用，然后重启桌面或重启手机。
+
+## 开发者
+
+| | |
+|---|---|
+| [图标库制作指南](docs/CREATING_LIBRARIES.md) | 一步步手工制作图标库 |
+| [图标库工具](docs/LIBRARY_TOOLS.md) | `hometint-libtools`：检查图标库，打包成尽可能小的 zip（自动写别名），解包，新建图标库；附 CI 示例 |
+| [图标库格式规范](docs/LIBRARY_FORMAT.md) | 格式的每一条规则 |
+| [发布图标包](docs/PUBLISHING_PACKS.md) | 包名、签名密钥、许可协议、上架构建 |
+| [社区说明](docs/COMMUNITY.md)、[自建社区服务器](docs/SELF_HOSTING.md) | 社区服务器的 API，以及如何自建 |
+
+### 构建
+
+需要 JDK 17+ 与 Android SDK（compileSdk 37.2，SDK 里的 `platforms/android-37.2`）。
+
+```bash
+./gradlew distApk
+```
+
+产物在 `dist/`：`HomeTint-v<版本>.apk`（LSPosed 版）和 `HomeTint-v<版本>-noroot.apk`（免 root 版），两者来自同一份代码（Gradle 的 `lsposed` 和 `noroot` 两个 flavor）。
+`./gradlew :format:test :server:test :libtools:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest` 运行单元测试。`./gradlew :libtools:libtoolsJar` 构建图标库工具，`./gradlew :server:serverJar` 构建社区服务器；没有 Android SDK 时，两者都加 `-Phometint.serverOnly=true`。
+
+界面文字：每种语言一个文件，在 `tools/i18n/<语言>.json`（`en.json` 是原文，`NOTES.md` 写给译者，共用术语在 `tools/i18n/GLOSSARY.md`）。改完运行 `python tools/strings_gen.py`：它会检查缺失的条目、占位符和复数形式，再生成 `strings.xml`（包括图标包模板和社区服务器的页面文字）。生成的文件不要直接改。
+
+发布签名：在项目根目录放 `keystore.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`），或设置环境变量 `HOMETINT_STORE_FILE`、`HOMETINT_STORE_PASSWORD`、`HOMETINT_KEY_ALIAS`、`HOMETINT_KEY_PASSWORD`。都没有时使用调试签名。
+
+### 工作原理
+
+- `hook/`：桌面进程内的钩子。ColorOS 桌面（`Hooks`）：为桌面缓存的图标附加单色图层和 ART+ 形状的底板，并且只在主屏幕、文件夹和底栏使用桌面自带的主题图标绘制。Launcher3 系桌面（`Launcher3Hooks`）：在桌面向图标提供者取图标时，给出 HomeTint 的单色图层或彩色图标，并把配置写进图标缓存的状态，配置一变图标就重建。
+- `core/`：桌面和设置应用共用的来源解析与渲染，预览与实际效果一致。
+- `app/`：设置应用。配置保存在应用内，通过 LSPosed 的远程偏好和远程文件发布给桌面。
+- `format/`：图标库格式，由应用、社区服务器（`server/`）和图标库工具（`libtools/`）共用，三者读取图标库的方式完全一致。
+
+## 支持开发
+
+支付宝：
+
+<img src="docs/readme/donate-alipay.png" width="200" alt="支付宝收款码">
+
+以太坊等 EVM 链：`0x065DD4B7409FCFC466373ed2E3b693a6262d0D0E`
+
+## 许可
+
+© 2026 汐見未央（ShiomiMio）。[GPL-3.0-or-later](LICENSE)。第三方组件见 [NOTICE](NOTICE)。
+
+图标包模板（`iconpack/`，即每个生成的图标包里的页面和代码）单独使用 [Apache-2.0](iconpack/LICENSE)，见 [iconpack/NOTICE](iconpack/NOTICE)。用 HomeTint 生成的图标包可以按作者自己定的条款分享、发布和出售（见[发布图标包](docs/PUBLISHING_PACKS.md)），只需保留图标包里自带的许可声明（图标包页面 › 关于 › 开源许可）。图标包里的图标和文字来自作者本人；收录了来自其他图标库的图标时，以那些图标库的许可为准。
