@@ -402,7 +402,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
             }
             m == "GET" && !p.startsWith("/api/") && !p.startsWith("/files/") && !p.startsWith("/login/") -> {
                 val lang = webLang(c)
-                c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "srv_page_not_found"), webViewer(c)), lang.tag)
+                c.webHtml(404, web.page(lang, "404 · " + config.name, web.notFound(lang), webViewer(c)), lang.tag)
             }
             else -> c.error(404, "not_found")
         }
@@ -515,7 +515,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         }
         if (!isAdmin(s)) {
             val lang = webLang(c)
-            c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "srv_page_not_found"), webViewer(c)), lang.tag)
+            c.webHtml(404, web.page(lang, "404 · " + config.name, web.notFound(lang), webViewer(c)), lang.tag)
             return null
         }
         return s
@@ -571,7 +571,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val userId = id.toLongOrNull()
         webAdminOnly(c, if (userId != null) "/admin/user/$userId" else "/admin") ?: return
         val p = userId?.let(::person)
-            ?: return webAdminPage(c, lang, null, web.notFound(lang, "srv_page_not_found"), status = 404)
+            ?: return webAdminPage(c, lang, "404", web.notFound(lang), status = 404)
         // (Libraries named in the reports they sent: by id, any of them.)
         val names = (p.reportsBy + p.reportsAbout).mapNotNull { r -> store.get(r.library)?.let { it.id to it.name } }.toMap()
         val authorPage = p.libraries.any(::listed)
@@ -586,7 +586,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val known = id.matches(Regex("[0-9a-z-]{1,40}"))
         webAdminOnly(c, if (known) "/admin/library/$id" else "/admin") ?: return
         val f = (if (known) libraryFile(id) else null)
-            ?: return webAdminPage(c, lang, null, web.notFound(lang, "err_not_found"), status = 404)
+            ?: return webAdminPage(c, lang, "404", web.notFound(lang, "err_not_found"), status = 404)
         webAdminPage(c, lang, f.lib.name, web.adminLibrary(lang, webViewer(c)!!, f, f.sameContent.associate { it.id to libraryState(it) }, REASONS))
     }
 
@@ -783,7 +783,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         limiter.check("web:" + c.client, 600, 60_000)
         val lang = webLang(c)
         val viewer = webViewer(c)
-        val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "err_not_found"), viewer, current = "catalog"), lang.tag)
+        val l = store.get(id)?.takeIf(::listed) ?: return c.webHtml(404, web.page(lang, "404 · " + config.name, web.notFound(lang, "err_not_found"), viewer, current = "catalog"), lang.tag)
         val item = webItem(l)
         val more = store.byOwnerId(l.ownerId, l.owner).filter { it.id != l.id && listed(it) }.sortedByDescending { it.updated }.take(MORE_FROM).map(::webItem)
         c.webHtml(200, web.page(lang, l.name + " · " + config.name, web.library(lang, item, viewer, more), viewer, current = "catalog",
@@ -797,7 +797,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val a = authorStats().firstOrNull { it.login.equals(login, ignoreCase = true) }
         val items = a?.libraries.orEmpty().map(::webItem)
         val viewer = webViewer(c)
-        if (a == null || items.isEmpty()) return c.webHtml(404, web.page(lang, config.name, web.notFound(lang, "no_matching_authors"), viewer, current = "authors"), lang.tag)
+        if (a == null || items.isEmpty()) return c.webHtml(404, web.page(lang, "404 · " + config.name, web.notFound(lang), viewer, current = "authors"), lang.tag)
         val name = items.first().ownerName.ifEmpty { "@" + items.first().lib.owner }
         val author = webAuthor(a)
         c.webHtml(200, web.page(lang, name + " · " + config.name, web.user(lang, items, viewer, author), viewer, current = "authors",

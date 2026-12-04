@@ -12,11 +12,15 @@
   --field: #ffffff;
   --border: #dedcd1;        /* border secondary: every hairline */
   --border-strong: #c2c0b6; /* border primary: input borders */
-  --ink: #141413;
-  --text: #30302e;
-  --text-nav: #3d3d3a;
-  --text-2: #5e5d59;
-  --text-3: #87867f;        /* quaternary: placeholders, dimmed (hover) states */
+  --ink: #141413;           /* foreground primary */
+  --body: #141413;          /* long reading text */
+  --text: #30302e;          /* foreground secondary */
+  --text-nav: #3d3d3a;      /* the masthead's pills and menu rows */
+  --text-2: #5e5d59;        /* foreground tertiary: meta, labels, captions */
+  --text-3: #87867f;        /* foreground quaternary: placeholders, dimmed (hover) states */
+  --control: #87867f;       /* the rim of a checkbox or a radio button (3:1 on the field in both themes) */
+  --track: #d1cfc5;         /* background quaternary: a switch's track */
+  --toggle-on: #2c84db;     /* a switch turned on (anthropic.com's toggle) */
   --btn: #141413;
   --on-btn: #faf9f5;
   --btn2: #e8e6dc;
@@ -25,7 +29,11 @@
   --focus: #154c92;
   --accent: #d97757;
   --hairline: color-mix(in srgb, var(--ink) 5%, transparent);
+  /* Motion vocabulary (shiomi.moe's site.css). */
+  --ease-rise: cubic-bezier(.16, 1, .3, 1);
+  --ease-fade: cubic-bezier(.2, .7, .1, 1);
   --ease-out-quart: cubic-bezier(.165, .84, .44, 1);
+  --ease-standard: cubic-bezier(.4, 0, .2, 1);
   /* A payment code's QR: dark modules on a light plate in both themes (payment apps scan it so). */
   --qr-dark: #000000;
   --qr-light: #ffffff;
@@ -44,7 +52,7 @@
   --sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans",
     "Microsoft YaHei UI", "Malgun Gothic", "Noto Sans", sans-serif;
   /* (A serif for Latin text; CJK falls to a serif where the system has a good one, else to the sans, never to a bitmap Song face.) */
-  --serif: "Iowan Old Style", Charter, "Charter BT", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "Noto Serif JP", "Hiragino Mincho ProN",
+  --serif: "Serif Digits", "Iowan Old Style", Charter, "Charter BT", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "Noto Serif JP", "Hiragino Mincho ProN",
     "Microsoft YaHei UI", sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
   /* The page's side margin (anthropic.com's 32 / 48 / 80) and the top space under the masthead (48 / 64 / 80). */
@@ -52,7 +60,9 @@
   --top-space: 48px;
   --fs-display: clamp(30px, calc(25.41px + 1.176vw), 48px);
   --fs-lead: clamp(20px, calc(19.49px + .131vw), 22px);
-  --fs-tile: clamp(18px, calc(17.49px + .131vw), 20px);
+  --fs-h5: clamp(20px, calc(19.49px + .131vw), 22px);
+  --fs-body-3: clamp(16px, calc(15.75px + .065vw), 17px);
+  --fs-statement: clamp(25px, calc(19.14px + 1.503vw), 48px);
   /* Small labels: monospaced capitals in Latin scripts; Chinese, Japanese and Korean in the sans, without the spacing. */
   --label-font: var(--mono);
   --label-track: .04em;
@@ -60,6 +70,19 @@
 :root:lang(zh), :root:lang(ja), :root:lang(ko), :root:lang(ar), :root:lang(fa), :root:lang(he) { --label-font: var(--sans); --label-track: 0; }
 @media (min-width: 768px) { :root { --side: 48px; --top-space: 64px; } }
 @media (min-width: 1280px) { :root { --side: 80px; --top-space: 80px; } }
+/* Lining digits in the serif: Georgia (the Windows serif) has only old-style figures and ignores "lnum", so the digits
+   alone come from Cambria where the system has it (a local face, nothing is fetched), as on shiomi.moe. */
+@font-face { font-family: "Serif Digits"; src: local("Cambria"); unicode-range: U+0030-0039, U+266A-266B; }
+/* Japanese and Traditional Chinese in faces made for them (Windows has neither PingFang nor Hiragino, so the first CJK
+   face in the shared stacks would be YaHei: Simplified shapes, small kana), as on shiomi.moe. */
+:root:lang(ja) {
+  --sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, "Hiragino Sans", "Yu Gothic UI", "Meiryo UI", "Noto Sans JP", sans-serif;
+  --serif: "Serif Digits", "Iowan Old Style", Charter, "Charter BT", Georgia, "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Yu Gothic UI", sans-serif;
+}
+:root:lang(zh-TW), :root:lang(zh-HK) {
+  --sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, "PingFang TC", "Microsoft JhengHei UI", "Noto Sans TC", sans-serif;
+  --serif: "Serif Digits", "Iowan Old Style", Charter, "Charter BT", Georgia, "Noto Serif TC", "Source Han Serif TC", "Songti TC", "Microsoft JhengHei UI", sans-serif;
+}
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1f1e1d;
@@ -70,10 +93,12 @@
     --border: #3d3d3a;
     --border-strong: #4d4c48;
     --ink: #faf9f5;
-    --text: #e8e6dc;
+    --body: #e8e6dc;
+    --text: #b0aea5;
     --text-nav: #e8e6dc;
-    --text-2: #b0aea5;
-    --text-3: #87867f;
+    --text-2: #87867f;
+    --text-3: #5e5d59;
+    --track: #4d4c48;
     --btn: #faf9f5;
     --on-btn: #141413;
     --btn2: #30302e;
@@ -93,13 +118,14 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--text);
-  font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 var(--fs-body-3)/1.53 var(--sans); font-feature-settings: "pnum" on, "lnum" on, "liga" on; font-synthesis: none;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
 body.site { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 body.site > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 a { color: var(--ink); text-decoration-thickness: .08em; text-underline-offset: .18em; }
-::selection { background: color-mix(in srgb, var(--surface-3) 70%, var(--text-3)); }
+::selection { background: color-mix(in srgb, var(--text-2) 25%, transparent); }
 img { display: block; }
 .icon { width: 20px; height: 20px; fill: currentColor; flex: none; }
 [dir="rtl"] .icon.mirror { transform: scaleX(-1); }
@@ -128,7 +154,7 @@ img { display: block; }
 .pill {
   display: inline-flex; align-items: center; height: 28px; padding: 0 16px; border: 1px solid var(--surface-3); border-radius: 999px;
   background: var(--surface); color: var(--text-nav); font-size: 13px; letter-spacing: .01em; text-decoration: none; white-space: nowrap;
-  transition: background-color .2s ease-in-out, box-shadow .2s ease-in-out, color .2s ease-in-out;
+  transition: background-color .15s ease-in-out, box-shadow .15s ease-in-out, color .15s ease-in-out;
 }
 .pill:hover { background: var(--surface-3); color: var(--ink); box-shadow: 0 0 0 1px var(--surface-3); }
 .pill[aria-current] { background: var(--surface-3); color: var(--ink); }
@@ -223,17 +249,19 @@ img { display: block; }
 .crumbs a:hover { color: var(--ink); }
 .crumbs .icon { width: 16px; height: 16px; }
 
-/* A segmented control (as Anthropic's "All | Product | Company"): the chosen one in ink. */
-.segmented { display: inline-flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
-.seg-btn {
-  display: inline-flex; align-items: center; height: 36px; padding: 0 18px; flex: none;
-  background: var(--surface-3); color: var(--text); font-size: 14px; text-decoration: none; white-space: nowrap;
-  transition: background-color .2s ease-in-out, color .2s ease-in-out;
+/* A switch of two or more choices, as shiomi.moe's (anthropic.com's pill tabs): a tinted frame, the choices 28 px, the
+   chosen one on an ink pill; an inactive one recedes on hover. Scrolls sideways when the window is too narrow. */
+.segmented {
+  display: inline-flex; flex: none; flex-wrap: nowrap; gap: 2px; max-width: 100%; padding: 4px; border-radius: 24px;
+  background: var(--surface-3); overflow-x: auto; scrollbar-width: none;
 }
-.seg-btn:first-child { border-start-start-radius: 10px; border-end-start-radius: 10px; }
-.seg-btn:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
-.seg-btn:hover { background: var(--border-strong); }
-.seg-btn[aria-current] { background: var(--ink); color: var(--bg); }
+.seg-btn {
+  display: inline-flex; align-items: center; flex: none; height: 28px; padding: 0 16px; border-radius: 999px;
+  background: transparent; color: var(--on-btn2); font-size: 13px; text-decoration: none; white-space: nowrap;
+  transition: background-color .25s cubic-bezier(.85, 0, 0, 1), color .2s ease-out;
+}
+.seg-btn:hover { color: var(--text-3); }
+.seg-btn[aria-current], .seg-btn[aria-current]:hover { background: var(--btn); color: var(--on-btn); }
 
 /* The order: a small bordered button naming it, opening its menu. */
 .sort { flex: none; }
@@ -262,7 +290,7 @@ img { display: block; }
 .art .cover { width: 58%; height: auto; aspect-ratio: 1; }
 .card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 16px 0 0; }
 .card-sub { order: -1; color: var(--text-2); font-size: 13px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s ease-out; }
-.card-title { color: var(--ink); font-size: var(--fs-tile); line-height: 1.3; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s ease-out; }
+.card-title { color: var(--ink); font-size: var(--fs-h5); line-height: 1.25; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s ease-out; }
 .card-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; color: var(--text-2); font: 12px/16px var(--mono); transition: color .2s ease-out; }
 .card-stats > span:not(.vh) { display: inline-flex; align-items: center; gap: 5px; }
 .card-stats .icon { width: 14px; height: 14px; }
@@ -322,7 +350,6 @@ img { display: block; }
    picture on a warm panel beside it, above it on phones), then sections under hairline labels. ---- */
 .article-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 440px); align-items: center; gap: 64px; margin: 32px 0 64px; }
 .article-text { min-width: 0; }
-.article-head.person { grid-template-columns: minmax(0, 1fr) minmax(200px, 260px); }
 .article-text .display { margin: 0; }
 .eyebrow { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 16px; color: var(--text-2); font-size: 13px; line-height: 20px; }
 .eyebrow a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--border-strong); transition: text-decoration-color .2s ease-out; }
@@ -332,10 +359,17 @@ img { display: block; }
 .article-art { display: grid; place-items: center; aspect-ratio: 1; border-radius: 4px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hairline); }
 .article-art .cover.large { width: 56%; height: auto; aspect-ratio: 1; border-radius: 22%; }
 .article-art .cover.large.grid4 { border-radius: 0; gap: 7%; }
+/* (A person's picture stands on the page itself: the panel is for a library's artwork, as anthropic.com's are for
+   illustrations.) */
+.article-head.person { grid-template-columns: minmax(0, 1fr) minmax(120px, 200px); }
+.article-head.person .article-art { background: none; box-shadow: none; }
+.article-head.person .avatar.huge { width: 100%; }
 @media (max-width: 839px) {
   .article-head, .article-head.person { grid-template-columns: 1fr; gap: 24px; margin: 24px 0 48px; }
   .article-art { order: -1; width: 120px; }
   .article-art .avatar.huge { width: 70%; font-size: 48px; }
+  .article-head.person .article-art { width: 88px; }
+  .article-head.person .avatar.huge { width: 100%; font-size: 36px; }
   .hero-actions .button { flex: 1 1 auto; }
   .hero-actions .button.medium { flex: 1 1 100%; }
 }
@@ -353,11 +387,12 @@ img { display: block; }
   .stat-value { font-size: 24px; }
 }
 
-/* Sections: a small bold label on a hairline (as Anthropic's "Latest news"); with an arrow when it leads further. */
+/* Sections: a small bold label between hairlines (shiomi.moe's eyebrow bar, as Anthropic's "Latest news"); with an arrow
+   when it leads further. */
 .block { margin: 80px 0 0; }
 .block.first { margin-top: 0; }
 @media (max-width: 767px) { .block { margin-top: 64px; } }
-.section-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 24px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--ink); font-size: 13px; line-height: 20px; font-weight: 700; }
+.section-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 32px; padding: 16px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--ink); font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: .01em; }
 .title-link { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
 .title-link:hover { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .2em; }
 .title-link .icon { width: 16px; height: 16px; }
@@ -443,18 +478,18 @@ a.li:hover, label.li:hover, button.li:hover { background: var(--surface-2); }
   transform-origin: top right;
 }
 [dir="rtl"] .menu { transform-origin: top left; }
-@media (prefers-reduced-motion: no-preference) { .menu-anchor[open] > .menu { animation: menu-in .15s var(--ease-out-quart) both; } }
-@keyframes menu-in { from { opacity: 0; transform: scale(.96); } }
+@media (prefers-reduced-motion: no-preference) { .menu-anchor[open] > .menu { animation: menu-in .15s ease both; } }
+@keyframes menu-in { from { opacity: 0; transform: scale(.9); } }
 .menu form { margin: 0; }
 .mi {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px;
-  border: 0; border-radius: 8px; background: none; color: var(--text); cursor: pointer; text-align: start; text-decoration: none;
+  border: 0; border-radius: 8px; background: none; color: var(--text-nav); cursor: pointer; text-align: start; text-decoration: none;
   font: inherit; font-size: 14px; line-height: 20px; white-space: normal;
 }
 .mi .icon { width: 18px; height: 18px; color: var(--text-2); }
-.mi:hover { background: var(--surface-2); color: var(--ink); }
+.mi:hover { background: var(--surface-3); color: var(--ink); }
 .mi:has(input[type="file"]:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
-.mi[aria-current] { background: var(--surface-3); color: var(--ink); font-weight: 600; }
+.mi[aria-current] { color: var(--ink); font-weight: 600; }
 .mi[aria-current] .icon { color: var(--ink); }
 .mi.danger, .mi.danger .icon { color: var(--danger); }
 .account-menu .menu { min-width: 240px; }
@@ -465,25 +500,23 @@ a.li:hover, label.li:hover, button.li:hover { background: var(--surface-2); }
 .menu-divider { height: 1px; margin: 6px 4px; background: var(--border); }
 
 /* ---- Controls ---- */
-/* Switch: a 44 × 24 track; its knob carries a close mark off and a check on (the track ink when on). */
+/* Switch: anthropic.com's toggle: a 36 × 22 track in the quaternary tone, a 16 px knob in ink 3 px in; blue when on. */
 .switch-box { position: relative; display: inline-flex; flex: none; }
 .switch {
   appearance: none; -webkit-appearance: none; position: relative; flex: none;
-  width: 44px; height: 24px; margin: 0; border: 0; border-radius: 12px; background: var(--border-strong); cursor: pointer; transition: background-color .2s;
+  width: 36px; height: 22px; margin: 0; border: 0; border-radius: 999px; background: var(--track); cursor: pointer; transition: background-color .2s;
 }
-.switch::before { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--field); box-shadow: 0 1px 2px rgb(20 20 19 / .25); transition: inset-inline-start .22s cubic-bezier(.3, 1.3, .6, 1); }
-.switch:checked { background: var(--btn); }
-.switch:checked::before { inset-inline-start: 22px; background: var(--on-btn); }
-.switch-box .icon { position: absolute; top: 6px; width: 12px; height: 12px; pointer-events: none; transition: opacity .15s, inset-inline-start .22s cubic-bezier(.3, 1.3, .6, 1); }
-.sw-off { inset-inline-start: 6px; color: var(--text-3); }
-.sw-on { inset-inline-start: 26px; color: var(--btn); opacity: 0; }
-.switch:checked ~ .sw-on { opacity: 1; }
-.switch:checked ~ .sw-off { opacity: 0; }
+.switch::before {
+  content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--ink); transition: inset-inline-start .2s var(--ease-out-quart);
+}
+.switch:checked { background: var(--toggle-on); }
+.switch:checked::before { inset-inline-start: 17px; }
 
 /* Checkbox: an 18 box with 5 corners; checked in ink. */
 .checkbox {
   appearance: none; -webkit-appearance: none; position: relative; flex: none; display: grid; place-content: center;
-  width: 18px; height: 18px; margin: 3px; border: 1.5px solid var(--text-3); border-radius: 5px; background: var(--field); cursor: pointer;
+  width: 18px; height: 18px; margin: 3px; border: 1.5px solid var(--control); border-radius: 5px; background: var(--field); cursor: pointer;
 }
 .checkbox:hover { border-color: var(--ink); }
 .checkbox:checked { border-color: var(--btn); background: var(--btn); }
@@ -491,7 +524,7 @@ a.li:hover, label.li:hover, button.li:hover { background: var(--surface-2); }
 .check-row { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 0; cursor: pointer; }
 .radio {
   appearance: none; -webkit-appearance: none; display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin: 0;
-  border: 2px solid var(--text-3); border-radius: 50%; background: var(--field); cursor: pointer;
+  border: 2px solid var(--control); border-radius: 50%; background: var(--field); cursor: pointer;
 }
 .radio:hover { border-color: var(--ink); }
 .radio:checked { border-color: var(--btn); }
@@ -611,12 +644,14 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
 .page.doc { max-width: calc(720px + 2 * var(--side)); }
 .sheet { margin: var(--top-space) 0 0; }
 .sheet h1 { margin: 0 0 24px; color: var(--ink); font: 400 clamp(25px, calc(22.2px + .719vw), 36px)/1.2 var(--serif); overflow-wrap: anywhere; text-wrap: balance; }
-@media (max-width: 599px) { .sheet-actions > .button { flex: 1 1 0; } }
-.sheet p, .sheet li { margin: 0 0 14px; font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+.sheet p, .sheet li { margin: 0 0 14px; color: var(--body); font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+/* (A policy reads as shiomi.moe's articles: the serif at body size, 20 px between paragraphs, 8 px between items.) */
+.sheet.doc p:not([class]), .sheet.doc li:not([class]) { margin: 0 0 20px; font: 400 var(--fs-body-3)/1.53 var(--serif); text-wrap: pretty; }
+.sheet.doc li:not([class]) { margin-bottom: 8px; }
 .sheet .facts { padding: 14px 16px; border-radius: 12px; background: var(--surface); color: var(--text-2); font-size: 14px; line-height: 22px; }
 .sheet form { margin: 0; }
 .sheet .check-row span { font-size: 14px; line-height: 22px; }
-.sheet-actions { justify-content: flex-end; margin-top: 32px; }
+.sheet-actions { margin-top: 32px; }
 .sheet.doc h1 { margin-bottom: 32px; font: 600 var(--fs-display)/1.16 var(--sans); }
 .sheet.doc h2 { margin: 48px 0 16px; color: var(--ink); font-size: clamp(22px, calc(20.47px + .392vw), 28px); line-height: 1.25; font-weight: 700; }
 .sheet.doc h3 { margin: 32px 0 8px; color: var(--ink); font-size: clamp(17px, calc(16.49px + .131vw), 19px); line-height: 1.3; font-weight: 700; }
@@ -627,6 +662,34 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
 .sheet table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14px; line-height: 22px; }
 .sheet td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; }
 .sheet code { font: 13px var(--mono); }
+
+/* ---- A page that is one sentence (the 404, something refused), as shiomi.moe's: a 13 px kicker, the statement (the
+   serif, sized with the window, opening with a bold sans phrase), its button under it at the start. The parts rise a
+   little and fade in one after another; the statement's characters fade in and come into focus 22 ms apart (web.js
+   splits it; until then it waits hidden, and shows after 1.2 s anyway). ---- */
+.page-top { padding-top: var(--top-space); }
+.kicker { margin: 0 0 20px; color: var(--text-2); font-size: 13px; line-height: 20px; letter-spacing: .01em; }
+.statement {
+  margin: 0; color: var(--ink); font: 400 var(--fs-statement)/1.3 var(--serif); letter-spacing: -.01em;
+  text-wrap: pretty; overflow-wrap: anywhere;
+}
+.statement b { font-family: var(--sans); font-weight: 600; letter-spacing: -.015em; }
+@media (min-width: 1280px) { .statement { line-height: 1.25; } }
+:root:lang(ja) .statement { word-break: normal; line-break: strict; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0 0; }
+.actions form { display: contents; }
+@media (prefers-reduced-motion: no-preference) {
+  .page-top > * { animation: site-rise .8s var(--ease-rise) both, site-fade .5s var(--ease-fade) both; }
+  .page-top > :nth-child(2) { animation-delay: .06s; }
+  .page-top > :nth-child(3) { animation-delay: .12s; }
+  .page-top .statement:not(.st-split) { opacity: 0; animation: st-failsafe 0s linear 1.2s forwards; }
+  .st-split .st-ch { animation: st-in .6s var(--ease-fade) both, st-focus .6s ease both; animation-delay: calc(var(--i) * 22ms + .08s); }
+}
+@keyframes site-rise { from { transform: translateY(10px); } }
+@keyframes site-fade { from { opacity: 0; } }
+@keyframes st-failsafe { to { opacity: 1; } }
+@keyframes st-in { from { opacity: 0; } }
+@keyframes st-focus { from { filter: blur(4px); } }
 .doc-langs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
 .chip {
   display: inline-flex; align-items: center; height: 28px; padding: 0 16px; border: 1px solid var(--surface-3); border-radius: 999px;
@@ -674,34 +737,42 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
 }
 @keyframes gate-in { from { opacity: 0; transform: translateY(10px); } }
 
-/* ---- Footer (anthropic.com's): Slate in both themes, 80 px above and below; the site and its notice in the first
-   column, the destinations, the policies and supporting development as rows 52 px high under hairlines; links recede
-   to grey, light on hover. Below 1024 px the site takes a row of its own over the three. ---- */
+/* ---- Footer (shiomi.moe's, after anthropic.com's): Slate in both themes, 80 px above and below; the name large over
+   columns 1-5; the destinations, the policies and supporting development as three labelled columns of rows 52 px high
+   between hairlines over columns 7-12 (links recede to grey and light on hover, the others in a column dim); the notice
+   and the copyright in 11 px under them. Below 1024 px the name takes a row of its own over the columns. ---- */
 .site-foot { margin-top: 128px; background: var(--foot-bg); color: var(--foot-text); }
 .foot-inner {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px 16px;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 16px; row-gap: 64px;
   max-width: 1920px; margin: 0 auto; padding: 80px var(--side);
 }
-.site-foot .brand { color: var(--foot-text); }
+.site-foot :focus-visible { outline-color: var(--foot-focus); }
+/* (The mark sits in the line like one more character: .9 em, centred on the letters.) */
+.foot-brand {
+  display: block; grid-column: 1 / span 5; align-self: start; color: var(--foot-text);
+  font: 650 clamp(25px, calc(22.2px + .719vw), 36px)/1.15 var(--sans); letter-spacing: -.01em; text-decoration: none; white-space: nowrap;
+}
+.foot-brand .logo { display: inline-block; width: .9em; height: .9em; margin-inline-end: .32em; vertical-align: -.07em; }
 .site-foot .logo rect { fill: var(--foot-text); }
 .site-foot .logo path { fill: var(--foot-bg); }
-.site-foot :focus-visible { outline-color: var(--foot-focus); }
-.foot-brand { padding-inline-end: 32px; }
-.foot-brand p { max-width: 42ch; margin: 24px 0 0; color: var(--foot-muted); font-size: 13px; line-height: 20px; }
-.foot-col { display: flex; flex-direction: column; }
+.foot-cols { grid-column: 7 / span 6; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.foot-col { display: flex; flex-direction: column; min-width: 0; }
+.foot-label { margin: 0 0 12px; color: var(--foot-muted); font: 12px/16px var(--label-font); letter-spacing: var(--label-track); text-transform: uppercase; }
 .foot-col a {
-  display: flex; align-items: center; min-height: 52px; border-top: 1px solid var(--foot-border);
-  color: var(--foot-link); font-size: 15px; text-decoration: none; transition: color .2s ease-out;
+  display: flex; align-items: center; min-height: 52px; padding: 12px 0; border-top: 1px solid var(--foot-border); color: var(--foot-link);
+  font-size: var(--fs-body-3); line-height: 1.53; text-decoration: none; overflow-wrap: anywhere; transition: color .1s ease-out;
 }
+.foot-col a:last-child { border-bottom: 1px solid var(--foot-border); }
 .foot-col a:hover { color: var(--foot-text); }
-@media (max-width: 1023px) {
-  .foot-inner { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .foot-brand { grid-column: 1 / -1; padding: 0; }
+@media (hover: hover) { .foot-col:has(a:hover) a:not(:hover) { color: var(--foot-muted); } }
+.foot-legal {
+  max-width: 1920px; margin: 0 auto; padding: 0 var(--side) 48px;
+  color: var(--foot-muted); font-size: 11px; line-height: 1.5; letter-spacing: .018em;
 }
-@media (max-width: 767px) {
-  .foot-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 16px; padding-top: 64px; padding-bottom: 64px; }
-  .foot-brand { grid-column: 1 / -1; padding: 0; }
+@media (max-width: 1023px) { .foot-brand, .foot-cols { grid-column: 1 / -1; } }
+@media (max-width: 599px) {
   .site-foot { margin-top: 96px; }
+  .foot-cols { grid-template-columns: minmax(0, 1fr); gap: 40px; }
 }
 /* A focused page's footer: one line under a hairline. */
 .foot-slim { margin-top: 96px; border-top: 1px solid var(--border); }

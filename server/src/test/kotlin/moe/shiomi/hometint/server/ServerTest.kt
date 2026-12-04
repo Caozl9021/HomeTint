@@ -1334,7 +1334,8 @@ class ServerTest {
         // Not found: said, with the way to the catalog; the site's icon.
         val missing = send("GET", "library/nope")
         assertEquals(404, missing.statusCode())
-        assertTrue(String(missing.body()).contains("class=\"sheet\""))
+        // (Laid out as shiomi.moe's 404: "404" over the statement, here what is gone.)
+        assertTrue(String(missing.body()).let { it.contains("class=\"kicker\">404<") && it.contains("class=\"statement\"") })
         assertEquals("image/svg+xml", send("GET", "favicon.svg").headers().firstValue("Content-Type").orElse(""))
     }
 
@@ -1378,8 +1379,8 @@ class ServerTest {
         val gone = post("web/delete/$own", mapOf("token" to token), bob)
         assertEquals(base + "me?done=deleted", gone.headers().firstValue("Location").get())
         assertTrue(String(send("GET", "me?done=deleted", cookie = bob).body()).contains("class=\"snackbar\""))
-        // The switch carries its check and close icons.
-        assertTrue(me.contains("sw-on") && me.contains("sw-off"))
+        // The switch is a plain toggle (anthropic.com's), no icons on its knob.
+        assertTrue(me.contains("class=\"switch\"") && !me.contains("sw-on"))
     }
 
     @Test
@@ -1401,7 +1402,7 @@ class ServerTest {
         // A page the community doesn't have: a page saying so, with the way back; the API still answers in JSON.
         val missing = send("GET", "no/such/page")
         assertEquals(404, missing.statusCode())
-        assertTrue(String(missing.body()).contains("class=\"sheet\""))
+        String(missing.body()).let { assertTrue(it.contains("<title>404 · ") && it.contains("class=\"statement\"") && it.contains("class=\"actions\"")) }
         assertTrue(send("GET", "api/v1/nope").headers().firstValue("Content-Type").orElse("").startsWith("application/json"))
         // A library's page can be shared (the button is revealed by the script).
         assertTrue(String(send("GET", "library/$mono").body()).contains("data-share=\"${base}library/$mono\""))

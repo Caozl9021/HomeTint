@@ -30,6 +30,33 @@
   }));
   document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 
+  // ---- a page's statement (shiomi.moe's nav.js): character by character, word by word in Latin script, each fading in
+  // and coming into focus 22 ms apart; only when motion is welcome. Until split it waits hidden (web.css shows it after
+  // 1.2 s anyway).
+  const still = !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.page-top .statement').forEach((st) => {
+    if (!still) {
+      let i = 0;
+      const walker = document.createTreeWalker(st, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
+      const piece = /\u2060?[\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]\u2060?|[^\s\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]+\s*|\s+/g;
+      nodes.forEach((node) => {
+        const frag = document.createDocumentFragment();
+        (node.data.match(piece) || []).forEach((part) => {
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          const span = document.createElement('span');
+          span.className = 'st-ch';
+          span.textContent = part;
+          span.style.setProperty('--i', String(i++));
+          frag.appendChild(span);
+        });
+        node.replaceWith(frag);
+      });
+    }
+    st.classList.add('st-split');
+  });
+
   // ---- snackbars and sharing --------------------------------------------------------------------------------------
   // (One live region, there from the start, so screen readers announce what is put in it.)
   const live = document.createElement('div');

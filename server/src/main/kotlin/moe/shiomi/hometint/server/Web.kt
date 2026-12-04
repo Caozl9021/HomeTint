@@ -50,7 +50,12 @@ internal class Web(
             esc(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC)))
         /** [key]'s text with [name] (someone's) in place of its one placeholder, kept to its own direction ([bdi]). */
         fun tn(key: String, name: String): String = esc(messages.text(tag, key, MARK)).replace(MARK, bdi(name))
+        /** What goes between two sentences: nothing in Chinese and Japanese, a space elsewhere. */
+        val gap = if (tag.startsWith("zh") || tag.startsWith("ja")) "" else " "
     }
+
+    /** The catalog's address without its scheme (icons.shiomi.moe), as shiomi.moe's 404 names its home. */
+    private val host: String = runCatching { java.net.URI(publicUrl).host }.getOrNull() ?: "HomeTint"
 
     /** Who is signed in on the web: their name, the form token for their changes, what they like and keep. */
     class Viewer(
@@ -171,9 +176,9 @@ internal class Web(
         return """<span class="$cls${if (pic == null) "" else " pic"}" aria-hidden="true">${esc(first)}$img</span>"""
     }
 
-    /** A switch with the handle's check (on) and close (off) icons, as the app's (SwitchTokens: icon handle 24, icons 16). */
+    /** A switch, as anthropic.com's toggle (a 36 x 22 track, a 16 px knob). */
     private fun switch(name: String) =
-        """<span class="switch-box"><input class="switch" type="checkbox" role="switch" name="$name">${WebIcons.svg(WebIcons.CHECK, cls = "sw-on")}${WebIcons.svg(WebIcons.CLOSE, cls = "sw-off")}</span>"""
+        """<span class="switch-box"><input class="switch" type="checkbox" role="switch" name="$name"></span>"""
 
     /** A section title; [to]: a page with all of it, reached from the title and its arrow (as Google Play's). */
     private fun sectionTitle(text: String, to: String? = null) = if (to == null) """<h2 class="section-title">$text</h2>"""
@@ -195,20 +200,25 @@ internal class Web(
 
     private fun script() = """<script src="${esc(base)}web.js?v=${esc(jsVersion)}" defer></script>"""
 
-    /** The dark footer on every page: the site, the notice about who owns what, the destinations and the policies. */
     /** The footer of a focused page (signing in, a step, a policy): its policies and the language, on one line. */
     private fun slimFooter(lang: Lang) =
         """<footer class="foot-slim"><nav class="foot-slim-inner" aria-label="${lang.t("community_rules")}"><span>HomeTint</span>""" +
             """<a href="${esc(base)}rules">${lang.t("community_rules")}</a><a href="${esc(base)}privacy">${lang.t("community_privacy")}</a>""" +
             """<a href="${esc(base)}language">${lang.t("language")}</a></nav></footer>"""
 
+    /**
+     * The dark footer on every other page, as shiomi.moe's: the name large on the start side; the destinations, the
+     * policies and supporting development as labelled columns of rows; the notice about who owns what and the copyright
+     * in small print under them. (The language is in the masthead, as there.)
+     */
     private fun footer(lang: Lang, viewer: Viewer?) =
-        """<footer class="site-foot"><div class="foot-inner"><div class="foot-brand"><a class="brand" href="${esc(base)}">$logo<span>HomeTint</span></a>""" +
-            """<p>${lang.t("community_notice")}</p></div><nav class="foot-col" aria-label="${lang.t("community")}">""" +
+        """<footer class="site-foot"><div class="foot-inner"><a class="foot-brand" href="${esc(base)}">$logo<span>HomeTint</span></a><div class="foot-cols">""" +
+            """<nav class="foot-col" aria-label="${lang.t("community")}"><p class="foot-label">${lang.t("community")}</p>""" +
             destinations(lang, viewer).joinToString("") { (_, href, v) -> """<a href="${esc(href)}">${v.second}</a>""" } +
-            """</nav><nav class="foot-col" aria-label="${lang.t("community_rules")}"><a href="${esc(base)}rules">${lang.t("community_rules")}</a>""" +
-            """<a href="${esc(base)}privacy">${lang.t("community_privacy")}</a><a href="${esc(base)}language">${lang.t("language")}</a></nav>""" +
-            """<nav class="foot-col" aria-label="${lang.t("about_support")}"><a href="${esc(base)}support">${lang.t("about_support")}</a></nav></div></footer>"""
+            """</nav><nav class="foot-col" aria-label="${lang.t("srv_page_policy")}"><p class="foot-label">${lang.t("srv_page_policy")}</p>""" +
+            """<a href="${esc(base)}rules">${lang.t("community_rules")}</a><a href="${esc(base)}privacy">${lang.t("community_privacy")}</a></nav>""" +
+            """<div class="foot-col"><p class="foot-label">${lang.t("srv_donate")}</p><a href="${esc(base)}support">${lang.t("about_support")}</a></div>""" +
+            """</div></div><p class="foot-legal">${lang.t("community_notice")}<br>${lang.t("copyright")}</p></footer>"""
 
     // ---- the catalog, the authors, what one keeps ---------------------------------------------------------------------
 
@@ -319,11 +329,15 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
             """<span aria-hidden="true">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.n(i.downloads)}</span></span></span></a>"""
     }
 
-    /** A page that isn't (any more): said, with the way to the catalog. */
-    fun notFound(lang: Lang, key: String): String = """<main class="page narrow"><section class="sheet">
-<h1>${lang.t(key)}</h1>
-<div class="sheet-actions"><a class="button" href="${esc(base)}">${lang.t("community")}</a></div>
-</section></main>"""
+    /**
+     * A page that isn't (any more), laid out and worded as shiomi.moe's own 404: "404" over the statement (a bold "Lost?",
+     * then that nothing is here, or what [key] says is gone) and the way to the catalog, named by its address.
+     */
+    fun notFound(lang: Lang, key: String = "srv_lost_text"): String = """<main class="page"><header class="page-top lost">
+<p class="kicker">404</p>
+<h1 class="statement"><b>${lang.t("srv_lost_lead")}</b>${lang.gap}${lang.t(key)}</h1>
+<div class="actions"><a class="button" href="${esc(base)}">${esc(host)}</a></div>
+</header></main>${script()}"""
 
     /**
      * Where the service is not offered, laid out as anthropic.com's own "App unavailable" page: its picture (a map pin
@@ -1481,11 +1495,11 @@ ${back(lang, from.ifEmpty { "/" })}
 <div class="sheet-actions"><a class="button tonal" href="${esc(base)}me">${lang.t("srv_cancel")}</a>${form(v, "delete/${l.id}", "/me", emptyMap(), lang.t("delete"), "button danger")}</div>
 </section></main>"""
 
-    /** Something refused, said plainly, with the way back. */
-    fun problem(lang: Lang, message: String, back: String = "/me"): String = """<main class="page narrow"><section class="sheet">
-<h1>${esc(message)}</h1>
-<div class="sheet-actions"><a class="button tonal" href="${esc(base)}${esc(back.removePrefix("/"))}">${lang.t("back")}</a></div>
-</section></main>"""
+    /** Something refused, said plainly as the 404 says its sentence, with the way back. */
+    fun problem(lang: Lang, message: String, back: String = "/me"): String = """<main class="page"><header class="page-top">
+<h1 class="statement">${esc(message)}</h1>
+<div class="actions"><a class="button" href="${esc(base)}${esc(back.removePrefix("/"))}">${lang.t("back")}</a></div>
+</header></main>${script()}"""
 
     // ---- the page around them -------------------------------------------------------------------------------------------
 

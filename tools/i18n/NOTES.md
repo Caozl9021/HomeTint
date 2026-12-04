@@ -85,6 +85,11 @@ unlike English's, or plural forms Android doesn't use for it.
 - `upload_rules`: shown before uploading (legal meaning: keep it exact).
 - `srv_login_time`: %1$s is a time like 14:05.
 - `srv_signed_in`: %1$s is "@login" in bold.
+- `srv_lost_lead`, `srv_lost_text`: the 404 page, one sentence in a large type: a short bold question ("Lost?"), then
+  the rest in the site's light, friendly voice (a wave dash or tilde is welcome). Also before "This library is no longer
+  in the community".
+- `srv_donate`: the web footer's small column label over the link "Support development" (one word if your language
+  has one: "Donate").
 - `copyright`: same in every language.
 - `about_contributors`: About's section title over the GitHub avatars of the people who worked on the app's repository
   (GitHub's "Contributors"; glossary "Contributors").
