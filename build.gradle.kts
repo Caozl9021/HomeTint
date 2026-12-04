@@ -25,3 +25,13 @@ val distApk = tasks.register<Copy>("distApk") {
     from(apks.map { it.file("noroot/release/app-noroot-release.apk") }) { rename { "HomeTint-v$versionName-noroot.apk" } }
     into(layout.projectDirectory.dir("dist"))
 }
+
+// A failed test says why in full (message and stack), also on CI where there is no report to open.
+subprojects {
+    tasks.withType<Test>().configureEach {
+        testLogging {
+            events("failed")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+    }
+}

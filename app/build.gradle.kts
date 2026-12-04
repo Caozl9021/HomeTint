@@ -155,9 +155,11 @@ dependencies {
 }
 
 // The hook and its shared core are Java: all of javac's checks, except "classfile" (libxposed's API jar refers to an
-// annotation it doesn't ship) and detached doc comments (AGP's generated BuildConfig starts with one).
+// annotation it doesn't ship) and detached doc comments (AGP's generated BuildConfig starts with one). javac knows the
+// "dangling-doc-comments" check from JDK 23; older ones (the build needs 17) refuse the name.
 tasks.withType<JavaCompile>().configureEach {
-    options.compilerArgs.add("-Xlint:all,-classfile,-dangling-doc-comments")
+    val dangling = if (JavaVersion.current().majorVersion.toInt() >= 23) ",-dangling-doc-comments" else ""
+    options.compilerArgs.add("-Xlint:all,-classfile$dangling")
 }
 
 // The template exported icon packs are made from (iconpack/): its release APK, into the assets as iconpack/template.apk
