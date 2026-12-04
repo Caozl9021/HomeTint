@@ -9,10 +9,14 @@ import java.io.File
  * Every icon of a library, read from its kept zip when a page asks (nothing is unpacked or kept besides it, so libraries
  * uploaded before this show all their icons too). The list is the app's import preview's: Monet icons, then colour
  * icons, each as the zip orders them, an app sharing another's icon through an alias listed with that icon again.
- * Images are the entries the upload check takes ([Validator.usable], the same size cap as the catalog's previews).
+ * Images are the entries the upload check takes ([Validator.usable]), each at most [MAX_BYTES] (an icon is a few KB; a
+ * larger one shows as its empty cell). Images read are kept in memory up to [cacheBytes], the latest used.
  */
-internal class LibraryIcons(private val files: File, private val max: Int = 32) {
-    /** One icon shown: "mono" or "color", the image it shows ([Index.images]) and the app it is for (null: none named). */
+internal class LibraryIcons(private val files: File, private val max: Int = 32, private val cacheBytes: Long = 16L shl 20) {
+    /**
+     * One icon shown: "mono" or "color", the image it shows ([Index.images]; -1 for one too large to serve) and the app
+     * it is for (null: none named).
+     */
     class Cell(val kind: String, val image: Int, val app: String?)
 
     /** A zip's images ([LibraryZip.Item]s, each served once) and the icons shown with them, Monet first. */
@@ -31,18 +35,33 @@ internal class LibraryIcons(private val files: File, private val max: Int = 32) 
         return built
     }
 
-    /** Image [n] of the zip named [sha]: its type and bytes; null when there is none. */
+    private val read = object : LinkedHashMap<String, Pair<String, ByteArray>>(64, .75f, true) {
+        var total = 0L
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<String, ByteArray>>): Boolean {
+            if (total <= cacheBytes) return false
+            total -= eldest.value.second.size
+            return true
+        }
+    }
+
+    /** Image [n] of the zip named [sha]: its type and bytes; null when there is none (or it is over [MAX_BYTES]). */
     fun image(sha: String, n: Int): Pair<String, ByteArray>? {
+        val key = "$sha/$n"
+        synchronized(read) { read[key]?.let { return it } }
         val item = index(sha)?.images?.getOrNull(n) ?: return null
         val file = File(files, "$sha.zip")
         if (!file.isFile) return null
-        return runCatching {
+        val got = runCatching {
             LibraryZip.open(file).use { z ->
                 val e = z.getEntry(item.raw) ?: return null
-                val bytes = z.getInputStream(e).use { LibraryZip.readLimited(it, Validator.MAX_PREVIEW_BYTES) } ?: return null
+                val bytes = z.getInputStream(e).use { LibraryZip.readLimited(it, MAX_BYTES) } ?: return null
                 (if (item.path.lowercase().endsWith(".webp")) "image/webp" else "image/png") to bytes
             }
-        }.getOrNull()
+        }.getOrNull() ?: return null
+        synchronized(read) {
+            if (read.put(key, got) == null) read.total += got.second.size
+        }
+        return got
     }
 
     private fun build(file: File): Index? {
@@ -52,12 +71,18 @@ internal class LibraryIcons(private val files: File, private val max: Int = 32) 
             val mono = scan.items.filter { it.kind == LibraryZip.Kind.MONO }
             val color = scan.items.filter { it.kind == LibraryZip.Kind.COLOR }
             val images = mono + color
-            val at = images.withIndex().associate { (i, item) -> item.raw to i }
+            // (Too large to serve, by the size the zip declares: shown as an empty cell. readLimited checks what is read.)
+            val at = images.withIndex().associate { (i, item) -> item.raw to if ((z.getEntry(item.raw)?.size ?: 0L) > MAX_BYTES) -1 else i }
             val aliased = LibraryZip.aliased(scan)
             fun cells(kind: LibraryZip.Kind, own: List<LibraryZip.Item>, name: String) =
                 own.map { Cell(name, at.getValue(it.raw), LibraryZip.appOf(it)) } +
                     aliased.filter { it.second.kind == kind }.mapNotNull { (app, item) -> at[item.raw]?.let { Cell(name, it, app) } }
             return Index(images, cells(LibraryZip.Kind.MONO, mono, "mono") + cells(LibraryZip.Kind.COLOR, color, "color"))
         }
+    }
+
+    companion object {
+        /** The largest icon served (seed icons are under 6 KB; a 512 px colour picture well under this). */
+        const val MAX_BYTES = 128 shl 10
     }
 }

@@ -426,9 +426,10 @@ $report
      * ([LibraryIcons]); where it can't be, the previews kept at upload (up to four besides a cover).
      */
     private fun previews(lang: Lang, l: Library): String {
-        fun cell(src: String, kind: String, app: String?): String {
+        fun cell(src: String?, kind: String, app: String?): String {
             val name = app?.let(::esc).orEmpty()
-            val img = """<img src="$src" alt="$name"${if (name.isEmpty()) "" else " title=\"$name\""} loading="lazy" decoding="async">"""
+            // (An icon too large to serve: its cell, empty.)
+            val img = if (src == null) "" else """<img src="$src" alt="$name"${if (name.isEmpty()) "" else " title=\"$name\""} loading="lazy" decoding="async">"""
             return "<li>" + (if (kind == "mono") "<span class=\"mono\">$img</span>" else img) + "</li>"
         }
         fun section(kind: String, cells: List<String>) =
@@ -436,7 +437,7 @@ $report
                 cells.joinToString("") + "</ul></section>"
         val index = iconIndex(l.sha256)
         if (index != null && index.cells.isNotEmpty()) {
-            val src = { n: Int -> "${esc(base)}files/${l.sha256}/icon/$n" }
+            val src = { n: Int -> if (n < 0) null else "${esc(base)}files/${l.sha256}/icon/$n" }
             return listOf("mono", "color").joinToString("") { k -> section(k, index.cells.filter { it.kind == k }.map { cell(src(it.image), k, it.app) }) }
         }
         val kept = l.previews.indices.filter { l.kind(it) != "cover" }

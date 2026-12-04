@@ -983,10 +983,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /**
      * Icon [n] of the library zip named [sha] ([LibraryIcons]), for the library's page: shown to whom the zip is ([file]),
-     * cached as its previews are. Many to a page, so counted apart from pages.
+     * cached as its previews are. Its bytes count against the day's byte allowances as a zip's do ([allowances]; not as
+     * a download), and a page's worth a minute at most (a few hundred icons).
      */
     private fun icon(c: Call, sha: String, n: Int) {
-        limiter.check("icon:" + c.client, 6000, 60_000)
+        limiter.check("icon:" + c.client, 1200, 60_000)
         val viewer = c.bearer()?.let(store::session) ?: webSession(c)
         val holders = store.withSha(sha)
         if (holders.isEmpty()) return c.error(404, "not_found")
@@ -994,8 +995,30 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val restricted = shown == null
         if (restricted && (viewer == null || (holders.none { owns(viewer, it) } && !isAdmin(viewer)))) return c.error(404, "not_found")
         val (type, bytes) = icons.image(sha, n) ?: return c.error(404, "not_found")
+        val asks = if (c.method == "HEAD") emptyList() else allowances(c, viewer, bytes.size.toLong())
+        if (asks.isNotEmpty() && traffic.takeAll(asks) != null) return c.error(429, "rate_limited")
         c.ex.responseHeaders.add("Cache-Control", cacheControl(false, restricted, !restricted))
-        c.send(200, type, bytes)
+        try {
+            c.send(200, type, bytes)
+        } catch (e: java.io.IOException) {
+            asks.forEach { traffic.give(it.first, it.second) }
+            throw e
+        }
+        if (asks.isNotEmpty()) stats.add("bytes", bytes.size.toLong())
+    }
+
+    /**
+     * The day's byte allowances [size] bytes sent to [viewer] (or, signed out, to [c]'s address) are charged to, with
+     * their limits: the user's, or the address's (a data centre's a share) and all signed-out visitors'; everyone's.
+     */
+    private fun allowances(c: Call, viewer: Session?, size: Long): List<Triple<String, Long, Long>> = buildList {
+        if (viewer != null) add(Triple("user:" + viewer.userId, size, config.userBytesPerDay))
+        else {
+            val share = if (networks.hosting(c.ip)) config.moderation.hostingShare else 1
+            add(Triple("ip:" + c.client, size, (config.moderation.anonymousMbPerDay.toLong() shl 20) / share))
+            add(Triple(ANONYMOUS, size, config.anonymousBytesPerDay))
+        }
+        add(Triple(ALL, size, config.bytesPerDay))
     }
 
     /**
@@ -1019,18 +1042,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
      * visitors get used up, asked to sign in (401 "signed_out"); otherwise asked to wait (429 "rate_limited").
      */
     private fun charge(c: Call, viewer: Session?, size: Long): List<String>? {
-        val asks = ArrayList<Triple<String, Long, Long>>()
-        val count: Pair<String, Int>
-        if (viewer != null) {
-            asks += Triple("user:" + viewer.userId, size, config.userBytesPerDay)
-            count = "download:" + viewer.userId to USER_DOWNLOADS_PER_DAY
-        } else {
-            val share = if (networks.hosting(c.ip)) config.moderation.hostingShare else 1
-            asks += Triple("ip:" + c.client, size, (config.moderation.anonymousMbPerDay.toLong() shl 20) / share)
-            asks += Triple(ANONYMOUS, size, config.anonymousBytesPerDay)
-            count = "download-ip:" + c.client to maxOf(1, config.moderation.anonymousDownloadsPerDay / share)
-        }
-        asks += Triple(ALL, size, config.bytesPerDay)
+        val asks = allowances(c, viewer, size)
+        val count = if (viewer != null) "download:" + viewer.userId to USER_DOWNLOADS_PER_DAY
+        else "download-ip:" + c.client to maxOf(1, config.moderation.anonymousDownloadsPerDay / (if (networks.hosting(c.ip)) config.moderation.hostingShare else 1))
         var over = traffic.takeAll(asks)
         if (over == null) {
             if (limiter.allows(count.first, count.second, 86_400_000)) return asks.map { it.first }
