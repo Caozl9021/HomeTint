@@ -1,12 +1,12 @@
 # HomeTint Privacy Policy
 
 Published: 29 November 2026
-Last updated: 3 December 2026
-Effective: 3 December 2026
+Last updated: 4 December 2026
+Effective: 4 December 2026
 
 ## Introduction
 
-This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. It has been prepared in accordance with the EU and UK General Data Protection Regulation (GDPR), the Personal Information Protection Law of the People's Republic of China (PIPL) and the national standard GB/T 35273-2020, the California Consumer Privacy Act as amended by the California Privacy Rights Act (CCPA/CPRA), the Brazilian General Data Protection Law (LGPD), the Japanese Act on the Protection of Personal Information (APPI), the Canadian Personal Information Protection and Electronic Documents Act (PIPEDA), the Korean Personal Information Protection Act (PIPA), the Australian Privacy Act 1988, the Hong Kong Personal Data (Privacy) Ordinance, the Macao Personal Data Protection Act and the Taiwan Personal Data Protection Act. Where these laws differ, the strictest requirement is applied, and the same protections apply to all users. This Policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
+This Privacy Policy describes how the HomeTint application (the "App") and the HomeTint community server (the "Community Service") process personal information. The official community server is run by an individual, not a company, and has no representative or branch in any other country or region. Data protection laws (such as the EU General Data Protection Regulation) set some obligations that we cannot meet, so this Policy does not promise full compliance with any particular law. It describes only what we actually do and can keep doing, and these practices apply in the same way to all users, wherever they are. This Policy is also published in Simplified Chinese, Traditional Chinese and Japanese, with the same content.
 
 This Policy covers both editions of the App, the LSPosed edition (moe.shiomi.hometint) and the no-root edition (moe.shiomi.hometint.noroot); they process information in the same way, and only the LSPosed edition has the features below that need root access or LSPosed. Please read this Policy carefully before using the App or the Community Service. Provisions of particular importance to your rights are marked in **bold**.
 
@@ -18,12 +18,12 @@ This Policy applies to the community server you are currently visiting. Its cont
 - Controller: {operator}
 - Contact: {contact}
 
-The controller of the official community server (https://icons.shiomi.moe/) is 汐見未央 (ShiomiMio), contact mio@shiomi.moe. The server is run by an individual, so there is no corporate representative; **the controller's address is provided without delay on request through the contact details above.** Community servers operated by third parties are the responsibility of their respective operators; the developer of the App is not responsible for their processing.
+The controller of the official community server (https://icons.shiomi.moe/) is 汐見未央 (ShiomiMio), contact mio@shiomi.moe. The server is run by an individual under a pen name, so there is no corporate representative; **the operator does not publish their legal name or home address and does not give them out on request. To reach the operator, use the email address above.** Community servers operated by third parties are the responsibility of their respective operators; the developer of the App is not responsible for their processing.
 
 ## 1. Definitions
 
 1. **Personal information**: any information relating to an identified or identifiable natural person, excluding anonymised information.
-2. **Sensitive personal information**: personal information whose leakage or misuse may easily harm a person's dignity or the security of their person or property. Neither the App nor the Community Service processes sensitive personal information (including the special categories of personal data under the Taiwan Personal Data Protection Act).
+2. **Sensitive personal information**: personal information whose leakage or misuse may easily harm a person's dignity or the security of their person or property. Neither the App nor the Community Service processes sensitive personal information.
 3. **Icon library**: a collection of images, with its descriptive information, made or downloaded by a user to replace app icons.
 4. **Ways to support**: links to web pages, blockchain addresses or payment codes that a user chooses to publish so that others may pay or sponsor them.
 5. **Icon fingerprint**: a hash computed from the path, CRC checksum and size of each icon in a library, used to recognise libraries that have the same icons but differ in other parts.
@@ -87,11 +87,11 @@ When you add a payment code image in the App, the App first looks for a standard
 
 **Payment codes, as images or as text, usually contain or point to details such as the payee's account name, and are published. Only add what you agree to make public, and do not put personal information you do not want published in a library's name, description or images, or in your profile picture.**
 
-## 4. Legal bases
+## 4. Grounds for processing
 
-1. **Performance of a contract** (PIPL Art. 13(1)(2); GDPR Art. 6(1)(b); LGPD Art. 7(V); Taiwan PDPA Art. 19(1)(ii)): providing your account, uploads, likes, bookmarks, follows, display name, profile picture, about text, contacts, ways to support and publishing from GitHub.
-2. **Legitimate interests** (GDPR Art. 6(1)(f)): preventing abuse, handling reports and keeping the service secure.
-3. **Consent**: only for the cross-border transfer described in section 7 and where the law requires separate consent. You may withdraw consent by deleting your account; withdrawal does not affect the lawfulness of processing carried out before it.
+1. **Necessary for the features you use**: providing your account, uploads, likes, bookmarks, follows, display name, profile picture, about text, contacts, ways to support and publishing from GitHub.
+2. **Legitimate interests**: preventing abuse, handling reports and keeping the service secure.
+3. **Consent**: only for the cross-border transfer described in section 7. You may withdraw consent by deleting your account; withdrawal does not affect the lawfulness of processing carried out before it.
 
 **The Community Service makes no automated decisions with legal or similarly significant effects on you.** Automated processing is limited to the following: a library, author profile or profile picture reported by a set number of different users is hidden pending human review, and once an administrator has put content back after review, further reports of the same content by those who had reported it do not count towards that number; a library whose file or icon fingerprint matches content taken down is refused; content its uploader deleted while it was hidden is hidden again pending human review if it is uploaded again with the same file or icon fingerprint; while an account has a library awaiting review, or has recently had a library taken down or recently deleted a library of its own while it was hidden, its new uploads and libraries given a new version are hidden pending human review; and accounts are put on an administrator's review list according to the factors listed in section 3 of the Usage Policy. Libraries are taken down, author profiles and profile pictures removed and accounts banned only by an administrator; you may appeal each decision taking down a library, removing an author profile or banning an account once under the Usage Policy. The kind of network is never by itself a reason to ban an account.
 
@@ -103,7 +103,7 @@ The Community Service uses two strictly necessary cookies: the sign-in binding c
 
 1. **Processors**: the official community server runs on a virtual server rented from StarryDNS (Hong Kong), located in Osaka, Japan. The provider supplies computing and storage resources only and does not access or process the personal information on the server.
 2. **Sharing**: we do not share, sell or rent your personal information, and do not use it for advertising or profiling.
-3. **Transfer**: if personal information must be transferred because of a merger, division or dissolution, we will inform you of the recipient's name and contact details and require it to continue to meet the obligations of this Policy; a recipient changing the purposes or means of processing must obtain your consent again.
+3. **Transfer**: if the Community Service is handed over to someone else to run and personal information must be transferred for that, we will inform you of the recipient's name and contact details and require it to continue to meet the obligations of this Policy; a recipient changing the purposes or means of processing must obtain your consent again.
 4. **Disclosure**: apart from the information you publish yourself (section 3), we disclose personal information only where required by law or by a competent authority acting lawfully.
 5. **Third-party services**: when you sign in with GitHub, GitHub processes your information under its own privacy statement; the Community Service requests no scopes and reads only your user name, user number and account creation date. When the server fetches your GitHub profile picture, it sends GitHub only your user number (section 3). The services that ways to support point to (such as Ko-fi, GitHub Sponsors, 爱发电, WeChat Pay or Alipay) are the responsibility of their operators; neither the App nor the Community Service handles any money or sees any payment information. When you link a GitHub repository, the server uses GitHub's public interface as the Community Service itself (not with your GitHub authorisation): it lists the public repositories under your user name for you to choose from, and reads the linked repository's public information and latest release.
 
@@ -112,9 +112,7 @@ The Community Service uses two strictly necessary cookies: the sign-in binding c
 **The official community server stores data in Osaka, Japan. If you use the Community Service from mainland China or any other country or region, your personal information is transferred to Japan for processing.**
 
 1. Users in Japan: personal information is stored in Japan.
-2. Users in mainland China: under PIPL Art. 39, before your first sign-in we inform you, in a separate dialog (in the App) or page (on the community web pages), of the overseas recipient's name and contact details, where the data is kept, the purposes and means of processing, the categories of personal information and how to exercise your rights, and obtain your separate consent. The overseas recipient is the controller named at the beginning of this Policy. Users in Hong Kong, Macao, Taiwan and elsewhere see the same notice before their first sign-in and are asked to agree.
-3. Users in the European Economic Area and the United Kingdom: the European Commission has adopted an adequacy decision for Japan.
-4. Users elsewhere: we ensure that your personal information receives in Japan a level of protection no lower than that described in this Policy.
+2. Users elsewhere: before your first sign-in we inform you, in a separate dialog (in the App) or page (on the community web pages), of the overseas recipient's name and contact details, where the data is kept, the purposes and means of processing, the categories of personal information and how to exercise your rights, and obtain your separate consent. The overseas recipient is the controller named at the beginning of this Policy.
 
 ## 8. Retention
 
@@ -139,9 +137,8 @@ When a retention period ends or you exercise your right to erasure, the informat
 3. The server keeps only hashes of session credentials; the App stores its session encrypted with a key held in the Android Keystore.
 4. Uploaded files are served only under their content hash; the App checks the size and SHA-256 of every download (automatic updates included) and checks and redraws every image before import; payment code images are redrawn pixel by pixel by the server, and profile pictures are redrawn by the server as new PNGs; nothing else from the original file (such as where a photo was taken) is kept.
 5. The server exposes only necessary ports and uses key-only administrative access, automatic security updates and rate limiting.
-6. External environment: the server is in Osaka, Japan, where the Japanese Act on the Protection of Personal Information applies; the server provider is based in Hong Kong, where the Personal Data (Privacy) Ordinance applies.
 
-**In the event of a personal information security incident, we will, as required by law, promptly inform you of what happened, its possible effects, the measures taken or to be taken and what you can do to reduce the risk, and report it to the competent authorities.**
+**If a personal information security incident occurs, we will post a notice on the community web pages as soon as possible, saying what happened, its possible effects, the measures taken or to be taken and what you can do to protect yourself.**
 
 ## 10. Your rights
 
@@ -152,12 +149,10 @@ Wherever you are, you have the following rights:
 3. **Erasure**: you may delete individual libraries and your uploaded profile picture, or your whole account in the App or on the community web pages.
 4. **Withdrawal of consent, restriction and objection**: exercised by deleting your account or contacting the controller.
 5. **Explanation**: you may ask us to explain the processing rules described in this Policy.
-6. **Non-discrimination** (CCPA): you will not be denied service for exercising your rights.
-7. **Complaint**: you may lodge a complaint with your data protection authority, such as the Cyberspace Administration in China, the Office of the Privacy Commissioner for Personal Data in Hong Kong, the Office for Personal Data Protection in Macao, the authority for personal data protection in Taiwan, the Personal Information Protection Commission in Japan, a supervisory authority in the EU, the UK Information Commissioner's Office or Brazil's ANPD.
+6. **Non-discrimination**: you will not be denied service for exercising your rights.
+7. **Complaint**: you may lodge a complaint with the data protection authority where you live.
 
 Requests that cannot be completed in the App may be made through the contact details in this Policy. We will reply within fifteen days of receiving a request and verifying your identity; if a request is complex and more time is needed, we will tell you why, and extend by no more than fifteen days. To verify your identity, we may ask you to act while signed in or to demonstrate control of the GitHub account concerned. **Exercising these rights is free of charge.**
-
-**California residents**: in the past twelve months we have not sold or "shared" (for cross-context behavioural advertising) any personal information and will not do so; we do not process sensitive personal information.
 
 ## 11. Minors
 
