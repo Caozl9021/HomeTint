@@ -553,8 +553,8 @@ class Server(private val config: ServerConfig, private val store: Store) {
             val id = action.substringAfter('/')
             when (action.substringBefore('/')) {
                 "appeal" -> fileAppeal(s, id, f["text"].orEmpty())
-                "admin-ban", "admin-show", "admin-decide", "admin-ban-user", "admin-name-remove", "admin-name-show",
-                "admin-avatar-remove", "admin-avatar-show", "admin-avatar-allow" -> {
+                "admin-ban", "admin-show", "admin-hide", "admin-decide", "admin-ban-user", "admin-unban-user", "admin-sign-out",
+                "admin-name-remove", "admin-name-show", "admin-avatar-remove", "admin-avatar-show", "admin-avatar-allow" -> {
                     if (!isAdmin(s)) throw Rejected(if (adminAccount(s)) "admin_reauth" else "not_admin", 403)
                     val what = action.substringBefore('/') + if (action.startsWith("admin-decide")) ":" + f["action"].orEmpty() else ""
                     audited(s, what, id)
@@ -566,7 +566,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
                         "admin-avatar-allow" -> allowAvatar(id.toLongOrNull() ?: throw Rejected("not_found", 404))
                         "admin-ban" -> banLibrary(id, f["rule"].orEmpty(), f["note"].orEmpty())
                         "admin-show" -> showLibrary(store.get(id) ?: throw Rejected("not_found", 404))
+                        "admin-hide" -> store.update(id) { it.copy(hidden = true) } ?: throw Rejected("not_found", 404)
                         "admin-decide" -> decide(id, f["action"].orEmpty(), f["answer"].orEmpty())
+                        "admin-unban-user" -> unbanUser(id.toLongOrNull() ?: throw Rejected("not_found", 404), f["note"].orEmpty())
+                        "admin-sign-out" -> store.endSessionsOf(id.toLongOrNull() ?: throw Rejected("not_found", 404))
                         else -> banUser(id.toLongOrNull() ?: throw Rejected("not_found", 404), f["rule"].orEmpty(), f["note"].orEmpty())
                     }
                 }

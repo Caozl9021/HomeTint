@@ -1748,6 +1748,17 @@ class ServerTest {
         assertEquals(3, get("audit?offset=${page.long("next")}").list("entries").size)
         assertEquals(null, get("audit?offset=4")["next"])
         assertEquals("admin", (get("audit?target=$uid").list("entries").first() as Map<*, *>)["login"])
+        // The same by the admins' web forms; an admins' page to come back to after signing in.
+        val web = webSignIn("admin", "/admin/user/$uid")
+        val token = Regex("data-token=\"([0-9a-f]+)\"").find(String(send("GET", "me", cookie = web).body()))!!.groupValues[1]
+        assertEquals(303, post("web/admin-ban-user/$uid", mapOf("token" to token, "rule" to "other", "note" to "Spam", "back" to "/admin"), web).statusCode())
+        assertTrue(get("users/$uid")["banned"] != null)
+        assertEquals(303, post("web/admin-unban-user/$uid", mapOf("token" to token, "back" to "/admin"), web).statusCode())
+        assertEquals(null, get("users/$uid")["banned"])
+        assertEquals(303, post("web/admin-hide/$id", mapOf("token" to token, "back" to "/admin"), web).statusCode())
+        assertEquals("hidden", get("libraries/$id").str("state"))
+        assertEquals(303, post("web/admin-show/$id", mapOf("token" to token, "back" to "/admin"), web).statusCode())
+        assertEquals(303, post("web/admin-sign-out/$uid", mapOf("token" to token, "back" to "/admin"), web).statusCode())
         // Not for anyone else.
         assertEquals("not_admin", json(send("GET", "api/v1/admin/search?q=a", session = signIn("bob"))).str("error"))
         assertEquals(403, send("GET", "api/v1/admin/users/$uid", session = signIn("bob")).statusCode())
