@@ -4,11 +4,8 @@
 
 package moe.shiomi.hometint.app.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Matrix
-import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,28 +23,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -56,10 +45,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +59,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -97,6 +84,7 @@ import androidx.graphics.shapes.toPath
 import kotlin.math.roundToInt
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.Contributors
+import moe.shiomi.hometint.app.data.PackSupport
 
 /** The author as About shows them: name, GitHub account and profile (the avatar: AuthorAvatar, loaded from there). */
 const val AUTHOR_NAME = "汐見未央"
@@ -302,78 +290,24 @@ private class MorphShape(private val morph: Morph, private val progress: Float) 
     }
 }
 
-/** A way to support the author (none until the author gives them). */
-sealed interface Support {
-    /** What the row says: the service, the payment app, or the chain (their own names, not translated). */
-    val label: String
+/** The author's Alipay payment code, as its QR Code's text (drawn again where it is shown, like a pack's [PackSupport.Kind.QR]). */
+const val ALIPAY_CODE = "https://qr.alipay.com/fkx10965yoxqgumgshyyyda"
 
-    /** A sponsor page, opened in the browser. */
-    class Page(override val label: String, val url: String) : Support
-
-    /** A payment code (a drawable), shown large in a dialog to scan from another phone. */
-    class Code(override val label: String, val image: Int) : Support
-
-    /** A wallet address, copied with a tap. */
-    class Address(override val label: String, val address: String) : Support
-}
-
-/** The ways to support the author; the author card's "Support development" button shows only while there are any. */
-val SUPPORT: List<Support> = emptyList()
-
-/** The ways to support the author in a bottom sheet (m3 Bottom sheets: supplementary content), as a list group. */
-@Composable
-fun SupportSheet(onDismiss: () -> Unit, copied: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = Spacing.Space200).padding(bottom = Spacing.Space300).navigationBarsPadding()) {
-            Text(
-                stringResource(R.string.about_support),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = Spacing.Space200, bottom = Spacing.Space200),
-            )
-            SUPPORT.forEachIndexed { i, s ->
-                Box(Modifier.padding(bottom = if (i < SUPPORT.size - 1) ListItemDefaults.SegmentedGap else 0.dp)) {
-                    SupportItem(s, ListItemDefaults.segmentedShapes(index = i, count = SUPPORT.size), copied)
-                }
-            }
-        }
-    }
-}
+/** The author's wallet address on Ethereum and other EVM chains (EIP-55 checksum checked). */
+const val EVM_ADDRESS = "0x065DD4B7409FCFC466373ed2E3b693a6262d0D0E"
 
 /**
- * One way to support the author: a page opens, a code opens large in a dialog, an address is copied (Android 13 and
- * later confirm a copy themselves, so [copied] only runs before that: not twice).
+ * The ways to support the author, for the author card's "Support development" button and the sheet it opens (the one
+ * icon packs and community authors use, [SupportEntriesSheet]): Alipay in Chinese (where it is used; as in the Chinese
+ * READMEs), the EVM address everywhere. Labels are the services' own names, not translated.
  */
 @Composable
-fun SupportItem(s: Support, shapes: ListItemShapes, copied: () -> Unit) {
-    val ctx = LocalContext.current
-    var showing by rememberSaveable { mutableStateOf(false) }
-    when (s) {
-        is Support.Page -> NavItem(R.drawable.ic_volunteer_activism, s.label, s.url.toUri().host, shapes) {
-            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, s.url.toUri())) }
+fun authorSupport(): List<PackSupport.Entry> {
+    val chinese = LocalConfiguration.current.locales[0].language == "zh"
+    return remember(chinese) {
+        buildList {
+            if (chinese) add(PackSupport.Entry(PackSupport.Kind.QR, "支付宝", ALIPAY_CODE))
+            add(PackSupport.Entry(PackSupport.Kind.ADDRESS, "Ethereum / EVM", EVM_ADDRESS))
         }
-        is Support.Code -> NavItem(R.drawable.ic_qr_code, s.label, null, shapes) { showing = true }
-        is Support.Address -> SegmentedListItem(
-            onClick = {
-                ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(s.label, s.address))
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) copied()
-            },
-            verticalAlignment = listItemAlignment(),
-            shapes = shapes,
-            colors = segmentedColors(),
-            leadingContent = { IconRes(R.drawable.ic_content_copy) },
-            // (An address is one long word: its middle gives way, both ends stay readable to compare.)
-            supportingContent = { Text(s.address, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
-        ) { Text(s.label) }
-    }
-    if (showing && s is Support.Code) {
-        AlertDialog(
-            onDismissRequest = { showing = false },
-            title = { Text(s.label) },
-            text = { Image(painterResource(s.image), contentDescription = s.label, modifier = Modifier.fillMaxWidth().aspectRatio(1f)) },
-            confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showing = false }) { Text(stringResource(R.string.close)) }
-            },
-        )
     }
 }

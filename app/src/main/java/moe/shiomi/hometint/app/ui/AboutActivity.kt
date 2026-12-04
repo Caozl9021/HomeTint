@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +41,6 @@ class AboutActivity : ComposeActivity() {
 @Composable
 fun AboutScreen(nav: Nav) {
     val ctx = LocalContext.current
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val openSource = stringResource(R.string.open_source)
@@ -64,6 +62,7 @@ fun AboutScreen(nav: Nav) {
         load()?.let { value = it }
         if (withContext(Dispatchers.IO) { runCatching { Contributors.refresh(app, AUTHOR_ACCOUNT) }.getOrDefault(false) }) load()?.let { value = it }
     }
+    val support = authorSupport()
     val app = buildList {
         if (BuildConfig.REPO_URL.isNotBlank()) add("source")
         add("translation")
@@ -76,7 +75,7 @@ fun AboutScreen(nav: Nav) {
         item(key = "header") {
             AboutHeader(ltr("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") + " · " + stringResource(Edition.label) + "\n" + copyright)
         }
-        item(key = "author") { AuthorCard(avatar, onSupport = if (SUPPORT.isEmpty()) null else ({ supporting = true })) }
+        item(key = "author") { AuthorCard(avatar, onSupport = if (support.isEmpty()) null else ({ supporting = true })) }
         // (None to show, none loaded: no group.)
         if (contributors.isNotEmpty()) {
             item(key = "contributors:header", contentType = "header") { GroupHeader(stringResource(R.string.about_contributors)) }
@@ -124,7 +123,9 @@ fun AboutScreen(nav: Nav) {
         }
     }
     if (supporting) {
-        SupportSheet(onDismiss = { supporting = false }) { scope.launch { snackbar.showSnackbar(resources.getString(R.string.copied)) } }
+        SupportEntriesSheet(stringResource(R.string.about_support), support, image = { null }, onDismiss = { supporting = false }) { message ->
+            scope.launch { snackbar.showSnackbar(message) }
+        }
     }
 }
 
