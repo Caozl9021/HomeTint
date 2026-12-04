@@ -50,6 +50,7 @@ HomeTint 为类原生 Android（Pixel 及其他基于 AOSP 的系统）带来图
 - **发现**：搜索，按点赞最多、下载最多或本周热门排序。
 - **关注**：点赞、收藏图标库，关注作者，查看作者主页，直接打赏作者。
 - **分享**：用 GitHub 账号登录后上传图标库及其新版本。
+- **从 GitHub 发布**：连接自己名下的公开仓库，之后每个附有图标库 `.zip` 的新发行版都会成为一个新版本（[说明](docs/COMMUNITY.zh-Hans.md#655-从-github-仓库发布)）。
 
 任何人都可以自建社区服务器（见[自建社区服务器](docs/SELF_HOSTING.zh-Hans.md)），应用可以同时使用多个服务器。社区功能可以在设置中关闭。另见[隐私政策](docs/PRIVACY.zh-Hans.md)和[使用政策](docs/RULES.zh-Hans.md)。
 

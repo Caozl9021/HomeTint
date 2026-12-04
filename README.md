@@ -66,6 +66,8 @@ On [icons.shiomi.moe](https://icons.shiomi.moe/) and in the app:
 - **Find**: search, and sort by most liked, most downloaded or popular this week.
 - **Follow**: like and bookmark libraries, follow authors, visit their pages and support them directly.
 - **Share**: sign in with GitHub to upload your libraries and their new versions.
+- **Publish from GitHub**: link a public repository of your own, and every new release with the library's `.zip`
+  attached becomes a new version ([how it works](docs/COMMUNITY.md#655-publishing-from-a-github-repository)).
 
 Anyone can run a community server ([hosting a server](docs/SELF_HOSTING.md)), and the app can use several.
 The community can be switched off in Settings. See the [privacy policy](docs/PRIVACY.md) and the

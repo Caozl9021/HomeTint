@@ -50,6 +50,7 @@ HomeTint 為類原生 Android（Pixel 及其他以 AOSP 為基礎的系統）帶
 - **探索**：搜尋，依最多讚、最多下載或本週熱門排序。
 - **關注**：按讚、收藏圖示庫，追蹤作者，查看作者頁面，直接贊助作者。
 - **分享**：用 GitHub 帳號登入後上傳圖示庫及其新版本。
+- **從 GitHub 發布**：連接自己名下的公開存放庫，之後每個附有圖示庫 `.zip` 的新發行版都會成為一個新版本（[說明](docs/COMMUNITY.zh-Hant.md#655-從-github-存放庫發布)）。
 
 任何人都可以自架社群伺服器（見[自架社群伺服器](docs/SELF_HOSTING.zh-Hant.md)），應用程式可以同時使用多個伺服器。社群功能可以在設定中關閉。另見[隱私權政策](docs/PRIVACY.zh-Hant.md)和[使用政策](docs/RULES.zh-Hant.md)。
 

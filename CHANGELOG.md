@@ -6,6 +6,13 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
 0.5.0 was not released: its changes are part of 0.6.0.
 
+- Updates from GitHub: Settings › Updates checks the repository's releases (Check for updates; Check automatically, on
+  by default: when HomeTint opens, at most once a day; Update channel: Stable, or Test for the newest version, test
+  versions included). A newer version shows on the start page. Its page lists what changed since the installed version,
+  from the changelogs on shiomi.moe in the app's language (else English), and Update downloads this edition's APK from
+  the release and hands it to the system installer, only when it is the same app, a higher version and signed with the
+  same key. A build for a store sets hometint.selfUpdate=false. CHANGELOG.zh-Hans.md is the changelog in Simplified
+  Chinese.
 - Two editions from the same code, both named HomeTint (About says which): the LSPosed edition (the module, as
   before, package moe.shiomi.hometint) and a no-root edition (moe.shiomi.hometint.noroot) without the module, its
   launcher-side features or any root code, for phones without LSPosed: icons go to the launcher as icon packs.
@@ -187,9 +194,8 @@ Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 - Community server: likes (one per user, never one's own; only the count is public, kept by GitHub user number),
   favourites (private), a tip link per account (https only, shown with that user's libraries; HomeTint handles no
   money), and the catalog carries each library's likes and tip link. A new version of a library keeps its likes.
-- Privacy: docs/PRIVACY.zh-Hans.md and PRIVACY.md, one policy written to the strictest of GDPR, UK GDPR, PIPL,
-  CCPA/CPRA, LGPD, APPI, PIPEDA, PIPA and the Australian Privacy Act, served by every community server at /privacy with
-  its own operator and contact (config keys `operator`, `contact`). The catalog links it. Account deletion (DELETE
+- Privacy: docs/PRIVACY.zh-Hans.md and PRIVACY.md, one policy, served by every community server at /privacy with its
+  own operator and contact (config keys `operator`, `contact`). The catalog links it. Account deletion (DELETE
   /api/v1/me): the user's libraries leave the catalog and their other sessions end at once, everything is deleted after
   `deleteAfterDays` (14) days, which the user can take back (restore, or by signing in again); their reports stay
   without their name. Data export (GET /api/v1/me/export): everything kept about the user as JSON, no secrets.
