@@ -278,6 +278,16 @@ RResultBox hook_PackageManager_get_activity_info(RString *pkg, RString *cls, uin
     return res;
 }
 
+static std::atomic<int> g_trace_obtain{0};
+static std::atomic<int> g_trace_ta_draw{0};
+static std::atomic<int> g_trace_ta_res{0};
+
+bool is_trace_parser(void *parser) {
+    std::lock_guard<std::mutex> lock(g_state_mu);
+    auto it = g_parser_state.find(parser);
+    return it != g_parser_state.end() && it->second.ctx.pkg == "com.omarea.vtools";
+}
+
 void hook_ActivityInfo_drop(void *info) {
     if (info) {
         std::lock_guard<std::mutex> lock(g_state_mu);
@@ -490,6 +500,10 @@ RResultOptRString hook_AXMLParser_get_name(void *parser) {
     if (stage == 3) return make_ok_opt_str("adaptive-icon");
     RResultOptRString out = orig_AXMLParser_get_name(parser);
     maybe_capture_vtable(out);
+    if (is_trace_parser(parser) && rules_store().debug_enabled()) {
+        std::string s = (out.tag == 0 && out.opt_tag == 0 && out.str.ptr) ? std::string(out.str.ptr, out.str.len) : "(none)";
+        LOGI("TRACE vtools get_name(%p) -> %s", parser, s.c_str());
+    }
     return out;
 }
 
@@ -501,10 +515,15 @@ RResultI32 hook_AXMLParser_get_attribute_count(void *parser) {
             RResultI32 r{};
             r.tag = 0;
             r.value = 1;
+            if (rules_store().debug_enabled()) LOGI("TRACE attr_count(%p) synth -> 1", parser);
             return r;
         }
     }
-    return orig_AXMLParser_get_attribute_count(parser);
+    RResultI32 out = orig_AXMLParser_get_attribute_count(parser);
+    if (is_trace_parser(parser) && rules_store().debug_enabled()) {
+        LOGI("TRACE vtools attr_count(%p) -> tag=%u val=%d", parser, static_cast<unsigned>(out.tag), out.value);
+    }
+    return out;
 }
 
 RResultOptRString hook_AXMLParser_get_attribute_name(void *parser, int32_t idx) {
@@ -512,11 +531,16 @@ RResultOptRString hook_AXMLParser_get_attribute_name(void *parser, int32_t idx) 
         std::lock_guard<std::mutex> lock(g_state_mu);
         auto it = g_parser_state.find(parser);
         if (it != g_parser_state.end() && it->second.synth_stage == 1 && idx == 0) {
+            if (rules_store().debug_enabled()) LOGI("TRACE attr_name(%p,0) synth -> drawable", parser);
             return make_ok_opt_str("drawable");
         }
     }
     RResultOptRString out = orig_AXMLParser_get_attribute_name(parser, idx);
     maybe_capture_vtable(out);
+    if (is_trace_parser(parser) && rules_store().debug_enabled()) {
+        std::string s = (out.tag == 0 && out.opt_tag == 0 && out.str.ptr) ? std::string(out.str.ptr, out.str.len) : "(none)";
+        LOGI("TRACE vtools attr_name(%p,%d) -> %s", parser, idx, s.c_str());
+    }
     return out;
 }
 
@@ -576,9 +600,13 @@ RResultI32 hook_AXMLParser_get_attribute_resource_value(void *parser, int32_t id
         RResultI32 r{};
         r.tag = 0;
         r.value = static_cast<int32_t>(vmono);
+        if (rules_store().debug_enabled()) LOGI("TRACE attr_res_val(%p,%d) synth -> 0x%08x", parser, idx, vmono);
         return r;
     }
     RResultI32 out = orig_AXMLParser_get_attribute_resource_value(parser, idx, def_val);
+    if (is_trace_parser(parser) && rules_store().debug_enabled()) {
+        LOGI("TRACE vtools attr_res_val(%p,%d) -> tag=%u val=0x%08x", parser, idx, static_cast<unsigned>(out.tag), out.value);
+    }
     if (in_fg && out.tag == 0 && out.value != 0) {
         std::lock_guard<std::mutex> lock(g_state_mu);
         g_fg_color_override[res_key(pkg, static_cast<uint32_t>(out.value))] = color_file;
@@ -609,9 +637,13 @@ RResultI32 hook_AXMLParser_get_attribute_resource_value_with_namespace(void *par
             RResultI32 r{};
             r.tag = 0;
             r.value = static_cast<int32_t>(vmono);
+            if (rules_store().debug_enabled()) LOGI("TRACE attr_res_val_ns(%p) synth -> 0x%08x", parser, vmono);
             return r;
         }
         RResultI32 out = orig_AXMLParser_get_attribute_resource_value_with_namespace(parser, ns, attr, def_val);
+        if (is_trace_parser(parser) && rules_store().debug_enabled()) {
+            LOGI("TRACE vtools attr_res_val_ns(%p) -> tag=%u val=0x%08x", parser, static_cast<unsigned>(out.tag), out.value);
+        }
         if (in_fg && out.tag == 0 && out.value != 0) {
             std::lock_guard<std::mutex> lock(g_state_mu);
             g_fg_color_override[res_key(pkg, static_cast<uint32_t>(out.value))] = color_file;
@@ -813,7 +845,11 @@ bool prepare_obtain_attributes_meta(void *parser, void *direct_res, void *theme,
     return true;
 }
 
-void finalize_obtain_attributes(const char *tag, bool tracked, TypedArrayMeta meta, const RResultBox &out) {
+void finalize_obtain_attributes(const char *tag, void *parser, bool tracked, TypedArrayMeta meta, const RResultBox &out) {
+    if (rules_store().debug_enabled() && g_trace_obtain.fetch_add(1, std::memory_order_relaxed) < 25) {
+        LOGI("TRACE %s tracked=%d parser=%p tag=%u ta=%p",
+             tag, tracked ? 1 : 0, parser, static_cast<unsigned>(out.tag), out.value);
+    }
     if (!tracked) return;
     if (out.tag == 0 && out.value && (!meta.pkg.empty() || meta.is_vmono)) {
         if (!meta.res_arc) {
@@ -837,7 +873,7 @@ RResultBox hook_Resources_obtain_attributes(void *res, void *parser, uint64_t a2
     TypedArrayMeta meta;
     bool tracked = prepare_obtain_attributes_meta(parser, res, nullptr, &meta);
     RResultBox out = orig_Resources_obtain_attributes(res, parser, a2, a3);
-    finalize_obtain_attributes("Resources_obtain_attributes", tracked, std::move(meta), out);
+    finalize_obtain_attributes("Resources_obtain_attributes", parser, tracked, std::move(meta), out);
     return out;
 }
 
@@ -845,7 +881,7 @@ RResultBox hook_Theme_obtain_styled_attributes(void *theme, void *parser, uint64
     TypedArrayMeta meta;
     bool tracked = prepare_obtain_attributes_meta(parser, nullptr, theme, &meta);
     RResultBox out = orig_Theme_obtain_styled_attributes(theme, parser, a2, a3);
-    finalize_obtain_attributes("Theme_obtain_styled_attributes", tracked, std::move(meta), out);
+    finalize_obtain_attributes("Theme_obtain_styled_attributes", parser, tracked, std::move(meta), out);
     return out;
 }
 
@@ -854,7 +890,7 @@ RResultBox hook_Theme_obtain_styled_attributes_with_default_style(void *theme, v
     TypedArrayMeta meta;
     bool tracked = prepare_obtain_attributes_meta(parser, nullptr, theme, &meta);
     RResultBox out = orig_Theme_obtain_styled_attributes_with_default_style(theme, parser, a2, a3, def_attr, def_res);
-    finalize_obtain_attributes("Theme_obtain_styled_attributes_def", tracked, std::move(meta), out);
+    finalize_obtain_attributes("Theme_obtain_styled_attributes_def", parser, tracked, std::move(meta), out);
     return out;
 }
 
@@ -932,6 +968,10 @@ RResultI32 hook_TypedArray_get_resource_id(void *ta, int32_t index, int32_t def_
         return r;
     }
     RResultI32 out = orig_TypedArray_get_resource_id(ta, index, def_val);
+    if (rules_store().debug_enabled() && g_trace_ta_res.fetch_add(1, std::memory_order_relaxed) < 25) {
+        LOGI("TRACE ta_res ta=%p meta=%d idx=%d tag=%u val=0x%08x",
+             ta, has_meta ? 1 : 0, index, static_cast<unsigned>(out.tag), out.value);
+    }
     if (has_meta && out.tag == 0 && out.value != 0 && index == 0 && !meta.pkg.empty()) {
         uint32_t rid = static_cast<uint32_t>(out.value);
         record_last_drawable_res(meta.pkg, rid);
@@ -968,6 +1008,10 @@ RResultBox hook_TypedArray_get_drawable_for_density(void *ta, int32_t index, int
     }
 
     RResultBox out = orig_TypedArray_get_drawable_for_density(ta, index, density);
+    if (rules_store().debug_enabled() && g_trace_ta_draw.fetch_add(1, std::memory_order_relaxed) < 25) {
+        LOGI("TRACE ta_draw ta=%p meta=%d idx=%d dens=%d tag=%u",
+             ta, has_meta ? 1 : 0, index, density, static_cast<unsigned>(out.tag));
+    }
     if (has_meta && out.tag == 0 && out.value && index == 0 && !meta.pkg.empty()) {
         if (orig_TypedArray_get_resource_id) {
             RResultI32 rid = orig_TypedArray_get_resource_id(ta, index, 0);
