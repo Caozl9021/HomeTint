@@ -23,7 +23,7 @@ namespace hometint {
 namespace {
 
 constexpr const char *TARGET_PROCESS = "com.miui.home";
-constexpr const char *MODULE_VERSION = "0.1.4";
+constexpr const char *MODULE_VERSION = "0.1.5";
 constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
 constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
 
@@ -57,9 +57,16 @@ static void (*orig_AXMLParser_drop)(void *) = nullptr;
 
 static RResultBox (*orig_Resources_get_drawable_for_density)(void *, uint32_t, uint32_t, void *) = nullptr;
 static RResultBox (*orig_Resources_load_drawable)(void *, uint32_t) = nullptr;
+static RResultBox (*orig_Resources_new_theme)(void *) = nullptr;
+static void (*orig_Theme_drop)(void *) = nullptr;
 static RResultBox (*orig_Resources_obtain_attributes)(void *, void *, uint64_t, uint64_t) = nullptr;
+static RResultBox (*orig_Theme_obtain_styled_attributes)(void *, void *, uint64_t, uint64_t) = nullptr;
+static RResultBox (*orig_Theme_obtain_styled_attributes_with_default_style)(void *, void *, uint64_t, uint64_t, uint32_t, uint32_t) = nullptr;
 static RResultBool (*orig_TypedArray_has_value)(void *, int32_t) = nullptr;
 static RResultBool (*orig_TypedArray_has_value_or_empty)(void *, int32_t) = nullptr;
+static RResultI32 (*orig_TypedArray_get_index_count)(void *) = nullptr;
+static RResultI32 (*orig_TypedArray_get_index)(void *, int32_t) = nullptr;
+static RResultI32 (*orig_TypedArray_get_type)(void *, int32_t) = nullptr;
 static RResultI32 (*orig_TypedArray_get_resource_id)(void *, int32_t, int32_t) = nullptr;
 static RResultBox (*orig_TypedArray_get_drawable_for_density)(void *, int32_t, int32_t) = nullptr;
 static void (*orig_TypedArray_drop)(void *) = nullptr;
@@ -134,6 +141,8 @@ static std::unordered_map<std::string, std::string> g_fg_color_override;
 static std::unordered_map<void *, ReplacedDrawable> g_replaced_drawables;
 // TypedArray* -> TypedArrayMeta
 static std::unordered_map<void *, TypedArrayMeta> g_ta_meta;
+// Theme* -> ArcInner<RwLock<ResourcesImpl>>*
+static std::unordered_map<void *, void *> g_theme_to_res_arc;
 // pkg -> last known real non-vmono drawable resId (preferred fallback for Resources_load_drawable)
 static std::unordered_map<std::string, uint32_t> g_pkg_last_drawable_res;
 
@@ -235,6 +244,24 @@ void hook_Resources_drop(void *res) {
         }
     }
     orig_Resources_drop(res);
+}
+
+RResultBox hook_Resources_new_theme(void *res) {
+    void *res_arc = res ? *reinterpret_cast<void **>(res) : nullptr;
+    RResultBox out = orig_Resources_new_theme(res);
+    if (out.tag == 0 && out.value && res_arc) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_theme_to_res_arc[out.value] = res_arc;
+    }
+    return out;
+}
+
+void hook_Theme_drop(void *theme) {
+    if (theme) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_theme_to_res_arc.erase(theme);
+    }
+    orig_Theme_drop(theme);
 }
 
 RResultBox hook_PackageManager_get_activity_info(RString *pkg, RString *cls, uint64_t flags) {
@@ -746,64 +773,97 @@ RResultBox hook_Resources_load_drawable(void *res, uint32_t res_id) {
     return out;
 }
 
-RResultBox hook_Resources_obtain_attributes(void *res, void *parser, uint64_t a2, uint64_t a3) {
-    void *res_arc = res ? *reinterpret_cast<void **>(res) : nullptr;
-    bool tracked_parser = false;
-    TypedArrayMeta meta;
-    {
-        std::lock_guard<std::mutex> lock(g_state_mu);
-        auto it = g_parser_state.find(parser);
-        if (it != g_parser_state.end()) {
-            tracked_parser = true;
-            const ParserState &st = it->second;
-            if ((st.synth_stage == 1 || st.in_monochrome) && st.virtual_mono_id != 0) {
-                meta.is_vmono = true;
-                meta.pkg = st.ctx.pkg;
-                meta.mono_file = st.ctx.rule.mono_file;
-                meta.virtual_id = st.virtual_mono_id;
-                meta.fallback_res_id = st.ctx.res_id;
-                meta.res_arc = res_arc;
-            } else if (!st.ctx.pkg.empty()) {
-                meta.pkg = st.ctx.pkg;
-                meta.fallback_res_id = st.ctx.res_id;
-                meta.res_arc = res_arc;
-                if (st.in_foreground && !st.ctx.rule.color_file.empty() &&
-                    (st.ctx.rule.mode == 'X' || st.ctx.rule.mode == 'C' || st.ctx.rule.mode == 'B')) {
-                    meta.in_foreground = true;
-                    meta.color_file = st.ctx.rule.color_file;
-                }
-            }
-        }
+/**
+ * Builds TypedArrayMeta for an active tracked AXMLParser and resolves its live
+ * ArcInner<RwLock<ResourcesImpl>>* from either a Resources* handle or Theme*.
+ */
+bool prepare_obtain_attributes_meta(void *parser, void *direct_res, void *theme, TypedArrayMeta *meta) {
+    if (!parser || !meta) return false;
+    void *res_arc = direct_res ? *reinterpret_cast<void **>(direct_res) : nullptr;
+
+    std::lock_guard<std::mutex> lock(g_state_mu);
+    auto it = g_parser_state.find(parser);
+    if (it == g_parser_state.end()) return false;
+
+    if (!res_arc && theme) {
+        auto tit = g_theme_to_res_arc.find(theme);
+        if (tit != g_theme_to_res_arc.end()) res_arc = tit->second;
     }
 
-    RResultBox out = orig_Resources_obtain_attributes(res, parser, a2, a3);
-    if (tracked_parser) {
-        if (out.tag == 0 && out.value && (!meta.pkg.empty() || meta.is_vmono)) {
-            if (rules_store().debug_enabled() && (meta.is_vmono || meta.in_foreground)) {
-                LOGI("obtain_attributes ok pkg=%s vmono=%d fg=%d vid=0x%08x ta=%p",
-                     meta.pkg.c_str(), meta.is_vmono ? 1 : 0, meta.in_foreground ? 1 : 0,
-                     meta.virtual_id, out.value);
-            }
-            std::lock_guard<std::mutex> lock(g_state_mu);
-            g_ta_meta[out.value] = std::move(meta);
-        } else if (rules_store().debug_enabled() && meta.is_vmono) {
-            LOGE("obtain_attributes failed for vmono pkg=%s tag=%u",
-                 meta.pkg.c_str(), static_cast<unsigned>(out.tag));
+    const ParserState &st = it->second;
+    if ((st.synth_stage == 1 || st.in_monochrome) && st.virtual_mono_id != 0) {
+        meta->is_vmono = true;
+        meta->pkg = st.ctx.pkg;
+        meta->mono_file = st.ctx.rule.mono_file;
+        meta->virtual_id = st.virtual_mono_id;
+        meta->fallback_res_id = st.ctx.res_id;
+        meta->res_arc = res_arc;
+    } else if (!st.ctx.pkg.empty()) {
+        meta->pkg = st.ctx.pkg;
+        meta->fallback_res_id = st.ctx.res_id;
+        meta->res_arc = res_arc;
+        if (st.in_foreground && !st.ctx.rule.color_file.empty() &&
+            (st.ctx.rule.mode == 'X' || st.ctx.rule.mode == 'C' || st.ctx.rule.mode == 'B')) {
+            meta->in_foreground = true;
+            meta->color_file = st.ctx.rule.color_file;
         }
     }
+    return true;
+}
+
+void finalize_obtain_attributes(const char *tag, bool tracked, TypedArrayMeta meta, const RResultBox &out) {
+    if (!tracked) return;
+    if (out.tag == 0 && out.value && (!meta.pkg.empty() || meta.is_vmono)) {
+        if (!meta.res_arc) {
+            // TypedArray stores its cloned ArcInner<RwLock<ResourcesImpl>>* at +0x30.
+            meta.res_arc = *reinterpret_cast<void **>(reinterpret_cast<uint8_t *>(out.value) + 0x30);
+        }
+        if (rules_store().debug_enabled() && (meta.is_vmono || meta.in_foreground)) {
+            LOGI("%s ok pkg=%s vmono=%d fg=%d vid=0x%08x ta=%p res_arc=%p",
+                 tag, meta.pkg.c_str(), meta.is_vmono ? 1 : 0, meta.in_foreground ? 1 : 0,
+                 meta.virtual_id, out.value, meta.res_arc);
+        }
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_ta_meta[out.value] = std::move(meta);
+    } else if (rules_store().debug_enabled() && meta.is_vmono) {
+        LOGE("%s failed for vmono pkg=%s tag=%u",
+             tag, meta.pkg.c_str(), static_cast<unsigned>(out.tag));
+    }
+}
+
+RResultBox hook_Resources_obtain_attributes(void *res, void *parser, uint64_t a2, uint64_t a3) {
+    TypedArrayMeta meta;
+    bool tracked = prepare_obtain_attributes_meta(parser, res, nullptr, &meta);
+    RResultBox out = orig_Resources_obtain_attributes(res, parser, a2, a3);
+    finalize_obtain_attributes("Resources_obtain_attributes", tracked, std::move(meta), out);
     return out;
 }
 
+RResultBox hook_Theme_obtain_styled_attributes(void *theme, void *parser, uint64_t a2, uint64_t a3) {
+    TypedArrayMeta meta;
+    bool tracked = prepare_obtain_attributes_meta(parser, nullptr, theme, &meta);
+    RResultBox out = orig_Theme_obtain_styled_attributes(theme, parser, a2, a3);
+    finalize_obtain_attributes("Theme_obtain_styled_attributes", tracked, std::move(meta), out);
+    return out;
+}
+
+RResultBox hook_Theme_obtain_styled_attributes_with_default_style(void *theme, void *parser, uint64_t a2,
+                                                                  uint64_t a3, uint32_t def_attr, uint32_t def_res) {
+    TypedArrayMeta meta;
+    bool tracked = prepare_obtain_attributes_meta(parser, nullptr, theme, &meta);
+    RResultBox out = orig_Theme_obtain_styled_attributes_with_default_style(theme, parser, a2, a3, def_attr, def_res);
+    finalize_obtain_attributes("Theme_obtain_styled_attributes_def", tracked, std::move(meta), out);
+    return out;
+}
+
+bool is_vmono_ta(void *ta) {
+    std::lock_guard<std::mutex> lock(g_state_mu);
+    auto it = g_ta_meta.find(ta);
+    return it != g_ta_meta.end() && it->second.is_vmono;
+}
+
 RResultBool hook_TypedArray_has_value(void *ta, int32_t index) {
-    bool vmono_hit = false;
-    {
-        std::lock_guard<std::mutex> lock(g_state_mu);
-        auto it = g_ta_meta.find(ta);
-        if (it != g_ta_meta.end() && it->second.is_vmono && index == 0) {
-            vmono_hit = true;
-        }
-    }
-    if (vmono_hit) {
+    if (index == 0 && is_vmono_ta(ta)) {
         RResultBool r{};
         r.tag = 0;
         r.value = 1;
@@ -813,21 +873,43 @@ RResultBool hook_TypedArray_has_value(void *ta, int32_t index) {
 }
 
 RResultBool hook_TypedArray_has_value_or_empty(void *ta, int32_t index) {
-    bool vmono_hit = false;
-    {
-        std::lock_guard<std::mutex> lock(g_state_mu);
-        auto it = g_ta_meta.find(ta);
-        if (it != g_ta_meta.end() && it->second.is_vmono && index == 0) {
-            vmono_hit = true;
-        }
-    }
-    if (vmono_hit) {
+    if (index == 0 && is_vmono_ta(ta)) {
         RResultBool r{};
         r.tag = 0;
         r.value = 1;
         return r;
     }
     return orig_TypedArray_has_value_or_empty(ta, index);
+}
+
+RResultI32 hook_TypedArray_get_index_count(void *ta) {
+    if (is_vmono_ta(ta)) {
+        RResultI32 r{};
+        r.tag = 0;
+        r.value = 1;
+        return r;
+    }
+    return orig_TypedArray_get_index_count(ta);
+}
+
+RResultI32 hook_TypedArray_get_index(void *ta, int32_t at) {
+    if (at == 0 && is_vmono_ta(ta)) {
+        RResultI32 r{};
+        r.tag = 0;
+        r.value = 0;
+        return r;
+    }
+    return orig_TypedArray_get_index(ta, at);
+}
+
+RResultI32 hook_TypedArray_get_type(void *ta, int32_t index) {
+    if (index == 0 && is_vmono_ta(ta)) {
+        RResultI32 r{};
+        r.tag = 0;
+        r.value = 1; // TypedValue.TYPE_REFERENCE
+        return r;
+    }
+    return orig_TypedArray_get_type(ta, index);
 }
 
 RResultI32 hook_TypedArray_get_resource_id(void *ta, int32_t index, int32_t def_val) {
@@ -871,11 +953,16 @@ RResultBox hook_TypedArray_get_drawable_for_density(void *ta, int32_t index, int
         }
     }
 
-    if (has_meta && meta.is_vmono && index == 0) {
-        void *res_arc = meta.res_arc;
-        return load_vmono_drawable_with_fallback(&res_arc, meta.pkg, meta.mono_file,
-                                                 meta.fallback_res_id, meta.fallback_res_id,
-                                                 "TypedArray_get_drawable_for_density");
+    if (has_meta && meta.is_vmono) {
+        if (index == 0) {
+            void *res_arc = meta.res_arc;
+            return load_vmono_drawable_with_fallback(&res_arc, meta.pkg, meta.mono_file,
+                                                     meta.fallback_res_id, meta.fallback_res_id,
+                                                     "TypedArray_get_drawable_for_density");
+        }
+        if (rules_store().debug_enabled()) {
+            LOGE("vmono TypedArray_get_drawable_for_density unexpected index=%d pkg=%s", index, meta.pkg.c_str());
+        }
     }
 
     RResultBox out = orig_TypedArray_get_drawable_for_density(ta, index, density);
@@ -1033,12 +1120,26 @@ bool try_install_frb_hooks(const char *trigger) {
          reinterpret_cast<void **>(&orig_Resources_get_drawable_for_density)},
         {"Resources_load_drawable", reinterpret_cast<void *>(hook_Resources_load_drawable),
          reinterpret_cast<void **>(&orig_Resources_load_drawable)},
+        {"Resources_new_theme", reinterpret_cast<void *>(hook_Resources_new_theme),
+         reinterpret_cast<void **>(&orig_Resources_new_theme)},
+        {"Theme_drop", reinterpret_cast<void *>(hook_Theme_drop),
+         reinterpret_cast<void **>(&orig_Theme_drop)},
         {"Resources_obtain_attributes", reinterpret_cast<void *>(hook_Resources_obtain_attributes),
          reinterpret_cast<void **>(&orig_Resources_obtain_attributes)},
+        {"Theme_obtain_styled_attributes", reinterpret_cast<void *>(hook_Theme_obtain_styled_attributes),
+         reinterpret_cast<void **>(&orig_Theme_obtain_styled_attributes)},
+        {"Theme_obtain_styled_attributes_with_default_style", reinterpret_cast<void *>(hook_Theme_obtain_styled_attributes_with_default_style),
+         reinterpret_cast<void **>(&orig_Theme_obtain_styled_attributes_with_default_style)},
         {"TypedArray_has_value", reinterpret_cast<void *>(hook_TypedArray_has_value),
          reinterpret_cast<void **>(&orig_TypedArray_has_value)},
         {"TypedArray_has_value_or_empty", reinterpret_cast<void *>(hook_TypedArray_has_value_or_empty),
          reinterpret_cast<void **>(&orig_TypedArray_has_value_or_empty)},
+        {"TypedArray_get_index_count", reinterpret_cast<void *>(hook_TypedArray_get_index_count),
+         reinterpret_cast<void **>(&orig_TypedArray_get_index_count)},
+        {"TypedArray_get_index", reinterpret_cast<void *>(hook_TypedArray_get_index),
+         reinterpret_cast<void **>(&orig_TypedArray_get_index)},
+        {"TypedArray_get_type", reinterpret_cast<void *>(hook_TypedArray_get_type),
+         reinterpret_cast<void **>(&orig_TypedArray_get_type)},
         {"TypedArray_get_resource_id", reinterpret_cast<void *>(hook_TypedArray_get_resource_id),
          reinterpret_cast<void **>(&orig_TypedArray_get_resource_id)},
         {"TypedArray_get_drawable_for_density", reinterpret_cast<void *>(hook_TypedArray_get_drawable_for_density),

@@ -1,6 +1,6 @@
 id=hometint_hyperos
 name=HomeTint HyperOS Hook
-version=v0.1.4
-versionCode=5
+version=v0.1.5
+versionCode=6
 author=HomeTint
 description=ZygiskNext native icon hook for Xiaomi HyperOS 4 launcher (com.miui.home), paired with HomeTint app.
