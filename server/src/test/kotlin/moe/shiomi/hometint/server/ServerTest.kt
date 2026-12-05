@@ -26,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 
@@ -1524,7 +1525,8 @@ class ServerTest {
 
     /** Whether [check] holds within a few seconds (pictures are fetched in the background). */
     private fun eventually(check: () -> Boolean): Boolean {
-        val until = System.currentTimeMillis() + 10_000
+        // (30 s: GitHub's runners are slow and shared; a check that holds at once locally may need a while there.)
+        val until = System.currentTimeMillis() + 30_000
         while (System.currentTimeMillis() < until) {
             if (check()) return true
             Thread.sleep(50)
@@ -2050,8 +2052,10 @@ class ServerTest {
         // What an admin did, in the log: who, what, and the file of what it was done to; narrowed by action.
         val token = Regex("name=\"token\" value=\"([0-9a-f]+)\"").find(lib)!!.groupValues[1]
         assertEquals(303, post("web/admin-hide/$id", mapOf("token" to token, "back" to "/admin/library/$id"), admin).statusCode())
-        val log = page("admin/audit")
-        assertTrue(log.contains("admin-hide") && log.contains("""href="/admin/library/$id""""))
+        // (Failed once on a GitHub runner, never here: the page is printed if it happens again.)
+        var log = ""
+        if (!eventually { log = page("admin/audit"); log.contains("admin-hide") && log.contains("""href="/admin/library/$id"""") })
+            fail("admin/audit: " + log.substringAfter("<main").take(3000))
         assertTrue(page("admin/audit?action=admin-hide").contains("class=\"chip\""))
         assertTrue(page("admin/audit?action=nothing-like-it").contains("Nothing found"))
         // Every admins' page leads to the others.
@@ -2081,7 +2085,9 @@ class ServerTest {
             HttpResponse.BodyHandlers.ofByteArray())
         val held = (1..8).map { hold("/api/v1/login", 1000, client) }
         try {
-            assertTrue(eventually { info("192.0.2.50").statusCode() == 503 })
+            // (Failed once on a GitHub runner, never here: what was answered instead is printed if it happens again.)
+            var last = 0
+            if (!eventually { last = info("192.0.2.50").statusCode(); last == 503 }) fail("with 8 requests held, still $last")
             val busy = info("192.0.2.50")
             assertEquals(503, busy.statusCode())
             assertEquals("busy", json(busy).str("error"))

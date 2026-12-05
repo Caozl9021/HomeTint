@@ -26,7 +26,7 @@ body:
     attributes:
       label: App version / 应用版本
       description: Shown under About on the app's main page. / 见应用主页的「关于」。
-      placeholder: 0.6.0 (417)
+      placeholder: 1.0.0 (427)
     validations:
       required: true
   - type: input

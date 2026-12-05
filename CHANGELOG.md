@@ -2,10 +2,32 @@
 
 Versions below 1.0.0 are pre-releases; 1.0.0 is the first public release.
 
-## 0.6.0 (unreleased)
+## 1.0.0 (2026-12-05)
 
-0.5.0 was not released: its changes are part of 0.6.0.
+0.5.0 and 0.6.0 were not released: their changes are part of 1.0.0.
 
+- Ratings and reviews (online build): someone who downloaded a community library while signed in can rate it,
+  Recommended or Not recommended, with an optional review of up to 500 characters and 10 lines, under their name or
+  anonymously (named to administrators only); editing and deleting with Undo. Each library has a Ratings and reviews
+  page (from its preview, right under the summary, and from the row's menu): the figures, your own review and the
+  others, filtered by All / Recommended / Not recommended. The library's author can answer each review once, and the
+  reviewer sees the answer as new. Reviews and answers can be reported.
+- A library's ratings in Steam's nine review-summary words (Overwhelmingly Positive … Mixed … Overwhelmingly Negative;
+  none under 5 ratings) as a coloured label: in the community list, on the ratings page and on the preview. The
+  community list also sorts by Best rated. After 3 days of use the start page asks to rate a community library in use
+  (at most once a week).
+- Community › You: reviews of my libraries and my reviews, each with how many are new (only the author sees which
+  reviews are new, only the writer which answers are; nobody else sees what anyone read), and my figures (daily
+  downloads, likes, followers, ratings). The site owner invites administrators, who accept or decline and can give it
+  up; names carry Site owner / Administrator labels. The administrators page asks an administrator whose sign-in is
+  older than 24 hours to sign in again. Signing in from another page goes back there afterwards.
+- Payment codes named just after their service (支付宝, Alipay, 微信支付 …) show as Alipay or WeChat Pay in the app's language.
+  An author's page shows its four figures as numbers over their labels; lists of like things read as one phrase in the
+  language's own list form, and facts of different kinds go one per line.
+- Community server: reviews only from signed-in downloaders, hidden after reports, removable by administrators as a
+  decision that can be appealed and counted in an account's risk; ?filter=up|down; one answer per review from the
+  library's author; a deleted review stays as a copy for administrators for 30 days; /me/stats; owner and administrator
+  titles and invitations. The policies describe all of it (POLICIES_VERSION 2026-12-04.3 asks signed-in users again).
 - Updates from GitHub: Settings › Updates checks the repository's releases (Check for updates; Check automatically, on
   by default: when HomeTint opens, at most once a day; Update channel: Stable, or Test for the newest version, test
   versions included). A newer version shows on the start page. Its page lists what changed since the installed version,

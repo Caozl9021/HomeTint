@@ -35,6 +35,8 @@ Checklist for the first public release (1.0.0) and later ones.
    nothing; delete them with `git update-ref -d`, then `git gc --prune=now`).
 3. Tag `v<version>` and push; the workflow builds and creates a draft release with the APKs, the community server jar
    and the library tool (`hometint-libtools.jar`, always under that name: the tool's guide links to it).
+   Without the signing secrets the workflow attaches nothing (its APKs carry the debug key): create the release with
+   `gh release create` and the same files built locally with `keystore.properties`.
 
 ## LSPosed module repository (modules.lsposed.org)
 
