@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <cstring>
+#include <dlfcn.h>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -24,6 +25,7 @@ namespace {
 
 constexpr const char *TARGET_PROCESS = "com.miui.home";
 constexpr const char *MODULE_VERSION = "0.1.5";
+constexpr const char *HOT_CORE_PATH = "/data/user_de/0/com.miui.home/files/hometint_core/libhometint_core.so";
 constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
 constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
 
@@ -1261,6 +1263,27 @@ void on_hyos_app_specialized(const struct ZnHyosAppSpecializeArgs *args) {
     if (!args || !args->package_name) return;
     if (std::strcmp(args->package_name, TARGET_PROCESS) != 0) return;
 
+#ifndef HOMETINT_CORE_ONLY
+    if (access(HOT_CORE_PATH, R_OK) == 0) {
+        void *handle = dlopen(HOT_CORE_PATH, RTLD_NOW);
+        if (handle) {
+            using CoreFn = void (*)(const struct ZygiskNextAPI *, const struct ZnHyosAppSpecializeArgs *);
+            auto fn = reinterpret_cast<CoreFn>(dlsym(handle, "hometint_core_enter"));
+            if (fn) {
+                LOGI("loaded hot core %s", HOT_CORE_PATH);
+                fn(g_zn_api, args);
+                return;
+            }
+            LOGE("hot core missing hometint_core_enter");
+            rules_store().log_line("hot core missing hometint_core_enter");
+        } else {
+            const char *err = dlerror();
+            LOGE("dlopen(%s) failed: %s", HOT_CORE_PATH, err ? err : "unknown");
+            rules_store().log_line("dlopen(%s) failed: %s", HOT_CORE_PATH, err ? err : "unknown");
+        }
+    }
+#endif
+
     LOGI("onAppSpecialized pid=%d pkg=%s proc=%s se=%s",
          getpid(),
          args->package_name,
@@ -1274,6 +1297,7 @@ void on_hyos_app_specialized(const struct ZnHyosAppSpecializeArgs *args) {
     install_dlopen_hooks();
 }
 
+#ifndef HOMETINT_CORE_ONLY
 const struct ZygiskNextHyosModule g_hyos_module = {
     .target_api_version = ZYGISK_NEXT_HYOS_API_VERSION,
     .onAppSpecialized = on_hyos_app_specialized,
@@ -1308,9 +1332,11 @@ void install_hooks_worker() {
     rules_store().write_status(getpid(), MODULE_VERSION, "error", "libresources_frb.so not loaded");
     rules_store().log_line("libresources_frb.so not loaded within timeout");
 }
+#endif
 
 } // namespace
 
+#ifndef HOMETINT_CORE_ONLY
 class HomeTintModule : public zygisk::ModuleBase {
 public:
     void onLoad(zygisk::Api *api, JNIEnv *env) override {
@@ -1343,12 +1369,21 @@ private:
     JNIEnv *env_ = nullptr;
     bool is_target_ = false;
 };
+#endif
 
 } // namespace hometint
 
+#ifdef HOMETINT_CORE_ONLY
+extern "C" __attribute__((visibility("default"), used)) void hometint_core_enter(
+    const struct ZygiskNextAPI *api, const struct ZnHyosAppSpecializeArgs *args) {
+    hometint::g_zn_api = api;
+    hometint::on_hyos_app_specialized(args);
+}
+#else
 REGISTER_ZYGISK_MODULE(hometint::HomeTintModule)
 
 extern "C" __attribute__((visibility("default"), used)) struct ZygiskNextModule zn_module = {
     .target_api_version = ZYGISK_NEXT_API_VERSION,
     .onModuleLoaded = hometint::on_zn_module_loaded,
 };
+#endif

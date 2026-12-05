@@ -11,23 +11,33 @@ add_library(hometint_hyperos SHARED
     src/rules_store.cpp
 )
 
-target_include_directories(hometint_hyperos PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
+add_library(hometint_core SHARED
+    src/main.cpp
+    src/elf_got.cpp
+    src/rules_store.cpp
 )
 
-target_compile_options(hometint_hyperos PRIVATE
-    -O2
-    -fvisibility=hidden
-    -ffunction-sections
-    -fdata-sections
-    -Wall
-    -Wextra
-)
+foreach(tgt IN ITEMS hometint_hyperos hometint_core)
+    target_include_directories(${tgt} PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
 
-target_link_options(hometint_hyperos PRIVATE
-    -Wl,--gc-sections
-    -Wl,--exclude-libs,ALL
-)
+    target_compile_options(${tgt} PRIVATE
+        -O2
+        -fvisibility=hidden
+        -ffunction-sections
+        -fdata-sections
+        -Wall
+        -Wextra
+    )
 
-target_link_libraries(hometint_hyperos PRIVATE log)
+    target_link_options(${tgt} PRIVATE
+        -Wl,--gc-sections
+        -Wl,--exclude-libs,ALL
+    )
+
+    target_link_libraries(${tgt} PRIVATE log dl)
+endforeach()
+
+target_compile_definitions(hometint_core PRIVATE HOMETINT_CORE_ONLY=1)
