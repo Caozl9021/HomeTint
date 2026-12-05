@@ -23,7 +23,7 @@ namespace hometint {
 namespace {
 
 constexpr const char *TARGET_PROCESS = "com.miui.home";
-constexpr const char *MODULE_VERSION = "0.1.2";
+constexpr const char *MODULE_VERSION = "0.1.3";
 constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
 constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
 
@@ -163,8 +163,7 @@ void maybe_capture_vtable(const RResultOptRString &r) {
     }
 }
 
-uint32_t allocate_virtual_mono(const std::string &pkg, const std::string &file, uint32_t fallback_res_id) {
-    std::lock_guard<std::mutex> lock(g_state_mu);
+uint32_t allocate_virtual_mono_locked(const std::string &pkg, const std::string &file, uint32_t fallback_res_id) {
     uint32_t id = g_next_virtual_id++;
     if (g_next_virtual_id >= 0x7FEF0000u) g_next_virtual_id = VIRTUAL_MONO_BASE + 1;
     g_virtual_mono[id] = VirtualMono{pkg, file, fallback_res_id};
@@ -364,7 +363,7 @@ RResultI32 advance_parser_event(void *parser, RResultI32 (*orig_step)(void *)) {
                         } else {
                             it->second.in_monochrome = true;
                             if (it->second.virtual_mono_id == 0 && !ctx.rule.mono_file.empty()) {
-                                it->second.virtual_mono_id = allocate_virtual_mono(ctx.pkg, ctx.rule.mono_file, ctx.res_id);
+                                it->second.virtual_mono_id = allocate_virtual_mono_locked(ctx.pkg, ctx.rule.mono_file, ctx.res_id);
                             }
                         }
                     }
@@ -395,7 +394,7 @@ RResultI32 advance_parser_event(void *parser, RResultI32 (*orig_step)(void *)) {
                     it->second.synth_stage = 1;
                     it->second.current_event = XML_START_TAG;
                     if (it->second.virtual_mono_id == 0) {
-                        it->second.virtual_mono_id = allocate_virtual_mono(ctx.pkg, ctx.rule.mono_file, ctx.res_id);
+                        it->second.virtual_mono_id = allocate_virtual_mono_locked(ctx.pkg, ctx.rule.mono_file, ctx.res_id);
                     }
                     if (rules_store().debug_enabled()) {
                         rules_store().log_line("inject <monochrome> for %s (res=0x%08x -> 0x%08x)",
@@ -649,8 +648,15 @@ RResultBox hook_Resources_get_drawable_for_density(void *res, uint32_t res_id, u
         if (out.tag == 0 && out.value) {
             std::vector<uint8_t> png;
             if (rules_store().load_png(vm.file, &png)) {
+                if (rules_store().debug_enabled()) {
+                    LOGI("vmono get_drawable_for_density ok pkg=%s res=0x%08x fallback=0x%08x file=%s",
+                         vm.pkg.c_str(), res_id, vm.fallback_res_id, vm.file.c_str());
+                }
                 attach_replaced_drawable(out.value, std::move(png));
             }
+        } else if (rules_store().debug_enabled()) {
+            LOGE("vmono get_drawable_for_density fallback failed pkg=%s fallback=0x%08x tag=%u",
+                 vm.pkg.c_str(), vm.fallback_res_id, static_cast<unsigned>(out.tag));
         }
         return out;
     }
@@ -675,8 +681,15 @@ RResultBox hook_Resources_load_drawable(void *res, uint32_t res_id) {
         if (out.tag == 0 && out.value) {
             std::vector<uint8_t> png;
             if (rules_store().load_png(vm.file, &png)) {
+                if (rules_store().debug_enabled()) {
+                    LOGI("vmono load_drawable ok pkg=%s res=0x%08x fallback=0x%08x file=%s",
+                         vm.pkg.c_str(), res_id, vm.fallback_res_id, vm.file.c_str());
+                }
                 attach_replaced_drawable(out.value, std::move(png));
             }
+        } else if (rules_store().debug_enabled()) {
+            LOGE("vmono load_drawable fallback failed pkg=%s fallback=0x%08x tag=%u",
+                 vm.pkg.c_str(), vm.fallback_res_id, static_cast<unsigned>(out.tag));
         }
         return out;
     }
