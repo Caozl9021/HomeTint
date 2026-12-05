@@ -674,6 +674,7 @@
   "community_policies_agree": "Zustimmen",
   "community_policies_decline": "Ablehnen und abmelden",
   "err_admin_reauth": "Admin-Aktionen erfordern eine Anmeldung in den letzten 24 Stunden. Melde dich ab und wieder an.",
+  "admin_reauth_page": "Admin-Aktionen erfordern eine Anmeldung in den letzten 24 Stunden",
   "srv_admin_audit": "Admin-Aktionen",
   "srv_admin_reviews": "Gemeldete Rezensionen",
   "srv_admin_remove_review": "Rezension entfernen",

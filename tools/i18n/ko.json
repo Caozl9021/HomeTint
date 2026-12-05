@@ -674,6 +674,7 @@
   "community_policies_agree": "동의",
   "community_policies_decline": "동의하지 않고 로그아웃",
   "err_admin_reauth": "관리 작업은 24시간 이내에 로그인해야 합니다. 로그아웃한 뒤 다시 로그인하세요.",
+  "admin_reauth_page": "관리 작업은 24시간 이내에 로그인해야 합니다",
   "srv_admin_audit": "관리 작업 기록",
   "srv_admin_reviews": "신고된 리뷰",
   "srv_admin_remove_review": "리뷰 삭제",

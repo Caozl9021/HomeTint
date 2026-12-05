@@ -674,6 +674,7 @@
   "community_policies_agree": "同意する",
   "community_policies_decline": "同意せずにログアウト",
   "err_admin_reauth": "管理操作には 24 時間以内のログインが必要です。ログアウトしてから再度ログインしてください。",
+  "admin_reauth_page": "管理操作には 24 時間以内のログインが必要です",
   "srv_admin_audit": "管理操作の記録",
   "srv_admin_reviews": "報告されたレビュー",
   "srv_admin_remove_review": "レビューを削除",

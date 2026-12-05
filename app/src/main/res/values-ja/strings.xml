@@ -572,6 +572,7 @@
     <string name="community_policies_agree">同意する</string>
     <string name="community_policies_decline">同意せずにログアウト</string>
     <string name="err_admin_reauth">管理操作には 24 時間以内のログインが必要です。ログアウトしてから再度ログインしてください。</string>
+    <string name="admin_reauth_page">管理操作には 24 時間以内のログインが必要です</string>
     <string name="community_authors">作者</string>
     <string name="community_tab_me">マイページ</string>
     <string name="community_authors_search">作者を検索</string>

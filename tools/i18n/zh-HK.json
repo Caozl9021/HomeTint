@@ -674,6 +674,7 @@
   "community_policies_agree": "同意",
   "community_policies_decline": "不同意並登出",
   "err_admin_reauth": "管理操作需要 24 小時內登入過。請登出後重新登入。",
+  "admin_reauth_page": "管理操作需要 24 小時內登入過",
   "srv_admin_audit": "管理操作紀錄",
   "srv_admin_reviews": "被舉報的評論",
   "srv_admin_remove_review": "移除評論",

@@ -674,6 +674,7 @@
   "community_policies_agree": "同意",
   "community_policies_decline": "不同意并退出登录",
   "err_admin_reauth": "管理操作需要 24 小时内登录过。请退出后重新登录。",
+  "admin_reauth_page": "管理操作需要 24 小时内登录过",
   "srv_admin_audit": "管理操作记录",
   "srv_admin_reviews": "被举报的评论",
   "srv_admin_remove_review": "移除评论",

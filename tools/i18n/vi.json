@@ -674,6 +674,7 @@
   "community_policies_agree": "Đồng ý",
   "community_policies_decline": "Không đồng ý và đăng xuất",
   "err_admin_reauth": "Thao tác quản trị cần đăng nhập trong vòng 24 giờ. Hãy đăng xuất rồi đăng nhập lại.",
+  "admin_reauth_page": "Thao tác quản trị cần đăng nhập trong vòng 24 giờ",
   "srv_admin_audit": "Nhật ký quản trị",
   "srv_admin_reviews": "Nhận xét bị báo cáo",
   "srv_admin_remove_review": "Gỡ nhận xét",

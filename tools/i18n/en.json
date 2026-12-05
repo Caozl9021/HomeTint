@@ -674,6 +674,7 @@
   "community_policies_agree": "Agree",
   "community_policies_decline": "Decline and sign out",
   "err_admin_reauth": "Admin actions need a sign-in from the last 24 hours. Sign out and sign in again.",
+  "admin_reauth_page": "Admin actions need a sign-in from the last 24 hours",
   "srv_admin_audit": "Admin actions",
   "srv_admin_reviews": "Reported reviews",
   "srv_admin_remove_review": "Remove review",

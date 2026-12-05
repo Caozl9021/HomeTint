@@ -674,6 +674,7 @@
   "community_policies_agree": "Kabul et",
   "community_policies_decline": "Reddet ve çıkış yap",
   "err_admin_reauth": "Yönetici işlemleri son 24 saat içinde giriş yapmış olmayı gerektirir. Çıkış yapıp yeniden giriş yapın.",
+  "admin_reauth_page": "Yönetici işlemleri son 24 saat içinde giriş yapmış olmayı gerektirir",
   "srv_admin_audit": "Yönetici işlemleri",
   "srv_admin_reviews": "Bildirilen yorumlar",
   "srv_admin_remove_review": "Yorumu kaldır",

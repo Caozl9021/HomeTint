@@ -572,6 +572,7 @@
     <string name="community_policies_agree">Принять</string>
     <string name="community_policies_decline">Отказаться и выйти</string>
     <string name="err_admin_reauth">Для действий администратора нужен вход не позднее 24 часов назад. Выйдите и войдите снова.</string>
+    <string name="admin_reauth_page">Для действий администратора нужен вход не позднее 24 часов назад</string>
     <string name="community_authors">Авторы</string>
     <string name="community_tab_me">Вы</string>
     <string name="community_authors_search">Поиск авторов</string>

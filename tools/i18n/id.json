@@ -674,6 +674,7 @@
   "community_policies_agree": "Setuju",
   "community_policies_decline": "Tolak dan keluar",
   "err_admin_reauth": "Tindakan admin memerlukan login dalam 24 jam terakhir. Keluar lalu masuk lagi.",
+  "admin_reauth_page": "Tindakan admin memerlukan login dalam 24 jam terakhir",
   "srv_admin_audit": "Tindakan admin",
   "srv_admin_reviews": "Ulasan yang dilaporkan",
   "srv_admin_remove_review": "Hapus ulasan",

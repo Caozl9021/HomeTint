@@ -176,21 +176,32 @@ fun CommunityAdminsScreen(nav: Nav) {
     var reload by remember { mutableIntStateOf(0) }
     var data by remember { mutableStateOf<Pair<Boolean, List<Community.Admin>>?>(null) }
     var failed by remember { mutableStateOf(false) }
+    // (An admin whose sign-in here is older than the server allows for admin pages: signed in anew, it opens.)
+    var reauth by remember { mutableStateOf(false) }
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var target by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(reload) {
         failed = false
         withContext(Dispatchers.IO) { runCatching { Community.admins(ctx, source) } }
-            .onSuccess { data = it }
+            .onSuccess {
+                data = it
+                reauth = false
+            }
             .onFailure { e ->
+                val code = (e as? Community.ApiException)?.code
                 // (No longer an admin: nothing here for them.)
-                if (e is Community.ApiException && e.code in setOf("not_admin", "signed_out")) nav.back?.invoke() else failed = data == null
+                when (code) {
+                    "not_admin", "signed_out" -> nav.back?.invoke()
+                    "admin_reauth" -> reauth = true
+                    else -> failed = data == null
+                }
             }
     }
     fun message(text: String) = scope.launch {
         snackbar.currentSnackbarData?.dismiss()
         snackbar.showSnackbar(text, withDismissAction = true, duration = SnackbarDuration.Long)
     }
+    val signIn = rememberSignIn(source, onError = { message(communityError(res, it)) }) { reload++ }
     fun run(done: String, block: () -> Unit) = scope.launch {
         withContext(Dispatchers.IO) { runCatching(block) }
             .onSuccess {
@@ -201,7 +212,13 @@ fun CommunityAdminsScreen(nav: Nav) {
     Page(title = stringResource(R.string.me_admins), onBack = nav.back, snackbar = snackbar) {
         val d = data
         if (d == null) {
-            item(contentType = "loading") { Loading(failed) { reload++ } }
+            item(contentType = "loading") {
+                if (reauth) EmptyState(stringResource(R.string.admin_reauth_page), R.drawable.ic_account_circle) {
+                    FilledTonalButton(shapes = ButtonDefaults.shapes(), enabled = !signIn.waiting, onClick = signIn.start) {
+                        Text(stringResource(R.string.community_sign_in))
+                    }
+                } else Loading(failed) { reload++ }
+            }
             return@Page
         }
         val (canAppoint, admins) = d

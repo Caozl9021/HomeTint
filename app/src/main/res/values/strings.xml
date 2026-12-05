@@ -576,6 +576,7 @@
     <string name="community_policies_agree">Agree</string>
     <string name="community_policies_decline">Decline and sign out</string>
     <string name="err_admin_reauth">Admin actions need a sign-in from the last 24 hours. Sign out and sign in again.</string>
+    <string name="admin_reauth_page">Admin actions need a sign-in from the last 24 hours</string>
     <string name="community_authors">Authors</string>
     <string name="community_tab_me">You</string>
     <string name="community_authors_search">Search authors</string>

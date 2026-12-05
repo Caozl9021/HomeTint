@@ -572,6 +572,7 @@
     <string name="community_policies_agree">同意</string>
     <string name="community_policies_decline">不同意并退出登录</string>
     <string name="err_admin_reauth">管理操作需要 24 小时内登录过。请退出后重新登录。</string>
+    <string name="admin_reauth_page">管理操作需要 24 小时内登录过</string>
     <string name="community_authors">作者</string>
     <string name="community_tab_me">我的</string>
     <string name="community_authors_search">搜索作者</string>

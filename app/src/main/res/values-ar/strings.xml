@@ -572,6 +572,7 @@
     <string name="community_policies_agree">موافق</string>
     <string name="community_policies_decline">الرفض وتسجيل الخروج</string>
     <string name="err_admin_reauth">تتطلب إجراءات الإدارة تسجيل دخول خلال آخر 24 ساعة. سجّل الخروج ثم سجّل الدخول مجددًا.</string>
+    <string name="admin_reauth_page">تتطلب إجراءات الإدارة تسجيل دخول خلال آخر 24 ساعة</string>
     <string name="community_authors">المؤلفون</string>
     <string name="community_tab_me">أنت</string>
     <string name="community_authors_search">البحث عن مؤلفين</string>

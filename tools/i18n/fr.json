@@ -674,6 +674,7 @@
   "community_policies_agree": "Accepter",
   "community_policies_decline": "Refuser et se déconnecter",
   "err_admin_reauth": "Les actions d’administration exigent une connexion de moins de 24 heures. Déconnectez-vous puis reconnectez-vous.",
+  "admin_reauth_page": "Les actions d’administration exigent une connexion de moins de 24 heures",
   "srv_admin_audit": "Actions d’administration",
   "srv_admin_reviews": "Avis signalés",
   "srv_admin_remove_review": "Supprimer l’avis",

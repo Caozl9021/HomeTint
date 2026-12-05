@@ -572,6 +572,7 @@
     <string name="community_policies_agree">Đồng ý</string>
     <string name="community_policies_decline">Không đồng ý và đăng xuất</string>
     <string name="err_admin_reauth">Thao tác quản trị cần đăng nhập trong vòng 24 giờ. Hãy đăng xuất rồi đăng nhập lại.</string>
+    <string name="admin_reauth_page">Thao tác quản trị cần đăng nhập trong vòng 24 giờ</string>
     <string name="community_authors">Tác giả</string>
     <string name="community_tab_me">Bạn</string>
     <string name="community_authors_search">Tìm tác giả</string>

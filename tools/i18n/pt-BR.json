@@ -674,6 +674,7 @@
   "community_policies_agree": "Concordar",
   "community_policies_decline": "Recusar e sair",
   "err_admin_reauth": "Ações de administração exigem um login nas últimas 24 horas. Saia e entre de novo.",
+  "admin_reauth_page": "Ações de administração exigem um login nas últimas 24 horas",
   "srv_admin_audit": "Ações de administração",
   "srv_admin_reviews": "Resenhas denunciadas",
   "srv_admin_remove_review": "Remover resenha",

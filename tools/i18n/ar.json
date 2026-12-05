@@ -674,6 +674,7 @@
   "community_policies_agree": "موافق",
   "community_policies_decline": "الرفض وتسجيل الخروج",
   "err_admin_reauth": "تتطلب إجراءات الإدارة تسجيل دخول خلال آخر 24 ساعة. سجّل الخروج ثم سجّل الدخول مجددًا.",
+  "admin_reauth_page": "تتطلب إجراءات الإدارة تسجيل دخول خلال آخر 24 ساعة",
   "srv_admin_audit": "إجراءات الإدارة",
   "srv_admin_reviews": "المراجعات المبلَّغ عنها",
   "srv_admin_remove_review": "إزالة المراجعة",
