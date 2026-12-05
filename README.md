@@ -63,11 +63,19 @@ library and packs it as small as it can be.
 
 On [icons.shiomi.moe](https://icons.shiomi.moe/) and in the app:
 
-- **Find**: search, and sort by most liked, most downloaded or popular this week.
+- **Find**: search, and sort by most liked, most downloaded, best rated or popular this week.
 - **Follow**: like and bookmark libraries, follow authors, visit their pages and support them directly.
 - **Share**: sign in with GitHub to upload your libraries and their new versions.
 - **Publish from GitHub**: link a public repository of your own, and every new release with the library's `.zip`
   attached becomes a new version ([how it works](docs/COMMUNITY.md#655-publishing-from-a-github-repository)).
+- **Rate**: recommend a library or not and write a review. Its ratings read in Steam's words (Very Positive, Mixed…),
+  and its author can answer each review.
+
+<p align="center">
+  <img src="docs/readme/en/community.png" width="24%" alt="Community icon libraries">
+  <img src="docs/readme/en/library.png" width="24%" alt="A community library's details and Monet icons">
+</p>
+<p align="center"><sub>the community's icon libraries · a library's details and Monet icons</sub></p>
 
 Anyone can run a community server ([hosting a server](docs/SELF_HOSTING.md)), and the app can use several.
 The community can be switched off in Settings. See the [privacy policy](docs/PRIVACY.md) and the
