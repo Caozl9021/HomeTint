@@ -144,15 +144,26 @@ object HyperOsSync {
                 false,
                 Store.revision,
             )
+            val (monetBg, monetFg) = Previews.colors(ctx)
             val colorText = colorMap.entries.joinToString("\n") { "${it.key}=${it.value}" }
-            val digest = listOf(c.rulesText(), libText, c.chainText(), c.scale, c.genMode.id, c.debug, colorText).toString()
+            val digest = listOf(c.rulesText(), libText, c.chainText(), c.scale, c.genMode.id, c.debug, colorText, monetBg, monetFg).toString()
             if (!force && digest == lastDigest) return true
 
             val stageDir = File(ctx.filesDir, "hyperos_stage")
             val filesDir = File(stageDir, "files").apply { mkdirs() }
             val keepFiles = HashSet<String>()
             val lines = ArrayList<String>()
-            val pkgDefaults = LinkedHashMap<String, Triple<Char, String, String>>() // pkg -> (mode, mono, color)
+            // pkg -> (mode, monoFile, colorFile, monetFgFile, monetCompFile)
+            val pkgDefaults = LinkedHashMap<String, List<String>>()
+
+            val monetBgBmp = Bitmap.createBitmap(ICON_SIZE, ICON_SIZE, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(monetBg)
+            }
+            val monetBgBytes = pngBytes(monetBgBmp)
+            monetBgBmp.recycle()
+            val monetBgFile = "b" + sha1Hex(monetBgBytes) + ".png"
+            writeIfMissing(File(filesDir, monetBgFile), monetBgBytes)
+            keepFiles += monetBgFile
 
             val la = ctx.getSystemService(LauncherApps::class.java)
             val activities = la.getActivityList(null, Process.myUserHandle())
@@ -162,22 +173,45 @@ object HyperOsSync {
                 val act = cn.className
                 val target = "$pkg/$act"
 
-                // 1) Monochrome glyph resolution (skip NATIVE so the app's own <monochrome> stays intact)
+                // 1) Monochrome glyph resolution (also render Monet-tinted foreground & composite for HyperOS China ROM)
                 val resolved = Resolver.resolve(ctx, cn, lai.activityInfo, rules, Store.localFiles)
                 var monoMode = '-'
                 var monoFile = ""
+                var monetFgFile = ""
+                var monetCompFile = ""
                 if (resolved.source == Resolver.Source.ORIGINAL) {
                     monoMode = 'O'
-                } else if (resolved.glyph != null && resolved.source != Resolver.Source.NATIVE) {
-                    val bmp = renderWhiteGlyph(resolved.glyph, ICON_SIZE)
-                    if (bmp != null) {
-                        val bytes = pngBytes(bmp)
-                        bmp.recycle()
-                        val name = "m" + sha1Hex(bytes) + ".png"
+                } else if (resolved.glyph != null) {
+                    monoMode = 'M'
+                    if (resolved.source != Resolver.Source.NATIVE) {
+                        val bmp = renderTintedGlyph(resolved.glyph, Color.WHITE, ICON_SIZE)
+                        if (bmp != null) {
+                            val bytes = pngBytes(bmp)
+                            bmp.recycle()
+                            val name = "m" + sha1Hex(bytes) + ".png"
+                            writeIfMissing(File(filesDir, name), bytes)
+                            keepFiles += name
+                            monoFile = name
+                        }
+                    }
+                    val fgBmp = renderTintedGlyph(resolved.glyph, monetFg, ICON_SIZE)
+                    if (fgBmp != null) {
+                        val bytes = pngBytes(fgBmp)
+                        fgBmp.recycle()
+                        val name = "t" + sha1Hex(bytes) + ".png"
                         writeIfMissing(File(filesDir, name), bytes)
                         keepFiles += name
-                        monoMode = 'M'
-                        monoFile = name
+                        monetFgFile = name
+                    }
+                    val compBmp = Previews.themed(ctx, resolved.glyph, ICON_SIZE)
+                        ?: renderFallbackComposite(resolved.glyph, monetBg, monetFg, ICON_SIZE)
+                    if (compBmp != null) {
+                        val bytes = pngBytes(compBmp)
+                        compBmp.recycle()
+                        val name = "f" + sha1Hex(bytes) + ".png"
+                        writeIfMissing(File(filesDir, name), bytes)
+                        keepFiles += name
+                        monetCompFile = name
                     }
                 }
 
@@ -217,14 +251,14 @@ object HyperOsSync {
                         monoMode == 'M' -> 'M'
                         else -> 'C'
                     }
-                    lines += "$target|$mode|$monoFile|$colorFile"
-                    pkgDefaults.putIfAbsent(pkg, Triple(mode, monoFile, colorFile))
+                    lines += "$target|$mode|$monoFile|$colorFile|$monetFgFile|$monetCompFile"
+                    pkgDefaults.putIfAbsent(pkg, listOf(mode.toString(), monoFile, colorFile, monetFgFile, monetCompFile))
                 }
             }
 
             // Package-level fallback entries for Resources_generate_from_pkg_name lookups
             for ((pkg, entry) in pkgDefaults) {
-                lines += "$pkg|${entry.first}|${entry.second}|${entry.third}"
+                lines += "$pkg|${entry[0]}|${entry[1]}|${entry[2]}|${entry[3]}|${entry[4]}"
             }
 
             // Clean stale staged PNGs
@@ -236,6 +270,7 @@ object HyperOsSync {
             val rulesOut = StringBuilder()
             rulesOut.append("#stamp=").append(stamp).append('\n')
             rulesOut.append("#debug=").append(if (c.debug) 1 else 0).append('\n')
+            rulesOut.append("#monet_bg=").append(monetBgFile).append('\n')
             for (l in lines) rulesOut.append(l).append('\n')
 
             val rulesFile = File(stageDir, "rules.txt")
@@ -279,13 +314,31 @@ object HyperOsSync {
         }
     }
 
-    /** Renders [glyph] directly on a transparent 108dp canvas as white ARGB_8888 for `<monochrome>`. */
-    private fun renderWhiteGlyph(glyph: android.graphics.drawable.Drawable, size: Int): Bitmap? {
+    /** Renders [glyph] directly on a transparent 108dp canvas tinted with [tint] as ARGB_8888. */
+    private fun renderTintedGlyph(glyph: android.graphics.drawable.Drawable, tint: Int, size: Int): Bitmap? {
         val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val copy = glyph.constantState?.newDrawable()?.mutate() ?: glyph.mutate()
         copy.setBounds(0, 0, size, size)
-        copy.colorFilter = BlendModeColorFilter(Color.WHITE, BlendMode.SRC_IN)
+        copy.colorFilter = BlendModeColorFilter(tint, BlendMode.SRC_IN)
+        copy.draw(c)
+        return out
+    }
+
+    /** Fallback composite for legacy non-adaptive icons if Previews.themed returns null. */
+    private fun renderFallbackComposite(
+        glyph: android.graphics.drawable.Drawable,
+        bg: Int,
+        fg: Int,
+        size: Int,
+    ): Bitmap? {
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawColor(bg)
+        val inset = (size / 6f).toInt()
+        val copy = glyph.constantState?.newDrawable()?.mutate() ?: glyph.mutate()
+        copy.setBounds(-inset, -inset, size + inset, size + inset)
+        copy.colorFilter = BlendModeColorFilter(fg, BlendMode.SRC_IN)
         copy.draw(c)
         return out
     }

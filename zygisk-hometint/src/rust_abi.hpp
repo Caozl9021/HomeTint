@@ -36,6 +36,13 @@ struct RResultBool {
     uint8_t extra[38];
 };
 
+// Matches abi_stable::std_types::ROption<RString> (40 bytes, returned via x8 sret).
+struct OptRString {
+    uint8_t opt_tag;  // 0 = Some, 1 = None
+    uint8_t pad[7];
+    RString str;
+};
+
 // Matches abi_stable::std_types::RResult<ROption<RString>, RString> (48 bytes, returned via x8 sret).
 struct RResultOptRString {
     uint8_t tag;      // 0 = Ok, 1 = Err

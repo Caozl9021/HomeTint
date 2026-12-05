@@ -52,6 +52,7 @@ void RulesStore::maybe_reload() {
 
     std::unordered_map<std::string, IconRule> next;
     bool next_debug = false;
+    std::string next_monet_bg;
     char line[1024];
     while (std::fgets(line, sizeof(line), fp)) {
         size_t n = std::strlen(line);
@@ -60,10 +61,12 @@ void RulesStore::maybe_reload() {
         if (line[0] == '#') {
             if (std::strncmp(line, "#debug=", 7) == 0) {
                 next_debug = (line[7] == '1');
+            } else if (std::strncmp(line, "#monet_bg=", 10) == 0) {
+                next_monet_bg.assign(line + 10);
             }
             continue;
         }
-        // Format: target|mode|monoFile|colorFile
+        // Format: target|mode|monoFile|colorFile[|monetFgFile[|monetCompFile]]
         std::string s(line, n);
         size_t p1 = s.find('|');
         size_t p2 = p1 == std::string::npos ? std::string::npos : s.find('|', p1 + 1);
@@ -73,16 +76,35 @@ void RulesStore::maybe_reload() {
         if (p2 <= p1 + 1) continue;
         char mode = s[p1 + 1];
         std::string mono = s.substr(p2 + 1, p3 - (p2 + 1));
-        std::string color = s.substr(p3 + 1);
-        next[std::move(target)] = IconRule{mode, std::move(mono), std::move(color)};
+        size_t p4 = s.find('|', p3 + 1);
+        std::string color = (p4 == std::string::npos) ? s.substr(p3 + 1) : s.substr(p3 + 1, p4 - (p3 + 1));
+        std::string monet_fg, monet_comp;
+        if (p4 != std::string::npos) {
+            size_t p5 = s.find('|', p4 + 1);
+            if (p5 == std::string::npos) {
+                monet_fg = s.substr(p4 + 1);
+            } else {
+                monet_fg = s.substr(p4 + 1, p5 - (p4 + 1));
+                monet_comp = s.substr(p5 + 1);
+            }
+        }
+        next[std::move(target)] = IconRule{mode, std::move(mono), std::move(color),
+                                           std::move(monet_fg), std::move(monet_comp)};
     }
     std::fclose(fp);
 
+    has_rules_.store(!next.empty(), std::memory_order_relaxed);
     rules_ = std::move(next);
-    debug_ = next_debug;
+    monet_bg_file_ = std::move(next_monet_bg);
+    debug_.store(next_debug, std::memory_order_relaxed);
     last_mtime_ns_ = mtime_ns;
     // Clear cached PNGs lazily if config changed so unused icons don't accumulate.
-    if (png_cache_.size() > 256) png_cache_.clear();
+    if (png_cache_.size() > 512) png_cache_.clear();
+}
+
+std::string RulesStore::monet_bg_file() {
+    std::lock_guard<std::mutex> lock(mu_);
+    return monet_bg_file_;
 }
 
 bool RulesStore::find_rule(const std::string &pkg, const std::string &act, IconRule *out) {

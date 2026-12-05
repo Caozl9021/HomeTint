@@ -6,14 +6,20 @@
 
 #include <android/log.h>
 #include <atomic>
+#include <cerrno>
+#include <cstdarg>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <mutex>
 #include <string>
+#include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -24,7 +30,7 @@ namespace hometint {
 namespace {
 
 constexpr const char *TARGET_PROCESS = "com.miui.home";
-constexpr const char *MODULE_VERSION = "0.1.6";
+constexpr const char *MODULE_VERSION = "0.2.0";
 constexpr const char *HOT_CORE_PATH = "/data/user_de/0/com.miui.home/files/hometint_core/libhometint_core.so";
 constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
 constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
@@ -74,10 +80,23 @@ static RResultI32 (*orig_TypedArray_get_resource_id)(void *, int32_t, int32_t) =
 static RResultBox (*orig_TypedArray_get_drawable_for_density)(void *, int32_t, int32_t) = nullptr;
 static void (*orig_TypedArray_drop)(void *) = nullptr;
 static StrSlice (*orig_Drawable_get_type)(void *) = nullptr;
+static OptRString (*orig_Drawable_get_res_path)(void *) = nullptr;
 static const SliceU8 *(*orig_Drawable_get_data)(void *) = nullptr;
 static uint8_t (*orig_Drawable_is_empty)(void *) = nullptr;
 static uint8_t (*orig_Drawable_is_color_drawable)(void *) = nullptr;
 static void (*orig_Drawable_drop)(void *) = nullptr;
+
+// libc filesystem hooks on libhyper_os_flutter.so / libresources_frb.so to bypass /data/system/theme/icons
+static int (*orig_open)(const char *, int, ...) = nullptr;
+static int (*orig_open64)(const char *, int, ...) = nullptr;
+static int (*orig_openat)(int, const char *, int, ...) = nullptr;
+static int (*orig_openat64)(int, const char *, int, ...) = nullptr;
+static FILE *(*orig_fopen)(const char *, const char *) = nullptr;
+static int (*orig_stat)(const char *, struct stat *) = nullptr;
+static int (*orig_stat64)(const char *, struct stat64 *) = nullptr;
+static int (*orig_lstat)(const char *, struct stat *) = nullptr;
+static int (*orig_access)(const char *, int) = nullptr;
+static int (*orig_faccessat)(int, const char *, int, int) = nullptr;
 
 struct ActMeta {
     std::string pkg;
@@ -93,9 +112,11 @@ struct VirtualMono {
 struct TypedArrayMeta {
     bool is_vmono = false;
     bool in_foreground = false;
+    bool in_background = false;
     std::string pkg;
     std::string mono_file;
-    std::string color_file;
+    std::string fg_override_file;
+    std::string bg_override_file;
     uint32_t virtual_id = 0;
     uint32_t fallback_res_id = 0;
     void *res_arc = nullptr;
@@ -119,6 +140,7 @@ struct ParserState {
     bool seen_monochrome = false;
     bool in_monochrome = false;
     bool in_foreground = false;
+    bool in_background = false;
     int synth_stage = 0; // 0: normal, 1: synth <monochrome>, 2: synth </monochrome>, 3: held </adaptive-icon>
     int32_t current_event = -1;
     uint32_t virtual_mono_id = 0;
@@ -138,8 +160,10 @@ static std::unordered_map<void *, ParserState> g_parser_state;
 // virtual resId -> VirtualMono
 static std::unordered_map<uint32_t, VirtualMono> g_virtual_mono;
 static uint32_t g_next_virtual_id = VIRTUAL_MONO_BASE + 1;
-// (pkg + '#' + fgResId) -> color png filename (used when mode == 'X')
-static std::unordered_map<std::string, std::string> g_fg_color_override;
+// (pkg + '#' + layerResId) -> png filename (background monet plate, foreground monet/color, etc.)
+static std::unordered_map<std::string, std::string> g_res_png_override;
+// set of (pkg + '#' + xmlResId) confirmed to be <adaptive-icon> XMLs
+static std::unordered_set<std::string> g_adaptive_xml_res;
 // ArcInner<DrawableInner>* -> ReplacedDrawable
 static std::unordered_map<void *, ReplacedDrawable> g_replaced_drawables;
 // TypedArray* -> TypedArrayMeta
@@ -281,14 +305,128 @@ RResultBox hook_PackageManager_get_activity_info(RString *pkg, RString *cls, uin
     return res;
 }
 
-static std::atomic<int> g_trace_obtain{0};
-static std::atomic<int> g_trace_ta_draw{0};
-static std::atomic<int> g_trace_ta_res{0};
+static std::atomic<int> g_block_theme_logs{0};
 
-bool is_trace_parser(void *parser) {
-    std::lock_guard<std::mutex> lock(g_state_mu);
-    auto it = g_parser_state.find(parser);
-    return it != g_parser_state.end() && it->second.ctx.pkg == "com.omarea.vtools";
+bool should_block_theme_path(const char *path) {
+    if (!path) return false;
+    if (std::strcmp(path, "/data/system/theme/icons") == 0 ||
+        std::strncmp(path, "/data/system/theme_magic/customized_icons", 41) == 0) {
+        if (rules_store().has_rules()) {
+            if (rules_store().debug_enabled() && g_block_theme_logs.fetch_add(1, std::memory_order_relaxed) < 10) {
+                LOGI("block_theme_path %s", path);
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+int hook_open(const char *path, int flags, ...) {
+    mode_t mode = 0;
+    if ((flags & O_CREAT) || (flags & O_TMPFILE) == O_TMPFILE) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = static_cast<mode_t>(va_arg(ap, int));
+        va_end(ap);
+    }
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return -1;
+    }
+    return orig_open ? orig_open(path, flags, mode) : -1;
+}
+
+int hook_open64(const char *path, int flags, ...) {
+    mode_t mode = 0;
+    if ((flags & O_CREAT) || (flags & O_TMPFILE) == O_TMPFILE) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = static_cast<mode_t>(va_arg(ap, int));
+        va_end(ap);
+    }
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return -1;
+    }
+    return orig_open64 ? orig_open64(path, flags, mode) : -1;
+}
+
+int hook_openat(int dirfd, const char *path, int flags, ...) {
+    mode_t mode = 0;
+    if ((flags & O_CREAT) || (flags & O_TMPFILE) == O_TMPFILE) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = static_cast<mode_t>(va_arg(ap, int));
+        va_end(ap);
+    }
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return -1;
+    }
+    return orig_openat ? orig_openat(dirfd, path, flags, mode) : -1;
+}
+
+int hook_openat64(int dirfd, const char *path, int flags, ...) {
+    mode_t mode = 0;
+    if ((flags & O_CREAT) || (flags & O_TMPFILE) == O_TMPFILE) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = static_cast<mode_t>(va_arg(ap, int));
+        va_end(ap);
+    }
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return -1;
+    }
+    return orig_openat64 ? orig_openat64(dirfd, path, flags, mode) : -1;
+}
+
+FILE *hook_fopen(const char *path, const char *mode) {
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return nullptr;
+    }
+    return orig_fopen ? orig_fopen(path, mode) : nullptr;
+}
+
+int hook_stat(const char *path, struct stat *buf) {
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return -1;
+    }
+    return orig_stat ? orig_stat(path, buf) : -1;
+}
+
+int hook_stat64(const char *path, struct stat64 *buf) {
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return -1;
+    }
+    return orig_stat64 ? orig_stat64(path, buf) : -1;
+}
+
+int hook_lstat(const char *path, struct stat *buf) {
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return -1;
+    }
+    return orig_lstat ? orig_lstat(path, buf) : -1;
+}
+
+int hook_access(const char *path, int mode) {
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return -1;
+    }
+    return orig_access ? orig_access(path, mode) : -1;
+}
+
+int hook_faccessat(int dirfd, const char *path, int mode, int flags) {
+    if (should_block_theme_path(path)) {
+        errno = ENOENT;
+        return -1;
+    }
+    return orig_faccessat ? orig_faccessat(dirfd, path, mode, flags) : -1;
 }
 
 void hook_ActivityInfo_drop(void *info) {
@@ -417,6 +555,11 @@ RResultI32 advance_parser_event(void *parser, RResultI32 (*orig_step)(void *)) {
                 if (it != g_parser_state.end()) {
                     if (tag == "adaptive-icon") {
                         it->second.seen_adaptive = true;
+                        if (!ctx.pkg.empty() && ctx.res_id != 0) {
+                            g_adaptive_xml_res.insert(res_key(ctx.pkg, ctx.res_id));
+                        }
+                    } else if (tag == "background") {
+                        it->second.in_background = true;
                     } else if (tag == "foreground") {
                         it->second.in_foreground = true;
                     } else if (tag == "monochrome") {
@@ -446,7 +589,9 @@ RResultI32 advance_parser_event(void *parser, RResultI32 (*orig_step)(void *)) {
             std::lock_guard<std::mutex> lock(g_state_mu);
             auto it = g_parser_state.find(parser);
             if (it != g_parser_state.end()) {
-                if (tag == "foreground") {
+                if (tag == "background") {
+                    it->second.in_background = false;
+                } else if (tag == "foreground") {
                     it->second.in_foreground = false;
                 } else if (tag == "monochrome") {
                     it->second.in_monochrome = false;
@@ -494,59 +639,29 @@ RResultI32 hook_AXMLParser_get_event_type(void *parser) {
 
 RResultI32 hook_AXMLParser_get_depth(void *parser) {
     int stage = 0;
-    bool trace = false;
     {
         std::lock_guard<std::mutex> lock(g_state_mu);
         auto it = g_parser_state.find(parser);
-        if (it != g_parser_state.end()) {
-            stage = it->second.synth_stage;
-            trace = (it->second.ctx.pkg == "com.omarea.vtools");
-        }
+        if (it != g_parser_state.end()) stage = it->second.synth_stage;
     }
     RResultI32 out = orig_AXMLParser_get_depth(parser);
     if (out.tag == 0 && (stage == 1 || stage == 2)) {
         out.value += 1;
-        if (rules_store().debug_enabled() && trace) {
-            LOGI("TRACE vtools get_depth(%p) stage=%d -> %d", parser, stage, out.value);
-        }
-        return out;
-    }
-    if (trace && rules_store().debug_enabled()) {
-        LOGI("TRACE vtools get_depth(%p) stage=%d -> tag=%u val=%d",
-             parser, stage, static_cast<unsigned>(out.tag), out.value);
     }
     return out;
 }
 
 RResultOptRString hook_AXMLParser_get_name(void *parser) {
     int stage = 0;
-    bool trace = false;
     {
         std::lock_guard<std::mutex> lock(g_state_mu);
         auto it = g_parser_state.find(parser);
-        if (it != g_parser_state.end()) {
-            stage = it->second.synth_stage;
-            trace = (it->second.ctx.pkg == "com.omarea.vtools");
-        }
+        if (it != g_parser_state.end()) stage = it->second.synth_stage;
     }
-    if (stage == 1 || stage == 2) {
-        if (trace && rules_store().debug_enabled()) {
-            LOGI("TRACE vtools get_name(%p) synth stage=%d -> monochrome", parser, stage);
-        }
-        return make_ok_opt_str("monochrome");
-    }
-    if (stage == 3) {
-        if (trace && rules_store().debug_enabled()) {
-            LOGI("TRACE vtools get_name(%p) synth stage=3 -> adaptive-icon", parser);
-        }
-        return make_ok_opt_str("adaptive-icon");
-    }
+    if (stage == 1 || stage == 2) return make_ok_opt_str("monochrome");
+    if (stage == 3) return make_ok_opt_str("adaptive-icon");
     RResultOptRString out = orig_AXMLParser_get_name(parser);
     maybe_capture_vtable(out);
-    if (is_trace_parser(parser) && rules_store().debug_enabled()) {
-        std::string s = (out.tag == 0 && out.opt_tag == 0 && out.str.ptr) ? std::string(out.str.ptr, out.str.len) : "(none)";
-        LOGI("TRACE vtools get_name(%p) -> %s", parser, s.c_str());
-    }
     return out;
 }
 
@@ -558,15 +673,10 @@ RResultI32 hook_AXMLParser_get_attribute_count(void *parser) {
             RResultI32 r{};
             r.tag = 0;
             r.value = 1;
-            if (rules_store().debug_enabled()) LOGI("TRACE attr_count(%p) synth -> 1", parser);
             return r;
         }
     }
-    RResultI32 out = orig_AXMLParser_get_attribute_count(parser);
-    if (is_trace_parser(parser) && rules_store().debug_enabled()) {
-        LOGI("TRACE vtools attr_count(%p) -> tag=%u val=%d", parser, static_cast<unsigned>(out.tag), out.value);
-    }
-    return out;
+    return orig_AXMLParser_get_attribute_count(parser);
 }
 
 RResultOptRString hook_AXMLParser_get_attribute_name(void *parser, int32_t idx) {
@@ -574,16 +684,11 @@ RResultOptRString hook_AXMLParser_get_attribute_name(void *parser, int32_t idx) 
         std::lock_guard<std::mutex> lock(g_state_mu);
         auto it = g_parser_state.find(parser);
         if (it != g_parser_state.end() && it->second.synth_stage == 1 && idx == 0) {
-            if (rules_store().debug_enabled()) LOGI("TRACE attr_name(%p,0) synth -> drawable", parser);
             return make_ok_opt_str("drawable");
         }
     }
     RResultOptRString out = orig_AXMLParser_get_attribute_name(parser, idx);
     maybe_capture_vtable(out);
-    if (is_trace_parser(parser) && rules_store().debug_enabled()) {
-        std::string s = (out.tag == 0 && out.opt_tag == 0 && out.str.ptr) ? std::string(out.str.ptr, out.str.len) : "(none)";
-        LOGI("TRACE vtools attr_name(%p,%d) -> %s", parser, idx, s.c_str());
-    }
     return out;
 }
 
@@ -614,11 +719,30 @@ RResultI32 hook_AXMLParser_get_attribute_name_resource(void *parser, int32_t idx
     return orig_AXMLParser_get_attribute_name_resource(parser, idx);
 }
 
+/** Determines the replacement PNG file for an adaptive-icon <foreground> or <background> layer. */
+std::string layer_override_for_rule(const IconRule &rule, bool is_fg, bool is_bg, const std::string &monet_bg) {
+    if (is_fg) {
+        if ((rule.mode == 'X' || rule.mode == 'C' || rule.mode == 'B') && !rule.color_file.empty()) {
+            return rule.color_file;
+        }
+        if (rule.mode == 'M' && !rule.monet_fg_file.empty()) {
+            return rule.monet_fg_file;
+        }
+    } else if (is_bg) {
+        if ((rule.mode == 'M' || rule.mode == 'X') && !rule.monet_fg_file.empty() && !monet_bg.empty()) {
+            return monet_bg;
+        }
+    }
+    return {};
+}
+
 RResultI32 hook_AXMLParser_get_attribute_resource_value(void *parser, int32_t idx, int32_t def_val) {
     uint32_t vmono = 0;
     bool synth = false;
     bool in_fg = false;
-    std::string any_pkg, pkg, color_file;
+    bool in_bg = false;
+    std::string any_pkg, pkg;
+    IconRule rule;
     {
         std::lock_guard<std::mutex> lock(g_state_mu);
         auto it = g_parser_state.find(parser);
@@ -633,10 +757,11 @@ RResultI32 hook_AXMLParser_get_attribute_resource_value(void *parser, int32_t id
                     std::string_view(aname.str.ptr, aname.str.len) == "drawable") {
                     vmono = it->second.virtual_mono_id;
                 }
-            } else if (it->second.in_foreground && it->second.ctx.rule.mode == 'X' && !it->second.ctx.rule.color_file.empty()) {
-                in_fg = true;
+            } else if (it->second.in_foreground || it->second.in_background) {
+                in_fg = it->second.in_foreground;
+                in_bg = it->second.in_background;
                 pkg = it->second.ctx.pkg;
-                color_file = it->second.ctx.rule.color_file;
+                rule = it->second.ctx.rule;
             }
         }
     }
@@ -644,19 +769,19 @@ RResultI32 hook_AXMLParser_get_attribute_resource_value(void *parser, int32_t id
         RResultI32 r{};
         r.tag = 0;
         r.value = static_cast<int32_t>(vmono);
-        if (rules_store().debug_enabled()) LOGI("TRACE attr_res_val(%p,%d) synth -> 0x%08x", parser, idx, vmono);
         return r;
     }
     RResultI32 out = orig_AXMLParser_get_attribute_resource_value(parser, idx, def_val);
     if (out.tag == 0 && out.value != 0 && !any_pkg.empty()) {
-        record_last_drawable_res(any_pkg, static_cast<uint32_t>(out.value));
-    }
-    if (is_trace_parser(parser) && rules_store().debug_enabled()) {
-        LOGI("TRACE vtools attr_res_val(%p,%d) -> tag=%u val=0x%08x", parser, idx, static_cast<unsigned>(out.tag), out.value);
-    }
-    if (in_fg && out.tag == 0 && out.value != 0) {
-        std::lock_guard<std::mutex> lock(g_state_mu);
-        g_fg_color_override[res_key(pkg, static_cast<uint32_t>(out.value))] = color_file;
+        uint32_t rid = static_cast<uint32_t>(out.value);
+        record_last_drawable_res(any_pkg, rid);
+        if (in_fg || in_bg) {
+            std::string ov = layer_override_for_rule(rule, in_fg, in_bg, rules_store().monet_bg_file());
+            if (!ov.empty()) {
+                std::lock_guard<std::mutex> lock(g_state_mu);
+                g_res_png_override[res_key(pkg, rid)] = std::move(ov);
+            }
+        }
     }
     return out;
 }
@@ -666,17 +791,20 @@ RResultI32 hook_AXMLParser_get_attribute_resource_value_with_namespace(void *par
     if (is_drawable) {
         uint32_t vmono = 0;
         bool in_fg = false;
-        std::string pkg, color_file;
+        bool in_bg = false;
+        std::string pkg;
+        IconRule rule;
         {
             std::lock_guard<std::mutex> lock(g_state_mu);
             auto it = g_parser_state.find(parser);
             if (it != g_parser_state.end()) {
                 if ((it->second.synth_stage == 1 || it->second.in_monochrome) && it->second.virtual_mono_id != 0) {
                     vmono = it->second.virtual_mono_id;
-                } else if (it->second.in_foreground && it->second.ctx.rule.mode == 'X' && !it->second.ctx.rule.color_file.empty()) {
-                    in_fg = true;
+                } else if (it->second.in_foreground || it->second.in_background) {
+                    in_fg = it->second.in_foreground;
+                    in_bg = it->second.in_background;
                     pkg = it->second.ctx.pkg;
-                    color_file = it->second.ctx.rule.color_file;
+                    rule = it->second.ctx.rule;
                 }
             }
         }
@@ -684,16 +812,17 @@ RResultI32 hook_AXMLParser_get_attribute_resource_value_with_namespace(void *par
             RResultI32 r{};
             r.tag = 0;
             r.value = static_cast<int32_t>(vmono);
-            if (rules_store().debug_enabled()) LOGI("TRACE attr_res_val_ns(%p) synth -> 0x%08x", parser, vmono);
             return r;
         }
         RResultI32 out = orig_AXMLParser_get_attribute_resource_value_with_namespace(parser, ns, attr, def_val);
-        if (is_trace_parser(parser) && rules_store().debug_enabled()) {
-            LOGI("TRACE vtools attr_res_val_ns(%p) -> tag=%u val=0x%08x", parser, static_cast<unsigned>(out.tag), out.value);
-        }
-        if (in_fg && out.tag == 0 && out.value != 0) {
-            std::lock_guard<std::mutex> lock(g_state_mu);
-            g_fg_color_override[res_key(pkg, static_cast<uint32_t>(out.value))] = color_file;
+        if (out.tag == 0 && out.value != 0 && (in_fg || in_bg) && !pkg.empty()) {
+            uint32_t rid = static_cast<uint32_t>(out.value);
+            record_last_drawable_res(pkg, rid);
+            std::string ov = layer_override_for_rule(rule, in_fg, in_bg, rules_store().monet_bg_file());
+            if (!ov.empty()) {
+                std::lock_guard<std::mutex> lock(g_state_mu);
+                g_res_png_override[res_key(pkg, rid)] = std::move(ov);
+            }
         }
         return out;
     }
@@ -702,8 +831,12 @@ RResultI32 hook_AXMLParser_get_attribute_resource_value_with_namespace(void *par
 
 // ---- Drawable loading & byte substitution -----------------------------------------------------
 
+RResultBox load_vmono_drawable_with_fallback(void *res, const std::string &pkg, const std::string &file,
+                                             uint32_t primary_res_id, uint32_t fallback_res_id,
+                                             const char *caller_tag);
+
 void maybe_replace_drawable(void *res, uint32_t res_id, RResultBox *out) {
-    if (!out || out->tag != 0 || !out->value) return;
+    if (!out) return;
 
     // 1. Check virtual monochrome resId
     VirtualMono vm;
@@ -716,7 +849,7 @@ void maybe_replace_drawable(void *res, uint32_t res_id, RResultBox *out) {
             is_vmono = true;
         }
     }
-    if (is_vmono) {
+    if (is_vmono && out->tag == 0 && out->value) {
         std::vector<uint8_t> png;
         if (rules_store().load_png(vm.file, &png)) {
             if (rules_store().debug_enabled()) {
@@ -728,33 +861,43 @@ void maybe_replace_drawable(void *res, uint32_t res_id, RResultBox *out) {
         return;
     }
 
-    // 2. Check colour icon override on icon resId or foreground resId
+    // 2. Check layer override (bg/fg) or non-adaptive top-level icon override
     std::string pkg = lookup_pkg_from_res(res);
     if (pkg.empty()) return;
 
-    std::string color_file;
+    std::string override_file;
+    std::string act;
     {
         std::lock_guard<std::mutex> lock(g_state_mu);
-        auto fg_it = g_fg_color_override.find(res_key(pkg, res_id));
-        if (fg_it != g_fg_color_override.end()) {
-            color_file = fg_it->second;
-        } else {
-            auto act_it = g_pkg_res_to_act.find(res_key(pkg, res_id));
-            if (act_it != g_pkg_res_to_act.end()) {
-                IconRule rule;
-                if (rules_store().find_rule(pkg, act_it->second, &rule) &&
-                    (rule.mode == 'C' || rule.mode == 'B') && !rule.color_file.empty()) {
-                    color_file = rule.color_file;
-                }
+        std::string key = res_key(pkg, res_id);
+        auto ov_it = g_res_png_override.find(key);
+        if (ov_it != g_res_png_override.end()) {
+            override_file = ov_it->second;
+        } else if (g_adaptive_xml_res.find(key) == g_adaptive_xml_res.end()) {
+            auto act_it = g_pkg_res_to_act.find(key);
+            if (act_it != g_pkg_res_to_act.end()) act = act_it->second;
+        }
+    }
+    if (override_file.empty() && !act.empty()) {
+        IconRule rule;
+        if (rules_store().find_rule(pkg, act, &rule)) {
+            if ((rule.mode == 'C' || rule.mode == 'B') && !rule.color_file.empty()) {
+                override_file = rule.color_file;
+            } else if ((rule.mode == 'M' || rule.mode == 'X') && !rule.monet_comp_file.empty()) {
+                override_file = rule.monet_comp_file;
             }
         }
     }
-    if (!color_file.empty()) {
+    if (!override_file.empty()) {
+        if (out->tag != 0 || !out->value) {
+            *out = load_vmono_drawable_with_fallback(res, pkg, override_file, res_id, res_id, "layer_fb");
+            return;
+        }
         std::vector<uint8_t> png;
-        if (rules_store().load_png(color_file, &png)) {
+        if (rules_store().load_png(override_file, &png)) {
             if (rules_store().debug_enabled()) {
-                LOGI("replace color pkg=%s res=0x%08x file=%s bytes=%zu",
-                     pkg.c_str(), res_id, color_file.c_str(), png.size());
+                LOGI("replace drawable pkg=%s res=0x%08x file=%s bytes=%zu",
+                     pkg.c_str(), res_id, override_file.c_str(), png.size());
             }
             attach_replaced_drawable(out->value, std::move(png));
         }
@@ -883,30 +1026,25 @@ bool prepare_obtain_attributes_meta(void *parser, void *direct_res, void *theme,
         meta->pkg = st.ctx.pkg;
         meta->fallback_res_id = st.ctx.res_id;
         meta->res_arc = res_arc;
-        if (st.in_foreground && !st.ctx.rule.color_file.empty() &&
-            (st.ctx.rule.mode == 'X' || st.ctx.rule.mode == 'C' || st.ctx.rule.mode == 'B')) {
+        if (st.in_foreground) {
             meta->in_foreground = true;
-            meta->color_file = st.ctx.rule.color_file;
+            meta->fg_override_file = layer_override_for_rule(st.ctx.rule, true, false, "");
+        } else if (st.in_background) {
+            meta->in_background = true;
+            meta->bg_override_file = layer_override_for_rule(st.ctx.rule, false, true, rules_store().monet_bg_file());
         }
     }
     return true;
 }
 
 void finalize_obtain_attributes(const char *tag, void *parser, bool tracked, TypedArrayMeta meta, const RResultBox &out) {
-    if (rules_store().debug_enabled() && g_trace_obtain.fetch_add(1, std::memory_order_relaxed) < 25) {
-        LOGI("TRACE %s tracked=%d parser=%p tag=%u ta=%p",
-             tag, tracked ? 1 : 0, parser, static_cast<unsigned>(out.tag), out.value);
-    }
+    (void)tag;
+    (void)parser;
     if (!tracked) return;
     if (out.tag == 0 && out.value && (!meta.pkg.empty() || meta.is_vmono)) {
         if (!meta.res_arc) {
             // TypedArray stores its cloned ArcInner<RwLock<ResourcesImpl>>* at +0x30.
             meta.res_arc = *reinterpret_cast<void **>(reinterpret_cast<uint8_t *>(out.value) + 0x30);
-        }
-        if (rules_store().debug_enabled() && (meta.is_vmono || meta.in_foreground)) {
-            LOGI("%s ok pkg=%s vmono=%d fg=%d vid=0x%08x ta=%p res_arc=%p",
-                 tag, meta.pkg.c_str(), meta.is_vmono ? 1 : 0, meta.in_foreground ? 1 : 0,
-                 meta.virtual_id, out.value, meta.res_arc);
         }
         std::lock_guard<std::mutex> lock(g_state_mu);
         g_ta_meta[out.value] = std::move(meta);
@@ -1015,16 +1153,14 @@ RResultI32 hook_TypedArray_get_resource_id(void *ta, int32_t index, int32_t def_
         return r;
     }
     RResultI32 out = orig_TypedArray_get_resource_id(ta, index, def_val);
-    if (rules_store().debug_enabled() && g_trace_ta_res.fetch_add(1, std::memory_order_relaxed) < 25) {
-        LOGI("TRACE ta_res ta=%p meta=%d idx=%d tag=%u val=0x%08x",
-             ta, has_meta ? 1 : 0, index, static_cast<unsigned>(out.tag), out.value);
-    }
     if (has_meta && out.tag == 0 && out.value != 0 && index == 0 && !meta.pkg.empty()) {
         uint32_t rid = static_cast<uint32_t>(out.value);
         record_last_drawable_res(meta.pkg, rid);
-        if (meta.in_foreground && !meta.color_file.empty()) {
+        const std::string &ov = meta.in_foreground ? meta.fg_override_file
+                                                   : (meta.in_background ? meta.bg_override_file : std::string());
+        if (!ov.empty()) {
             std::lock_guard<std::mutex> lock(g_state_mu);
-            g_fg_color_override[res_key(meta.pkg, rid)] = meta.color_file;
+            g_res_png_override[res_key(meta.pkg, rid)] = ov;
         }
     }
     return out;
@@ -1055,10 +1191,6 @@ RResultBox hook_TypedArray_get_drawable_for_density(void *ta, int32_t index, int
     }
 
     RResultBox out = orig_TypedArray_get_drawable_for_density(ta, index, density);
-    if (rules_store().debug_enabled() && g_trace_ta_draw.fetch_add(1, std::memory_order_relaxed) < 25) {
-        LOGI("TRACE ta_draw ta=%p meta=%d idx=%d dens=%d tag=%u",
-             ta, has_meta ? 1 : 0, index, density, static_cast<unsigned>(out.tag));
-    }
     if (has_meta && out.tag == 0 && out.value && index == 0 && !meta.pkg.empty()) {
         if (orig_TypedArray_get_resource_id) {
             RResultI32 rid = orig_TypedArray_get_resource_id(ta, index, 0);
@@ -1066,13 +1198,11 @@ RResultBox hook_TypedArray_get_drawable_for_density(void *ta, int32_t index, int
                 record_last_drawable_res(meta.pkg, static_cast<uint32_t>(rid.value));
             }
         }
-        if (meta.in_foreground && !meta.color_file.empty()) {
+        const std::string &ov = meta.in_foreground ? meta.fg_override_file
+                                                   : (meta.in_background ? meta.bg_override_file : std::string());
+        if (!ov.empty()) {
             std::vector<uint8_t> png;
-            if (rules_store().load_png(meta.color_file, &png)) {
-                if (rules_store().debug_enabled()) {
-                    LOGI("replace ta_fg color pkg=%s file=%s bytes=%zu",
-                         meta.pkg.c_str(), meta.color_file.c_str(), png.size());
-                }
+            if (rules_store().load_png(ov, &png)) {
                 attach_replaced_drawable(out.value, std::move(png));
             }
         }
@@ -1097,6 +1227,19 @@ StrSlice hook_Drawable_get_type(void *drawable) {
         }
     }
     return orig_Drawable_get_type(drawable);
+}
+
+OptRString hook_Drawable_get_res_path(void *drawable) {
+    if (drawable) {
+        void *arc = *reinterpret_cast<void **>(drawable);
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        if (g_replaced_drawables.find(arc) != g_replaced_drawables.end()) {
+            OptRString r{};
+            r.opt_tag = 1; // None: ensures replaced PNG isn't treated as XML by resPath
+            return r;
+        }
+    }
+    return orig_Drawable_get_res_path(drawable);
 }
 
 const SliceU8 *hook_Drawable_get_data(void *drawable) {
@@ -1144,6 +1287,7 @@ static const ZygiskNextAPI *g_zn_api = nullptr;
 static std::atomic<bool> g_hooks_installed{false};
 static bool g_frb_hooked = false;
 static bool g_launcher_hooked = false;
+static bool g_flutter_hooked = false;
 static std::atomic<int> g_dlopen_log_count{0};
 static std::mutex g_hook_init_mu;
 
@@ -1159,11 +1303,15 @@ bool try_install_frb_hooks(const char *trigger) {
 
     ElfImage frb{};
     ElfImage launcher{};
+    ElfImage flutter{};
     bool has_frb = find_loaded_elf("/libresources_frb.so", &frb) && frb.phdr != nullptr;
     bool has_launcher = find_loaded_elf("/libapp_launcher.so", &launcher) && launcher.phdr != nullptr;
-    if (!has_frb && !has_launcher) {
+    bool has_flutter = find_loaded_elf("/libhyper_os_flutter.so", &flutter) && flutter.phdr != nullptr;
+    if (!has_frb && !has_launcher && !has_flutter) {
         return false;
     }
+
+    rules_store().maybe_reload();
 
     if (!g_rust_alloc) {
         g_rust_alloc = reinterpret_cast<RustAllocFn>(
@@ -1243,6 +1391,8 @@ bool try_install_frb_hooks(const char *trigger) {
          reinterpret_cast<void **>(&orig_TypedArray_drop)},
         {"Drawable_get_type", reinterpret_cast<void *>(hook_Drawable_get_type),
          reinterpret_cast<void **>(&orig_Drawable_get_type)},
+        {"Drawable_get_res_path", reinterpret_cast<void *>(hook_Drawable_get_res_path),
+         reinterpret_cast<void **>(&orig_Drawable_get_res_path)},
         {"Drawable_get_data", reinterpret_cast<void *>(hook_Drawable_get_data),
          reinterpret_cast<void **>(&orig_Drawable_get_data)},
         {"Drawable_is_empty", reinterpret_cast<void *>(hook_Drawable_is_empty),
@@ -1253,32 +1403,52 @@ bool try_install_frb_hooks(const char *trigger) {
          reinterpret_cast<void **>(&orig_Drawable_drop)},
     };
 
+    const GotHookSpec fs_specs[] = {
+        {"open", reinterpret_cast<void *>(hook_open), reinterpret_cast<void **>(&orig_open)},
+        {"open64", reinterpret_cast<void *>(hook_open64), reinterpret_cast<void **>(&orig_open64)},
+        {"openat", reinterpret_cast<void *>(hook_openat), reinterpret_cast<void **>(&orig_openat)},
+        {"openat64", reinterpret_cast<void *>(hook_openat64), reinterpret_cast<void **>(&orig_openat64)},
+        {"fopen", reinterpret_cast<void *>(hook_fopen), reinterpret_cast<void **>(&orig_fopen)},
+        {"stat", reinterpret_cast<void *>(hook_stat), reinterpret_cast<void **>(&orig_stat)},
+        {"stat64", reinterpret_cast<void *>(hook_stat64), reinterpret_cast<void **>(&orig_stat64)},
+        {"lstat", reinterpret_cast<void *>(hook_lstat), reinterpret_cast<void **>(&orig_lstat)},
+        {"access", reinterpret_cast<void *>(hook_access), reinterpret_cast<void **>(&orig_access)},
+        {"faccessat", reinterpret_cast<void *>(hook_faccessat), reinterpret_cast<void **>(&orig_faccessat)},
+    };
+    size_t fs_total = sizeof(fs_specs) / sizeof(fs_specs[0]);
+
     size_t total = sizeof(specs) / sizeof(specs[0]);
     size_t hooked_frb = 0;
     size_t hooked_launcher = 0;
+    size_t hooked_flutter = 0;
+    if (has_flutter && !g_flutter_hooked) {
+        hooked_flutter = patch_elf_got_plt(flutter, fs_specs, fs_total);
+        if (hooked_flutter > 0) g_flutter_hooked = true;
+    }
     if (has_frb && !g_frb_hooked) {
         hooked_frb = patch_elf_got_plt(frb, specs, total);
+        patch_elf_got_plt(frb, fs_specs, fs_total);
         if (hooked_frb > 0) g_frb_hooked = true;
     }
     if (has_launcher && !g_launcher_hooked) {
         hooked_launcher = patch_elf_got_plt(launcher, specs, total);
+        patch_elf_got_plt(launcher, fs_specs, fs_total);
         if (hooked_launcher > 0) g_launcher_hooked = true;
     }
-    if (!g_frb_hooked && !g_launcher_hooked) return false;
+    if (!g_frb_hooked && !g_launcher_hooked && !g_flutter_hooked) return false;
 
-    if (g_frb_hooked && g_launcher_hooked) {
+    if (g_frb_hooked && g_launcher_hooked && g_flutter_hooked) {
         g_hooks_installed.store(true, std::memory_order_release);
     }
-    rules_store().maybe_reload();
-    rules_store().write_status(getpid(), MODULE_VERSION, "ok", "");
-    rules_store().log_line("trigger=%s pid=%d frb=%zu/%zu(%d) launcher=%zu/%zu(%d) rust_alloc=%p",
+    rules_store().write_status(getpid(), MODULE_VERSION, g_frb_hooked ? "ok" : "waiting", "");
+    rules_store().log_line("trigger=%s pid=%d frb=%zu/%zu(%d) launcher=%zu/%zu(%d) flutter=%zu(%d)",
                            trigger, getpid(), hooked_frb, total, g_frb_hooked ? 1 : 0,
                            hooked_launcher, total, g_launcher_hooked ? 1 : 0,
-                           reinterpret_cast<void *>(g_rust_alloc));
-    LOGI("trigger=%s pid=%d frb=%zu/%zu(%d) launcher=%zu/%zu(%d) rust_alloc=%p",
+                           hooked_flutter, g_flutter_hooked ? 1 : 0);
+    LOGI("trigger=%s pid=%d frb=%zu/%zu(%d) launcher=%zu/%zu(%d) flutter=%zu(%d)",
          trigger, getpid(), hooked_frb, total, g_frb_hooked ? 1 : 0,
          hooked_launcher, total, g_launcher_hooked ? 1 : 0,
-         reinterpret_cast<void *>(g_rust_alloc));
+         hooked_flutter, g_flutter_hooked ? 1 : 0);
     return g_hooks_installed.load(std::memory_order_acquire);
 }
 
@@ -1291,6 +1461,7 @@ void maybe_hook_after_dlopen(const char *caller, const char *filename, void *han
     if (!filename ||
         std::strstr(filename, "resources_frb") ||
         std::strstr(filename, "app_launcher") ||
+        std::strstr(filename, "hyper_os_flutter") ||
         std::strstr(filename, "base.apk") ||
         std::strstr(filename, "MiuiHome")) {
         try_install_frb_hooks(caller);

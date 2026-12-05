@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <mutex>
 #include <string>
@@ -9,11 +10,13 @@
 namespace hometint {
 
 struct IconRule {
-    // 'M': mono override, 'O': suppress mono (Original), 'C': color override,
-    // 'B': suppress mono + color override, 'X': mono override + color override
+    // 'M': mono/Monet override, 'O': suppress mono (Original), 'C': color override,
+    // 'B': suppress mono + color override, 'X': mono/Monet + color override
     char mode = '-';
     std::string mono_file;
     std::string color_file;
+    std::string monet_fg_file;
+    std::string monet_comp_file;
 };
 
 class RulesStore {
@@ -29,7 +32,9 @@ public:
 
     bool find_rule(const std::string &pkg, const std::string &act, IconRule *out);
     bool load_png(const std::string &filename, std::vector<uint8_t> *out);
-    bool debug_enabled() const { return debug_; }
+    bool debug_enabled() const { return debug_.load(std::memory_order_relaxed); }
+    bool has_rules() const { return has_rules_.load(std::memory_order_relaxed); }
+    std::string monet_bg_file();
 
     void write_status(int pid, const char *version, const char *hooks, const char *err);
     void log_line(const char *fmt, ...) __attribute__((format(printf, 2, 3)));
@@ -38,7 +43,9 @@ private:
     std::mutex mu_;
     long long last_check_ns_ = 0;
     long long last_mtime_ns_ = -1;
-    bool debug_ = false;
+    std::atomic<bool> debug_{false};
+    std::atomic<bool> has_rules_{false};
+    std::string monet_bg_file_;
     std::unordered_map<std::string, IconRule> rules_;
     std::unordered_map<std::string, std::vector<uint8_t>> png_cache_;
 };
