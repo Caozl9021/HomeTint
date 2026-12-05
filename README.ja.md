@@ -10,6 +10,8 @@
   <a href="https://shiomi.moe/hometint/">公式サイト</a> · <a href="https://icons.shiomi.moe/">コミュニティライブラリ</a> · <a href="https://github.com/ShiomiMio/HomeTint/releases">ダウンロード</a>
 </p>
 
+<p align="center">HomeTint を気に入ってもらえたら、リポジトリに ⭐ Star をつけてくれるとうれしいにゃ～！</p>
+
 HomeTint は、Pixel や AOSP ベースの Android にアイコンのテーマストアをもたらします。アイコンライブラリはオンラインコミュニティから入手するか自分で作れて、1 つのライブラリに Monet アイコンとカラーアイコンの両方を収められます。HomeTint はそれをスマートフォン上でアイコンパックにします。アイコンパックに対応したランチャーなら、すべてのアプリに壁紙の色に合わせたアイコンが付き、root は不要です（ColorOS / OxygenOS のランチャーもアイコンパックに対応していますが、各アプリのアイコンはどこでも同じ 1 つになります）。root がある場合、LSPosed 版は Pixel Launcher や AOSP Launcher3 でも使え、ColorOS / OxygenOS ではホーム画面だけを Monet アイコンにして、ほかの場所はカラーのままにします。
 
 <p align="center">

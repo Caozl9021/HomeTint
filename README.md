@@ -10,6 +10,8 @@
   <a href="https://shiomi.moe/hometint/">Website</a> · <a href="https://icons.shiomi.moe/">Community libraries</a> · <a href="https://github.com/ShiomiMio/HomeTint/releases">Download</a>
 </p>
 
+<p align="center">If HomeTint makes your home screen a little cuter, a ⭐ Star on this repo would make my day, nya~</p>
+
 HomeTint brings a theme store for icons to Pixel and other AOSP-based Android. Get icon libraries from the online
 community or make your own, each with Monet icons and colour icons, and HomeTint turns them into an icon pack on your
 phone. In any launcher that uses icon packs, every app gets an icon in your wallpaper's colours, with no root needed
