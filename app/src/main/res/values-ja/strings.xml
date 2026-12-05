@@ -640,6 +640,13 @@
     <string name="repo_none">GitHub アカウントに公開リポジトリがありません</string>
     <string name="repo_already">連携済み</string>
     <string name="community_sort_rating">評価が高い順</string>
+    <string name="rating_level_top">ほぼ全員がおすすめ</string>
+    <string name="rating_level_high">大半がおすすめ</string>
+    <string name="rating_level_mostly">多くがおすすめ</string>
+    <string name="rating_level_mixed">賛否両論</string>
+    <string name="rating_level_mostly_not">多くがおすすめしない</string>
+    <string name="rating_level_low">大半がおすすめしない</string>
+    <string name="rating_level_bottom">ほぼ全員がおすすめしない</string>
     <string name="community_no_ratings">まだ評価はありません</string>
     <string name="review_page">評価とレビュー</string>
     <string name="library_view_community">コミュニティで見る</string>

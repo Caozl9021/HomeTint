@@ -640,6 +640,13 @@
     <string name="repo_none">GitHub hesabında herkese açık depo yok</string>
     <string name="repo_already">Zaten bağlı</string>
     <string name="community_sort_rating">En iyi değerlendirilen</string>
+    <string name="rating_level_top">Neredeyse herkes öneriyor</string>
+    <string name="rating_level_high">Çoğunluk öneriyor</string>
+    <string name="rating_level_mostly">Genelde öneriliyor</string>
+    <string name="rating_level_mixed">Karışık</string>
+    <string name="rating_level_mostly_not">Genelde önerilmiyor</string>
+    <string name="rating_level_low">Çoğunluk önermiyor</string>
+    <string name="rating_level_bottom">Neredeyse kimse önermiyor</string>
     <string name="community_no_ratings">Henüz değerlendirme yok</string>
     <string name="review_page">Değerlendirmeler ve yorumlar</string>
     <string name="library_view_community">Toplulukta görüntüle</string>

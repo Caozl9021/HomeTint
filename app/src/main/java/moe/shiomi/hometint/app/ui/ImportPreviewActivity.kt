@@ -44,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.shiomi.hometint.R
 import moe.shiomi.hometint.app.CommunityFeature
+import moe.shiomi.hometint.app.data.Community
 import moe.shiomi.hometint.app.data.Libraries
 import moe.shiomi.hometint.app.data.Previews
 import moe.shiomi.hometint.format.Safe
@@ -191,6 +192,11 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
     // Cells per row from the pane's width: at least 64 dp each with 8 dp between them inside the margins, widened so
     // the row fills the width (no strip left over on the end side).
     val (columns, cell) = iconGridCells()
+    // From a community: where it is listed and its catalog entry there (its ratings), looked up.
+    val listed by produceState<Pair<String, Community.Entry>?>(null, community) {
+        val id = community ?: return@produceState
+        value = withContext(Dispatchers.IO) { CommunityFeature.listing(ctx, id) }
+    }
 
     Page(
         title = s?.title(locale) ?: stringResource(R.string.import_title),
@@ -307,24 +313,37 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                 supportingContent = { Text(pluralStringResource(R.plurals.covers_apps, s.matched, s.matched)) },
             ) { Text(listPhrase(parts)) }
         }
+        // From a community, right under it: its ratings (a way to its ratings and reviews, where it is rated) and who
+        // uploaded it (a way to their page: their other libraries, how to support them).
+        val uploader = owner?.takeIf { community != null }
+        if (community != null && CommunityFeature.enabled) group(null, if (uploader != null) 2 else 1, id = "community") { i, shapes ->
+            if (i == 0) {
+                val e = listed?.second
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = { CommunityLibraryActivity.open(ctx, community, listed?.first, s.title(locale)) },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = { IconRes(R.drawable.ic_reviews) },
+                    supportingContent = if (e == null) null else ({ Text(lines(ratingLevel(e.ratingUp, e.ratingDown), ratingLine(e.ratingUp, e.ratingDown))) }),
+                ) { Text(stringResource(R.string.review_page)) }
+            } else if (uploader != null) {
+                val who = ownerName ?: "@$uploader"
+                SegmentedListItem(
+                    verticalAlignment = listItemAlignment(),
+                    onClick = { CommunityFeature.author(ctx, uploader) },
+                    shapes = shapes,
+                    colors = segmentedColors(),
+                    leadingContent = { CommunityAvatar(who, ownerAvatar, LIST_AVATAR) },
+                    supportingContent = { Text(who) },
+                ) { Text(stringResource(R.string.community_uploader)) }
+            }
+        }
         val about = s.about(locale)
         if (about.isNotEmpty()) item(contentType = "about", key = "about") {
             // (Lined up with the text inside the rows.)
             Text(about, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.Space300).padding(horizontal = Spacing.Space200))
-        }
-        // From the community: who uploaded it, a way to their page (their other libraries, how to support them).
-        val uploader = owner?.takeIf { community != null }
-        if (uploader != null) group(null, 1, id = "uploader") { _, shapes ->
-            val who = ownerName ?: "@$uploader"
-            SegmentedListItem(
-                verticalAlignment = listItemAlignment(),
-                onClick = { CommunityFeature.author(ctx, uploader) },
-                shapes = shapes,
-                colors = segmentedColors(),
-                leadingContent = { CommunityAvatar(who, ownerAvatar, LIST_AVATAR) },
-                supportingContent = { Text(who) },
-            ) { Text(stringResource(R.string.community_uploader)) }
         }
         // Who made it, which version, under which licence, where to read more: each with its icon, so their text lines up
         // (and with the row under them).

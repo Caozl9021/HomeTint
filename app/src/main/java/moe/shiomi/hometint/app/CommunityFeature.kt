@@ -42,6 +42,11 @@ object CommunityFeature {
     fun signedInAt(ctx: Context, communityId: String): Boolean = if (!enabled) false else
         runCatching { Community.sourceOf(ctx, communityId)?.let { Community.login(ctx, it) } != null }.getOrDefault(false)
 
+    /** Community library [communityId] as it is listed (its ratings too), with where; null while switched off or unread. */
+    @WorkerThread
+    fun listing(ctx: Context, communityId: String): Pair<String, Community.Entry>? = if (!enabled) null else
+        runCatching { Community.sourceOf(ctx, communityId)?.let { it to Community.library(ctx, it, communityId) } }.getOrNull()
+
     /** Signed in at the current source (libraries are downloaded only then). */
     fun signedIn(ctx: Context): Boolean = enabled && runCatching { Community.current(ctx)?.let { Community.login(ctx, it) } != null }.getOrDefault(false)
 

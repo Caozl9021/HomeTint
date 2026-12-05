@@ -640,6 +640,13 @@
     <string name="repo_none">你的 GitHub 帐户下没有公开仓库</string>
     <string name="repo_already">已连接</string>
     <string name="community_sort_rating">好评优先</string>
+    <string name="rating_level_top">绝大多数推荐</string>
+    <string name="rating_level_high">大多数推荐</string>
+    <string name="rating_level_mostly">多数推荐</string>
+    <string name="rating_level_mixed">褒贬不一</string>
+    <string name="rating_level_mostly_not">多数不推荐</string>
+    <string name="rating_level_low">大多数不推荐</string>
+    <string name="rating_level_bottom">绝大多数不推荐</string>
     <string name="community_no_ratings">还没有评价</string>
     <string name="review_page">评价和评论</string>
     <string name="library_view_community">在社区中查看</string>

@@ -514,9 +514,9 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 } else Box(Modifier.size(Spacing.Space700), contentAlignment = Alignment.Center) { IconRes(R.drawable.ic_collections) }
             },
             supportingContent = {
-                // Who uploaded it, then the figure the list is ranked by (its likes; its downloads when ranked by them),
-                // each on its line; the rest (licence, size, version…) is on its preview page. Its state here as labels
-                // under them.
+                // Who uploaded it, its ratings in a few words (with enough of them), then the figure the list is ranked
+                // by (its likes; its downloads or its ratings when ranked by them), each on its line; the rest (licence,
+                // size, version…) is on its preview page. Its state here as labels under them.
                 val likes = counts[e.id] ?: e.likes
                 val figure = when (sort) {
                     "downloads" -> pluralStringResource(R.plurals.community_downloads, e.downloads.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), e.downloads)
@@ -524,7 +524,8 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                     else -> pluralStringResource(R.plurals.community_likes, likes, likes)
                 }
                 // (One's own uploads: which version is up, to tell it from the one here.)
-                val line = lines(e.who.takeIf { !own && owner == null }, e.version.takeIf { own && it.isNotEmpty() }?.let { stringResource(R.string.version_value, it) }, figure)
+                val line = lines(e.who.takeIf { !own && owner == null }, e.version.takeIf { own && it.isNotEmpty() }?.let { stringResource(R.string.version_value, it) },
+                    ratingLevel(e.ratingUp, e.ratingDown), figure)
                 Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50)) {
                     Text(line)
                     val c = MaterialTheme.colorScheme

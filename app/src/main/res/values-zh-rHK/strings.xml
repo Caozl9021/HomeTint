@@ -640,6 +640,13 @@
     <string name="repo_none">你的 GitHub 帳戶下沒有公開存放庫</string>
     <string name="repo_already">已連結</string>
     <string name="community_sort_rating">好評優先</string>
+    <string name="rating_level_top">絕大多數推薦</string>
+    <string name="rating_level_high">大多數推薦</string>
+    <string name="rating_level_mostly">多數推薦</string>
+    <string name="rating_level_mixed">褒貶不一</string>
+    <string name="rating_level_mostly_not">多數不推薦</string>
+    <string name="rating_level_low">大多數不推薦</string>
+    <string name="rating_level_bottom">絕大多數不推薦</string>
     <string name="community_no_ratings">還沒有評價</string>
     <string name="review_page">評價和評論</string>
     <string name="library_view_community">在社群中查看</string>

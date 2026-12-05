@@ -640,6 +640,13 @@
     <string name="repo_none">Tu cuenta de GitHub no tiene repositorios públicos</string>
     <string name="repo_already">Ya vinculado</string>
     <string name="community_sort_rating">Mejor valoradas</string>
+    <string name="rating_level_top">Recomendada por casi todos</string>
+    <string name="rating_level_high">Ampliamente recomendada</string>
+    <string name="rating_level_mostly">Mayormente recomendada</string>
+    <string name="rating_level_mixed">Opiniones divididas</string>
+    <string name="rating_level_mostly_not">Mayormente no recomendada</string>
+    <string name="rating_level_low">Ampliamente no recomendada</string>
+    <string name="rating_level_bottom">Casi nadie la recomienda</string>
     <string name="community_no_ratings">Aún no hay valoraciones</string>
     <string name="review_page">Valoraciones y reseñas</string>
     <string name="library_view_community">Ver en la comunidad</string>

@@ -644,6 +644,13 @@
     <string name="repo_none">Your GitHub account has no public repositories</string>
     <string name="repo_already">Already linked</string>
     <string name="community_sort_rating">Best rated</string>
+    <string name="rating_level_top">Overwhelmingly recommended</string>
+    <string name="rating_level_high">Widely recommended</string>
+    <string name="rating_level_mostly">Mostly recommended</string>
+    <string name="rating_level_mixed">Mixed</string>
+    <string name="rating_level_mostly_not">Mostly not recommended</string>
+    <string name="rating_level_low">Widely not recommended</string>
+    <string name="rating_level_bottom">Overwhelmingly not recommended</string>
     <string name="community_no_ratings">No ratings yet</string>
     <string name="review_page">Ratings and reviews</string>
     <string name="library_view_community">View in the community</string>

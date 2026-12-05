@@ -640,6 +640,13 @@
     <string name="repo_none">لا توجد مستودعات عامة في حسابك على GitHub</string>
     <string name="repo_already">مرتبط بالفعل</string>
     <string name="community_sort_rating">الأعلى تقييمًا</string>
+    <string name="rating_level_top">يوصي بها الجميع تقريبًا</string>
+    <string name="rating_level_high">يوصي بها أغلب المقيّمين</string>
+    <string name="rating_level_mostly">يميل المقيّمون إلى التوصية بها</string>
+    <string name="rating_level_mixed">آراء متباينة</string>
+    <string name="rating_level_mostly_not">يميل المقيّمون إلى عدم التوصية بها</string>
+    <string name="rating_level_low">لا يوصي بها أغلب المقيّمين</string>
+    <string name="rating_level_bottom">لا يوصي بها أحد تقريبًا</string>
     <string name="community_no_ratings">لا توجد تقييمات بعد</string>
     <string name="review_page">التقييمات والمراجعات</string>
     <string name="library_view_community">العرض في المجتمع</string>

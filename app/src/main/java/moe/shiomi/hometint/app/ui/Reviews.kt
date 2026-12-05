@@ -72,6 +72,7 @@ import moe.shiomi.hometint.app.CommunityFeature
 import moe.shiomi.hometint.app.data.Community
 import moe.shiomi.hometint.app.data.RatingPrompt
 import moe.shiomi.hometint.app.data.Store
+import moe.shiomi.hometint.format.RatingLevel
 import moe.shiomi.hometint.format.Safe
 
 /** What a review can be reported for (as the server takes them). */
@@ -526,14 +527,19 @@ private fun LibraryReviews(nav: Nav, source: String, id: String, name: String?, 
             }
             return@Page
         }
-        // Its figures: likes, downloads, and how many recommend it or not.
+        // Its ratings in a few words (with enough of them), then its figures: likes, downloads, and how many recommend it
+        // or not.
         item(contentType = "figures", key = "figures") {
-            Figures(listOfNotNull(
-                e?.let { it.likes.toLong() to R.string.stat_likes },
-                e?.let { it.downloads to R.string.stat_downloads },
-                p.up.toLong() to R.string.review_figure_up,
-                p.down.toLong() to R.string.review_figure_down,
-            ), Modifier.fillMaxWidth().padding(horizontal = Spacing.Space200, vertical = Spacing.Space100))
+            Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Space200, vertical = Spacing.Space100),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Space150)) {
+                ratingLevel(p.up, p.down)?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                Figures(listOfNotNull(
+                    e?.let { it.likes.toLong() to R.string.stat_likes },
+                    e?.let { it.downloads to R.string.stat_downloads },
+                    p.up.toLong() to R.string.review_figure_up,
+                    p.down.toLong() to R.string.review_figure_down,
+                ), Modifier.fillMaxWidth())
+            }
         }
         val owner = e?.owner
         if (owner != null) group(null, 1, id = "author") { _, shapes ->
@@ -683,6 +689,20 @@ fun ratingScore(up: Int, down: Int): Double {
     val z = 1.96
     val p = up / n
     return (p + z * z / (2 * n) - z * kotlin.math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)) / (1 + z * z / n)
+}
+
+/** A library's ratings in a few words ([RatingLevel], as the community's web pages say them); null with too few. */
+@Composable
+fun ratingLevel(up: Int, down: Int): String? = RatingLevel.of(up, down)?.let {
+    stringResource(when (it) {
+        RatingLevel.TOP -> R.string.rating_level_top
+        RatingLevel.HIGH -> R.string.rating_level_high
+        RatingLevel.MOSTLY -> R.string.rating_level_mostly
+        RatingLevel.MIXED -> R.string.rating_level_mixed
+        RatingLevel.MOSTLY_NOT -> R.string.rating_level_mostly_not
+        RatingLevel.LOW -> R.string.rating_level_low
+        RatingLevel.BOTTOM -> R.string.rating_level_bottom
+    })
 }
 
 /** The line for a library's ratings in a list: the share recommending it, of how many; or that there are none yet. */
