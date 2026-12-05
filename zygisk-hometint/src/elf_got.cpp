@@ -106,7 +106,16 @@ size_t patch_elf_got_plt(const ElfImage &img, const GotHookSpec *specs, size_t c
             for (size_t s = 0; s < count; ++s) {
                 if (std::strcmp(name, specs[s].symbol) == 0) {
                     uintptr_t slot_addr = img.bias + arr[i].r_offset;
-                    if (make_writable_and_swap(slot_addr, specs[s].replacement, specs[s].original_out)) {
+                    void *prev = nullptr;
+                    auto *slot = reinterpret_cast<void **>(slot_addr);
+                    if (*slot == specs[s].replacement) {
+                        ++hooked;
+                        break;
+                    }
+                    if (make_writable_and_swap(slot_addr, specs[s].replacement, &prev)) {
+                        if (specs[s].original_out && *specs[s].original_out == nullptr) {
+                            *specs[s].original_out = prev;
+                        }
                         ++hooked;
                     }
                     break;

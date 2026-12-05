@@ -23,11 +23,27 @@ object Root {
     class Result(val output: String?, val problem: String? = null, val denied: Boolean = false)
 
     @WorkerThread
-    fun run(script: String, timeoutMs: Long = 30_000): Result {
+    fun run(script: String, timeoutMs: Long = 30_000, mountMaster: Boolean = false): Result {
         // (The no-root edition has no root code at all: R8 drops the rest there.)
         if (!Edition.MODULE) return Result(null, "no-root edition", denied = true)
         var last = Result(null, "su not found", denied = true)
         for (bin in arrayOf("su", "/system/bin/su")) {
+            if (mountMaster) {
+                val pM = try {
+                    ProcessBuilder(bin, "-M").start()
+                } catch (_: Throwable) {
+                    null
+                }
+                if (pM != null) {
+                    val resM = finish(pM, script, timeoutMs)
+                    if (resM.output != null || resM.denied) return resM
+                    // If `-M` isn't supported by this su binary, fall back to plain `su` without `-M`.
+                    val msg = resM.problem.orEmpty()
+                    if (!msg.contains("option", true) && !msg.contains("usage", true) && !msg.contains("unknown", true)) {
+                        return resM
+                    }
+                }
+            }
             val p = try {
                 ProcessBuilder(bin).start()
             } catch (t: Throwable) {

@@ -23,7 +23,7 @@ namespace hometint {
 namespace {
 
 constexpr const char *TARGET_PROCESS = "com.miui.home";
-constexpr const char *MODULE_VERSION = "0.1.1";
+constexpr const char *MODULE_VERSION = "0.1.2";
 constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
 constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
 
@@ -192,8 +192,16 @@ RResultBox hook_Resources_generate_from_pkg_name(RString *pkg, uint64_t flag, vo
     RResultBox res = orig_Resources_generate_from_pkg_name(pkg, flag, cfg, metrics);
     if (res.tag == 0 && res.value && !pkg_name.empty()) {
         void *arc = *reinterpret_cast<void **>(res.value);
-        std::lock_guard<std::mutex> lock(g_state_mu);
-        g_res_to_pkg[arc] = std::move(pkg_name);
+        {
+            std::lock_guard<std::mutex> lock(g_state_mu);
+            g_res_to_pkg[arc] = pkg_name;
+        }
+        if (rules_store().debug_enabled()) {
+            IconRule rule;
+            if (rules_store().find_rule(pkg_name, "", &rule)) {
+                LOGI("gen_res pkg=%s arc=%p rule=%c", pkg_name.c_str(), arc, rule.mode);
+            }
+        }
     }
     return res;
 }
@@ -253,7 +261,12 @@ RResultBox hook_Resources_get_xml(void *res, uint32_t res_id) {
                 if (it != g_pkg_res_to_act.end()) act = it->second;
             }
             IconRule rule;
-            if (rules_store().find_rule(pkg, act, &rule)) {
+            bool matched = rules_store().find_rule(pkg, act, &rule);
+            if (rules_store().debug_enabled()) {
+                LOGI("get_xml pkg=%s act=%s res=0x%08x match=%d mode=%c",
+                     pkg.c_str(), act.c_str(), res_id, matched ? 1 : 0, matched ? rule.mode : '-');
+            }
+            if (matched) {
                 std::lock_guard<std::mutex> lock(g_state_mu);
                 g_xml_ctx[out.value] = XmlCtx{std::move(pkg), std::move(act), res_id, std::move(rule)};
             }
@@ -578,6 +591,10 @@ void maybe_replace_drawable(void *res, uint32_t res_id, RResultBox *out) {
     if (is_vmono) {
         std::vector<uint8_t> png;
         if (rules_store().load_png(vm.file, &png)) {
+            if (rules_store().debug_enabled()) {
+                LOGI("replace vmono pkg=%s res=0x%08x file=%s bytes=%zu",
+                     vm.pkg.c_str(), res_id, vm.file.c_str(), png.size());
+            }
             attach_replaced_drawable(out->value, std::move(png));
         }
         return;
@@ -607,6 +624,10 @@ void maybe_replace_drawable(void *res, uint32_t res_id, RResultBox *out) {
     if (!color_file.empty()) {
         std::vector<uint8_t> png;
         if (rules_store().load_png(color_file, &png)) {
+            if (rules_store().debug_enabled()) {
+                LOGI("replace color pkg=%s res=0x%08x file=%s bytes=%zu",
+                     pkg.c_str(), res_id, color_file.c_str(), png.size());
+            }
             attach_replaced_drawable(out->value, std::move(png));
         }
     }
@@ -718,6 +739,8 @@ void hook_Drawable_drop(void *drawable) {
 
 static const ZygiskNextAPI *g_zn_api = nullptr;
 static std::atomic<bool> g_hooks_installed{false};
+static bool g_frb_hooked = false;
+static bool g_launcher_hooked = false;
 static std::atomic<int> g_dlopen_log_count{0};
 static std::mutex g_hook_init_mu;
 
@@ -732,12 +755,17 @@ bool try_install_frb_hooks(const char *trigger) {
     if (g_hooks_installed.load(std::memory_order_acquire)) return true;
 
     ElfImage frb{};
-    if (!find_loaded_elf("/libresources_frb.so", &frb) || !frb.phdr) {
+    ElfImage launcher{};
+    bool has_frb = find_loaded_elf("/libresources_frb.so", &frb) && frb.phdr != nullptr;
+    bool has_launcher = find_loaded_elf("/libapp_launcher.so", &launcher) && launcher.phdr != nullptr;
+    if (!has_frb && !has_launcher) {
         return false;
     }
 
-    g_rust_alloc = reinterpret_cast<RustAllocFn>(
-        find_elf_export("/libstd.dylib.so", "_RNvCs1MC5dvy6A6L_7___rustc12___rust_alloc"));
+    if (!g_rust_alloc) {
+        g_rust_alloc = reinterpret_cast<RustAllocFn>(
+            find_elf_export("/libstd.dylib.so", "_RNvCs1MC5dvy6A6L_7___rustc12___rust_alloc"));
+    }
 
     const GotHookSpec specs[] = {
         {"Resources_generate_from_pkg_name", reinterpret_cast<void *>(hook_Resources_generate_from_pkg_name),
@@ -795,19 +823,32 @@ bool try_install_frb_hooks(const char *trigger) {
     };
 
     size_t total = sizeof(specs) / sizeof(specs[0]);
-    size_t hooked = patch_elf_got_plt(frb, specs, total);
-    if (hooked > 0) {
+    size_t hooked_frb = 0;
+    size_t hooked_launcher = 0;
+    if (has_frb && !g_frb_hooked) {
+        hooked_frb = patch_elf_got_plt(frb, specs, total);
+        if (hooked_frb > 0) g_frb_hooked = true;
+    }
+    if (has_launcher && !g_launcher_hooked) {
+        hooked_launcher = patch_elf_got_plt(launcher, specs, total);
+        if (hooked_launcher > 0) g_launcher_hooked = true;
+    }
+    if (!g_frb_hooked && !g_launcher_hooked) return false;
+
+    if (g_frb_hooked && g_launcher_hooked) {
         g_hooks_installed.store(true, std::memory_order_release);
     }
     rules_store().maybe_reload();
-    rules_store().write_status(getpid(), MODULE_VERSION, hooked > 0 ? "ok" : "error",
-                               hooked > 0 ? "" : "no GOT entries patched");
-    rules_store().log_line("trigger=%s pid=%d hooked %zu/%zu symbols in libresources_frb.so (rust_alloc=%p)",
-                           trigger, getpid(), hooked, total,
+    rules_store().write_status(getpid(), MODULE_VERSION, "ok", "");
+    rules_store().log_line("trigger=%s pid=%d frb=%zu/%zu(%d) launcher=%zu/%zu(%d) rust_alloc=%p",
+                           trigger, getpid(), hooked_frb, total, g_frb_hooked ? 1 : 0,
+                           hooked_launcher, total, g_launcher_hooked ? 1 : 0,
                            reinterpret_cast<void *>(g_rust_alloc));
-    LOGI("trigger=%s pid=%d hooked %zu/%zu symbols in libresources_frb.so (rust_alloc=%p)",
-         trigger, getpid(), hooked, total, reinterpret_cast<void *>(g_rust_alloc));
-    return hooked > 0;
+    LOGI("trigger=%s pid=%d frb=%zu/%zu(%d) launcher=%zu/%zu(%d) rust_alloc=%p",
+         trigger, getpid(), hooked_frb, total, g_frb_hooked ? 1 : 0,
+         hooked_launcher, total, g_launcher_hooked ? 1 : 0,
+         reinterpret_cast<void *>(g_rust_alloc));
+    return g_hooks_installed.load(std::memory_order_acquire);
 }
 
 void maybe_hook_after_dlopen(const char *caller, const char *filename, void *handle) {

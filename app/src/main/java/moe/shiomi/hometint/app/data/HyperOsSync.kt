@@ -83,9 +83,15 @@ object HyperOsSync {
             return Status(false, 0, 0, null, null, launcherVersion, rootDenied = true)
         }
         val r = Root.run(
-            "echo \"rpid=\$(pidof ${Keys.MIUI_LAUNCHER} | awk '{print \$1}')\"\n" +
-                "if [ -f '$TARGET_DIR/status.txt' ]; then cat '$TARGET_DIR/status.txt'; fi",
+            "if [ -d '/data/user_de/0/${Keys.MIUI_LAUNCHER}/files' ]; then\n" +
+                "  BASE='/data/user_de/0/${Keys.MIUI_LAUNCHER}/files'\n" +
+                "else\n" +
+                "  BASE='/data_mirror/data_de/null/0/${Keys.MIUI_LAUNCHER}/files'\n" +
+                "fi\n" +
+                "echo \"rpid=\$(pidof ${Keys.MIUI_LAUNCHER} | awk '{print \$1}')\"\n" +
+                "if [ -f \"\$BASE/hometint/status.txt\" ]; then cat \"\$BASE/hometint/status.txt\"; fi",
             10_000,
+            mountMaster = true,
         )
         val out = r.output ?: return Status(false, 0, 0, null, r.problem, launcherVersion, rootDenied = r.denied)
         var runningPid = 0
@@ -236,8 +242,12 @@ object HyperOsSync {
             rulesFile.writeText(rulesOut.toString(), Charsets.UTF_8)
 
             val script = """
-                BASE=/data/user_de/0/com.miui.home/files
-                DST=${TARGET_DIR}
+                if [ -d /data/user_de/0/com.miui.home/files ]; then
+                  BASE=/data/user_de/0/com.miui.home/files
+                else
+                  BASE=/data_mirror/data_de/null/0/com.miui.home/files
+                fi
+                DST="${'$'}BASE/hometint"
                 OWNER=${'$'}(stat -c %u:%g "${'$'}BASE" 2>/dev/null || echo "10148:10148")
                 CTX=${'$'}(ls -Zd "${'$'}BASE" 2>/dev/null | awk '{print ${'$'}1}')
                 mkdir -p "${'$'}DST/files" || exit 1
@@ -256,7 +266,7 @@ object HyperOsSync {
                 echo ok
             """.trimIndent()
 
-            val res = Root.run(script, timeoutMs = 30_000)
+            val res = Root.run(script, timeoutMs = 30_000, mountMaster = true)
             if (res.output?.lineSequence()?.any { it.trim() == "ok" } == true) {
                 lastDigest = digest
                 return true
