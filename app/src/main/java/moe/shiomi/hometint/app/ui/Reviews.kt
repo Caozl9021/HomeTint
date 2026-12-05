@@ -138,7 +138,7 @@ class ReviewListActivity : ComposeActivity() {
 private fun date(ms: Long) = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(ms))
 
 /**
- * One review: who wrote it (their picture, or none for an anonymous one) and their title, the rating and when, the
+ * One review: who wrote it (their picture, or the person symbol for an anonymous one) and their title, the rating and when, the
  * words, the library author's answer under them. [library]: the library's name, in lists across libraries. Its actions
  * (report, answer…) in a menu at the end.
  */
@@ -152,7 +152,7 @@ internal fun ReviewItem(
     val rating = stringResource(if (r.up) R.string.review_up else R.string.review_down)
     val leading = @Composable {
         if (r.who != null) CommunityAvatar(who, r.avatar, LIST_AVATAR, source = source)
-        else Box(Modifier.size(LIST_AVATAR), contentAlignment = Alignment.Center) { IconRes(R.drawable.ic_account_circle) }
+        else AnonymousAvatar(LIST_AVATAR)
     }
     val supporting = @Composable {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Space50)) {
