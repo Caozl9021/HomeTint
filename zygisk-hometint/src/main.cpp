@@ -24,7 +24,7 @@ namespace hometint {
 namespace {
 
 constexpr const char *TARGET_PROCESS = "com.miui.home";
-constexpr const char *MODULE_VERSION = "0.1.5";
+constexpr const char *MODULE_VERSION = "0.1.6";
 constexpr const char *HOT_CORE_PATH = "/data/user_de/0/com.miui.home/files/hometint_core/libhometint_core.so";
 constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
 constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
@@ -48,6 +48,7 @@ static RResultI32 (*orig_AXMLParser_next)(void *) = nullptr;
 static RResultI32 (*orig_AXMLParser_next_tag)(void *) = nullptr;
 static RResultI32 (*orig_AXMLParser_next_token)(void *) = nullptr;
 static RResultI32 (*orig_AXMLParser_get_event_type)(void *) = nullptr;
+static RResultI32 (*orig_AXMLParser_get_depth)(void *) = nullptr;
 static RResultOptRString (*orig_AXMLParser_get_name)(void *) = nullptr;
 static RResultI32 (*orig_AXMLParser_get_attribute_count)(void *) = nullptr;
 static RResultOptRString (*orig_AXMLParser_get_attribute_name)(void *, int32_t) = nullptr;
@@ -489,15 +490,55 @@ RResultI32 hook_AXMLParser_get_event_type(void *parser) {
     return orig_AXMLParser_get_event_type(parser);
 }
 
-RResultOptRString hook_AXMLParser_get_name(void *parser) {
+RResultI32 hook_AXMLParser_get_depth(void *parser) {
     int stage = 0;
+    bool trace = false;
     {
         std::lock_guard<std::mutex> lock(g_state_mu);
         auto it = g_parser_state.find(parser);
-        if (it != g_parser_state.end()) stage = it->second.synth_stage;
+        if (it != g_parser_state.end()) {
+            stage = it->second.synth_stage;
+            trace = (it->second.ctx.pkg == "com.omarea.vtools");
+        }
     }
-    if (stage == 1 || stage == 2) return make_ok_opt_str("monochrome");
-    if (stage == 3) return make_ok_opt_str("adaptive-icon");
+    RResultI32 out = orig_AXMLParser_get_depth(parser);
+    if (out.tag == 0 && (stage == 1 || stage == 2)) {
+        out.value += 1;
+        if (rules_store().debug_enabled() && trace) {
+            LOGI("TRACE vtools get_depth(%p) stage=%d -> %d", parser, stage, out.value);
+        }
+        return out;
+    }
+    if (trace && rules_store().debug_enabled()) {
+        LOGI("TRACE vtools get_depth(%p) stage=%d -> tag=%u val=%d",
+             parser, stage, static_cast<unsigned>(out.tag), out.value);
+    }
+    return out;
+}
+
+RResultOptRString hook_AXMLParser_get_name(void *parser) {
+    int stage = 0;
+    bool trace = false;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end()) {
+            stage = it->second.synth_stage;
+            trace = (it->second.ctx.pkg == "com.omarea.vtools");
+        }
+    }
+    if (stage == 1 || stage == 2) {
+        if (trace && rules_store().debug_enabled()) {
+            LOGI("TRACE vtools get_name(%p) synth stage=%d -> monochrome", parser, stage);
+        }
+        return make_ok_opt_str("monochrome");
+    }
+    if (stage == 3) {
+        if (trace && rules_store().debug_enabled()) {
+            LOGI("TRACE vtools get_name(%p) synth stage=3 -> adaptive-icon", parser);
+        }
+        return make_ok_opt_str("adaptive-icon");
+    }
     RResultOptRString out = orig_AXMLParser_get_name(parser);
     maybe_capture_vtable(out);
     if (is_trace_parser(parser) && rules_store().debug_enabled()) {
@@ -575,11 +616,12 @@ RResultI32 hook_AXMLParser_get_attribute_resource_value(void *parser, int32_t id
     uint32_t vmono = 0;
     bool synth = false;
     bool in_fg = false;
-    std::string pkg, color_file;
+    std::string any_pkg, pkg, color_file;
     {
         std::lock_guard<std::mutex> lock(g_state_mu);
         auto it = g_parser_state.find(parser);
         if (it != g_parser_state.end()) {
+            any_pkg = it->second.ctx.pkg;
             if (it->second.synth_stage == 1 && idx == 0) {
                 synth = true;
                 vmono = it->second.virtual_mono_id;
@@ -604,6 +646,9 @@ RResultI32 hook_AXMLParser_get_attribute_resource_value(void *parser, int32_t id
         return r;
     }
     RResultI32 out = orig_AXMLParser_get_attribute_resource_value(parser, idx, def_val);
+    if (out.tag == 0 && out.value != 0 && !any_pkg.empty()) {
+        record_last_drawable_res(any_pkg, static_cast<uint32_t>(out.value));
+    }
     if (is_trace_parser(parser) && rules_store().debug_enabled()) {
         LOGI("TRACE vtools attr_res_val(%p,%d) -> tag=%u val=0x%08x", parser, idx, static_cast<unsigned>(out.tag), out.value);
     }
@@ -1148,6 +1193,8 @@ bool try_install_frb_hooks(const char *trigger) {
          reinterpret_cast<void **>(&orig_AXMLParser_next_token)},
         {"AXMLParser_get_event_type", reinterpret_cast<void *>(hook_AXMLParser_get_event_type),
          reinterpret_cast<void **>(&orig_AXMLParser_get_event_type)},
+        {"AXMLParser_get_depth", reinterpret_cast<void *>(hook_AXMLParser_get_depth),
+         reinterpret_cast<void **>(&orig_AXMLParser_get_depth)},
         {"AXMLParser_get_name", reinterpret_cast<void *>(hook_AXMLParser_get_name),
          reinterpret_cast<void **>(&orig_AXMLParser_get_name)},
         {"AXMLParser_get_attribute_count", reinterpret_cast<void *>(hook_AXMLParser_get_attribute_count),
