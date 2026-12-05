@@ -79,6 +79,8 @@ struct api_table {
     int (*getModuleDir)(void *);
     uint32_t (*getFlags)(void *);
 };
+template <class T>
+inline void entry_tpl(api_table *, JNIEnv *);
 } // namespace internal
 
 struct Api {
@@ -97,7 +99,8 @@ struct Api {
 
 private:
     internal::api_table *tbl;
-    friend void internal::entry_impl(internal::api_table *, JNIEnv *);
+    template <class T>
+    friend void internal::entry_tpl(internal::api_table *, JNIEnv *);
 };
 
 namespace internal {

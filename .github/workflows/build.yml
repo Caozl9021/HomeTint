@@ -46,15 +46,6 @@ jobs:
           echo "HOMETINT_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Build
-        env:
-          HOMETINT_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          HOMETINT_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          HOMETINT_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon :format:test :server:test :libtools:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest distApk :iconpack:assembleRelease :apk:test :server:serverJar :libtools:libtoolsJar
-
       - name: Build HyperOS Zygisk module
         run: |
           NDK_DIR="$ANDROID_HOME/ndk/27.2.12479018"
@@ -74,6 +65,15 @@ jobs:
             -o build-magisk/zygisk/arm64-v8a.so
           chmod +x build-magisk/customize.sh build-magisk/uninstall.sh build-magisk/META-INF/com/google/android/update-binary
           (cd build-magisk && zip -r9 ../dist/HomeTint-HyperOS-Zygisk.zip .)
+
+      - name: Build
+        env:
+          HOMETINT_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          HOMETINT_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          HOMETINT_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :format:test :server:test :libtools:test :app:testLsposedDebugUnitTest :app:testNorootDebugUnitTest distApk :iconpack:assembleRelease :apk:test :server:serverJar :libtools:libtoolsJar
 
       - uses: actions/upload-artifact@v7
         with:
