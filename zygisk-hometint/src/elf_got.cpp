@@ -13,7 +13,13 @@ namespace {
 bool ends_with(const char *s, std::string_view suffix) {
     if (!s) return false;
     std::string_view sv(s);
-    return sv.size() >= suffix.size() && sv.substr(sv.size() - suffix.size()) == suffix;
+    if (sv.size() >= suffix.size() && sv.substr(sv.size() - suffix.size()) == suffix) {
+        return true;
+    }
+    if (!suffix.empty() && suffix.front() == '/' && sv == suffix.substr(1)) {
+        return true;
+    }
+    return false;
 }
 
 const ElfW(Dyn) *find_dynamic(const ElfImage &img) {

@@ -1,5 +1,7 @@
 #include "rules_store.hpp"
 
+#include <android/log.h>
+#include <cerrno>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -136,20 +138,32 @@ bool RulesStore::load_png(const std::string &filename, std::vector<uint8_t> *out
 }
 
 void RulesStore::write_status(int pid, const char *version, const char *hooks, const char *err) {
-    mkdir(BASE_DIR, 0755);
+    if (mkdir(BASE_DIR, 0755) != 0 && errno != EEXIST) {
+        __android_log_print(ANDROID_LOG_ERROR, "HomeTintZN", "mkdir(%s) failed: %s", BASE_DIR, std::strerror(errno));
+    }
     std::string tmp = std::string(STATUS_PATH) + ".tmp";
     FILE *fp = std::fopen(tmp.c_str(), "we");
-    if (!fp) return;
+    if (!fp) {
+        __android_log_print(ANDROID_LOG_ERROR, "HomeTintZN", "fopen(%s) failed: %s", tmp.c_str(), std::strerror(errno));
+        return;
+    }
     std::fprintf(fp, "pid=%d\nversion=%s\nhooks=%s\n", pid, version ? version : "", hooks ? hooks : "");
     if (err && err[0]) std::fprintf(fp, "error=%s\n", err);
     std::fclose(fp);
-    std::rename(tmp.c_str(), STATUS_PATH);
+    if (std::rename(tmp.c_str(), STATUS_PATH) != 0) {
+        __android_log_print(ANDROID_LOG_ERROR, "HomeTintZN", "rename(%s) failed: %s", STATUS_PATH, std::strerror(errno));
+    }
 }
 
 void RulesStore::log_line(const char *fmt, ...) {
-    mkdir(BASE_DIR, 0755);
+    if (mkdir(BASE_DIR, 0755) != 0 && errno != EEXIST) {
+        __android_log_print(ANDROID_LOG_ERROR, "HomeTintZN", "mkdir(%s) failed: %s", BASE_DIR, std::strerror(errno));
+    }
     FILE *fp = std::fopen(LOG_PATH, "ae");
-    if (!fp) return;
+    if (!fp) {
+        __android_log_print(ANDROID_LOG_ERROR, "HomeTintZN", "fopen(%s) failed: %s", LOG_PATH, std::strerror(errno));
+        return;
+    }
     struct timespec ts{};
     clock_gettime(CLOCK_REALTIME, &ts);
     std::fprintf(fp, "[%lld.%03ld] ", static_cast<long long>(ts.tv_sec), ts.tv_nsec / 1000000L);

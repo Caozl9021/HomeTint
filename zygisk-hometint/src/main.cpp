@@ -2,7 +2,9 @@
 #include "rules_store.hpp"
 #include "rust_abi.hpp"
 #include "zygisk.hpp"
+#include "zygisk_next_api.h"
 
+#include <android/log.h>
 #include <atomic>
 #include <cstdlib>
 #include <cstring>
@@ -14,11 +16,14 @@
 #include <utility>
 #include <vector>
 
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "HomeTintZN", __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "HomeTintZN", __VA_ARGS__)
+
 namespace hometint {
 namespace {
 
 constexpr const char *TARGET_PROCESS = "com.miui.home";
-constexpr const char *MODULE_VERSION = "0.1.0";
+constexpr const char *MODULE_VERSION = "0.1.1";
 constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
 constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
 
@@ -711,16 +716,24 @@ void hook_Drawable_drop(void *drawable) {
     orig_Drawable_drop(drawable);
 }
 
-void install_hooks_worker() {
+static const ZygiskNextAPI *g_zn_api = nullptr;
+static std::atomic<bool> g_hooks_installed{false};
+static std::atomic<int> g_dlopen_log_count{0};
+static std::mutex g_hook_init_mu;
+
+static void *(*orig___loader_dlopen)(const char *filename, int flags, const void *caller_addr) = nullptr;
+static void *(*orig___loader_android_dlopen_ext)(const char *filename, int flags, const void *extinfo,
+                                                 const void *caller_addr) = nullptr;
+
+bool try_install_frb_hooks(const char *trigger) {
+    if (g_hooks_installed.load(std::memory_order_acquire)) return true;
+
+    std::lock_guard<std::mutex> lock(g_hook_init_mu);
+    if (g_hooks_installed.load(std::memory_order_acquire)) return true;
+
     ElfImage frb{};
-    for (int i = 0; i < 1500; ++i) {
-        if (find_loaded_elf("/libresources_frb.so", &frb)) break;
-        usleep(10000);
-    }
-    if (!frb.phdr) {
-        rules_store().write_status(getpid(), MODULE_VERSION, "error", "libresources_frb.so not loaded");
-        rules_store().log_line("libresources_frb.so not loaded within timeout");
-        return;
+    if (!find_loaded_elf("/libresources_frb.so", &frb) || !frb.phdr) {
+        return false;
     }
 
     g_rust_alloc = reinterpret_cast<RustAllocFn>(
@@ -781,13 +794,142 @@ void install_hooks_worker() {
          reinterpret_cast<void **>(&orig_Drawable_drop)},
     };
 
-    size_t hooked = patch_elf_got_plt(frb, specs, sizeof(specs) / sizeof(specs[0]));
+    size_t total = sizeof(specs) / sizeof(specs[0]);
+    size_t hooked = patch_elf_got_plt(frb, specs, total);
+    if (hooked > 0) {
+        g_hooks_installed.store(true, std::memory_order_release);
+    }
     rules_store().maybe_reload();
     rules_store().write_status(getpid(), MODULE_VERSION, hooked > 0 ? "ok" : "error",
                                hooked > 0 ? "" : "no GOT entries patched");
-    rules_store().log_line("pid=%d hooked %zu/%zu symbols in libresources_frb.so (rust_alloc=%p)",
-                           getpid(), hooked, sizeof(specs) / sizeof(specs[0]),
+    rules_store().log_line("trigger=%s pid=%d hooked %zu/%zu symbols in libresources_frb.so (rust_alloc=%p)",
+                           trigger, getpid(), hooked, total,
                            reinterpret_cast<void *>(g_rust_alloc));
+    LOGI("trigger=%s pid=%d hooked %zu/%zu symbols in libresources_frb.so (rust_alloc=%p)",
+         trigger, getpid(), hooked, total, reinterpret_cast<void *>(g_rust_alloc));
+    return hooked > 0;
+}
+
+void maybe_hook_after_dlopen(const char *caller, const char *filename, void *handle) {
+    if (!handle || g_hooks_installed.load(std::memory_order_acquire)) return;
+    int cnt = g_dlopen_log_count.fetch_add(1, std::memory_order_relaxed);
+    if (cnt < 30) {
+        LOGI("%s(%s) -> %p", caller, filename ? filename : "(null)", handle);
+    }
+    if (!filename ||
+        std::strstr(filename, "resources_frb") ||
+        std::strstr(filename, "app_launcher") ||
+        std::strstr(filename, "base.apk") ||
+        std::strstr(filename, "MiuiHome")) {
+        try_install_frb_hooks(caller);
+    }
+}
+
+void *hook___loader_dlopen(const char *filename, int flags, const void *caller_addr) {
+    void *handle = orig___loader_dlopen ? orig___loader_dlopen(filename, flags, caller_addr) : nullptr;
+    maybe_hook_after_dlopen("__loader_dlopen", filename, handle);
+    return handle;
+}
+
+void *hook___loader_android_dlopen_ext(const char *filename, int flags, const void *extinfo,
+                                      const void *caller_addr) {
+    void *handle = orig___loader_android_dlopen_ext
+        ? orig___loader_android_dlopen_ext(filename, flags, extinfo, caller_addr)
+        : nullptr;
+    maybe_hook_after_dlopen("__loader_android_dlopen_ext", filename, handle);
+    return handle;
+}
+
+void install_dlopen_hooks() {
+    void *libdl_base = nullptr;
+    if (g_zn_api && g_zn_api->newSymbolResolver && g_zn_api->getBaseAddress && g_zn_api->freeSymbolResolver) {
+        ZnSymbolResolver *res = g_zn_api->newSymbolResolver("libdl.so", nullptr);
+        if (res) {
+            libdl_base = g_zn_api->getBaseAddress(res);
+            g_zn_api->freeSymbolResolver(res);
+        }
+    }
+
+    int r1 = ZN_FAILED;
+    int r2 = ZN_FAILED;
+    if (g_zn_api && g_zn_api->pltHook && libdl_base) {
+        r1 = g_zn_api->pltHook(libdl_base, "__loader_dlopen",
+                               reinterpret_cast<void *>(hook___loader_dlopen),
+                               reinterpret_cast<void **>(&orig___loader_dlopen));
+        r2 = g_zn_api->pltHook(libdl_base, "__loader_android_dlopen_ext",
+                               reinterpret_cast<void *>(hook___loader_android_dlopen_ext),
+                               reinterpret_cast<void **>(&orig___loader_android_dlopen_ext));
+    }
+
+    if (r1 != ZN_SUCCESS || r2 != ZN_SUCCESS) {
+        ElfImage libdl_img{};
+        if (find_loaded_elf("/libdl.so", &libdl_img)) {
+            const GotHookSpec dl_specs[] = {
+                {"__loader_dlopen", reinterpret_cast<void *>(hook___loader_dlopen),
+                 reinterpret_cast<void **>(&orig___loader_dlopen)},
+                {"__loader_android_dlopen_ext", reinterpret_cast<void *>(hook___loader_android_dlopen_ext),
+                 reinterpret_cast<void **>(&orig___loader_android_dlopen_ext)},
+            };
+            size_t patched = patch_elf_got_plt(libdl_img, dl_specs, 2);
+            LOGI("fallback patch_elf_got_plt(libdl.so) patched=%zu", patched);
+        } else {
+            LOGE("libdl.so not found in dl_iterate_phdr");
+        }
+    } else {
+        LOGI("zn pltHook(libdl.so) ok: dlopen=%d ext=%d base=%p", r1, r2, libdl_base);
+    }
+}
+
+void on_hyos_app_specialized(const struct ZnHyosAppSpecializeArgs *args) {
+    if (!args || !args->package_name) return;
+    if (std::strcmp(args->package_name, TARGET_PROCESS) != 0) return;
+
+    LOGI("onAppSpecialized pid=%d pkg=%s proc=%s se=%s",
+         getpid(),
+         args->package_name,
+         args->process_name ? args->process_name : "",
+         args->se_info ? args->se_info : "");
+
+    rules_store().write_status(getpid(), MODULE_VERSION, "waiting", "waiting for libresources_frb.so");
+    if (try_install_frb_hooks("onAppSpecialized")) {
+        return;
+    }
+    install_dlopen_hooks();
+}
+
+const struct ZygiskNextHyosModule g_hyos_module = {
+    .target_api_version = ZYGISK_NEXT_HYOS_API_VERSION,
+    .onAppSpecialized = on_hyos_app_specialized,
+};
+
+void on_zn_module_loaded(void *, const struct ZygiskNextAPI *api) {
+    g_zn_api = api;
+    LOGI("onModuleLoaded pid=%d api=%p", getpid(), api);
+    if (!api || !api->getRuntime) {
+        LOGE("ZygiskNextAPI::getRuntime missing");
+        return;
+    }
+    const struct ZygiskNextRuntime *runtime = api->getRuntime();
+    if (!runtime) {
+        LOGI("getRuntime() returned nullptr in pid=%d", getpid());
+        return;
+    }
+    LOGI("runtime type=%d api_version=%d", static_cast<int>(runtime->type), runtime->api_version);
+    if (runtime->type != ZN_RUNTIME_HYOS || runtime->api_version < ZYGISK_NEXT_HYOS_API_VERSION) {
+        LOGE("unsupported runtime type=%d version=%d", static_cast<int>(runtime->type), runtime->api_version);
+        return;
+    }
+    int rc = runtime->registerModule(&g_hyos_module);
+    LOGI("registerModule(HYOS) rc=%d", rc);
+}
+
+void install_hooks_worker() {
+    for (int i = 0; i < 1500; ++i) {
+        if (try_install_frb_hooks("zygisk_worker")) return;
+        usleep(10000);
+    }
+    rules_store().write_status(getpid(), MODULE_VERSION, "error", "libresources_frb.so not loaded");
+    rules_store().log_line("libresources_frb.so not loaded within timeout");
 }
 
 } // namespace
@@ -828,3 +970,8 @@ private:
 } // namespace hometint
 
 REGISTER_ZYGISK_MODULE(hometint::HomeTintModule)
+
+extern "C" __attribute__((visibility("default"), used)) struct ZygiskNextModule zn_module = {
+    .target_api_version = ZYGISK_NEXT_API_VERSION,
+    .onModuleLoaded = hometint::on_zn_module_loaded,
+};
