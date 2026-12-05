@@ -3,6 +3,7 @@
 package moe.shiomi.hometint.server
 
 import moe.shiomi.hometint.format.Contacts
+import moe.shiomi.hometint.format.RatingLevel
 import moe.shiomi.hometint.format.Safe
 import moe.shiomi.hometint.format.Search
 import moe.shiomi.hometint.server.Server.Companion.esc
@@ -343,8 +344,9 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
         "<ul class=\"grid\">" + items.joinToString("") { i -> "<li>" + card(lang, i, showOwner, sort) + "</li>" } + "</ul>"
 
     /**
-     * One library in the grid: its picture on a tile, its name, who uploaded it, its likes and downloads; ranked by
-     * rating ([sort]), its ratings instead (as the app's list says the figure it is ranked by).
+     * One library in the grid: its picture on a tile, its name, who uploaded it, its ratings in a few words (with enough
+     * of them), its likes and downloads; ranked by rating ([sort]), its ratings instead (as the app's list says the figure
+     * it is ranked by).
      */
     private fun card(lang: Lang, i: Item, showOwner: Boolean, sort: String = ""): String {
         val l = i.lib
@@ -352,9 +354,10 @@ ${if (kept.isEmpty()) empty(lang, lang.t("community_empty"), null, WebIcons.BOOK
         val stats = if (sort == "rating") """<span class="card-stats"><span>${ratingLine(lang, i.up, i.down)}</span></span>"""
             else """<span class="card-stats"><span class="vh">$said</span><span aria-hidden="true">${WebIcons.svg(WebIcons.FAVORITE)}${lang.n(i.likes)}</span>""" +
                 """<span aria-hidden="true">${WebIcons.svg(WebIcons.DOWNLOAD)}${lang.n(i.downloads)}</span></span>"""
+        val level = ratingLevel(lang, i.up, i.down)?.let { "<span class=\"card-level\">$it</span>" }.orEmpty()
         return """<a class="card" href="${esc(base)}library/${esc(l.id)}"><span class="art">${cover(l, "cover")}</span><span class="card-text">""" +
             """<span class="card-title">${bdi(title(l, lang.locale))}</span>${if (showOwner) "<span class=\"card-sub\">${bdi(who(i))}</span>" else ""}""" +
-            "$stats</span></a>"
+            "$level$stats</span></a>"
     }
 
     /**
@@ -452,6 +455,7 @@ ${back(lang, "/", lang.t("libraries"))}
 <p class="eyebrow"><a class="by" href="${esc(base)}user/${esc(l.owner)}">${avatar(who(i), "avatar tiny", i.ownerAvatar)}${bdi(who(i))}</a>${if (l.license.isEmpty()) "" else "<span>${esc(l.license)}</span>"}</p>
 <h1 class="display"><bdi>$name</bdi></h1>
 ${if (description.isNotEmpty()) """<p class="lead" dir="auto">$description</p>""" else ""}
+${if (reviews != null) ratingSummary(lang, i) else ""}
 <div class="hero-actions">${actions(lang, i, viewer)}${share(lang, "/library/" + l.id)}${if (viewer?.admin == true) manage(lang, "admin/library/" + l.id) else ""}</div>
 <p class="hint">${lang.t("srv_import_hint")}</p>
 </div><div class="article-art">${cover(l, "cover large")}</div></header>
@@ -569,6 +573,20 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
     private fun ratingLine(lang: Lang, up: Int, down: Int): String {
         val n = up + down
         return if (n == 0) lang.t("community_no_ratings") else lang.pd("community_rating", n.toLong(), (up * 100L + n / 2) / n, n.toLong())
+    }
+
+    /** A library's ratings in a few words ([RatingLevel], as the app says them); null with too few of them. */
+    private fun ratingLevel(lang: Lang, up: Int, down: Int): String? = RatingLevel.of(up, down)?.let { lang.t(it.key) }
+
+    /**
+     * Under a library's description, the way down to its ratings and reviews: its ratings in a few words (with enough
+     * of them), then how many rated it and the share recommending it (as the app's preview of a library says them).
+     */
+    private fun ratingSummary(lang: Lang, i: Item): String {
+        val level = ratingLevel(lang, i.up, i.down)
+        val line = ratingLine(lang, i.up, i.down)
+        val head = """<span class="rating-head"><span>${level ?: line}</span>${WebIcons.svg(WebIcons.BACK, cls = "forward")}</span>"""
+        return """<a class="rating-sum" href="#reviews">$head${if (level == null) "" else "<span class=\"rating-line\">$line</span>"}</a>"""
     }
 
     /** A title next to a name: the site owner's or an administrator's. */
@@ -707,7 +725,9 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
     private fun reviewsBlock(lang: Lang, v: Viewer?, i: Item, rv: Reviews, back: String, full: Boolean, dialogs: StringBuilder): String {
         val l = i.lib
         val page = "/library/${l.id}/reviews"
-        val sb = StringBuilder(figures(listOf(Triple(lang.n(rv.up), lang.t("review_figure_up"), null), Triple(lang.n(rv.down), lang.t("review_figure_down"), null))))
+        // (Its ratings in a few words over the figures, with enough of them.)
+        val sb = StringBuilder(ratingLevel(lang, rv.up, rv.down)?.let { "<p class=\"rating-level\">$it</p>" }.orEmpty())
+        sb.append(figures(listOf(Triple(lang.n(rv.up), lang.t("review_figure_up"), null), Triple(lang.n(rv.down), lang.t("review_figure_down"), null))))
         val mine = rv.mine
         fun row(inner: String) = """<ul class="seg own-review"><li>$inner</li></ul>"""
         val own = when {

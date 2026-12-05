@@ -352,6 +352,10 @@ class ServerTest {
         assertTrue(down.contains("Changed") && down.contains("Too dark") && down.contains("aria-current=\"true\">Not recommended"))
         assertTrue(String(send("GET", "?sort=rating", language = "en").body()).contains("2 ratings, 0% recommend"))
         assertEquals(404, send("GET", "library/nothing/reviews").statusCode())
+        // Under its description, the way down to them: with two ratings no level yet, the figure itself.
+        val head = String(send("GET", "library/$id", language = "en").body())
+        assertTrue(head.contains("<a class=\"rating-sum\" href=\"#reviews\"><span class=\"rating-head\"><span>2 ratings, 0% recommend</span>"))
+        assertFalse(head.contains("class=\"rating-level\"") || head.contains("class=\"rating-line\""))
 
         // The author: what's new on their account page, the list of them (read once shown), an answer by the page's form.
         val aliceWeb = webSignIn("alice", "/account")
@@ -393,6 +397,25 @@ class ServerTest {
         assertTrue(String(send("GET", "admin/admins", language = "en", cookie = adminWeb).body()).contains("Remove as administrator"))
         review(bob, true, "Named now")
         assertTrue(String(send("GET", "library/$id", language = "en").body()).contains("<span class=\"tag\">Administrator</span>"))
+    }
+
+    @Test
+    fun onTheWebFiveRatingsSayALevelOnTheCardsTheLibraryPageAndItsReviews() {
+        val lib = json(send("POST", "api/v1/libraries", library("Leveled"), signIn("alice"), "application/zip")).obj("library")!!
+        val id = lib.str("id")
+        // Three of five recommend it: 60 %, "Mixed" (RatingLevel); four of them first: no level yet.
+        listOf("bob" to true, "carol" to true, "dave" to true, "erin" to false, "frank" to false).forEachIndexed { n, (who, up) ->
+            val s = signIn(who)
+            assertEquals(200, send("GET", lib.str("url"), session = s).statusCode())
+            assertEquals(200, send("PUT", "api/v1/libraries/$id/review", body("up" to up, "text" to ""), s).statusCode())
+            if (n == 3) assertFalse(String(send("GET", "library/$id", language = "en").body()).contains("Mixed"))
+        }
+        val page = String(send("GET", "library/$id", language = "en").body())
+        assertTrue(page.contains("<span class=\"rating-head\"><span>Mixed</span>") && page.contains("<span class=\"rating-line\">5 ratings, 60% recommend</span>"))
+        assertTrue(page.contains("<p class=\"rating-level\">Mixed</p>"))
+        assertTrue(String(send("GET", "library/$id/reviews", language = "en").body()).contains("<p class=\"rating-level\">Mixed</p>"))
+        val catalog = String(send("GET", "", language = "zh-CN").body())
+        assertTrue(catalog.contains("<span class=\"card-level\">褒贬不一</span>"))
     }
 
     @Test
