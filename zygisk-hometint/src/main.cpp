@@ -23,7 +23,7 @@ namespace hometint {
 namespace {
 
 constexpr const char *TARGET_PROCESS = "com.miui.home";
-constexpr const char *MODULE_VERSION = "0.1.3";
+constexpr const char *MODULE_VERSION = "0.1.4";
 constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
 constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
 
@@ -57,6 +57,12 @@ static void (*orig_AXMLParser_drop)(void *) = nullptr;
 
 static RResultBox (*orig_Resources_get_drawable_for_density)(void *, uint32_t, uint32_t, void *) = nullptr;
 static RResultBox (*orig_Resources_load_drawable)(void *, uint32_t) = nullptr;
+static RResultBox (*orig_Resources_obtain_attributes)(void *, void *, uint64_t, uint64_t) = nullptr;
+static RResultBool (*orig_TypedArray_has_value)(void *, int32_t) = nullptr;
+static RResultBool (*orig_TypedArray_has_value_or_empty)(void *, int32_t) = nullptr;
+static RResultI32 (*orig_TypedArray_get_resource_id)(void *, int32_t, int32_t) = nullptr;
+static RResultBox (*orig_TypedArray_get_drawable_for_density)(void *, int32_t, int32_t) = nullptr;
+static void (*orig_TypedArray_drop)(void *) = nullptr;
 static StrSlice (*orig_Drawable_get_type)(void *) = nullptr;
 static const SliceU8 *(*orig_Drawable_get_data)(void *) = nullptr;
 static uint8_t (*orig_Drawable_is_empty)(void *) = nullptr;
@@ -72,6 +78,17 @@ struct VirtualMono {
     std::string pkg;
     std::string file;
     uint32_t fallback_res_id = 0;
+};
+
+struct TypedArrayMeta {
+    bool is_vmono = false;
+    bool in_foreground = false;
+    std::string pkg;
+    std::string mono_file;
+    std::string color_file;
+    uint32_t virtual_id = 0;
+    uint32_t fallback_res_id = 0;
+    void *res_arc = nullptr;
 };
 
 struct ReplacedDrawable {
@@ -115,6 +132,10 @@ static uint32_t g_next_virtual_id = VIRTUAL_MONO_BASE + 1;
 static std::unordered_map<std::string, std::string> g_fg_color_override;
 // ArcInner<DrawableInner>* -> ReplacedDrawable
 static std::unordered_map<void *, ReplacedDrawable> g_replaced_drawables;
+// TypedArray* -> TypedArrayMeta
+static std::unordered_map<void *, TypedArrayMeta> g_ta_meta;
+// pkg -> last known real non-vmono drawable resId (preferred fallback for Resources_load_drawable)
+static std::unordered_map<std::string, uint32_t> g_pkg_last_drawable_res;
 
 std::string res_key(const std::string &pkg, uint32_t res_id) {
     char buf[32];
@@ -632,6 +653,53 @@ void maybe_replace_drawable(void *res, uint32_t res_id, RResultBox *out) {
     }
 }
 
+uint32_t lookup_last_drawable_res(const std::string &pkg) {
+    if (pkg.empty()) return 0;
+    std::lock_guard<std::mutex> lock(g_state_mu);
+    auto it = g_pkg_last_drawable_res.find(pkg);
+    return it != g_pkg_last_drawable_res.end() ? it->second : 0;
+}
+
+void record_last_drawable_res(const std::string &pkg, uint32_t res_id) {
+    if (pkg.empty() || res_id == 0 || (res_id >= VIRTUAL_MONO_BASE && res_id < 0x7FEF0000u)) return;
+    std::lock_guard<std::mutex> lock(g_state_mu);
+    g_pkg_last_drawable_res[pkg] = res_id;
+}
+
+/**
+ * Loads a dummy real drawable via orig_Resources_load_drawable (trying a known non-XML
+ * drawable id for pkg first, then fallback_res_id) and attaches the replacement PNG bytes.
+ */
+RResultBox load_vmono_drawable_with_fallback(void *res, const std::string &pkg, const std::string &file,
+                                             uint32_t primary_res_id, uint32_t fallback_res_id,
+                                             const char *caller_tag) {
+    uint32_t real_id = lookup_last_drawable_res(pkg);
+    uint32_t first_id = (real_id != 0) ? real_id : primary_res_id;
+    if (first_id == 0) first_id = fallback_res_id;
+
+    RResultBox out = orig_Resources_load_drawable(res, first_id);
+    uint32_t used_id = first_id;
+    if ((out.tag != 0 || !out.value) && fallback_res_id != 0 && fallback_res_id != first_id) {
+        out = orig_Resources_load_drawable(res, fallback_res_id);
+        used_id = fallback_res_id;
+    }
+
+    if (out.tag == 0 && out.value) {
+        std::vector<uint8_t> png;
+        if (rules_store().load_png(file, &png)) {
+            if (rules_store().debug_enabled()) {
+                LOGI("vmono %s ok pkg=%s used=0x%08x file=%s bytes=%zu",
+                     caller_tag, pkg.c_str(), used_id, file.c_str(), png.size());
+            }
+            attach_replaced_drawable(out.value, std::move(png));
+        }
+    } else if (rules_store().debug_enabled()) {
+        LOGE("vmono %s fallback failed pkg=%s first=0x%08x fb=0x%08x tag=%u",
+             caller_tag, pkg.c_str(), first_id, fallback_res_id, static_cast<unsigned>(out.tag));
+    }
+    return out;
+}
+
 RResultBox hook_Resources_get_drawable_for_density(void *res, uint32_t res_id, uint32_t density, void *theme) {
     VirtualMono vm;
     bool is_vmono = false;
@@ -644,23 +712,13 @@ RResultBox hook_Resources_get_drawable_for_density(void *res, uint32_t res_id, u
         }
     }
     if (is_vmono) {
-        RResultBox out = orig_Resources_load_drawable(res, vm.fallback_res_id);
-        if (out.tag == 0 && out.value) {
-            std::vector<uint8_t> png;
-            if (rules_store().load_png(vm.file, &png)) {
-                if (rules_store().debug_enabled()) {
-                    LOGI("vmono get_drawable_for_density ok pkg=%s res=0x%08x fallback=0x%08x file=%s",
-                         vm.pkg.c_str(), res_id, vm.fallback_res_id, vm.file.c_str());
-                }
-                attach_replaced_drawable(out.value, std::move(png));
-            }
-        } else if (rules_store().debug_enabled()) {
-            LOGE("vmono get_drawable_for_density fallback failed pkg=%s fallback=0x%08x tag=%u",
-                 vm.pkg.c_str(), vm.fallback_res_id, static_cast<unsigned>(out.tag));
-        }
-        return out;
+        return load_vmono_drawable_with_fallback(res, vm.pkg, vm.file, vm.fallback_res_id,
+                                                 vm.fallback_res_id, "get_drawable_for_density");
     }
     RResultBox out = orig_Resources_get_drawable_for_density(res, res_id, density, theme);
+    if (out.tag == 0 && out.value) {
+        record_last_drawable_res(lookup_pkg_from_res(res), res_id);
+    }
     maybe_replace_drawable(res, res_id, &out);
     return out;
 }
@@ -677,25 +735,177 @@ RResultBox hook_Resources_load_drawable(void *res, uint32_t res_id) {
         }
     }
     if (is_vmono) {
-        RResultBox out = orig_Resources_load_drawable(res, vm.fallback_res_id);
-        if (out.tag == 0 && out.value) {
+        return load_vmono_drawable_with_fallback(res, vm.pkg, vm.file, vm.fallback_res_id,
+                                                 vm.fallback_res_id, "load_drawable");
+    }
+    RResultBox out = orig_Resources_load_drawable(res, res_id);
+    if (out.tag == 0 && out.value) {
+        record_last_drawable_res(lookup_pkg_from_res(res), res_id);
+    }
+    maybe_replace_drawable(res, res_id, &out);
+    return out;
+}
+
+RResultBox hook_Resources_obtain_attributes(void *res, void *parser, uint64_t a2, uint64_t a3) {
+    void *res_arc = res ? *reinterpret_cast<void **>(res) : nullptr;
+    bool tracked_parser = false;
+    TypedArrayMeta meta;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end()) {
+            tracked_parser = true;
+            const ParserState &st = it->second;
+            if ((st.synth_stage == 1 || st.in_monochrome) && st.virtual_mono_id != 0) {
+                meta.is_vmono = true;
+                meta.pkg = st.ctx.pkg;
+                meta.mono_file = st.ctx.rule.mono_file;
+                meta.virtual_id = st.virtual_mono_id;
+                meta.fallback_res_id = st.ctx.res_id;
+                meta.res_arc = res_arc;
+            } else if (!st.ctx.pkg.empty()) {
+                meta.pkg = st.ctx.pkg;
+                meta.fallback_res_id = st.ctx.res_id;
+                meta.res_arc = res_arc;
+                if (st.in_foreground && !st.ctx.rule.color_file.empty() &&
+                    (st.ctx.rule.mode == 'X' || st.ctx.rule.mode == 'C' || st.ctx.rule.mode == 'B')) {
+                    meta.in_foreground = true;
+                    meta.color_file = st.ctx.rule.color_file;
+                }
+            }
+        }
+    }
+
+    RResultBox out = orig_Resources_obtain_attributes(res, parser, a2, a3);
+    if (tracked_parser) {
+        if (out.tag == 0 && out.value && (!meta.pkg.empty() || meta.is_vmono)) {
+            if (rules_store().debug_enabled() && (meta.is_vmono || meta.in_foreground)) {
+                LOGI("obtain_attributes ok pkg=%s vmono=%d fg=%d vid=0x%08x ta=%p",
+                     meta.pkg.c_str(), meta.is_vmono ? 1 : 0, meta.in_foreground ? 1 : 0,
+                     meta.virtual_id, out.value);
+            }
+            std::lock_guard<std::mutex> lock(g_state_mu);
+            g_ta_meta[out.value] = std::move(meta);
+        } else if (rules_store().debug_enabled() && meta.is_vmono) {
+            LOGE("obtain_attributes failed for vmono pkg=%s tag=%u",
+                 meta.pkg.c_str(), static_cast<unsigned>(out.tag));
+        }
+    }
+    return out;
+}
+
+RResultBool hook_TypedArray_has_value(void *ta, int32_t index) {
+    bool vmono_hit = false;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_ta_meta.find(ta);
+        if (it != g_ta_meta.end() && it->second.is_vmono && index == 0) {
+            vmono_hit = true;
+        }
+    }
+    if (vmono_hit) {
+        RResultBool r{};
+        r.tag = 0;
+        r.value = 1;
+        return r;
+    }
+    return orig_TypedArray_has_value(ta, index);
+}
+
+RResultBool hook_TypedArray_has_value_or_empty(void *ta, int32_t index) {
+    bool vmono_hit = false;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_ta_meta.find(ta);
+        if (it != g_ta_meta.end() && it->second.is_vmono && index == 0) {
+            vmono_hit = true;
+        }
+    }
+    if (vmono_hit) {
+        RResultBool r{};
+        r.tag = 0;
+        r.value = 1;
+        return r;
+    }
+    return orig_TypedArray_has_value_or_empty(ta, index);
+}
+
+RResultI32 hook_TypedArray_get_resource_id(void *ta, int32_t index, int32_t def_val) {
+    TypedArrayMeta meta;
+    bool has_meta = false;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_ta_meta.find(ta);
+        if (it != g_ta_meta.end()) {
+            meta = it->second;
+            has_meta = true;
+        }
+    }
+    if (has_meta && meta.is_vmono && index == 0 && meta.virtual_id != 0) {
+        RResultI32 r{};
+        r.tag = 0;
+        r.value = static_cast<int32_t>(meta.virtual_id);
+        return r;
+    }
+    RResultI32 out = orig_TypedArray_get_resource_id(ta, index, def_val);
+    if (has_meta && out.tag == 0 && out.value != 0 && index == 0 && !meta.pkg.empty()) {
+        uint32_t rid = static_cast<uint32_t>(out.value);
+        record_last_drawable_res(meta.pkg, rid);
+        if (meta.in_foreground && !meta.color_file.empty()) {
+            std::lock_guard<std::mutex> lock(g_state_mu);
+            g_fg_color_override[res_key(meta.pkg, rid)] = meta.color_file;
+        }
+    }
+    return out;
+}
+
+RResultBox hook_TypedArray_get_drawable_for_density(void *ta, int32_t index, int32_t density) {
+    TypedArrayMeta meta;
+    bool has_meta = false;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_ta_meta.find(ta);
+        if (it != g_ta_meta.end()) {
+            meta = it->second;
+            has_meta = true;
+        }
+    }
+
+    if (has_meta && meta.is_vmono && index == 0) {
+        void *res_arc = meta.res_arc;
+        return load_vmono_drawable_with_fallback(&res_arc, meta.pkg, meta.mono_file,
+                                                 meta.fallback_res_id, meta.fallback_res_id,
+                                                 "TypedArray_get_drawable_for_density");
+    }
+
+    RResultBox out = orig_TypedArray_get_drawable_for_density(ta, index, density);
+    if (has_meta && out.tag == 0 && out.value && index == 0 && !meta.pkg.empty()) {
+        if (orig_TypedArray_get_resource_id) {
+            RResultI32 rid = orig_TypedArray_get_resource_id(ta, index, 0);
+            if (rid.tag == 0 && rid.value != 0) {
+                record_last_drawable_res(meta.pkg, static_cast<uint32_t>(rid.value));
+            }
+        }
+        if (meta.in_foreground && !meta.color_file.empty()) {
             std::vector<uint8_t> png;
-            if (rules_store().load_png(vm.file, &png)) {
+            if (rules_store().load_png(meta.color_file, &png)) {
                 if (rules_store().debug_enabled()) {
-                    LOGI("vmono load_drawable ok pkg=%s res=0x%08x fallback=0x%08x file=%s",
-                         vm.pkg.c_str(), res_id, vm.fallback_res_id, vm.file.c_str());
+                    LOGI("replace ta_fg color pkg=%s file=%s bytes=%zu",
+                         meta.pkg.c_str(), meta.color_file.c_str(), png.size());
                 }
                 attach_replaced_drawable(out.value, std::move(png));
             }
-        } else if (rules_store().debug_enabled()) {
-            LOGE("vmono load_drawable fallback failed pkg=%s fallback=0x%08x tag=%u",
-                 vm.pkg.c_str(), vm.fallback_res_id, static_cast<unsigned>(out.tag));
         }
-        return out;
     }
-    RResultBox out = orig_Resources_load_drawable(res, res_id);
-    maybe_replace_drawable(res, res_id, &out);
     return out;
+}
+
+void hook_TypedArray_drop(void *ta) {
+    if (ta) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_ta_meta.erase(ta);
+    }
+    orig_TypedArray_drop(ta);
 }
 
 StrSlice hook_Drawable_get_type(void *drawable) {
@@ -823,6 +1033,18 @@ bool try_install_frb_hooks(const char *trigger) {
          reinterpret_cast<void **>(&orig_Resources_get_drawable_for_density)},
         {"Resources_load_drawable", reinterpret_cast<void *>(hook_Resources_load_drawable),
          reinterpret_cast<void **>(&orig_Resources_load_drawable)},
+        {"Resources_obtain_attributes", reinterpret_cast<void *>(hook_Resources_obtain_attributes),
+         reinterpret_cast<void **>(&orig_Resources_obtain_attributes)},
+        {"TypedArray_has_value", reinterpret_cast<void *>(hook_TypedArray_has_value),
+         reinterpret_cast<void **>(&orig_TypedArray_has_value)},
+        {"TypedArray_has_value_or_empty", reinterpret_cast<void *>(hook_TypedArray_has_value_or_empty),
+         reinterpret_cast<void **>(&orig_TypedArray_has_value_or_empty)},
+        {"TypedArray_get_resource_id", reinterpret_cast<void *>(hook_TypedArray_get_resource_id),
+         reinterpret_cast<void **>(&orig_TypedArray_get_resource_id)},
+        {"TypedArray_get_drawable_for_density", reinterpret_cast<void *>(hook_TypedArray_get_drawable_for_density),
+         reinterpret_cast<void **>(&orig_TypedArray_get_drawable_for_density)},
+        {"TypedArray_drop", reinterpret_cast<void *>(hook_TypedArray_drop),
+         reinterpret_cast<void **>(&orig_TypedArray_drop)},
         {"Drawable_get_type", reinterpret_cast<void *>(hook_Drawable_get_type),
          reinterpret_cast<void **>(&orig_Drawable_get_type)},
         {"Drawable_get_data", reinterpret_cast<void *>(hook_Drawable_get_data),

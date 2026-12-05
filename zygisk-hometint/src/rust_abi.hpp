@@ -29,6 +29,13 @@ struct RResultI32 {
     uint8_t extra[32];
 };
 
+// Matches abi_stable::std_types::RResult<bool, RString> (40 bytes, returned via x8 sret).
+struct RResultBool {
+    uint8_t tag;      // 0 = Ok, 1 = Err
+    uint8_t value;    // 0/1 when tag == 0 (offset 1)
+    uint8_t extra[38];
+};
+
 // Matches abi_stable::std_types::RResult<ROption<RString>, RString> (48 bytes, returned via x8 sret).
 struct RResultOptRString {
     uint8_t tag;      // 0 = Ok, 1 = Err
