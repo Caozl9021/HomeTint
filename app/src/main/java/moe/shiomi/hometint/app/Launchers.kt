@@ -90,6 +90,9 @@ object Launchers {
     /** The ColorOS launcher, with the features only it has. */
     fun isOplus(ctx: Context? = app): Boolean = current(ctx) == Keys.LAUNCHER
 
+    /** The Xiaomi HyperOS launcher (Flutter + Rust, served via Root sync + Zygisk native hook). */
+    fun isMiui(ctx: Context? = app): Boolean = current(ctx) == Keys.MIUI_LAUNCHER
+
     /**
      * The system's style picker (Pixel: Wallpaper & style), where themed icons are turned on; null when there is none.
      * The one the launcher itself opens from its menu (Launcher3's wallpaper_picker_package) when it names one: a phone

@@ -572,8 +572,9 @@ fun SettingsScreen(nav: Nav, handed: Handed? = null) {
         // The launcher rows act through the module (restarting also through root, for the system icon files); the debug
         // log is the module's. The no-root edition keeps the log export.
         val advanced = buildList {
-            if (moduleActive || Edition.MODULE && c.systemIcons) add("restart")
-            if (moduleActive) add("refresh")
+            val miui = Edition.MODULE && moe.shiomi.hometint.app.Launchers.isMiui(ctx)
+            if (moduleActive || miui || Edition.MODULE && c.systemIcons) add("restart")
+            if (moduleActive || miui) add("refresh")
             if (Edition.MODULE) add("debug")
             add("log")
         }
@@ -581,7 +582,12 @@ fun SettingsScreen(nav: Nav, handed: Handed? = null) {
             when (advanced[i]) {
                 "restart" -> NavItem(R.drawable.ic_restart_alt, stringResource(R.string.restart_launcher), null, shapes) {
                     scope.launch {
-                        val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
+                        val r = withContext(Dispatchers.IO) {
+                            if (moe.shiomi.hometint.app.Launchers.isMiui(ctx)) {
+                                moe.shiomi.hometint.app.data.HyperOsSync.syncNow(ctx, Store.config, force = true)
+                            }
+                            LauncherControl.restart(ctx)
+                        }
                         if (r == LauncherControl.Result.FAILED) {
                             snackbar.currentSnackbarData?.dismiss()
                             snackbar.showSnackbar(resources.getString(R.string.restart_failed), withDismissAction = true, duration = SnackbarDuration.Long)

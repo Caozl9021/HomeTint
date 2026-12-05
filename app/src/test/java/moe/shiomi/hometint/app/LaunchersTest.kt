@@ -14,6 +14,8 @@ class LaunchersTest {
         // (Another home app, or none: the first supported launcher that is installed, not one that isn't.)
         assertEquals(Keys.AOSP_LAUNCHER, Launchers.pick("com.example.home") { it == Keys.AOSP_LAUNCHER })
         assertEquals(Keys.PIXEL_LAUNCHER, Launchers.pick(null) { it != Keys.LAUNCHER })
+        assertEquals(Keys.MIUI_LAUNCHER, Launchers.pick(Keys.MIUI_LAUNCHER) { false })
+        assertEquals(Keys.MIUI_LAUNCHER, Launchers.pick("com.example.home") { it == Keys.MIUI_LAUNCHER })
         assertEquals(Keys.LAUNCHER, Launchers.pick(null) { true })
         // Nothing supported installed: the ColorOS launcher's name, which nothing answers to.
         assertEquals(Keys.LAUNCHER, Launchers.pick("com.example.home") { false })

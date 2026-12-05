@@ -14,15 +14,21 @@ public final class Keys {
     /** Pixel Launcher and AOSP-based launchers (Launcher3): Monet and colour icons through the icon provider. */
     public static final String PIXEL_LAUNCHER = "com.google.android.apps.nexuslauncher";
     public static final String AOSP_LAUNCHER = "com.android.launcher3";
+    /** Xiaomi HyperOS launcher (Flutter + Rust): served via Root sync + Zygisk native hook. */
+    public static final String MIUI_LAUNCHER = "com.miui.home";
 
     /** Every launcher the module hooks (also its static scope, META-INF/xposed/scope.list). */
-    public static final java.util.List<String> LAUNCHERS = java.util.List.of(LAUNCHER, PIXEL_LAUNCHER, AOSP_LAUNCHER);
+    public static final java.util.List<String> LAUNCHERS = java.util.List.of(LAUNCHER, PIXEL_LAUNCHER, AOSP_LAUNCHER, MIUI_LAUNCHER);
     /**
      * The ones among them that read no icon packs (Launcher3, tested); ColorOS' applies them in its theme editor. (Other
      * phone makers' launchers are left out: some apply icon packs one way or another, such as Samsung's through Good
      * Lock's Theme Park, and none of them was tested.)
      */
-    public static final java.util.List<String> NO_ICON_PACKS = java.util.List.of(PIXEL_LAUNCHER, AOSP_LAUNCHER);
+    public static final java.util.List<String> NO_ICON_PACKS = java.util.List.of(PIXEL_LAUNCHER, AOSP_LAUNCHER, MIUI_LAUNCHER);
+
+    public static boolean isMiui(String launcher) {
+        return MIUI_LAUNCHER.equals(launcher);
+    }
     /** ColorOS' theme editor (Wallpapers & themes › edit): its Home screen › Icons is where an icon pack is applied. */
     public static final String COLOROS_THEME_EDIT = "com.oplus.wallpapers.action.THEME_EDIT";
     public static final String GROUP = "hometint";

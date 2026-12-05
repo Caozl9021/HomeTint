@@ -27,6 +27,7 @@ object LauncherControl {
     fun restart(ctx: Context): Result {
         // (The launcher is restarted through the module or root: neither is in the no-root edition.)
         if (!Edition.MODULE) return Result.FAILED
+        if (Launchers.isMiui(ctx)) return viaRoot(Keys.MIUI_LAUNCHER)
         val s = Xposed.service
         val target = Xposed.status()?.target
         if (target != null && LauncherBridge.restart(ctx)) {

@@ -79,6 +79,7 @@
             <category android:name="com.teslacoilsw.launcher.THEME" />
         </intent>
         <package android:name="com.android.launcher" />
+        <package android:name="com.miui.home" />
     </queries>
 
     <application

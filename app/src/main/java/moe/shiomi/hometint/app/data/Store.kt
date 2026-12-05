@@ -521,6 +521,7 @@ object Store {
         io.execute {
             publish(force = false)
             SystemIcons.request(app, config)
+            HyperOsSync.request(app, config)
         }
     }
 
@@ -549,18 +550,26 @@ object Store {
     fun onServiceBound() = io.execute {
         publish(force = pendingRefresh)
         SystemIcons.request(app, config)
+        HyperOsSync.request(app, config)
         pendingRefresh = false
         if (pendingRearm) rearmNow()
     }
 
     /** The system icon files once more where the last run didn't go through (root may have been granted since). */
     fun syncSystemIcons() {
-        if (Edition.MODULE) io.execute { SystemIcons.request(app, config) }
+        if (Edition.MODULE) io.execute {
+            SystemIcons.request(app, config)
+            HyperOsSync.request(app, config)
+        }
     }
 
     /** Republishes with a new stamp, so the launcher rebuilds its icons even if nothing changed. */
     fun refreshLauncher() = io.execute {
         if (!Edition.MODULE) return@execute
+        if (moe.shiomi.hometint.app.Launchers.isMiui(app)) {
+            HyperOsSync.syncNow(app, config, force = true)
+            return@execute
+        }
         if (Xposed.service == null) pendingRefresh = true else publish(force = true)
     }
 

@@ -233,7 +233,12 @@ fun MainScreen(nav: Nav) {
                 UiTasks.say(held, UiTasks.Message({ it.getString(R.string.hint_hidden) }, action = R.string.undo, tag = TAG_HINT, long = false))
             }
             StatusAction.RESTART -> scope.launch {
-                val r = withContext(Dispatchers.IO) { LauncherControl.restart(ctx) }
+                val r = withContext(Dispatchers.IO) {
+                    if (Launchers.isMiui(ctx)) {
+                        moe.shiomi.hometint.app.data.HyperOsSync.syncNow(ctx, Store.config, force = true)
+                    }
+                    LauncherControl.restart(ctx)
+                }
                 if (r == LauncherControl.Result.FAILED) {
                     snackbar.showSnackbar(restartFailedText, withDismissAction = true, duration = SnackbarDuration.Long)
                     return@launch
@@ -581,6 +586,10 @@ private fun StatusItem(s: Status, shapes: ListItemShapes, busy: StatusAction? = 
  */
 private fun status(ctx: Context): Status? {
     if (!Edition.MODULE) return null
+    if (Launchers.isMiui(ctx)) {
+        moe.shiomi.hometint.app.data.HyperOsSync.request(ctx, Store.config)
+        return hyperOsStatus(ctx).also { UiPrefs.setLastActive(ctx, if (it.tone == Tone.GOOD) it.body else null) }
+    }
     // (Null while the service may still bind: the page keeps what it shows.)
     val s = Xposed.status() ?: return if (Xposed.waiting()) null else {
         UiPrefs.setLastActive(ctx, null)
@@ -631,6 +640,25 @@ private fun liveStatus(ctx: Context, s: Xposed.Status): Status {
         else -> Status(Tone.GOOD, R.string.status_active,
             lines(ctx.getString(R.string.value_detail, ctx.getString(R.string.status_framework, s.framework), "API ${s.api}"),
                 live?.launcherVersion?.let { ctx.getString(R.string.launcher_version, it) }), null)
+    }
+}
+
+private fun hyperOsStatus(ctx: Context): Status {
+    val st = moe.shiomi.hometint.app.data.HyperOsSync.status(ctx)
+    return when {
+        st.rootDenied -> Status(Tone.WARN, R.string.status_inactive, ctx.getString(R.string.status_inactive_body), null)
+        st.error != null -> Status(Tone.BAD, R.string.status_broken, ctx.getString(R.string.status_broken_body, st.error), null)
+        st.active -> Status(
+            Tone.GOOD,
+            R.string.status_active,
+            lines(
+                ctx.getString(R.string.status_framework, "HyperOS Zygisk ${st.version.orEmpty()}".trim()),
+                st.launcherVersion?.let { ctx.getString(R.string.launcher_version, it) },
+            ),
+            null,
+        )
+        st.version != null -> Status(Tone.WARN, R.string.status_restart, ctx.getString(R.string.status_waiting_body), StatusAction.RESTART)
+        else -> Status(Tone.WARN, R.string.status_inactive, ctx.getString(R.string.status_waiting_body), StatusAction.RESTART)
     }
 }
 

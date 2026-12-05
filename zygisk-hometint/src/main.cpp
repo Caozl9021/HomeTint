@@ -1,0 +1,830 @@
+#include "elf_got.hpp"
+#include "rules_store.hpp"
+#include "rust_abi.hpp"
+#include "zygisk.hpp"
+
+#include <atomic>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <unistd.h>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace hometint {
+namespace {
+
+constexpr const char *TARGET_PROCESS = "com.miui.home";
+constexpr const char *MODULE_VERSION = "0.1.0";
+constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
+constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
+
+using RustAllocFn = void *(*)(size_t size, size_t align);
+static RustAllocFn g_rust_alloc = nullptr;
+static std::atomic<const void *> g_rstring_vtable{nullptr};
+
+// Original function pointers from libresources_frb.so's .got.plt
+static RResultBox (*orig_Resources_generate_from_pkg_name)(RString *, uint64_t, void *, void *) = nullptr;
+static void (*orig_Resources_drop)(void *) = nullptr;
+
+static RResultBox (*orig_PackageManager_get_activity_info)(RString *, RString *, uint64_t) = nullptr;
+static void (*orig_ActivityInfo_drop)(void *) = nullptr;
+static uint32_t (*orig_ActivityInfo_get_icon)(void *) = nullptr;
+
+static RResultBox (*orig_Resources_get_xml)(void *, uint32_t) = nullptr;
+static RResultBox (*orig_XmlBlock_get_xml_parser)(void *, uint32_t) = nullptr;
+
+static RResultI32 (*orig_AXMLParser_next)(void *) = nullptr;
+static RResultI32 (*orig_AXMLParser_next_tag)(void *) = nullptr;
+static RResultI32 (*orig_AXMLParser_next_token)(void *) = nullptr;
+static RResultI32 (*orig_AXMLParser_get_event_type)(void *) = nullptr;
+static RResultOptRString (*orig_AXMLParser_get_name)(void *) = nullptr;
+static RResultI32 (*orig_AXMLParser_get_attribute_count)(void *) = nullptr;
+static RResultOptRString (*orig_AXMLParser_get_attribute_name)(void *, int32_t) = nullptr;
+static RResultOptRString (*orig_AXMLParser_get_attribute_name_space)(void *, int32_t) = nullptr;
+static RResultI32 (*orig_AXMLParser_get_attribute_name_resource)(void *, int32_t) = nullptr;
+static RResultI32 (*orig_AXMLParser_get_attribute_resource_value)(void *, int32_t, int32_t) = nullptr;
+static RResultI32 (*orig_AXMLParser_get_attribute_resource_value_with_namespace)(void *, StrSlice *, StrSlice *, int32_t) = nullptr;
+static void (*orig_AXMLParser_drop)(void *) = nullptr;
+
+static RResultBox (*orig_Resources_get_drawable_for_density)(void *, uint32_t, uint32_t, void *) = nullptr;
+static RResultBox (*orig_Resources_load_drawable)(void *, uint32_t) = nullptr;
+static StrSlice (*orig_Drawable_get_type)(void *) = nullptr;
+static const SliceU8 *(*orig_Drawable_get_data)(void *) = nullptr;
+static uint8_t (*orig_Drawable_is_empty)(void *) = nullptr;
+static uint8_t (*orig_Drawable_is_color_drawable)(void *) = nullptr;
+static void (*orig_Drawable_drop)(void *) = nullptr;
+
+struct ActMeta {
+    std::string pkg;
+    std::string act;
+};
+
+struct VirtualMono {
+    std::string pkg;
+    std::string file;
+    uint32_t fallback_res_id = 0;
+};
+
+struct ReplacedDrawable {
+    std::vector<uint8_t> bytes;
+    SliceU8 slice{};
+};
+
+struct XmlCtx {
+    std::string pkg;
+    std::string act;
+    uint32_t res_id = 0;
+    IconRule rule;
+};
+
+struct ParserState {
+    XmlCtx ctx;
+    bool seen_adaptive = false;
+    bool seen_monochrome = false;
+    bool in_monochrome = false;
+    bool in_foreground = false;
+    int synth_stage = 0; // 0: normal, 1: synth <monochrome>, 2: synth </monochrome>, 3: held </adaptive-icon>
+    int32_t current_event = -1;
+    uint32_t virtual_mono_id = 0;
+};
+
+static std::mutex g_state_mu;
+// ArcInner<RwLock<ResourcesImpl>>* -> package name
+static std::unordered_map<void *, std::string> g_res_to_pkg;
+// ActivityInfo* -> (pkg, act)
+static std::unordered_map<void *, ActMeta> g_act_info_map;
+// (pkg + '#' + resId) -> act
+static std::unordered_map<std::string, std::string> g_pkg_res_to_act;
+// XmlBlock* -> XmlCtx
+static std::unordered_map<void *, XmlCtx> g_xml_ctx;
+// AXMLParser* -> ParserState
+static std::unordered_map<void *, ParserState> g_parser_state;
+// virtual resId -> VirtualMono
+static std::unordered_map<uint32_t, VirtualMono> g_virtual_mono;
+static uint32_t g_next_virtual_id = VIRTUAL_MONO_BASE + 1;
+// (pkg + '#' + fgResId) -> color png filename (used when mode == 'X')
+static std::unordered_map<std::string, std::string> g_fg_color_override;
+// ArcInner<DrawableInner>* -> ReplacedDrawable
+static std::unordered_map<void *, ReplacedDrawable> g_replaced_drawables;
+
+std::string res_key(const std::string &pkg, uint32_t res_id) {
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "#%08x", res_id);
+    return pkg + buf;
+}
+
+std::string lookup_pkg_from_res(void *res) {
+    if (!res) return {};
+    void *arc = *reinterpret_cast<void **>(res);
+    std::lock_guard<std::mutex> lock(g_state_mu);
+    auto it = g_res_to_pkg.find(arc);
+    return it == g_res_to_pkg.end() ? std::string() : it->second;
+}
+
+RString make_rstring(const char *s, size_t len) {
+    RString out{};
+    const void *vt = g_rstring_vtable.load(std::memory_order_acquire);
+    if (!vt) return out;
+    void *mem = g_rust_alloc ? g_rust_alloc(len, 1) : std::malloc(len);
+    if (!mem) return out;
+    std::memcpy(mem, s, len);
+    out.ptr = static_cast<char *>(mem);
+    out.len = len;
+    out.cap = len;
+    out.vtable = vt;
+    return out;
+}
+
+RResultOptRString make_ok_opt_str(const char *s) {
+    RResultOptRString res{};
+    res.tag = 0;
+    size_t len = std::strlen(s);
+    if (g_rstring_vtable.load(std::memory_order_acquire)) {
+        res.opt_tag = 0;
+        res.str = make_rstring(s, len);
+    } else {
+        res.opt_tag = 1;
+    }
+    return res;
+}
+
+void maybe_capture_vtable(const RResultOptRString &r) {
+    if (r.tag == 0 && r.opt_tag == 0 && r.str.vtable && !g_rstring_vtable.load(std::memory_order_relaxed)) {
+        g_rstring_vtable.store(r.str.vtable, std::memory_order_release);
+    }
+}
+
+uint32_t allocate_virtual_mono(const std::string &pkg, const std::string &file, uint32_t fallback_res_id) {
+    std::lock_guard<std::mutex> lock(g_state_mu);
+    uint32_t id = g_next_virtual_id++;
+    if (g_next_virtual_id >= 0x7FEF0000u) g_next_virtual_id = VIRTUAL_MONO_BASE + 1;
+    g_virtual_mono[id] = VirtualMono{pkg, file, fallback_res_id};
+    return id;
+}
+
+void attach_replaced_drawable(void *drawable, std::vector<uint8_t> bytes) {
+    if (!drawable || bytes.empty()) return;
+    void *arc = *reinterpret_cast<void **>(drawable);
+    if (!arc) return;
+    std::lock_guard<std::mutex> lock(g_state_mu);
+    auto &entry = g_replaced_drawables[arc];
+    entry.bytes = std::move(bytes);
+    entry.slice.ptr = entry.bytes.data();
+    entry.slice.len = entry.bytes.size();
+}
+
+// ---- Hooked functions -------------------------------------------------------------------------
+
+RResultBox hook_Resources_generate_from_pkg_name(RString *pkg, uint64_t flag, void *cfg, void *metrics) {
+    std::string pkg_name;
+    if (pkg && pkg->ptr && pkg->len > 0 && pkg->len < 256) {
+        pkg_name.assign(pkg->ptr, pkg->len);
+    }
+    RResultBox res = orig_Resources_generate_from_pkg_name(pkg, flag, cfg, metrics);
+    if (res.tag == 0 && res.value && !pkg_name.empty()) {
+        void *arc = *reinterpret_cast<void **>(res.value);
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_res_to_pkg[arc] = std::move(pkg_name);
+    }
+    return res;
+}
+
+void hook_Resources_drop(void *res) {
+    if (res) {
+        void *arc = *reinterpret_cast<void **>(res);
+        if (arc && *reinterpret_cast<uint64_t *>(arc) <= 1) {
+            std::lock_guard<std::mutex> lock(g_state_mu);
+            g_res_to_pkg.erase(arc);
+        }
+    }
+    orig_Resources_drop(res);
+}
+
+RResultBox hook_PackageManager_get_activity_info(RString *pkg, RString *cls, uint64_t flags) {
+    std::string pkg_s, cls_s;
+    if (pkg && pkg->ptr && pkg->len < 256) pkg_s.assign(pkg->ptr, pkg->len);
+    if (cls && cls->ptr && cls->len < 512) cls_s.assign(cls->ptr, cls->len);
+    RResultBox res = orig_PackageManager_get_activity_info(pkg, cls, flags);
+    if (res.tag == 0 && res.value && !pkg_s.empty()) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_act_info_map[res.value] = ActMeta{std::move(pkg_s), std::move(cls_s)};
+    }
+    return res;
+}
+
+void hook_ActivityInfo_drop(void *info) {
+    if (info) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_act_info_map.erase(info);
+    }
+    orig_ActivityInfo_drop(info);
+}
+
+uint32_t hook_ActivityInfo_get_icon(void *info) {
+    uint32_t res_id = orig_ActivityInfo_get_icon(info);
+    if (res_id != 0 && info) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_act_info_map.find(info);
+        if (it != g_act_info_map.end()) {
+            g_pkg_res_to_act[res_key(it->second.pkg, res_id)] = it->second.act;
+        }
+    }
+    return res_id;
+}
+
+RResultBox hook_Resources_get_xml(void *res, uint32_t res_id) {
+    RResultBox out = orig_Resources_get_xml(res, res_id);
+    if (out.tag == 0 && out.value) {
+        std::string pkg = lookup_pkg_from_res(res);
+        if (!pkg.empty()) {
+            std::string act;
+            {
+                std::lock_guard<std::mutex> lock(g_state_mu);
+                auto it = g_pkg_res_to_act.find(res_key(pkg, res_id));
+                if (it != g_pkg_res_to_act.end()) act = it->second;
+            }
+            IconRule rule;
+            if (rules_store().find_rule(pkg, act, &rule)) {
+                std::lock_guard<std::mutex> lock(g_state_mu);
+                g_xml_ctx[out.value] = XmlCtx{std::move(pkg), std::move(act), res_id, std::move(rule)};
+            }
+        }
+    }
+    return out;
+}
+
+RResultBox hook_XmlBlock_get_xml_parser(void *xml_block, uint32_t flags) {
+    RResultBox out = orig_XmlBlock_get_xml_parser(xml_block, flags);
+    if (out.tag == 0 && out.value && xml_block) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_xml_ctx.find(xml_block);
+        if (it != g_xml_ctx.end()) {
+            ParserState st;
+            st.ctx = it->second;
+            g_parser_state[out.value] = std::move(st);
+        }
+    }
+    return out;
+}
+
+void hook_AXMLParser_drop(void *parser) {
+    if (parser) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_parser_state.erase(parser);
+    }
+    orig_AXMLParser_drop(parser);
+}
+
+std::string read_real_tag_name(void *parser) {
+    RResultOptRString name = orig_AXMLParser_get_name(parser);
+    maybe_capture_vtable(name);
+    if (name.tag == 0 && name.opt_tag == 0 && name.str.ptr && name.str.len > 0) {
+        return std::string(name.str.ptr, name.str.len);
+    }
+    return {};
+}
+
+RResultI32 advance_parser_event(void *parser, RResultI32 (*orig_step)(void *)) {
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end()) {
+            if (it->second.synth_stage == 1) {
+                it->second.synth_stage = 2;
+                it->second.current_event = XML_END_TAG;
+                RResultI32 r{};
+                r.tag = 0;
+                r.value = XML_END_TAG;
+                return r;
+            }
+            if (it->second.synth_stage == 2) {
+                it->second.synth_stage = 3;
+                it->second.current_event = XML_END_TAG;
+                RResultI32 r{};
+                r.tag = 0;
+                r.value = XML_END_TAG;
+                return r;
+            }
+        }
+    }
+
+    while (true) {
+        RResultI32 ev = orig_step(parser);
+        if (ev.tag != 0) return ev;
+
+        bool has_state = false;
+        XmlCtx ctx;
+        {
+            std::lock_guard<std::mutex> lock(g_state_mu);
+            auto it = g_parser_state.find(parser);
+            if (it == g_parser_state.end()) return ev;
+            has_state = true;
+            ctx = it->second.ctx;
+            it->second.current_event = ev.value;
+        }
+        if (!has_state) return ev;
+
+        if (ev.value == XML_START_TAG) {
+            std::string tag = read_real_tag_name(parser);
+            bool suppress_node = false;
+            {
+                std::lock_guard<std::mutex> lock(g_state_mu);
+                auto it = g_parser_state.find(parser);
+                if (it != g_parser_state.end()) {
+                    if (tag == "adaptive-icon") {
+                        it->second.seen_adaptive = true;
+                    } else if (tag == "foreground") {
+                        it->second.in_foreground = true;
+                    } else if (tag == "monochrome") {
+                        it->second.seen_monochrome = true;
+                        if (ctx.rule.mode == 'O' || ctx.rule.mode == 'B') {
+                            suppress_node = true;
+                        } else {
+                            it->second.in_monochrome = true;
+                            if (it->second.virtual_mono_id == 0 && !ctx.rule.mono_file.empty()) {
+                                it->second.virtual_mono_id = allocate_virtual_mono(ctx.pkg, ctx.rule.mono_file, ctx.res_id);
+                            }
+                        }
+                    }
+                }
+            }
+            if (suppress_node) {
+                // Skip until matching </monochrome>
+                while (true) {
+                    RResultI32 inner = orig_step(parser);
+                    if (inner.tag != 0 || inner.value == XML_END_DOCUMENT) return inner;
+                    if (inner.value == XML_END_TAG && read_real_tag_name(parser) == "monochrome") break;
+                }
+                continue;
+            }
+        } else if (ev.value == XML_END_TAG) {
+            std::string tag = read_real_tag_name(parser);
+            std::lock_guard<std::mutex> lock(g_state_mu);
+            auto it = g_parser_state.find(parser);
+            if (it != g_parser_state.end()) {
+                if (tag == "foreground") {
+                    it->second.in_foreground = false;
+                } else if (tag == "monochrome") {
+                    it->second.in_monochrome = false;
+                } else if (tag == "adaptive-icon" && it->second.seen_adaptive && !it->second.seen_monochrome &&
+                           (ctx.rule.mode == 'M' || ctx.rule.mode == 'X') && !ctx.rule.mono_file.empty() &&
+                           it->second.synth_stage == 0) {
+                    it->second.seen_monochrome = true;
+                    it->second.synth_stage = 1;
+                    it->second.current_event = XML_START_TAG;
+                    if (it->second.virtual_mono_id == 0) {
+                        it->second.virtual_mono_id = allocate_virtual_mono(ctx.pkg, ctx.rule.mono_file, ctx.res_id);
+                    }
+                    if (rules_store().debug_enabled()) {
+                        rules_store().log_line("inject <monochrome> for %s (res=0x%08x -> 0x%08x)",
+                                               ctx.pkg.c_str(), ctx.res_id, it->second.virtual_mono_id);
+                    }
+                    RResultI32 r{};
+                    r.tag = 0;
+                    r.value = XML_START_TAG;
+                    return r;
+                }
+            }
+        }
+        return ev;
+    }
+}
+
+RResultI32 hook_AXMLParser_next(void *parser) { return advance_parser_event(parser, orig_AXMLParser_next); }
+RResultI32 hook_AXMLParser_next_tag(void *parser) { return advance_parser_event(parser, orig_AXMLParser_next_tag); }
+RResultI32 hook_AXMLParser_next_token(void *parser) { return advance_parser_event(parser, orig_AXMLParser_next_token); }
+
+RResultI32 hook_AXMLParser_get_event_type(void *parser) {
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end() && (it->second.synth_stage == 1 || it->second.synth_stage == 2)) {
+            RResultI32 r{};
+            r.tag = 0;
+            r.value = it->second.current_event;
+            return r;
+        }
+    }
+    return orig_AXMLParser_get_event_type(parser);
+}
+
+RResultOptRString hook_AXMLParser_get_name(void *parser) {
+    int stage = 0;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end()) stage = it->second.synth_stage;
+    }
+    if (stage == 1 || stage == 2) return make_ok_opt_str("monochrome");
+    if (stage == 3) return make_ok_opt_str("adaptive-icon");
+    RResultOptRString out = orig_AXMLParser_get_name(parser);
+    maybe_capture_vtable(out);
+    return out;
+}
+
+RResultI32 hook_AXMLParser_get_attribute_count(void *parser) {
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end() && it->second.synth_stage == 1) {
+            RResultI32 r{};
+            r.tag = 0;
+            r.value = 1;
+            return r;
+        }
+    }
+    return orig_AXMLParser_get_attribute_count(parser);
+}
+
+RResultOptRString hook_AXMLParser_get_attribute_name(void *parser, int32_t idx) {
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end() && it->second.synth_stage == 1 && idx == 0) {
+            return make_ok_opt_str("drawable");
+        }
+    }
+    RResultOptRString out = orig_AXMLParser_get_attribute_name(parser, idx);
+    maybe_capture_vtable(out);
+    return out;
+}
+
+RResultOptRString hook_AXMLParser_get_attribute_name_space(void *parser, int32_t idx) {
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end() && it->second.synth_stage == 1 && idx == 0) {
+            return make_ok_opt_str("http://schemas.android.com/apk/res/android");
+        }
+    }
+    RResultOptRString out = orig_AXMLParser_get_attribute_name_space(parser, idx);
+    maybe_capture_vtable(out);
+    return out;
+}
+
+RResultI32 hook_AXMLParser_get_attribute_name_resource(void *parser, int32_t idx) {
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end() && it->second.synth_stage == 1 && idx == 0) {
+            RResultI32 r{};
+            r.tag = 0;
+            r.value = static_cast<int32_t>(ATTR_DRAWABLE_RES);
+            return r;
+        }
+    }
+    return orig_AXMLParser_get_attribute_name_resource(parser, idx);
+}
+
+RResultI32 hook_AXMLParser_get_attribute_resource_value(void *parser, int32_t idx, int32_t def_val) {
+    uint32_t vmono = 0;
+    bool synth = false;
+    bool in_fg = false;
+    std::string pkg, color_file;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_parser_state.find(parser);
+        if (it != g_parser_state.end()) {
+            if (it->second.synth_stage == 1 && idx == 0) {
+                synth = true;
+                vmono = it->second.virtual_mono_id;
+            } else if (it->second.in_monochrome && it->second.virtual_mono_id != 0) {
+                RResultOptRString aname = orig_AXMLParser_get_attribute_name(parser, idx);
+                if (aname.tag == 0 && aname.opt_tag == 0 && aname.str.ptr &&
+                    std::string_view(aname.str.ptr, aname.str.len) == "drawable") {
+                    vmono = it->second.virtual_mono_id;
+                }
+            } else if (it->second.in_foreground && it->second.ctx.rule.mode == 'X' && !it->second.ctx.rule.color_file.empty()) {
+                in_fg = true;
+                pkg = it->second.ctx.pkg;
+                color_file = it->second.ctx.rule.color_file;
+            }
+        }
+    }
+    if (synth || vmono != 0) {
+        RResultI32 r{};
+        r.tag = 0;
+        r.value = static_cast<int32_t>(vmono);
+        return r;
+    }
+    RResultI32 out = orig_AXMLParser_get_attribute_resource_value(parser, idx, def_val);
+    if (in_fg && out.tag == 0 && out.value != 0) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_fg_color_override[res_key(pkg, static_cast<uint32_t>(out.value))] = color_file;
+    }
+    return out;
+}
+
+RResultI32 hook_AXMLParser_get_attribute_resource_value_with_namespace(void *parser, StrSlice *ns, StrSlice *attr, int32_t def_val) {
+    bool is_drawable = attr && attr->ptr && std::string_view(attr->ptr, attr->len) == "drawable";
+    if (is_drawable) {
+        uint32_t vmono = 0;
+        bool in_fg = false;
+        std::string pkg, color_file;
+        {
+            std::lock_guard<std::mutex> lock(g_state_mu);
+            auto it = g_parser_state.find(parser);
+            if (it != g_parser_state.end()) {
+                if ((it->second.synth_stage == 1 || it->second.in_monochrome) && it->second.virtual_mono_id != 0) {
+                    vmono = it->second.virtual_mono_id;
+                } else if (it->second.in_foreground && it->second.ctx.rule.mode == 'X' && !it->second.ctx.rule.color_file.empty()) {
+                    in_fg = true;
+                    pkg = it->second.ctx.pkg;
+                    color_file = it->second.ctx.rule.color_file;
+                }
+            }
+        }
+        if (vmono != 0) {
+            RResultI32 r{};
+            r.tag = 0;
+            r.value = static_cast<int32_t>(vmono);
+            return r;
+        }
+        RResultI32 out = orig_AXMLParser_get_attribute_resource_value_with_namespace(parser, ns, attr, def_val);
+        if (in_fg && out.tag == 0 && out.value != 0) {
+            std::lock_guard<std::mutex> lock(g_state_mu);
+            g_fg_color_override[res_key(pkg, static_cast<uint32_t>(out.value))] = color_file;
+        }
+        return out;
+    }
+    return orig_AXMLParser_get_attribute_resource_value_with_namespace(parser, ns, attr, def_val);
+}
+
+// ---- Drawable loading & byte substitution -----------------------------------------------------
+
+void maybe_replace_drawable(void *res, uint32_t res_id, RResultBox *out) {
+    if (!out || out->tag != 0 || !out->value) return;
+
+    // 1. Check virtual monochrome resId
+    VirtualMono vm;
+    bool is_vmono = false;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_virtual_mono.find(res_id);
+        if (it != g_virtual_mono.end()) {
+            vm = it->second;
+            is_vmono = true;
+        }
+    }
+    if (is_vmono) {
+        std::vector<uint8_t> png;
+        if (rules_store().load_png(vm.file, &png)) {
+            attach_replaced_drawable(out->value, std::move(png));
+        }
+        return;
+    }
+
+    // 2. Check colour icon override on icon resId or foreground resId
+    std::string pkg = lookup_pkg_from_res(res);
+    if (pkg.empty()) return;
+
+    std::string color_file;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto fg_it = g_fg_color_override.find(res_key(pkg, res_id));
+        if (fg_it != g_fg_color_override.end()) {
+            color_file = fg_it->second;
+        } else {
+            auto act_it = g_pkg_res_to_act.find(res_key(pkg, res_id));
+            if (act_it != g_pkg_res_to_act.end()) {
+                IconRule rule;
+                if (rules_store().find_rule(pkg, act_it->second, &rule) &&
+                    (rule.mode == 'C' || rule.mode == 'B') && !rule.color_file.empty()) {
+                    color_file = rule.color_file;
+                }
+            }
+        }
+    }
+    if (!color_file.empty()) {
+        std::vector<uint8_t> png;
+        if (rules_store().load_png(color_file, &png)) {
+            attach_replaced_drawable(out->value, std::move(png));
+        }
+    }
+}
+
+RResultBox hook_Resources_get_drawable_for_density(void *res, uint32_t res_id, uint32_t density, void *theme) {
+    VirtualMono vm;
+    bool is_vmono = false;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_virtual_mono.find(res_id);
+        if (it != g_virtual_mono.end()) {
+            vm = it->second;
+            is_vmono = true;
+        }
+    }
+    if (is_vmono) {
+        RResultBox out = orig_Resources_load_drawable(res, vm.fallback_res_id);
+        if (out.tag == 0 && out.value) {
+            std::vector<uint8_t> png;
+            if (rules_store().load_png(vm.file, &png)) {
+                attach_replaced_drawable(out.value, std::move(png));
+            }
+        }
+        return out;
+    }
+    RResultBox out = orig_Resources_get_drawable_for_density(res, res_id, density, theme);
+    maybe_replace_drawable(res, res_id, &out);
+    return out;
+}
+
+RResultBox hook_Resources_load_drawable(void *res, uint32_t res_id) {
+    VirtualMono vm;
+    bool is_vmono = false;
+    {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_virtual_mono.find(res_id);
+        if (it != g_virtual_mono.end()) {
+            vm = it->second;
+            is_vmono = true;
+        }
+    }
+    if (is_vmono) {
+        RResultBox out = orig_Resources_load_drawable(res, vm.fallback_res_id);
+        if (out.tag == 0 && out.value) {
+            std::vector<uint8_t> png;
+            if (rules_store().load_png(vm.file, &png)) {
+                attach_replaced_drawable(out.value, std::move(png));
+            }
+        }
+        return out;
+    }
+    RResultBox out = orig_Resources_load_drawable(res, res_id);
+    maybe_replace_drawable(res, res_id, &out);
+    return out;
+}
+
+StrSlice hook_Drawable_get_type(void *drawable) {
+    if (drawable) {
+        void *arc = *reinterpret_cast<void **>(drawable);
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        if (g_replaced_drawables.find(arc) != g_replaced_drawables.end()) {
+            return StrSlice{"png", 3};
+        }
+    }
+    return orig_Drawable_get_type(drawable);
+}
+
+const SliceU8 *hook_Drawable_get_data(void *drawable) {
+    if (drawable) {
+        void *arc = *reinterpret_cast<void **>(drawable);
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_replaced_drawables.find(arc);
+        if (it != g_replaced_drawables.end()) {
+            return &it->second.slice;
+        }
+    }
+    return orig_Drawable_get_data(drawable);
+}
+
+uint8_t hook_Drawable_is_empty(void *drawable) {
+    if (drawable) {
+        void *arc = *reinterpret_cast<void **>(drawable);
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        if (g_replaced_drawables.find(arc) != g_replaced_drawables.end()) return 0;
+    }
+    return orig_Drawable_is_empty(drawable);
+}
+
+uint8_t hook_Drawable_is_color_drawable(void *drawable) {
+    if (drawable) {
+        void *arc = *reinterpret_cast<void **>(drawable);
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        if (g_replaced_drawables.find(arc) != g_replaced_drawables.end()) return 0;
+    }
+    return orig_Drawable_is_color_drawable(drawable);
+}
+
+void hook_Drawable_drop(void *drawable) {
+    if (drawable) {
+        void *arc = *reinterpret_cast<void **>(drawable);
+        if (arc && *reinterpret_cast<uint64_t *>(arc) <= 1) {
+            std::lock_guard<std::mutex> lock(g_state_mu);
+            g_replaced_drawables.erase(arc);
+        }
+    }
+    orig_Drawable_drop(drawable);
+}
+
+void install_hooks_worker() {
+    ElfImage frb{};
+    for (int i = 0; i < 1500; ++i) {
+        if (find_loaded_elf("/libresources_frb.so", &frb)) break;
+        usleep(10000);
+    }
+    if (!frb.phdr) {
+        rules_store().write_status(getpid(), MODULE_VERSION, "error", "libresources_frb.so not loaded");
+        rules_store().log_line("libresources_frb.so not loaded within timeout");
+        return;
+    }
+
+    g_rust_alloc = reinterpret_cast<RustAllocFn>(
+        find_elf_export("/libstd.dylib.so", "_RNvCs1MC5dvy6A6L_7___rustc12___rust_alloc"));
+
+    const GotHookSpec specs[] = {
+        {"Resources_generate_from_pkg_name", reinterpret_cast<void *>(hook_Resources_generate_from_pkg_name),
+         reinterpret_cast<void **>(&orig_Resources_generate_from_pkg_name)},
+        {"Resources_drop", reinterpret_cast<void *>(hook_Resources_drop),
+         reinterpret_cast<void **>(&orig_Resources_drop)},
+        {"PackageManager_get_activity_info", reinterpret_cast<void *>(hook_PackageManager_get_activity_info),
+         reinterpret_cast<void **>(&orig_PackageManager_get_activity_info)},
+        {"ActivityInfo_drop", reinterpret_cast<void *>(hook_ActivityInfo_drop),
+         reinterpret_cast<void **>(&orig_ActivityInfo_drop)},
+        {"ActivityInfo_get_icon", reinterpret_cast<void *>(hook_ActivityInfo_get_icon),
+         reinterpret_cast<void **>(&orig_ActivityInfo_get_icon)},
+        {"Resources_get_xml", reinterpret_cast<void *>(hook_Resources_get_xml),
+         reinterpret_cast<void **>(&orig_Resources_get_xml)},
+        {"XmlBlock_get_xml_parser", reinterpret_cast<void *>(hook_XmlBlock_get_xml_parser),
+         reinterpret_cast<void **>(&orig_XmlBlock_get_xml_parser)},
+        {"AXMLParser_drop", reinterpret_cast<void *>(hook_AXMLParser_drop),
+         reinterpret_cast<void **>(&orig_AXMLParser_drop)},
+        {"AXMLParser_next", reinterpret_cast<void *>(hook_AXMLParser_next),
+         reinterpret_cast<void **>(&orig_AXMLParser_next)},
+        {"AXMLParser_next_tag", reinterpret_cast<void *>(hook_AXMLParser_next_tag),
+         reinterpret_cast<void **>(&orig_AXMLParser_next_tag)},
+        {"AXMLParser_next_token", reinterpret_cast<void *>(hook_AXMLParser_next_token),
+         reinterpret_cast<void **>(&orig_AXMLParser_next_token)},
+        {"AXMLParser_get_event_type", reinterpret_cast<void *>(hook_AXMLParser_get_event_type),
+         reinterpret_cast<void **>(&orig_AXMLParser_get_event_type)},
+        {"AXMLParser_get_name", reinterpret_cast<void *>(hook_AXMLParser_get_name),
+         reinterpret_cast<void **>(&orig_AXMLParser_get_name)},
+        {"AXMLParser_get_attribute_count", reinterpret_cast<void *>(hook_AXMLParser_get_attribute_count),
+         reinterpret_cast<void **>(&orig_AXMLParser_get_attribute_count)},
+        {"AXMLParser_get_attribute_name", reinterpret_cast<void *>(hook_AXMLParser_get_attribute_name),
+         reinterpret_cast<void **>(&orig_AXMLParser_get_attribute_name)},
+        {"AXMLParser_get_attribute_name_space", reinterpret_cast<void *>(hook_AXMLParser_get_attribute_name_space),
+         reinterpret_cast<void **>(&orig_AXMLParser_get_attribute_name_space)},
+        {"AXMLParser_get_attribute_name_resource", reinterpret_cast<void *>(hook_AXMLParser_get_attribute_name_resource),
+         reinterpret_cast<void **>(&orig_AXMLParser_get_attribute_name_resource)},
+        {"AXMLParser_get_attribute_resource_value", reinterpret_cast<void *>(hook_AXMLParser_get_attribute_resource_value),
+         reinterpret_cast<void **>(&orig_AXMLParser_get_attribute_resource_value)},
+        {"AXMLParser_get_attribute_resource_value_with_namespace", reinterpret_cast<void *>(hook_AXMLParser_get_attribute_resource_value_with_namespace),
+         reinterpret_cast<void **>(&orig_AXMLParser_get_attribute_resource_value_with_namespace)},
+        {"Resources_get_drawable_for_density", reinterpret_cast<void *>(hook_Resources_get_drawable_for_density),
+         reinterpret_cast<void **>(&orig_Resources_get_drawable_for_density)},
+        {"Resources_load_drawable", reinterpret_cast<void *>(hook_Resources_load_drawable),
+         reinterpret_cast<void **>(&orig_Resources_load_drawable)},
+        {"Drawable_get_type", reinterpret_cast<void *>(hook_Drawable_get_type),
+         reinterpret_cast<void **>(&orig_Drawable_get_type)},
+        {"Drawable_get_data", reinterpret_cast<void *>(hook_Drawable_get_data),
+         reinterpret_cast<void **>(&orig_Drawable_get_data)},
+        {"Drawable_is_empty", reinterpret_cast<void *>(hook_Drawable_is_empty),
+         reinterpret_cast<void **>(&orig_Drawable_is_empty)},
+        {"Drawable_is_color_drawable", reinterpret_cast<void *>(hook_Drawable_is_color_drawable),
+         reinterpret_cast<void **>(&orig_Drawable_is_color_drawable)},
+        {"Drawable_drop", reinterpret_cast<void *>(hook_Drawable_drop),
+         reinterpret_cast<void **>(&orig_Drawable_drop)},
+    };
+
+    size_t hooked = patch_elf_got_plt(frb, specs, sizeof(specs) / sizeof(specs[0]));
+    rules_store().maybe_reload();
+    rules_store().write_status(getpid(), MODULE_VERSION, hooked > 0 ? "ok" : "error",
+                               hooked > 0 ? "" : "no GOT entries patched");
+    rules_store().log_line("pid=%d hooked %zu/%zu symbols in libresources_frb.so (rust_alloc=%p)",
+                           getpid(), hooked, sizeof(specs) / sizeof(specs[0]),
+                           reinterpret_cast<void *>(g_rust_alloc));
+}
+
+} // namespace
+
+class HomeTintModule : public zygisk::ModuleBase {
+public:
+    void onLoad(zygisk::Api *api, JNIEnv *env) override {
+        api_ = api;
+        env_ = env;
+    }
+
+    void preAppSpecialize(zygisk::AppSpecializeArgs *args) override {
+        if (!args || !args->nice_name) {
+            api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY);
+            return;
+        }
+        const char *name = env_->GetStringUTFChars(args->nice_name, nullptr);
+        bool match = (name != nullptr && std::strcmp(name, TARGET_PROCESS) == 0);
+        if (name) env_->ReleaseStringUTFChars(args->nice_name, name);
+        if (!match) {
+            api_->setOption(zygisk::DLCLOSE_MODULE_LIBRARY);
+            return;
+        }
+        is_target_ = true;
+    }
+
+    void postAppSpecialize(const zygisk::AppSpecializeArgs *) override {
+        if (!is_target_) return;
+        std::thread(install_hooks_worker).detach();
+    }
+
+private:
+    zygisk::Api *api_ = nullptr;
+    JNIEnv *env_ = nullptr;
+    bool is_target_ = false;
+};
+
+} // namespace hometint
+
+REGISTER_ZYGISK_MODULE(hometint::HomeTintModule)

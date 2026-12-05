@@ -27,7 +27,7 @@ public final class ModuleMain extends XposedModule {
     @Override
     public void onPackageReady(PackageReadyParam param) {
         String pkg = param.getPackageName();
-        if (!Keys.LAUNCHERS.contains(pkg) || !param.isFirstPackage()) return;
+        if (!Keys.LAUNCHERS.contains(pkg) || Keys.isMiui(pkg) || !param.isFirstPackage()) return;
         if (process != null && !process.equals(pkg)) return;
         launcher = pkg;
         long t0 = SystemClock.elapsedRealtimeNanos();
