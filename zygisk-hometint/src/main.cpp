@@ -163,6 +163,8 @@ std::string lookup_pkg_from_res(void *res) {
     return it == g_res_to_pkg.end() ? std::string() : it->second;
 }
 
+void record_last_drawable_res(const std::string &pkg, uint32_t res_id);
+
 RString make_rstring(const char *s, size_t len) {
     RString out{};
     const void *vt = g_rstring_vtable.load(std::memory_order_acquire);
