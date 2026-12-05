@@ -30,7 +30,7 @@ namespace hometint {
 namespace {
 
 constexpr const char *TARGET_PROCESS = "com.miui.home";
-constexpr const char *MODULE_VERSION = "0.2.0";
+constexpr const char *MODULE_VERSION = "0.2.1";
 constexpr const char *HOT_CORE_PATH = "/data/user_de/0/com.miui.home/files/hometint_core/libhometint_core.so";
 constexpr uint32_t VIRTUAL_MONO_BASE = 0x7FEE0000u;
 constexpr uint32_t ATTR_DRAWABLE_RES = 0x01010199u;
@@ -46,6 +46,9 @@ static void (*orig_Resources_drop)(void *) = nullptr;
 static RResultBox (*orig_PackageManager_get_activity_info)(RString *, RString *, uint64_t) = nullptr;
 static void (*orig_ActivityInfo_drop)(void *) = nullptr;
 static uint32_t (*orig_ActivityInfo_get_icon)(void *) = nullptr;
+static RResultBox (*orig_PackageManager_get_application_info)(void *, uint64_t, uint64_t, uint64_t) = nullptr;
+static void (*orig_ApplicationInfo_drop)(void *) = nullptr;
+static uint32_t (*orig_ApplicationInfo_get_iconRes)(void *) = nullptr;
 
 static RResultBox (*orig_Resources_get_xml)(void *, uint32_t) = nullptr;
 static RResultBox (*orig_XmlBlock_get_xml_parser)(void *, uint32_t) = nullptr;
@@ -151,6 +154,8 @@ static std::mutex g_state_mu;
 static std::unordered_map<void *, std::string> g_res_to_pkg;
 // ActivityInfo* -> (pkg, act)
 static std::unordered_map<void *, ActMeta> g_act_info_map;
+// ApplicationInfo* -> pkg
+static std::unordered_map<void *, std::string> g_app_info_map;
 // (pkg + '#' + resId) -> act
 static std::unordered_map<std::string, std::string> g_pkg_res_to_act;
 // XmlBlock* -> XmlCtx
@@ -305,12 +310,51 @@ RResultBox hook_PackageManager_get_activity_info(RString *pkg, RString *cls, uin
     return res;
 }
 
+RResultBox hook_PackageManager_get_application_info(void *a0, uint64_t a1, uint64_t a2, uint64_t a3) {
+    std::string pkg_s;
+    RString *pkg = reinterpret_cast<RString *>(a0);
+    if (pkg && pkg->ptr && pkg->len > 0 && pkg->len < 256) {
+        pkg_s.assign(pkg->ptr, pkg->len);
+    }
+    RResultBox res = orig_PackageManager_get_application_info(a0, a1, a2, a3);
+    if (res.tag == 0 && res.value && !pkg_s.empty()) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_app_info_map[res.value] = std::move(pkg_s);
+    }
+    return res;
+}
+
+void hook_ApplicationInfo_drop(void *info) {
+    if (info) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        g_app_info_map.erase(info);
+    }
+    orig_ApplicationInfo_drop(info);
+}
+
+uint32_t hook_ApplicationInfo_get_iconRes(void *info) {
+    uint32_t res_id = orig_ApplicationInfo_get_iconRes(info);
+    if (res_id != 0 && info) {
+        std::lock_guard<std::mutex> lock(g_state_mu);
+        auto it = g_app_info_map.find(info);
+        if (it != g_app_info_map.end()) {
+            std::string key = res_key(it->second, res_id);
+            if (g_pkg_res_to_act.find(key) == g_pkg_res_to_act.end()) {
+                g_pkg_res_to_act[key] = "";
+            }
+        }
+    }
+    return res_id;
+}
+
 static std::atomic<int> g_block_theme_logs{0};
 
 bool should_block_theme_path(const char *path) {
     if (!path) return false;
     if (std::strcmp(path, "/data/system/theme/icons") == 0 ||
-        std::strncmp(path, "/data/system/theme_magic/customized_icons", 41) == 0) {
+        std::strncmp(path, "/data/system/theme_magic/customized_icons", 41) == 0 ||
+        std::strncmp(path, "/data/system/theme/ai_icon", 26) == 0 ||
+        std::strncmp(path, "/product/media/theme/miui_mod_icons", 35) == 0) {
         if (rules_store().has_rules()) {
             if (rules_store().debug_enabled() && g_block_theme_logs.fetch_add(1, std::memory_order_relaxed) < 10) {
                 LOGI("block_theme_path %s", path);
@@ -867,6 +911,7 @@ void maybe_replace_drawable(void *res, uint32_t res_id, RResultBox *out) {
 
     std::string override_file;
     std::string act;
+    bool allow_top_level = false;
     {
         std::lock_guard<std::mutex> lock(g_state_mu);
         std::string key = res_key(pkg, res_id);
@@ -874,11 +919,12 @@ void maybe_replace_drawable(void *res, uint32_t res_id, RResultBox *out) {
         if (ov_it != g_res_png_override.end()) {
             override_file = ov_it->second;
         } else if (g_adaptive_xml_res.find(key) == g_adaptive_xml_res.end()) {
+            allow_top_level = true;
             auto act_it = g_pkg_res_to_act.find(key);
             if (act_it != g_pkg_res_to_act.end()) act = act_it->second;
         }
     }
-    if (override_file.empty() && !act.empty()) {
+    if (override_file.empty() && allow_top_level) {
         IconRule rule;
         if (rules_store().find_rule(pkg, act, &rule)) {
             if ((rule.mode == 'C' || rule.mode == 'B') && !rule.color_file.empty()) {
@@ -1223,7 +1269,7 @@ StrSlice hook_Drawable_get_type(void *drawable) {
         void *arc = *reinterpret_cast<void **>(drawable);
         std::lock_guard<std::mutex> lock(g_state_mu);
         if (g_replaced_drawables.find(arc) != g_replaced_drawables.end()) {
-            return StrSlice{"png", 3};
+            return StrSlice{"picture", 7};
         }
     }
     return orig_Drawable_get_type(drawable);
@@ -1329,6 +1375,12 @@ bool try_install_frb_hooks(const char *trigger) {
          reinterpret_cast<void **>(&orig_ActivityInfo_drop)},
         {"ActivityInfo_get_icon", reinterpret_cast<void *>(hook_ActivityInfo_get_icon),
          reinterpret_cast<void **>(&orig_ActivityInfo_get_icon)},
+        {"PackageManager_get_application_info", reinterpret_cast<void *>(hook_PackageManager_get_application_info),
+         reinterpret_cast<void **>(&orig_PackageManager_get_application_info)},
+        {"ApplicationInfo_drop", reinterpret_cast<void *>(hook_ApplicationInfo_drop),
+         reinterpret_cast<void **>(&orig_ApplicationInfo_drop)},
+        {"ApplicationInfo_get_iconRes", reinterpret_cast<void *>(hook_ApplicationInfo_get_iconRes),
+         reinterpret_cast<void **>(&orig_ApplicationInfo_get_iconRes)},
         {"Resources_get_xml", reinterpret_cast<void *>(hook_Resources_get_xml),
          reinterpret_cast<void **>(&orig_Resources_get_xml)},
         {"XmlBlock_get_xml_parser", reinterpret_cast<void *>(hook_XmlBlock_get_xml_parser),
