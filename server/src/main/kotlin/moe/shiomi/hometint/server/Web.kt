@@ -110,10 +110,11 @@ internal class Web(
     class Notice(val d: Decision, val canAppeal: Boolean, val until: Long, val warned: Boolean)
 
     /**
-     * The viewer's part in reviews and moderation, for their own pages: whether they uploaded a library, their title,
-     * whether the site owner asked them to be an admin (and they haven't answered).
+     * The viewer's part in reviews and moderation, for their own pages: whether they uploaded a library, how many
+     * reviews of their libraries and answers to their reviews are new, their title, whether the site owner asked them
+     * to be an admin (and they haven't answered).
      */
-    class Standing(val libraries: Boolean = false, val role: String? = null, val invited: Boolean = false)
+    class Standing(val libraries: Boolean = false, val newReviews: Int = 0, val newReplies: Int = 0, val role: String? = null, val invited: Boolean = false)
 
     /**
      * What the user set about themselves, and when their account goes ([deleteAt]: 0 while it stays); their picture:
@@ -542,14 +543,14 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
     /**
      * A review as the viewer may see it (the server's rules for its API, [Server.reviewJson]): [who] (the name shown, or
      * "@" and the user name) is null for an anonymous review they may not see through. [mine]: they wrote it; [hidden],
-     * [removed]: said to its writer and to admins; [canReply]: they wrote the library and may answer it. [libraryName]:
-     * in lists across libraries. [user], [reports], [replyReports], [deleted]: for admins.
+     * [removed]: said to its writer and to admins; [canReply]: they wrote the library and may answer it. [libraryName],
+     * [new], [newReply]: in lists across libraries. [user], [reports], [replyReports], [deleted]: for admins.
      */
     class ReviewView(
         val id: String, val library: String, val up: Boolean, val text: String, val at: Long, val edited: Long,
         val who: String?, val login: String?, val avatar: String?, val role: String?, val anonymous: Boolean,
         val mine: Boolean = false, val hidden: Boolean = false, val removed: Boolean = false, val reply: ReplyView? = null,
-        val canReply: Boolean = false, val libraryName: String? = null,
+        val canReply: Boolean = false, val libraryName: String? = null, val new: Boolean = false, val newReply: Boolean = false,
         val user: Long = 0, val reports: List<ReportLine> = emptyList(), val replyReports: List<ReportLine> = emptyList(), val deleted: Long = 0,
     )
 
@@ -599,6 +600,8 @@ ${textArea("note", lang.t("community_report_note"), 2, 500)}
             if (r.anonymous && (r.mine || r.who != null)) append(tag(lang.t("review_anonymous_label")))
             if (r.deleted > 0) append(tag(lang.t("srv_review_deleted"), "tertiary"))
             if (r.removed) append(tag(lang.t("review_removed"), "error")) else if (r.hidden) append(tag(lang.t("community_hidden"), "error"))
+            if (r.new) append(tag(lang.t("review_new"), "new"))
+            if (r.newReply) append(tag(lang.t("review_new_reply"), "new"))
         }
         if (labels.isNotEmpty()) sb.append("""<span class="labels">$labels</span>""")
         r.reply?.takeIf { withReply }?.let { a ->
@@ -756,20 +759,23 @@ $dialogs${script()}"""
     /**
      * The reviews of the viewer's libraries ([received]: the library's name over each, its writer under it; answering and
      * reporting them in their menus), or the reviews they wrote (each leading to its library's page, where it can be
-     * changed).
+     * changed). [fresh]: how many are new since they last looked: marked read once the page is shown (web.js).
      */
-    fun myReviews(lang: Lang, v: Viewer, received: Boolean, list: List<ReviewView>, total: Int, offset: Int): String {
+    fun myReviews(lang: Lang, v: Viewer, received: Boolean, list: List<ReviewView>, total: Int, offset: Int, fresh: Int): String {
         val dialogs = StringBuilder()
         val path = if (received) "/me/reviews" else "/me/written"
         val body = if (list.isEmpty()) empty(lang, lang.t(if (received) "review_none" else "review_none_written"), null, WebIcons.CHAT)
             else "<ul class=\"reviews\">" + list.joinToString("") { reviewItem(lang, v, it, path, dialogs, received, Server.REVIEW_MAX, Server.REVIEW_LINES, across = true) } + "</ul>" +
                 if (offset + list.size < total) showMore(lang, base + path.removePrefix("/") + "?offset=${offset + list.size}") else ""
+        val seen = if (fresh <= 0) "" else
+            """<form class="seen" method="post" action="${esc(base)}web/${if (received) "reviews-seen" else "replies-seen"}" data-seen hidden>""" +
+                """<input type="hidden" name="token" value="${esc(v.token)}"><input type="hidden" name="back" value="${esc(path)}"></form>"""
         return """<main class="page narrow">
 ${back(lang, "/account", lang.t("community_account"))}
 <div class="page-head"><h1 class="display">${lang.t(if (received) "me_reviews_received" else "me_reviews_written")}</h1></div>
 $body
 </main>
-$dialogs${script()}"""
+$seen$dialogs${script()}"""
     }
 
     // ---- an author's page ---------------------------------------------------------------------------------------------
@@ -1826,9 +1832,9 @@ $dialogs${script()}"""
             """<li><a class="li" href="${esc(base)}$path">${WebIcons.svg(icon)}<span class="body"><span class="headline">$label</span>""" +
                 (if (supporting == null) "" else """<span class="supporting">$supporting</span>""") + "</span></a></li>"
         val st = standing ?: Standing()
-        val reviews = (if (!st.libraries) "" else link("me/reviews", WebIcons.CHAT, lang.t("me_reviews_received")) +
+        val reviews = (if (!st.libraries) "" else link("me/reviews", WebIcons.CHAT, lang.t("me_reviews_received"), st.newReviews.takeIf { it > 0 }?.let { lang.p("me_reviews_new", it) }) +
             link("me/stats", WebIcons.CHART, lang.t("me_stats"))) +
-            link("me/written", WebIcons.EDIT, lang.t("me_reviews_written")) +
+            link("me/written", WebIcons.EDIT, lang.t("me_reviews_written"), st.newReplies.takeIf { it > 0 }?.let { lang.p("me_replies_new", it) }) +
             (if (st.role == null || v.banned) "" else link("admin/admins", WebIcons.SHIELD, lang.t("me_admins"), lang.t(if (st.role == "owner") "role_owner" else "role_admin")))
         val dialogs = StringBuilder()
         val signOut = form(v, "../sign-out", "/", emptyMap(),

@@ -664,6 +664,8 @@
     <string name="review_anonymous_label">Đã đăng ẩn danh</string>
     <string name="review_edited">Đã sửa %s</string>
     <string name="review_removed">Đã bị quản trị viên gỡ</string>
+    <string name="review_new">Mới</string>
+    <string name="review_new_reply">Phản hồi mới</string>
     <string name="review_reply_label">Phản hồi của tác giả</string>
     <string name="review_reply_hidden">Phản hồi đã bị ẩn do bị báo cáo</string>
     <string name="review_reply_removed">Phản hồi đã bị quản trị viên gỡ</string>
@@ -819,5 +821,11 @@
     </plurals>
     <plurals name="community_rating">
         <item quantity="other">%2$d đánh giá, %1$d%% đề xuất</item>
+    </plurals>
+    <plurals name="me_reviews_new">
+        <item quantity="other">%d nhận xét mới</item>
+    </plurals>
+    <plurals name="me_replies_new">
+        <item quantity="other">%d phản hồi mới</item>
     </plurals>
 </resources>

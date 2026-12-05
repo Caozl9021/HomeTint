@@ -638,6 +638,7 @@ dialog.dialog::backdrop { background: rgb(20 20 19 / .45); }
 .review-case .review-reply .stack { margin-top: 12px; }
 .avatar.anon { color: var(--text-2); }
 .avatar.anon .icon { width: 24px; height: 24px; }
+.tag.new { background: var(--btn); color: var(--on-btn); }
 .own-review { margin: 0; }
 .li.off .headline { color: var(--text-2); }
 .reviews + .more { margin-top: 24px; }

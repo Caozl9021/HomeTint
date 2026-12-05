@@ -664,6 +664,8 @@
     <string name="review_anonymous_label">Anonim olarak yayınlandı</string>
     <string name="review_edited">Düzenlendi: %s</string>
     <string name="review_removed">Bir yönetici tarafından kaldırıldı</string>
+    <string name="review_new">Yeni</string>
+    <string name="review_new_reply">Yeni yanıt</string>
     <string name="review_reply_label">Yazarın yanıtı</string>
     <string name="review_reply_hidden">Yanıt, bildirimler nedeniyle gizlendi</string>
     <string name="review_reply_removed">Yanıt bir yönetici tarafından kaldırıldı</string>
@@ -847,5 +849,13 @@
     <plurals name="community_rating">
         <item quantity="one">%2$d değerlendirme, %%%1$d öneriyor</item>
         <item quantity="other">%2$d değerlendirme, %%%1$d öneriyor</item>
+    </plurals>
+    <plurals name="me_reviews_new">
+        <item quantity="one">%d yeni</item>
+        <item quantity="other">%d yeni</item>
+    </plurals>
+    <plurals name="me_replies_new">
+        <item quantity="one">%d yeni yanıt</item>
+        <item quantity="other">%d yeni yanıt</item>
     </plurals>
 </resources>

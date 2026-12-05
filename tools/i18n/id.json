@@ -872,6 +872,8 @@
   "review_anonymous_label": "Diposting secara anonim",
   "review_edited": "Diedit %s",
   "review_removed": "Dihapus oleh admin",
+  "review_new": "Baru",
+  "review_new_reply": "Balasan baru",
   "review_reply_label": "Balasan pembuat",
   "review_reply_hidden": "Balasan disembunyikan karena laporan",
   "review_reply_removed": "Balasan dihapus oleh admin",
@@ -1051,6 +1053,12 @@
   },
   "community_rating": {
    "other": "%2$d penilaian, %1$d%% merekomendasikan"
+  },
+  "me_reviews_new": {
+   "other": "%d ulasan baru"
+  },
+  "me_replies_new": {
+   "other": "%d balasan baru"
   }
  }
 }

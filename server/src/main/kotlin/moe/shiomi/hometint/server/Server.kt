@@ -344,7 +344,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 reportReview(c, p.removePrefix("/api/v1/reviews/").removeSuffix("/report"))
             (m == "PUT" || m == "DELETE") && p.startsWith("/api/v1/reviews/") && p.endsWith("/reply") ->
                 reply(c, p.removePrefix("/api/v1/reviews/").removeSuffix("/reply"), m == "PUT")
+            m == "POST" && p == "/api/v1/me/replies/seen" -> repliesSeen(c)
             m == "GET" && p == "/api/v1/me/reviews" -> myReviews(c)
+            m == "POST" && p == "/api/v1/me/reviews/seen" -> reviewsSeen(c)
             m == "GET" && p == "/api/v1/me/written" -> myWritten(c)
             m == "GET" && p == "/api/v1/me/stats" -> myStats(c)
             m == "POST" && p == "/api/v1/me/admin" -> answerAppointment(c)
@@ -528,7 +530,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         return Web.ReviewView(m["id"] as String, m["library"] as String, m["up"] == true, m["text"] as String, (m["at"] as Number).toLong(),
             (m["edited"] as Number).toLong(), login?.let { (m["name"] as String?) ?: "@$it" }, login, m["avatar"] as String?, m["role"] as String?,
             m["anonymous"] == true, mine = m["mine"] == true, hidden = m["hidden"] == true, removed = m["removed"] == true, reply = reply,
-            canReply = m["canReply"] == true, libraryName = m["libraryName"] as String?,
+            canReply = m["canReply"] == true, libraryName = m["libraryName"] as String?, new = m["new"] == true, newReply = m["newReply"] == true,
             user = (m["user"] as Number?)?.toLong() ?: 0L, reports = reports("reports"), replyReports = reports("replyReports"),
             deleted = (m["deleted"] as Number?)?.toLong() ?: 0L)
     }
@@ -546,7 +548,9 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** [s]'s part in reviews and moderation, for their own pages (as the app's account answer says it). */
     private fun standing(s: Session): Web.Standing {
-        return Web.Standing(store.byOwnerId(s.userId, s.login).isNotEmpty(), role(s.userId, s.login), store.appointment(s.userId)?.accepted == 0L)
+        val mine = store.byOwnerId(s.userId, s.login)
+        return Web.Standing(mine.isNotEmpty(), if (mine.isEmpty()) 0 else newReviews(s, mine), newReplies(s), role(s.userId, s.login),
+            store.appointment(s.userId)?.accepted == 0L)
     }
 
     /** All of a library's ratings and reviews (`?filter=up|down`, `?offset=`). */
@@ -573,10 +577,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val page = if (received) {
             val m = receivedReviews(s, offset)
             @Suppress("UNCHECKED_CAST")
-            web.myReviews(lang, viewer, true, (m["reviews"] as List<Map<String, Any?>>).map(::webReview), (m["total"] as Number).toInt(), offset)
+            web.myReviews(lang, viewer, true, (m["reviews"] as List<Map<String, Any?>>).map(::webReview), (m["total"] as Number).toInt(), offset, (m["new"] as Number).toInt())
         } else {
             val list = writtenReviews(s).map(::webReview)
-            web.myReviews(lang, viewer, false, list, list.size, 0)
+            web.myReviews(lang, viewer, false, list, list.size, 0, list.count { it.newReply })
         }
         val title = messages.text(lang.tag, if (received) "me_reviews_received" else "me_reviews_written")
         c.webHtml(200, web.page(lang, "$title · " + config.name, page, viewer, back = "/account"), lang.tag, noStore = true)
@@ -828,8 +832,10 @@ class Server(private val config: ServerConfig, private val store: Store) {
                 "review" -> writeReview(s, id, f["up"] == "1", f["text"].orEmpty(), f["anonymous"] == "1")
                 "review-delete" -> store.reviewBy(id, s.userId)?.let { store.removeReview(it.id, keep = true) } ?: throw Rejected("not_found", 404)
                 "report-review" -> flagReview(s, id, f["reason"].orEmpty(), f["note"].orEmpty(), f["part"] == "reply")
+                "reviews-seen" -> store.setReviewsSeen(s.userId, store.stamp())
                 "review-reply" -> writeReply(s, id, f["text"].orEmpty())
                 "review-reply-delete" -> deleteReply(s, id)
+                "replies-seen" -> store.setRepliesSeen(s.userId, store.stamp())
                 "follow" -> setFollow(s, id, f["on"] == "1")
                 "repo-publish" -> {
                     limiter.check("repo:" + s.userId, 20, 86_400_000)
@@ -1701,9 +1707,13 @@ class Server(private val config: ServerConfig, private val store: Store) {
             // (Agreed to before a change: the app asks again.)
             "policies" to POLICIES_VERSION,
             "warned" to (!store.banned(s.userId) && store.strikes(s.userId, System.currentTimeMillis() - STRIKE_MS) > 0),
-            // (Their title, and the site owner's invitation to be an admin waiting for their answer.)
+            // (Their title, the site owner's invitation to be an admin waiting for their answer, reviews of their libraries
+            // written since they last looked.)
             "role" to role(s.userId, s.login),
             "adminInvite" to store.appointment(s.userId)?.takeIf { it.accepted == 0L }?.let { mapOf("invited" to it.invited) },
+            "newReviews" to newReviews(s, mine),
+            // (Answers from library authors to their reviews since they last looked.)
+            "newReplies" to newReplies(s),
         ).apply {
             // (Always there, an empty list too: the app can tell "none" from a server without support entries.)
             put("support", emptyList<Any>())
@@ -3476,7 +3486,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         cannotReview(s, l).takeIf { it.isNotEmpty() }?.let { throw Rejected(it, if (it == "not_found") 404 else if (it == "taken_down") 409 else 403) }
         val text = Safe.text(said, REVIEW_MAX, multiline = true).trim()
         if (text.lines().size > REVIEW_LINES) throw Rejected("too_long")
-        val now = System.currentTimeMillis()
+        val now = store.stamp()
         val old = store.reviewBy(id, s.userId)
         val r = old?.copy(login = s.login, up = up, text = text, anonymous = anonymous, edited = now, version = l.version)
             ?: Review(store.newId(), id, s.userId, s.login, up, text, anonymous, now, version = l.version)
@@ -3557,7 +3567,7 @@ class Server(private val config: ServerConfig, private val store: Store) {
         val text = Safe.text(said, REVIEW_MAX, multiline = true).trim()
         if (text.isEmpty()) throw Rejected("bad_request")
         if (text.lines().size > REVIEW_LINES) throw Rejected("too_long")
-        val now = System.currentTimeMillis()
+        val now = store.stamp()
         stats.add("reply")
         return store.changeReview(id) {
             if (it.reply.isEmpty()) it.copy(reply = text, repliedAt = now, replyEdited = 0, replyHidden = false) else it.copy(reply = text, replyEdited = now)
@@ -3647,9 +3657,15 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     // ---- what an author hears and sees of their own libraries --------------------------------------------------------
 
+    /** Reviews of [s]'s libraries ([mine]) written or written anew since they last looked. */
+    private fun newReviews(s: Session, mine: List<Library>): Int {
+        val seen = store.reviewsSeen(s.userId)
+        return store.reviewsOf(mine.map { it.id }.toSet()).count { store.shown(it) && maxOf(it.at, it.edited) > seen }
+    }
+
     /**
-     * `?offset=`: the reviews of [s]'s libraries, ratings without words too, newest first. Anonymous ones stay anonymous
-     * to the author.
+     * `?offset=`: the reviews of [s]'s libraries, ratings without words too, newest first, each marked "new" when written
+     * since they last looked ([reviewsSeen]). Anonymous ones stay anonymous to the author.
      */
     private fun myReviews(c: Call) {
         val s = user(c)
@@ -3660,16 +3676,42 @@ class Server(private val config: ServerConfig, private val store: Store) {
     /** What [myReviews] answers to [s] from [offset] (their web page shows the same). */
     private fun receivedReviews(s: Session, offset: Int): Map<String, Any?> {
         val mine = store.byOwnerId(s.userId, s.login).associateBy { it.id }
+        val seen = store.reviewsSeen(s.userId)
         val list = store.reviewsOf(mine.keys).filter { store.shown(it) }
         return linkedMapOf(
-            "total" to list.size,
-            "reviews" to list.drop(offset).take(REVIEWS_PAGE).map { r -> reviewJson(r, s).apply { put("libraryName", mine[r.library]?.name) } },
+            "total" to list.size, "seen" to seen, "new" to list.count { maxOf(it.at, it.edited) > seen },
+            "reviews" to list.drop(offset).take(REVIEWS_PAGE).map { r ->
+                reviewJson(r, s).apply {
+                    put("libraryName", mine[r.library]?.name)
+                    put("new", maxOf(r.at, r.edited) > seen)
+                }
+            },
         )
+    }
+
+    /** Answers to [s]'s reviews written or written anew since they last looked ([repliesSeen]). */
+    private fun newReplies(s: Session): Int {
+        val seen = store.repliesSeen(s.userId)
+        return store.reviewsBy(s.userId).count { store.shown(it) && it.replyShown && maxOf(it.repliedAt, it.replyEdited) > seen }
+    }
+
+    /** [s] has read the answers to their reviews: none is new until the next one. */
+    private fun repliesSeen(c: Call) {
+        val s = user(c)
+        store.setRepliesSeen(s.userId, store.stamp())
+        c.send(204, null, ByteArray(0))
+    }
+
+    /** [s] has read the reviews of their libraries: none is new until the next one. */
+    private fun reviewsSeen(c: Call) {
+        val s = user(c)
+        store.setReviewsSeen(s.userId, store.stamp())
+        c.send(204, null, ByteArray(0))
     }
 
     /**
      * The reviews [s] wrote, newest first, with the library's name, whether each is hidden or was removed, and the
-     * author's answer.
+     * author's answer ("newReply": written since they last looked, [repliesSeen]).
      */
     private fun myWritten(c: Call) {
         val s = user(c)
@@ -3679,9 +3721,11 @@ class Server(private val config: ServerConfig, private val store: Store) {
 
     /** The reviews [s] wrote, as [myWritten] answers them (their web page shows the same). */
     private fun writtenReviews(s: Session): List<Map<String, Any?>> {
+        val seen = store.repliesSeen(s.userId)
         return store.reviewsBy(s.userId).map { r ->
             reviewJson(r, s).apply {
                 put("libraryName", store.get(r.library)?.name)
+                put("newReply", r.replyShown && maxOf(r.repliedAt, r.replyEdited) > seen)
             }
         }
     }

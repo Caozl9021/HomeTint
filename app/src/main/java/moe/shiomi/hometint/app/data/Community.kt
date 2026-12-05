@@ -250,6 +250,10 @@ object Community {
         val role: String? = null,
         /** When the site owner asked them to be an admin, waiting for their answer (0: not asked). */
         val adminInvite: Long = 0,
+        /** Reviews of their libraries written since they last looked. */
+        val newReviews: Int = 0,
+        /** Answers from library authors to the user's reviews since they last looked. */
+        val newReplies: Int = 0,
     )
 
     /** Where an upload is: making the zip ([progress] over its pictures), sending it, then waiting for the server's checks. */
@@ -969,6 +973,8 @@ object Community {
             avatar = avatarOf(source, o),
             role = o.str("role").takeIf { it in ROLES },
             adminInvite = o["adminInvite"].asObject()?.long("invited")?.coerceAtLeast(1) ?: 0,
+            newReviews = o.int("newReviews").coerceAtLeast(0),
+            newReplies = o.int("newReplies").coerceAtLeast(0),
         )
     }
 
@@ -1173,14 +1179,15 @@ object Community {
     /**
      * A review of [library]: [up] recommends it; [text] may be empty (a rating alone); [anonymous]: shown without a name
      * (no [login], [name], [avatar] or [role], except to its writer); [mine]: the user wrote it; [hidden] after reports until
-     * an admin looked, or [removed] by one (only its writer is told); [libraryName] in lists across libraries. [reply]: the
-     * library author's answer; [canReply]: the user wrote the library and may answer.
+     * an admin looked, or [removed] by one (only its writer is told); [libraryName] in lists across libraries; [new] to the
+     * author since they last looked. [reply]: the library author's answer; [canReply]: the user wrote the library and may
+     * answer; [newReply]: the answer is new to the review's writer.
      */
     class Review(
         val id: String, val library: String, val up: Boolean, val text: String, val anonymous: Boolean, val at: Long, val edited: Long,
         val version: String, val login: String?, val name: String?, val avatar: String?, val role: String?, val mine: Boolean,
-        val hidden: Boolean, val removed: Boolean, val libraryName: String?,
-        val reply: Reply? = null, val canReply: Boolean = false,
+        val hidden: Boolean, val removed: Boolean, val libraryName: String?, val new: Boolean,
+        val reply: Reply? = null, val canReply: Boolean = false, val newReply: Boolean = false,
     ) {
         /** Who wrote it, as shown (null: anonymous). */
         val who: String? get() = name ?: login?.let { "@$it" }
@@ -1218,13 +1225,13 @@ object Community {
             at = o.long("at").coerceAtLeast(0), edited = o.long("edited").coerceAtLeast(0), version = Safe.text(o.str("version"), Limits.VERSION_MAX),
             login = login, name = login?.let { Safe.text(o.str("name"), NAME_MAX).ifEmpty { null } }, avatar = login?.let { avatarId(source, o.str("avatar")) },
             role = o.str("role").takeIf { it in ROLES }, mine = o.bool("mine"), hidden = o.bool("hidden"), removed = o.bool("removed"),
-            libraryName = Safe.text(o.str("libraryName"), Limits.NAME_MAX).ifEmpty { null },
+            libraryName = Safe.text(o.str("libraryName"), Limits.NAME_MAX).ifEmpty { null }, new = o.bool("new"),
             reply = o["reply"].asObject()?.let { r ->
                 Safe.text(r.str("text"), REVIEW_MAX, multiline = true).takeIf { it.isNotBlank() }?.let {
                     Reply(it, r.long("at").coerceAtLeast(0), r.long("edited").coerceAtLeast(0), r.bool("hidden"), r.bool("removed"))
                 }
             },
-            canReply = o.bool("canReply"),
+            canReply = o.bool("canReply"), newReply = o.bool("newReply"),
         )
     }
 
@@ -1332,15 +1339,27 @@ object Community {
         authed(ctx, source, "DELETE", "api/v1/reviews/$id/reply", null)
     }
 
-    /** The reviews of the user's own libraries: [total], and a page of them. */
-    class Received(val total: Int, val items: List<Review>)
+    /** The user has read the answers to their reviews: none is new until the next. */
+    @WorkerThread
+    fun repliesSeen(ctx: Context, source: String) {
+        authed(ctx, source, "POST", "api/v1/me/replies/seen", ByteArray(0))
+    }
+
+    /** The reviews of the user's own libraries: [total], how many are [new] since they last looked, a page of them. */
+    class Received(val total: Int, val new: Int, val items: List<Review>)
 
     @WorkerThread
     fun receivedReviews(ctx: Context, source: String, offset: Int = 0): Received {
         require(offset >= 0)
         val o = authed(ctx, source, "GET", "api/v1/me/reviews?offset=$offset", null)
-        return Received(o.int("total").coerceAtLeast(0),
+        return Received(o.int("total").coerceAtLeast(0), o.int("new").coerceAtLeast(0),
             o.list("reviews").take(REVIEWS_PAGE).mapNotNull { review(source, it.asObject()) }.distinctBy { it.id })
+    }
+
+    /** The user has read the reviews of their libraries: none is new until the next. */
+    @WorkerThread
+    fun reviewsSeen(ctx: Context, source: String) {
+        authed(ctx, source, "POST", "api/v1/me/reviews/seen", ByteArray(0))
     }
 
     /** The reviews the user wrote, newest first. */

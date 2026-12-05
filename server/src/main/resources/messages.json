@@ -189,6 +189,8 @@
    "review_filter_down": "Not recommended",
    "review_filter_up": "Recommended",
    "review_list": "Reviews",
+   "review_new": "New",
+   "review_new_reply": "New reply",
    "review_none": "No reviews yet",
    "review_none_down": "No reviews that don't recommend it",
    "review_none_up": "No reviews recommending it",
@@ -603,6 +605,8 @@
    "review_filter_down": "Not recommended",
    "review_filter_up": "Recommended",
    "review_list": "Reviews",
+   "review_new": "New",
+   "review_new_reply": "New reply",
    "review_none": "No reviews yet",
    "review_none_down": "No reviews that don't recommend it",
    "review_none_up": "No reviews recommending it",
@@ -1017,6 +1021,8 @@
    "review_filter_down": "不推荐",
    "review_filter_up": "推荐",
    "review_list": "评论",
+   "review_new": "新",
+   "review_new_reply": "新回复",
    "review_none": "还没有评论",
    "review_none_down": "还没有不推荐的评论",
    "review_none_up": "还没有推荐的评论",
@@ -1431,6 +1437,8 @@
    "review_filter_down": "不推薦",
    "review_filter_up": "推薦",
    "review_list": "評論",
+   "review_new": "新",
+   "review_new_reply": "新回覆",
    "review_none": "還沒有評論",
    "review_none_down": "還沒有不推薦的評論",
    "review_none_up": "還沒有推薦的評論",
@@ -1845,6 +1853,8 @@
    "review_filter_down": "不推薦",
    "review_filter_up": "推薦",
    "review_list": "評論",
+   "review_new": "新",
+   "review_new_reply": "新回覆",
    "review_none": "還沒有評論",
    "review_none_down": "還沒有不推薦的評論",
    "review_none_up": "還沒有推薦的評論",
@@ -2259,6 +2269,8 @@
    "review_filter_down": "おすすめしない",
    "review_filter_up": "おすすめ",
    "review_list": "レビュー",
+   "review_new": "新着",
+   "review_new_reply": "新しい返信",
    "review_none": "まだレビューはありません",
    "review_none_down": "「おすすめしない」のレビューはありません",
    "review_none_up": "「おすすめ」のレビューはありません",
@@ -2673,6 +2685,8 @@
    "review_filter_down": "비추천",
    "review_filter_up": "추천",
    "review_list": "리뷰",
+   "review_new": "새 리뷰",
+   "review_new_reply": "새 답글",
    "review_none": "아직 리뷰가 없습니다",
    "review_none_down": "비추천 리뷰가 없습니다",
    "review_none_up": "추천 리뷰가 없습니다",
@@ -3087,6 +3101,8 @@
    "review_filter_down": "Nicht empfohlen",
    "review_filter_up": "Empfohlen",
    "review_list": "Rezensionen",
+   "review_new": "Neu",
+   "review_new_reply": "Neue Antwort",
    "review_none": "Noch keine Rezensionen",
    "review_none_down": "Keine negativen Rezensionen",
    "review_none_up": "Keine positiven Rezensionen",
@@ -3501,6 +3517,8 @@
    "review_filter_down": "No recomendada",
    "review_filter_up": "Recomendada",
    "review_list": "Reseñas",
+   "review_new": "Nueva",
+   "review_new_reply": "Respuesta nueva",
    "review_none": "Aún no hay reseñas",
    "review_none_down": "No hay reseñas negativas",
    "review_none_up": "No hay reseñas positivas",
@@ -3915,6 +3933,8 @@
    "review_filter_down": "Déconseillée",
    "review_filter_up": "Recommandée",
    "review_list": "Avis",
+   "review_new": "Nouveau",
+   "review_new_reply": "Nouvelle réponse",
    "review_none": "Aucun avis pour l'instant",
    "review_none_down": "Aucun avis négatif",
    "review_none_up": "Aucun avis positif",
@@ -4329,6 +4349,8 @@
    "review_filter_down": "Não recomendada",
    "review_filter_up": "Recomendada",
    "review_list": "Resenhas",
+   "review_new": "Nova",
+   "review_new_reply": "Nova resposta",
    "review_none": "Nenhuma resenha ainda",
    "review_none_down": "Nenhuma resenha negativa",
    "review_none_up": "Nenhuma resenha positiva",
@@ -4743,6 +4765,8 @@
    "review_filter_down": "Не рекомендую",
    "review_filter_up": "Рекомендую",
    "review_list": "Отзывы",
+   "review_new": "Новый",
+   "review_new_reply": "Новый ответ",
    "review_none": "Отзывов пока нет",
    "review_none_down": "Нет отрицательных отзывов",
    "review_none_up": "Нет положительных отзывов",
@@ -5157,6 +5181,8 @@
    "review_filter_down": "Önermiyorum",
    "review_filter_up": "Öneriyorum",
    "review_list": "Yorumlar",
+   "review_new": "Yeni",
+   "review_new_reply": "Yeni yanıt",
    "review_none": "Henüz yorum yok",
    "review_none_down": "Olumsuz yorum yok",
    "review_none_up": "Olumlu yorum yok",
@@ -5571,6 +5597,8 @@
    "review_filter_down": "غير موصى بها",
    "review_filter_up": "موصى بها",
    "review_list": "المراجعات",
+   "review_new": "جديدة",
+   "review_new_reply": "رد جديد",
    "review_none": "لا توجد مراجعات بعد",
    "review_none_down": "لا توجد مراجعات سلبية",
    "review_none_up": "لا توجد مراجعات إيجابية",
@@ -5985,6 +6013,8 @@
    "review_filter_down": "Không đề xuất",
    "review_filter_up": "Đề xuất",
    "review_list": "Nhận xét",
+   "review_new": "Mới",
+   "review_new_reply": "Phản hồi mới",
    "review_none": "Chưa có nhận xét",
    "review_none_down": "Chưa có nhận xét không đề xuất",
    "review_none_up": "Chưa có nhận xét đề xuất",
@@ -6399,6 +6429,8 @@
    "review_filter_down": "Tidak direkomendasikan",
    "review_filter_up": "Direkomendasikan",
    "review_list": "Ulasan",
+   "review_new": "Baru",
+   "review_new_reply": "Balasan baru",
    "review_none": "Belum ada ulasan",
    "review_none_down": "Tidak ada ulasan negatif",
    "review_none_up": "Tidak ada ulasan positif",
@@ -6656,6 +6688,14 @@
     "one": "%d library",
     "other": "%d libraries"
    },
+   "me_replies_new": {
+    "one": "%d new reply",
+    "other": "%d new replies"
+   },
+   "me_reviews_new": {
+    "one": "%d new",
+    "other": "%d new"
+   },
    "mono_count": {
     "one": "%d Monet icon",
     "other": "%d Monet icons"
@@ -6698,6 +6738,14 @@
     "one": "%d library",
     "other": "%d libraries"
    },
+   "me_replies_new": {
+    "one": "%d new reply",
+    "other": "%d new replies"
+   },
+   "me_reviews_new": {
+    "one": "%d new",
+    "other": "%d new"
+   },
    "mono_count": {
     "one": "%d Monet icon",
     "other": "%d Monet icons"
@@ -6733,6 +6781,12 @@
    "library_count": {
     "other": "%d 个图标库"
    },
+   "me_replies_new": {
+    "other": "%d 条新回复"
+   },
+   "me_reviews_new": {
+    "other": "%d 条新评价"
+   },
    "mono_count": {
     "other": "%d 个莫奈图标"
    },
@@ -6764,6 +6818,12 @@
    },
    "library_count": {
     "other": "%d 個圖示庫"
+   },
+   "me_replies_new": {
+    "other": "%d 則新回覆"
+   },
+   "me_reviews_new": {
+    "other": "%d 則新評價"
    },
    "mono_count": {
     "other": "%d 個 Monet 圖示"
@@ -6797,6 +6857,12 @@
    "library_count": {
     "other": "%d 個圖示庫"
    },
+   "me_replies_new": {
+    "other": "%d 則新回覆"
+   },
+   "me_reviews_new": {
+    "other": "%d 則新評價"
+   },
    "mono_count": {
     "other": "%d 個 Monet 圖示"
    },
@@ -6829,6 +6895,12 @@
    "library_count": {
     "other": "%d 個のライブラリ"
    },
+   "me_replies_new": {
+    "other": "新しい返信 %d 件"
+   },
+   "me_reviews_new": {
+    "other": "新着 %d 件"
+   },
    "mono_count": {
     "other": "Monet アイコン %d 件"
    },
@@ -6860,6 +6932,12 @@
    },
    "library_count": {
     "other": "라이브러리 %d개"
+   },
+   "me_replies_new": {
+    "other": "새 답글 %d개"
+   },
+   "me_reviews_new": {
+    "other": "새 리뷰 %d개"
    },
    "mono_count": {
     "other": "Monet 아이콘 %d개"
@@ -6899,6 +6977,14 @@
    "library_count": {
     "one": "%d Bibliothek",
     "other": "%d Bibliotheken"
+   },
+   "me_replies_new": {
+    "one": "%d neue Antwort",
+    "other": "%d neue Antworten"
+   },
+   "me_reviews_new": {
+    "one": "%d neu",
+    "other": "%d neu"
    },
    "mono_count": {
     "one": "%d Monet-Symbol",
@@ -6948,6 +7034,16 @@
     "one": "%d biblioteca",
     "many": "%d de bibliotecas",
     "other": "%d bibliotecas"
+   },
+   "me_replies_new": {
+    "one": "%d respuesta nueva",
+    "many": "%d de respuestas nuevas",
+    "other": "%d respuestas nuevas"
+   },
+   "me_reviews_new": {
+    "one": "%d reseña nueva",
+    "many": "%d de reseñas nuevas",
+    "other": "%d reseñas nuevas"
    },
    "mono_count": {
     "one": "%d icono Monet",
@@ -7001,6 +7097,16 @@
     "many": "%d bibliothèques",
     "other": "%d bibliothèques"
    },
+   "me_replies_new": {
+    "one": "%d nouvelle réponse",
+    "many": "%d de nouvelles réponses",
+    "other": "%d nouvelles réponses"
+   },
+   "me_reviews_new": {
+    "one": "%d nouvel avis",
+    "many": "%d de nouveaux avis",
+    "other": "%d nouveaux avis"
+   },
    "mono_count": {
     "one": "%d icône Monet",
     "many": "%d icônes Monet",
@@ -7052,6 +7158,16 @@
     "one": "%d biblioteca",
     "many": "%d de bibliotecas",
     "other": "%d bibliotecas"
+   },
+   "me_replies_new": {
+    "one": "%d nova resposta",
+    "many": "%d de novas respostas",
+    "other": "%d novas respostas"
+   },
+   "me_reviews_new": {
+    "one": "%d nova resenha",
+    "many": "%d de novas resenhas",
+    "other": "%d novas resenhas"
    },
    "mono_count": {
     "one": "%d ícone Monet",
@@ -7112,6 +7228,18 @@
     "many": "%d библиотек",
     "other": "%d библиотеки"
    },
+   "me_replies_new": {
+    "one": "%d новый ответ",
+    "few": "%d новых ответа",
+    "many": "%d новых ответов",
+    "other": "%d нового ответа"
+   },
+   "me_reviews_new": {
+    "one": "%d новый",
+    "few": "%d новых",
+    "many": "%d новых",
+    "other": "%d нового"
+   },
    "mono_count": {
     "one": "%d значок Monet",
     "few": "%d значка Monet",
@@ -7159,6 +7287,14 @@
    "library_count": {
     "one": "%d kitaplık",
     "other": "%d kitaplık"
+   },
+   "me_replies_new": {
+    "one": "%d yeni yanıt",
+    "other": "%d yeni yanıt"
+   },
+   "me_reviews_new": {
+    "one": "%d yeni",
+    "other": "%d yeni"
    },
    "mono_count": {
     "one": "%d Monet simgesi",
@@ -7230,6 +7366,22 @@
     "many": "%d مكتبة",
     "other": "%d مكتبة"
    },
+   "me_replies_new": {
+    "zero": "لا توجد ردود جديدة",
+    "one": "رد جديد واحد",
+    "two": "ردّان جديدان",
+    "few": "%d ردود جديدة",
+    "many": "%d ردًا جديدًا",
+    "other": "%d رد جديد"
+   },
+   "me_reviews_new": {
+    "zero": "لا توجد مراجعات جديدة",
+    "one": "مراجعة جديدة واحدة",
+    "two": "مراجعتان جديدتان",
+    "few": "%d مراجعات جديدة",
+    "many": "%d مراجعة جديدة",
+    "other": "%d مراجعة جديدة"
+   },
    "mono_count": {
     "zero": "لا توجد أيقونات Monet",
     "one": "أيقونة Monet واحدة",
@@ -7277,6 +7429,12 @@
    "library_count": {
     "other": "%d thư viện"
    },
+   "me_replies_new": {
+    "other": "%d phản hồi mới"
+   },
+   "me_reviews_new": {
+    "other": "%d nhận xét mới"
+   },
    "mono_count": {
     "other": "%d biểu tượng Monet"
    },
@@ -7308,6 +7466,12 @@
    },
    "library_count": {
     "other": "%d pustaka"
+   },
+   "me_replies_new": {
+    "other": "%d balasan baru"
+   },
+   "me_reviews_new": {
+    "other": "%d ulasan baru"
    },
    "mono_count": {
     "other": "%d ikon Monet"

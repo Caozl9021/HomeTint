@@ -45,6 +45,12 @@
     update();
   });
 
+  // ---- a list with new reviews or answers in it: read once shown (their "new" labels stay until the page is opened
+  // again). The page's own form, sent in the background.
+  document.querySelectorAll('form[data-seen]').forEach((f) => {
+    fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), credentials: 'same-origin', redirect: 'manual' }).catch(() => { /* next time */ });
+  });
+
   // ---- a page's statement (shiomi.moe's nav.js): character by character, word by word in Latin script, each fading in
   // and coming into focus 22 ms apart; only when motion is welcome. Until split it waits hidden (web.css shows it after
   // 1.2 s anyway).

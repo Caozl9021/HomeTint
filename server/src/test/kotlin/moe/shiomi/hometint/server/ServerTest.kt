@@ -353,16 +353,17 @@ class ServerTest {
         assertTrue(String(send("GET", "?sort=rating", language = "en").body()).contains("2 ratings, 0% recommend"))
         assertEquals(404, send("GET", "library/nothing/reviews").statusCode())
 
-        // The author: their account page, the list of them (nothing marks them read), an answer by the page's form.
+        // The author: what's new on their account page, the list of them (read once shown), an answer by the page's form.
         val aliceWeb = webSignIn("alice", "/account")
         val account = String(send("GET", "account", language = "en", cookie = aliceWeb).body())
-        assertTrue(account.contains("Reviews of my libraries") && account.contains("My figures") && account.contains("My reviews"))
-        assertFalse(account.contains("2 new"))
+        assertTrue(account.contains("Reviews of my libraries") && account.contains("2 new") && account.contains("My figures") && account.contains("My reviews"))
         val received = String(send("GET", "me/reviews", language = "en", cookie = aliceWeb).body())
-        assertTrue(received.contains("Rated") && !received.contains("data-seen") && !received.contains(">New<"))
+        assertTrue(received.contains("data-seen") && received.contains(">New<") && received.contains("Rated"))
+        assertEquals(303, post("web/reviews-seen", mapOf("token" to token(received), "back" to "/me/reviews"), aliceWeb).statusCode())
+        assertFalse(String(send("GET", "account", language = "en", cookie = aliceWeb).body()).contains("2 new"))
         assertEquals(303, post("web/review-reply/$carols", mapOf("token" to token(received), "back" to "/me/reviews", "text" to "Try the light one"), aliceWeb).statusCode())
         assertTrue(String(send("GET", "library/$id", language = "en").body()).contains("review-reply-label\">Author&#39;s reply<"))
-        assertTrue(String(send("GET", "me/written", language = "en", cookie = webSignIn("carol", "/")).body()).contains("Try the light one"))
+        assertTrue(String(send("GET", "me/written", language = "en", cookie = webSignIn("carol", "/")).body()).contains("New reply"))
         // Their figures: counts only.
         val stats = send("GET", "me/stats", language = "en", cookie = aliceWeb)
         assertEquals(200, stats.statusCode())
@@ -2794,18 +2795,20 @@ class ServerTest {
         val seen = json(send("GET", "api/v1/libraries/$id/reviews", session = admin)).list("reviews").map { it as Map<*, *> }
         assertEquals("bob", seen.single { it["anonymous"] == true }["login"])
 
-        // The author sees them (anonymous ones stay anonymous); nothing counts them as read or new.
+        // The author hears of them (anonymous ones stay anonymous), until they've looked.
+        assertEquals(2L, json(send("GET", "api/v1/me", session = alice))["newReviews"])
         val inbox = json(send("GET", "api/v1/me/reviews", session = alice))
-        assertEquals(2L, inbox["total"])
-        assertFalse("new" in inbox || "seen" in inbox || "newReviews" in json(send("GET", "api/v1/me", session = alice)))
+        assertEquals(2L, inbox["new"])
         assertNull((inbox.list("reviews").map { it as Map<*, *> }.single { it["anonymous"] == true })["login"])
-        assertEquals(404, send("POST", "api/v1/me/reviews/seen", ByteArray(0), alice).statusCode())
+        assertEquals(204, send("POST", "api/v1/me/reviews/seen", ByteArray(0), alice).statusCode())
+        assertEquals(0L, json(send("GET", "api/v1/me", session = alice))["newReviews"])
 
-        // Written anew: the same review, marked edited.
+        // Written anew: the same review, marked edited, new to the author again.
         val again = json(review(bob, false, "Changed my mind", anonymous = true))
         assertEquals(mine["id"], again.obj("review")!!["id"])
         assertTrue((again.obj("review")!!["edited"] as Long) > 0)
         assertEquals(mapOf("up" to 0L, "down" to 2L), again["ratings"])
+        assertEquals(1L, json(send("GET", "api/v1/me", session = alice))["newReviews"])
 
         // Reports: not one's own; two that count hide it until an admin looks.
         val bobs = mine.str("id")
@@ -2868,12 +2871,13 @@ class ServerTest {
         assertEquals("Try the light variant", answer["text"])
         assertNull(answer["hidden"])
         assertEquals(true, carolsShown(alice)["canReply"])
-        val written = json(send("GET", "api/v1/me/written", session = carol)).list("reviews").single() as Map<*, *>
-        assertEquals("Try the light variant", (written["reply"] as Map<*, *>)["text"])
-        assertFalse("newReply" in written || "newReplies" in json(send("GET", "api/v1/me", session = carol)))
-        assertEquals(404, send("POST", "api/v1/me/replies/seen", ByteArray(0), carol).statusCode())
-        // Written anew: still one answer.
+        assertEquals(1L, json(send("GET", "api/v1/me", session = carol))["newReplies"])
+        assertEquals(true, (json(send("GET", "api/v1/me/written", session = carol)).list("reviews").single() as Map<*, *>)["newReply"])
+        assertEquals(204, send("POST", "api/v1/me/replies/seen", ByteArray(0), carol).statusCode())
+        assertEquals(0L, json(send("GET", "api/v1/me", session = carol))["newReplies"])
+        // Written anew: still one answer, new to the reviewer again.
         assertTrue((json(reply(alice, carols, "Try the light one")).obj("review")!!.obj("reply")!!["edited"] as Long) > 0)
+        assertEquals(1L, json(send("GET", "api/v1/me", session = carol))["newReplies"])
 
         // Reported (not by its writer): hidden until an admin looks; removed, a decision the author may appeal.
         val spam = body("reason" to "inappropriate", "note" to "", "part" to "reply")

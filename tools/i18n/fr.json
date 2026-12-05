@@ -872,6 +872,8 @@
   "review_anonymous_label": "Publié anonymement",
   "review_edited": "Modifié le %s",
   "review_removed": "Supprimé par un administrateur",
+  "review_new": "Nouveau",
+  "review_new_reply": "Nouvelle réponse",
   "review_reply_label": "Réponse de l'auteur",
   "review_reply_hidden": "Réponse masquée après des signalements",
   "review_reply_removed": "Réponse supprimée par un administrateur",
@@ -1121,6 +1123,16 @@
    "one": "%2$d évaluation, %1$d %% la recommandent",
    "many": "%2$d d'évaluations, %1$d %% la recommandent",
    "other": "%2$d évaluations, %1$d %% la recommandent"
+  },
+  "me_reviews_new": {
+   "one": "%d nouvel avis",
+   "many": "%d de nouveaux avis",
+   "other": "%d nouveaux avis"
+  },
+  "me_replies_new": {
+   "one": "%d nouvelle réponse",
+   "many": "%d de nouvelles réponses",
+   "other": "%d nouvelles réponses"
   }
  }
 }

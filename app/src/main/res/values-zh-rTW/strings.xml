@@ -664,6 +664,8 @@
     <string name="review_anonymous_label">匿名發布</string>
     <string name="review_edited">編輯於 %s</string>
     <string name="review_removed">已遭管理員移除</string>
+    <string name="review_new">新</string>
+    <string name="review_new_reply">新回覆</string>
     <string name="review_reply_label">作者回覆</string>
     <string name="review_reply_hidden">回覆因遭檢舉暫時隱藏</string>
     <string name="review_reply_removed">回覆已遭管理員移除</string>
@@ -819,5 +821,11 @@
     </plurals>
     <plurals name="community_rating">
         <item quantity="other">%2$d 個評價，%1$d%% 推薦</item>
+    </plurals>
+    <plurals name="me_reviews_new">
+        <item quantity="other">%d 則新評價</item>
+    </plurals>
+    <plurals name="me_replies_new">
+        <item quantity="other">%d 則新回覆</item>
     </plurals>
 </resources>

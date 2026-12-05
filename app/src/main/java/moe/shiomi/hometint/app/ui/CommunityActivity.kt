@@ -793,11 +793,15 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         CommunityFeature.author(ctx, login)
                     }
                     "repo" -> NavItem(R.drawable.ic_code, stringResource(R.string.repo_publish), null, shapes) { dialog = "repo_publish" }
-                    "received" -> NavItem(R.drawable.ic_reviews, stringResource(R.string.me_reviews_received), null, shapes) {
-                        ReviewListActivity.open(ctx, received = true)
+                    "received" -> {
+                        val n = account?.newReviews ?: 0
+                        NavItem(R.drawable.ic_reviews, stringResource(R.string.me_reviews_received),
+                            if (n > 0) pluralStringResource(R.plurals.me_reviews_new, n, n) else null, shapes) { ReviewListActivity.open(ctx, received = true) }
                     }
-                    "written" -> NavItem(R.drawable.ic_rate_review, stringResource(R.string.me_reviews_written), null, shapes) {
-                        ReviewListActivity.open(ctx, received = false)
+                    "written" -> {
+                        val n = account?.newReplies ?: 0
+                        NavItem(R.drawable.ic_rate_review, stringResource(R.string.me_reviews_written),
+                            if (n > 0) pluralStringResource(R.plurals.me_replies_new, n, n) else null, shapes) { ReviewListActivity.open(ctx, received = false) }
                     }
                     "stats" -> NavItem(R.drawable.ic_insights, stringResource(R.string.me_stats), null, shapes) { CreatorStatsActivity.open(ctx) }
                     "admins" -> NavItem(R.drawable.ic_manage_accounts, stringResource(R.string.me_admins),
