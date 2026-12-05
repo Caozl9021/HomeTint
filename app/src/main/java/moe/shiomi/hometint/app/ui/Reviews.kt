@@ -691,17 +691,19 @@ fun ratingScore(up: Int, down: Int): Double {
     return (p + z * z / (2 * n) - z * kotlin.math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)) / (1 + z * z / n)
 }
 
-/** A library's ratings in a few words ([RatingLevel], as the community's web pages say them); null with too few. */
+/** A library's ratings in Steam's words ([RatingLevel], as the community's web pages say them); null with too few. */
 @Composable
 fun ratingLevel(up: Int, down: Int): String? = RatingLevel.of(up, down)?.let {
     stringResource(when (it) {
-        RatingLevel.TOP -> R.string.rating_level_top
-        RatingLevel.HIGH -> R.string.rating_level_high
-        RatingLevel.MOSTLY -> R.string.rating_level_mostly
+        RatingLevel.OVERWHELMINGLY_POSITIVE -> R.string.rating_level_overwhelmingly_positive
+        RatingLevel.VERY_POSITIVE -> R.string.rating_level_very_positive
+        RatingLevel.POSITIVE -> R.string.rating_level_positive
+        RatingLevel.MOSTLY_POSITIVE -> R.string.rating_level_mostly_positive
         RatingLevel.MIXED -> R.string.rating_level_mixed
-        RatingLevel.MOSTLY_NOT -> R.string.rating_level_mostly_not
-        RatingLevel.LOW -> R.string.rating_level_low
-        RatingLevel.BOTTOM -> R.string.rating_level_bottom
+        RatingLevel.MOSTLY_NEGATIVE -> R.string.rating_level_mostly_negative
+        RatingLevel.NEGATIVE -> R.string.rating_level_negative
+        RatingLevel.VERY_NEGATIVE -> R.string.rating_level_very_negative
+        RatingLevel.OVERWHELMINGLY_NEGATIVE -> R.string.rating_level_overwhelmingly_negative
     })
 }
 
