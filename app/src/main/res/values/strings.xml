@@ -668,8 +668,6 @@
     <string name="review_anonymous_label">Posted anonymously</string>
     <string name="review_edited">Edited %s</string>
     <string name="review_removed">Removed by an administrator</string>
-    <string name="review_new">New</string>
-    <string name="review_new_reply">New reply</string>
     <string name="review_reply_label">Author\'s reply</string>
     <string name="review_reply_hidden">Reply hidden after reports</string>
     <string name="review_reply_removed">Reply removed by an administrator</string>
@@ -853,13 +851,5 @@
     <plurals name="community_rating">
         <item quantity="one">%2$d rating, %1$d%% recommend</item>
         <item quantity="other">%2$d ratings, %1$d%% recommend</item>
-    </plurals>
-    <plurals name="me_reviews_new">
-        <item quantity="one">%d new</item>
-        <item quantity="other">%d new</item>
-    </plurals>
-    <plurals name="me_replies_new">
-        <item quantity="one">%d new reply</item>
-        <item quantity="other">%d new replies</item>
     </plurals>
 </resources>

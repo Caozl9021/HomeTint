@@ -872,8 +872,6 @@
   "review_anonymous_label": "匿名发布",
   "review_edited": "编辑于 %s",
   "review_removed": "已被管理员移除",
-  "review_new": "新",
-  "review_new_reply": "新回复",
   "review_reply_label": "作者回复",
   "review_reply_hidden": "回复因举报暂时隐藏",
   "review_reply_removed": "回复已被管理员移除",
@@ -1053,12 +1051,6 @@
   },
   "community_rating": {
    "other": "%2$d 个评价，%1$d%% 推荐"
-  },
-  "me_reviews_new": {
-   "other": "%d 条新评价"
-  },
-  "me_replies_new": {
-   "other": "%d 条新回复"
   }
  }
 }

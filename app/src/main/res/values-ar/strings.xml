@@ -664,8 +664,6 @@
     <string name="review_anonymous_label">نُشرت دون اسم</string>
     <string name="review_edited">عُدّلت في %s</string>
     <string name="review_removed">أزالها أحد المشرفين</string>
-    <string name="review_new">جديدة</string>
-    <string name="review_new_reply">رد جديد</string>
     <string name="review_reply_label">رد المؤلف</string>
     <string name="review_reply_hidden">الرد مخفي بسبب البلاغات</string>
     <string name="review_reply_removed">أزال أحد المشرفين هذا الرد</string>
@@ -961,21 +959,5 @@
         <item quantity="few">يوصي بها %1$d%% من %2$d تقييمات</item>
         <item quantity="many">يوصي بها %1$d%% من %2$d تقييمًا</item>
         <item quantity="other">يوصي بها %1$d%% من %2$d تقييم</item>
-    </plurals>
-    <plurals name="me_reviews_new">
-        <item quantity="zero">لا توجد مراجعات جديدة</item>
-        <item quantity="one">مراجعة جديدة واحدة</item>
-        <item quantity="two">مراجعتان جديدتان</item>
-        <item quantity="few">%d مراجعات جديدة</item>
-        <item quantity="many">%d مراجعة جديدة</item>
-        <item quantity="other">%d مراجعة جديدة</item>
-    </plurals>
-    <plurals name="me_replies_new">
-        <item quantity="zero">لا توجد ردود جديدة</item>
-        <item quantity="one">رد جديد واحد</item>
-        <item quantity="two">ردّان جديدان</item>
-        <item quantity="few">%d ردود جديدة</item>
-        <item quantity="many">%d ردًا جديدًا</item>
-        <item quantity="other">%d رد جديد</item>
     </plurals>
 </resources>

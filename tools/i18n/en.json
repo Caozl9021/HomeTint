@@ -872,8 +872,6 @@
   "review_anonymous_label": "Posted anonymously",
   "review_edited": "Edited %s",
   "review_removed": "Removed by an administrator",
-  "review_new": "New",
-  "review_new_reply": "New reply",
   "review_reply_label": "Author's reply",
   "review_reply_hidden": "Reply hidden after reports",
   "review_reply_removed": "Reply removed by an administrator",
@@ -1088,14 +1086,6 @@
   "community_rating": {
    "one": "%2$d rating, %1$d%% recommend",
    "other": "%2$d ratings, %1$d%% recommend"
-  },
-  "me_reviews_new": {
-   "one": "%d new",
-   "other": "%d new"
-  },
-  "me_replies_new": {
-   "one": "%d new reply",
-   "other": "%d new replies"
   }
  }
 }

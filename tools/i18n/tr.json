@@ -872,8 +872,6 @@
   "review_anonymous_label": "Anonim olarak yayınlandı",
   "review_edited": "Düzenlendi: %s",
   "review_removed": "Bir yönetici tarafından kaldırıldı",
-  "review_new": "Yeni",
-  "review_new_reply": "Yeni yanıt",
   "review_reply_label": "Yazarın yanıtı",
   "review_reply_hidden": "Yanıt, bildirimler nedeniyle gizlendi",
   "review_reply_removed": "Yanıt bir yönetici tarafından kaldırıldı",
@@ -1088,14 +1086,6 @@
   "community_rating": {
    "one": "%2$d değerlendirme, %%%1$d öneriyor",
    "other": "%2$d değerlendirme, %%%1$d öneriyor"
-  },
-  "me_reviews_new": {
-   "one": "%d yeni",
-   "other": "%d yeni"
-  },
-  "me_replies_new": {
-   "one": "%d yeni yanıt",
-   "other": "%d yeni yanıt"
   }
  }
 }

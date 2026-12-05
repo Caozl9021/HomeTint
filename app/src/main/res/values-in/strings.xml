@@ -664,8 +664,6 @@
     <string name="review_anonymous_label">Diposting secara anonim</string>
     <string name="review_edited">Diedit %s</string>
     <string name="review_removed">Dihapus oleh admin</string>
-    <string name="review_new">Baru</string>
-    <string name="review_new_reply">Balasan baru</string>
     <string name="review_reply_label">Balasan pembuat</string>
     <string name="review_reply_hidden">Balasan disembunyikan karena laporan</string>
     <string name="review_reply_removed">Balasan dihapus oleh admin</string>
@@ -821,11 +819,5 @@
     </plurals>
     <plurals name="community_rating">
         <item quantity="other">%2$d penilaian, %1$d%% merekomendasikan</item>
-    </plurals>
-    <plurals name="me_reviews_new">
-        <item quantity="other">%d ulasan baru</item>
-    </plurals>
-    <plurals name="me_replies_new">
-        <item quantity="other">%d balasan baru</item>
     </plurals>
 </resources>

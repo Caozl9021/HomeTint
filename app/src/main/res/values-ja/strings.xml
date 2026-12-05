@@ -664,8 +664,6 @@
     <string name="review_anonymous_label">匿名で投稿</string>
     <string name="review_edited">%s に編集</string>
     <string name="review_removed">管理者により削除されました</string>
-    <string name="review_new">新着</string>
-    <string name="review_new_reply">新しい返信</string>
     <string name="review_reply_label">作者からの返信</string>
     <string name="review_reply_hidden">報告により返信は非表示です</string>
     <string name="review_reply_removed">返信は管理者により削除されました</string>
@@ -821,11 +819,5 @@
     </plurals>
     <plurals name="community_rating">
         <item quantity="other">評価 %2$d 件、%1$d%% がおすすめ</item>
-    </plurals>
-    <plurals name="me_reviews_new">
-        <item quantity="other">新着 %d 件</item>
-    </plurals>
-    <plurals name="me_replies_new">
-        <item quantity="other">新しい返信 %d 件</item>
     </plurals>
 </resources>

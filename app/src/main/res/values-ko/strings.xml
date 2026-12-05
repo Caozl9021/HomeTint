@@ -664,8 +664,6 @@
     <string name="review_anonymous_label">익명으로 게시됨</string>
     <string name="review_edited">%s 수정됨</string>
     <string name="review_removed">관리자가 삭제함</string>
-    <string name="review_new">새 리뷰</string>
-    <string name="review_new_reply">새 답글</string>
     <string name="review_reply_label">제작자 답글</string>
     <string name="review_reply_hidden">신고로 숨겨진 답글</string>
     <string name="review_reply_removed">관리자가 삭제한 답글</string>
@@ -821,11 +819,5 @@
     </plurals>
     <plurals name="community_rating">
         <item quantity="other">평가 %2$d개, %1$d%% 추천</item>
-    </plurals>
-    <plurals name="me_reviews_new">
-        <item quantity="other">새 리뷰 %d개</item>
-    </plurals>
-    <plurals name="me_replies_new">
-        <item quantity="other">새 답글 %d개</item>
     </plurals>
 </resources>

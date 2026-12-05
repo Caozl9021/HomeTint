@@ -872,8 +872,6 @@
   "review_anonymous_label": "Anonym veröffentlicht",
   "review_edited": "Bearbeitet am %s",
   "review_removed": "Von einem Administrator entfernt",
-  "review_new": "Neu",
-  "review_new_reply": "Neue Antwort",
   "review_reply_label": "Antwort des Autors",
   "review_reply_hidden": "Antwort nach Meldungen ausgeblendet",
   "review_reply_removed": "Antwort von einem Administrator entfernt",
@@ -1088,14 +1086,6 @@
   "community_rating": {
    "one": "%2$d Bewertung, %1$d %% empfehlen sie",
    "other": "%2$d Bewertungen, %1$d %% empfehlen sie"
-  },
-  "me_reviews_new": {
-   "one": "%d neu",
-   "other": "%d neu"
-  },
-  "me_replies_new": {
-   "one": "%d neue Antwort",
-   "other": "%d neue Antworten"
   }
  }
 }

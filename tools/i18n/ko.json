@@ -872,8 +872,6 @@
   "review_anonymous_label": "익명으로 게시됨",
   "review_edited": "%s 수정됨",
   "review_removed": "관리자가 삭제함",
-  "review_new": "새 리뷰",
-  "review_new_reply": "새 답글",
   "review_reply_label": "제작자 답글",
   "review_reply_hidden": "신고로 숨겨진 답글",
   "review_reply_removed": "관리자가 삭제한 답글",
@@ -1053,12 +1051,6 @@
   },
   "community_rating": {
    "other": "평가 %2$d개, %1$d%% 추천"
-  },
-  "me_reviews_new": {
-   "other": "새 리뷰 %d개"
-  },
-  "me_replies_new": {
-   "other": "새 답글 %d개"
   }
  }
 }

@@ -3,8 +3,8 @@
 **English** · [简体中文](PRIVACY.zh-Hans.md) · [繁體中文](PRIVACY.zh-Hant.md) · [日本語](PRIVACY.ja.md)
 
 Published: 29 November 2026
-Last updated: 4 December 2026
-Effective: 4 December 2026
+Last updated: 5 December 2026
+Effective: 5 December 2026
 
 ## Introduction
 
@@ -65,7 +65,6 @@ Browsing and downloading public icon libraries requires no sign-in; liking, book
 | Ratings and reviews | Your rating of a library (recommend or not), the words you add, whether it is shown anonymously, the library's version at the time, when it was written and last changed; your user name and user number are kept with every review, anonymous ones too | Shown on the library's page in the App and on the community web pages, and to the library's author. An anonymous review is shown without your name, picture or title; only administrators can see who wrote it, to handle reports and abuse | Yes; anonymous reviews without your name |
 | Answers to reviews | As a library's author, your answer to a review of your library: its words, when it was written and last changed | Shown under the review, wherever the review is shown | Yes |
 | Deleted reviews | A copy of a review you deleted (as in "Ratings and reviews", with the author's answer) and when you deleted it | Letting administrators still handle reports and abuse about it; never shown to anyone else | No |
-| Reviews read | When you last opened the reviews of your libraries, and the answers to your reviews | Marking which reviews and answers are new to you | No |
 | Your figures | For each of your libraries, the daily totals of downloads and of likes (given less taken back); the daily total of new followers less those who stopped following you | Shown to you alone as figures about your own libraries: counts only, never who | No |
 | Administrator appointments | Whom the site owner asked to become an administrator, when, and when they accepted | Giving administrator powers only to those who accepted | The administrator title shown with the name: yes |
 | Publishing from GitHub | The name and number of the GitHub repository you link, the release last taken, when it was checked, why taking it failed | Taking the library from the repository's latest release and publishing it as a new version, at intervals | No |

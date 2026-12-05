@@ -280,12 +280,8 @@ class Store(private val dir: File) {
     /** Library id -> likes given less those taken back, by day; author's user id -> follows less unfollows, by day ([STATS_DAYS]). */
     private val likeDays = HashMap<String, HashMap<Long, Int>>()
     private val followDays = HashMap<Long, HashMap<Long, Int>>()
-    /** Author's user id -> when they last looked at the reviews of their libraries (the newer ones are new to them). */
-    private val reviewsSeen = HashMap<Long, Long>()
     /** Review id -> the copy of a review its writer deleted ([DeletedReview]). */
     private val deletedReviews = LinkedHashMap<String, DeletedReview>()
-    /** Reviewer's user id -> when they last looked at the answers to their reviews. */
-    private val repliesSeen = HashMap<Long, Long>()
     /** User id -> their appointment as an admin by the site owner ([Appointment]). */
     private val appointments = LinkedHashMap<Long, Appointment>()
     /** Library id -> the GitHub repository it comes from. */
@@ -842,26 +838,6 @@ class Store(private val dir: File) {
         changeReview(id) { it.copy(replyHidden = true) }
     }
 
-    private var lastStamp = 0L
-
-    /**
-     * The time for a review, an answer or a "seen" mark: the clock, yet always later than the last one handed out, so
-     * that an answer written in the same millisecond as the writer's "seen" still counts as before or after it.
-     */
-    @Synchronized
-    fun stamp(): Long = maxOf(System.currentTimeMillis(), lastStamp + 1).also { lastStamp = it }
-
-    @Synchronized
-    fun repliesSeen(userId: Long): Long = repliesSeen[userId] ?: 0L
-
-    @Synchronized
-    fun setRepliesSeen(userId: Long, at: Long) {
-        if ((repliesSeen[userId] ?: 0L) < at) {
-            repliesSeen[userId] = at
-            saveSoon(catalog = false)
-        }
-    }
-
     /** Hides review [id] for reports, until an admin looks at it. */
     @Synchronized
     fun hideReview(id: String) {
@@ -894,17 +870,6 @@ class Store(private val dir: File) {
     /** Author [userId]'s new followers less those who stopped, by day from [from] to [to]. */
     @Synchronized
     fun followsByDay(userId: Long, from: Long, to: Long): List<Int> = (from..to).map { followDays[userId]?.get(it) ?: 0 }
-
-    @Synchronized
-    fun reviewsSeen(userId: Long): Long = reviewsSeen[userId] ?: 0L
-
-    @Synchronized
-    fun setReviewsSeen(userId: Long, at: Long) {
-        if ((reviewsSeen[userId] ?: 0L) < at) {
-            reviewsSeen[userId] = at
-            saveSoon(catalog = false)
-        }
-    }
 
     @Synchronized
     fun appointments(): List<Appointment> = appointments.values.toList()
@@ -1233,8 +1198,6 @@ class Store(private val dir: File) {
         reviews.values.removeIf { it.userId == userId }
         downloaders.values.forEach { it.remove(userId) }
         downloaders.values.removeIf { it.isEmpty() }
-        reviewsSeen.remove(userId)
-        repliesSeen.remove(userId)
         appointments.remove(userId)
         followDays.remove(userId)
         follows.remove(userId)
@@ -1398,8 +1361,6 @@ class Store(private val dir: File) {
             "downloaders" to downloaders.map { (id, users) -> mapOf("library" to id, "users" to users.sorted()) },
             "likeDays" to likeDays.map { (id, days) -> mapOf("library" to id, "days" to days.toSortedMap().map { (day, n) -> listOf(day, n) }) },
             "followDays" to followDays.map { (user, days) -> mapOf("user" to user, "days" to days.toSortedMap().map { (day, n) -> listOf(day, n) }) },
-            "reviewsSeen" to reviewsSeen.map { (user, at) -> mapOf("user" to user, "at" to at) },
-            "repliesSeen" to repliesSeen.map { (user, at) -> mapOf("user" to user, "at" to at) },
             "appointments" to appointments.values.map { mapOf("user" to it.userId, "login" to it.login, "invited" to it.invited, "accepted" to it.accepted) },
             "repos" to repos.values.map { r ->
                 mapOf("library" to r.library, "user" to r.userId, "repoId" to r.repoId, "repo" to r.repo, "release" to r.release,
@@ -1585,14 +1546,6 @@ class Store(private val dir: File) {
         for (v in o.list("followDays")) {
             val m = v.asObject() ?: continue
             if (m.long("user") != 0L) days(m.list("days")).takeIf { it.isNotEmpty() }?.let { followDays[m.long("user")] = it }
-        }
-        for (v in o.list("reviewsSeen")) {
-            val m = v.asObject() ?: continue
-            if (m.long("user") != 0L) reviewsSeen[m.long("user")] = m.long("at")
-        }
-        for (v in o.list("repliesSeen")) {
-            val m = v.asObject() ?: continue
-            if (m.long("user") != 0L) repliesSeen[m.long("user")] = m.long("at")
         }
         for (v in o.list("appointments")) {
             val m = v.asObject() ?: continue

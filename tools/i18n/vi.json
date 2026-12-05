@@ -872,8 +872,6 @@
   "review_anonymous_label": "Đã đăng ẩn danh",
   "review_edited": "Đã sửa %s",
   "review_removed": "Đã bị quản trị viên gỡ",
-  "review_new": "Mới",
-  "review_new_reply": "Phản hồi mới",
   "review_reply_label": "Phản hồi của tác giả",
   "review_reply_hidden": "Phản hồi đã bị ẩn do bị báo cáo",
   "review_reply_removed": "Phản hồi đã bị quản trị viên gỡ",
@@ -1053,12 +1051,6 @@
   },
   "community_rating": {
    "other": "%2$d đánh giá, %1$d%% đề xuất"
-  },
-  "me_reviews_new": {
-   "other": "%d nhận xét mới"
-  },
-  "me_replies_new": {
-   "other": "%d phản hồi mới"
   }
  }
 }

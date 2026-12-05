@@ -168,8 +168,6 @@ internal fun ReviewItem(
                 if (r.anonymous && (r.mine || r.who != null)) add(Triple(R.string.review_anonymous_label, c.secondaryContainer, c.onSecondaryContainer))
                 if (r.removed) add(Triple(R.string.review_removed, c.errorContainer, c.onErrorContainer))
                 else if (r.hidden) add(Triple(R.string.community_hidden, c.errorContainer, c.onErrorContainer))
-                if (r.new) add(Triple(R.string.review_new, c.primaryContainer, c.onPrimaryContainer))
-                if (r.newReply) add(Triple(R.string.review_new_reply, c.primaryContainer, c.onPrimaryContainer))
             }
             if (labels.isNotEmpty() || r.role != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Space50), verticalArrangement = Arrangement.spacedBy(Spacing.Space50)) {
@@ -625,8 +623,6 @@ fun ReviewListScreen(nav: Nav, received: Boolean) {
         }.onSuccess { (list, n) ->
             items = list
             total = n
-            // Read: none of them is new any more (marked so on this page until it is read again).
-            withContext(Dispatchers.IO) { runCatching { if (received) Community.reviewsSeen(ctx, source) else Community.repliesSeen(ctx, source) } }
         }.onFailure { if (items == null) failedLoad = true else actions.failed(it) }
     }
     fun loadMore() {

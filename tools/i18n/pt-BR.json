@@ -872,8 +872,6 @@
   "review_anonymous_label": "Publicada anonimamente",
   "review_edited": "Editada em %s",
   "review_removed": "Removida por um administrador",
-  "review_new": "Nova",
-  "review_new_reply": "Nova resposta",
   "review_reply_label": "Resposta do autor",
   "review_reply_hidden": "Resposta oculta após denúncias",
   "review_reply_removed": "Resposta removida por um administrador",
@@ -1123,16 +1121,6 @@
    "one": "%2$d avaliação, %1$d%% recomendam",
    "many": "%2$d de avaliações, %1$d%% recomendam",
    "other": "%2$d avaliações, %1$d%% recomendam"
-  },
-  "me_reviews_new": {
-   "one": "%d nova resenha",
-   "many": "%d de novas resenhas",
-   "other": "%d novas resenhas"
-  },
-  "me_replies_new": {
-   "one": "%d nova resposta",
-   "many": "%d de novas respostas",
-   "other": "%d novas respostas"
   }
  }
 }

@@ -664,8 +664,6 @@
     <string name="review_anonymous_label">Anonym veröffentlicht</string>
     <string name="review_edited">Bearbeitet am %s</string>
     <string name="review_removed">Von einem Administrator entfernt</string>
-    <string name="review_new">Neu</string>
-    <string name="review_new_reply">Neue Antwort</string>
     <string name="review_reply_label">Antwort des Autors</string>
     <string name="review_reply_hidden">Antwort nach Meldungen ausgeblendet</string>
     <string name="review_reply_removed">Antwort von einem Administrator entfernt</string>
@@ -849,13 +847,5 @@
     <plurals name="community_rating">
         <item quantity="one">%2$d Bewertung, %1$d %% empfehlen sie</item>
         <item quantity="other">%2$d Bewertungen, %1$d %% empfehlen sie</item>
-    </plurals>
-    <plurals name="me_reviews_new">
-        <item quantity="one">%d neu</item>
-        <item quantity="other">%d neu</item>
-    </plurals>
-    <plurals name="me_replies_new">
-        <item quantity="one">%d neue Antwort</item>
-        <item quantity="other">%d neue Antworten</item>
     </plurals>
 </resources>
