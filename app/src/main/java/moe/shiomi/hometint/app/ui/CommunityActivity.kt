@@ -73,6 +73,7 @@ import moe.shiomi.hometint.app.data.Community
 import moe.shiomi.hometint.app.data.Libraries
 import moe.shiomi.hometint.app.data.LibraryUpdates
 import moe.shiomi.hometint.app.data.Store
+import moe.shiomi.hometint.format.RatingLevel
 import moe.shiomi.hometint.format.Versions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -514,9 +515,9 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 } else Box(Modifier.size(Spacing.Space700), contentAlignment = Alignment.Center) { IconRes(R.drawable.ic_collections) }
             },
             supportingContent = {
-                // Who uploaded it, its ratings in a few words (with enough of them), then the figure the list is ranked
-                // by (its likes; its downloads or its ratings when ranked by them), each on its line; the rest (licence,
-                // size, version…) is on its preview page. Its state here as labels under them.
+                // Who uploaded it, then the figure the list is ranked by (its likes; its downloads or its ratings when
+                // ranked by them), each on its line; the rest (licence, size, version…) is on its preview page. Under
+                // them as labels: its ratings in Steam's words (with enough of them), then its state here.
                 val likes = counts[e.id] ?: e.likes
                 val figure = when (sort) {
                     "downloads" -> pluralStringResource(R.plurals.community_downloads, e.downloads.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), e.downloads)
@@ -525,7 +526,7 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                 }
                 // (One's own uploads: which version is up, to tell it from the one here.)
                 val line = lines(e.who.takeIf { !own && owner == null }, e.version.takeIf { own && it.isNotEmpty() }?.let { stringResource(R.string.version_value, it) },
-                    ratingLevel(e.ratingUp, e.ratingDown), figure)
+                    figure)
                 Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50)) {
                     Text(line)
                     val c = MaterialTheme.colorScheme
@@ -538,11 +539,13 @@ fun CommunityScreen(nav: Nav, owner: String? = null, signInFirst: Boolean = fals
                         if (own && e.hidden) add(Triple(if (e.id in takenDown) R.string.mod_taken_down else R.string.community_hidden, c.errorContainer, c.onErrorContainer))
                     }
                     val repo = e.repo.takeIf { own }
-                    if (labels.isNotEmpty() || (own && e.private) || repo != null) {
+                    val rated = RatingLevel.of(e.ratingUp, e.ratingDown) != null
+                    if (rated || labels.isNotEmpty() || (own && e.private) || repo != null) {
                         androidx.compose.foundation.layout.FlowRow(
                             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50),
                             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.Space50),
                         ) {
+                            RatingLabel(e.ratingUp, e.ratingDown)
                             if (own && e.private) StatusLabel(stringResource(R.string.mine_private_until, date(e.expires)), c.tertiaryContainer, c.onTertiaryContainer)
                             labels.forEach { (label, container, content) -> StatusLabel(stringResource(label), container, content) }
                             if (repo != null) {

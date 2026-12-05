@@ -532,7 +532,7 @@ private fun LibraryReviews(nav: Nav, source: String, id: String, name: String?, 
         item(contentType = "figures", key = "figures") {
             Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Space200, vertical = Spacing.Space100),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Space150)) {
-                ratingLevel(p.up, p.down)?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                RatingLabel(p.up, p.down)
                 Figures(listOfNotNull(
                     e?.let { it.likes.toLong() to R.string.stat_likes },
                     e?.let { it.downloads to R.string.stat_downloads },
@@ -691,10 +691,27 @@ fun ratingScore(up: Int, down: Int): Double {
     return (p + z * z / (2 * n) - z * kotlin.math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)) / (1 + z * z / n)
 }
 
-/** A library's ratings in Steam's words ([RatingLevel], as the community's web pages say them); null with too few. */
+/**
+ * A library's ratings as a label in Steam's words ([RatingLevel], as the community's web pages say them), on a tonal
+ * container like the other states under a library ([StatusLabel]): the recommending levels on primary container, the
+ * not recommending ones on error container, mixed on tertiary container (m3's accent for what should stand apart from
+ * primary), so the three read apart at a glance as Steam's three colours do. Nothing with too few ratings.
+ */
 @Composable
-fun ratingLevel(up: Int, down: Int): String? = RatingLevel.of(up, down)?.let {
-    stringResource(when (it) {
+fun RatingLabel(up: Int, down: Int) {
+    val level = RatingLevel.of(up, down) ?: return
+    val c = MaterialTheme.colorScheme
+    when {
+        level.positive -> StatusLabel(ratingLevelText(level), c.primaryContainer, c.onPrimaryContainer)
+        level.negative -> StatusLabel(ratingLevelText(level), c.errorContainer, c.onErrorContainer)
+        else -> StatusLabel(ratingLevelText(level), c.tertiaryContainer, c.onTertiaryContainer)
+    }
+}
+
+/** [level]'s words. */
+@Composable
+fun ratingLevelText(level: RatingLevel): String =
+    stringResource(when (level) {
         RatingLevel.OVERWHELMINGLY_POSITIVE -> R.string.rating_level_overwhelmingly_positive
         RatingLevel.VERY_POSITIVE -> R.string.rating_level_very_positive
         RatingLevel.POSITIVE -> R.string.rating_level_positive
@@ -705,7 +722,6 @@ fun ratingLevel(up: Int, down: Int): String? = RatingLevel.of(up, down)?.let {
         RatingLevel.VERY_NEGATIVE -> R.string.rating_level_very_negative
         RatingLevel.OVERWHELMINGLY_NEGATIVE -> R.string.rating_level_overwhelmingly_negative
     })
-}
 
 /** The line for a library's ratings in a list: the share recommending it, of how many; or that there are none yet. */
 @Composable

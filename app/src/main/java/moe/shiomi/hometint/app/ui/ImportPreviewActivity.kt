@@ -14,6 +14,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -325,7 +326,13 @@ fun ImportPreviewScreen(nav: Nav, uri: Uri, fallbackName: String, community: Str
                     shapes = shapes,
                     colors = segmentedColors(),
                     leadingContent = { IconRes(R.drawable.ic_reviews) },
-                    supportingContent = if (e == null) null else ({ Text(lines(ratingLevel(e.ratingUp, e.ratingDown), ratingLine(e.ratingUp, e.ratingDown))) }),
+                    // (Its ratings in Steam's words as a label over the line with the figures, as in the community's list.)
+                    supportingContent = if (e == null) null else ({
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Space50)) {
+                            Text(ratingLine(e.ratingUp, e.ratingDown))
+                            RatingLabel(e.ratingUp, e.ratingDown)
+                        }
+                    }),
                 ) { Text(stringResource(R.string.review_page)) }
             } else if (uploader != null) {
                 val who = ownerName ?: "@$uploader"

@@ -45,6 +45,15 @@ class RatingLevelTest {
     }
 
     @Test
+    fun fourRecommendFourDoNotOneIsMixed() {
+        assertEquals(4, RatingLevel.entries.count { it.positive })
+        assertEquals(4, RatingLevel.entries.count { it.negative })
+        assertEquals(listOf(RatingLevel.MIXED), RatingLevel.entries.filter { !it.positive && !it.negative })
+        assertEquals(true, RatingLevel.of(7, 3)?.positive)
+        assertEquals(true, RatingLevel.of(3, 7)?.negative)
+    }
+
+    @Test
     fun largeCountsDoNotOverflow() {
         assertEquals(RatingLevel.OVERWHELMINGLY_POSITIVE, RatingLevel.of(Int.MAX_VALUE, 0))
         assertEquals(RatingLevel.MIXED, RatingLevel.of(Int.MAX_VALUE, Int.MAX_VALUE))

@@ -28,6 +28,12 @@ enum class RatingLevel(val key: String) {
     /** Under 20 %, of at least [MOST]. */
     OVERWHELMINGLY_NEGATIVE("rating_level_overwhelmingly_negative");
 
+    /** One of the four recommending levels (Steam shows them in one colour, the four others in another). */
+    val positive: Boolean get() = ordinal < MIXED.ordinal
+
+    /** One of the four not recommending levels. */
+    val negative: Boolean get() = ordinal > MIXED.ordinal
+
     companion object {
         const val MIN = 5
         const val MANY = 50
